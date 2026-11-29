@@ -7,6 +7,9 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -96,12 +99,11 @@ class SceneRendererStateTest {
 	}
 
 	@Test
-	fun vignetteFalloffStaysRadialOutsideTheClearCenter() {
+	fun softwareVignetteMatchesFullRectangleAndRestoresClip() {
 		val renderer = SceneRenderer(resources)
 		val photo = createBitmap(1, 1)
 		photo.eraseColor(Color.WHITE)
 		renderer.backgroundPhoto = photo
-		val backdrop = createBitmap(400, 400)
 		val params = SceneParams(
 			dayPhase = DayPhase.DAY,
 			cloudiness = 0f,
@@ -113,16 +115,45 @@ class SceneRendererStateTest {
 		)
 
 		try {
-			renderer.renderBackdrop(Canvas(backdrop), 400, 400, params)
-			// (140, 0) and (84, 112) are the same distance from the vignette center (200, 168).
-			val axial = Color.red(backdrop.getPixel(340, 168))
-			val diagonal = Color.red(backdrop.getPixel(284, 280))
-			assertTrue("The reference point must be in the darkening falloff", axial < 253)
-			assertTrue("A square cutout must not erase the diagonal falloff: $axial vs $diagonal", abs(axial - diagonal) <= 1)
+			assertVignetteParity(renderer, params, 241, 401)
+			assertVignetteParity(renderer, params, 427, 239)
 		} finally {
 			renderer.backgroundPhoto = null
 			photo.recycle()
-			backdrop.recycle()
+		}
+	}
+
+	private fun assertVignetteParity(renderer: SceneRenderer, params: SceneParams, width: Int, height: Int) {
+		val actual = createBitmap(width, height)
+		val reference = createBitmap(width, height)
+
+		try {
+			val canvas = Canvas(actual)
+			renderer.renderBackdrop(canvas, width, height, params)
+
+			reference.eraseColor(Color.WHITE)
+
+			val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+			paint.shader = RadialGradient(
+				width * 0.5f,
+				height * 0.42f,
+				max(width, height) * 0.72f,
+				intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, 0x08000000, 0x16000000, 0x2a000000, 0x3c000000),
+				floatArrayOf(0f, 0.4f, 0.55f, 0.7f, 0.85f, 1f),
+				Shader.TileMode.CLAMP
+			)
+
+			Canvas(reference)
+				.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+
+			assertTrue("Software vignette differs from full rectangle at ${width}x$height", reference.sameAs(actual))
+
+			canvas.drawColor(Color.MAGENTA)
+			reference.eraseColor(Color.MAGENTA)
+			assertTrue("Vignette clip affected the next draw at ${width}x$height", reference.sameAs(actual))
+		} finally {
+			actual.recycle()
+			reference.recycle()
 		}
 	}
 
