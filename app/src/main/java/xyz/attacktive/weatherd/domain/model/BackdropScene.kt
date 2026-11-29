@@ -28,14 +28,5 @@ val BackdropScene.drawsScenery
 		BackdropScene.METROPOLIS, BackdropScene.BEACH, BackdropScene.MOUNTAINS, BackdropScene.COUNTRYSIDE -> true
 	}
 
-/** Existing scenes remain selectable only while currently active, so older saved settings and appearance presets still work. */
-fun availableBackdropScenes(current: BackdropScene) = buildList {
-	add(BackdropScene.NONE)
-	add(BackdropScene.PHOTO)
-	add(BackdropScene.CLOUD_MOUNTAINS)
-	add(BackdropScene.TREESCAPE)
-	add(BackdropScene.LAKE)
-	if (current.drawsScenery) {
-		add(current)
-	}
-}
+internal val featuredBackdropScenes = listOf(BackdropScene.NONE, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.PHOTO)
+internal val classicBackdropScenes = BackdropScene.entries.filter { it.drawsScenery }

@@ -91,7 +91,7 @@ private fun AppearanceHub(settings: AppSettings, presetState: AppearancePresetSt
 private fun appearanceSummary(category: AppearanceCategory, settings: AppSettings, presetState: AppearancePresetStorageState) = when (category) {
 	AppearanceCategory.SCENERY -> stringResource(
 		R.string.appearance_summary_scenery,
-		formatBackdrop(settings.backdropScene, includeRecommendation = false),
+		formatBackdrop(settings.backdropScene),
 		if (settings.backdropScene == BackdropScene.TREESCAPE) {
 			formatTreeSeason(settings.treeSeason)
 		} else {

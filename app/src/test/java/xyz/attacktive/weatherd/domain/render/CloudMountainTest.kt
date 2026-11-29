@@ -6,8 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
-import xyz.attacktive.weatherd.domain.model.availableBackdropScenes
+import xyz.attacktive.weatherd.domain.model.classicBackdropScenes
 import xyz.attacktive.weatherd.domain.model.drawsScenery
+import xyz.attacktive.weatherd.domain.model.featuredBackdropScenes
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
 class CloudMountainTest {
@@ -17,27 +18,19 @@ class CloudMountainTest {
 	}
 
 	@Test
-	fun newPickerOffersOnlyCurrentChoices() {
+	fun featuredPickerKeepsPhotosAfterBuiltInScenes() {
 		assertEquals(
-			listOf(BackdropScene.NONE, BackdropScene.PHOTO, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE),
-			availableBackdropScenes(BackdropScene.NONE)
+			listOf(BackdropScene.NONE, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.PHOTO),
+			featuredBackdropScenes
 		)
 	}
 
 	@Test
-	fun legacySceneryRemainsAvailableWhileSelected() {
-		val supported = listOf(BackdropScene.NONE, BackdropScene.PHOTO, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE)
-
-		for (scene in BackdropScene.entries) {
-			val expected = if (scene.drawsScenery) {
-				supported + scene
-			} else {
-				supported
-			}
-
-			assertEquals(expected, availableBackdropScenes(scene))
-			assertTrue(scene in availableBackdropScenes(scene))
-		}
+	fun pickerOffersEveryBackdropExactlyOnce() {
+		val options = featuredBackdropScenes + classicBackdropScenes
+		assertEquals(BackdropScene.entries.size, options.size)
+		assertEquals(BackdropScene.entries.toSet(), options.toSet())
+		assertTrue(classicBackdropScenes.all { it.drawsScenery })
 	}
 
 	@Test

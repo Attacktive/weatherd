@@ -186,7 +186,7 @@
 	<string name="backdrop_beach">해변</string>
 	<string name="backdrop_mountains">산</string>
 	<string name="backdrop_countryside">시골</string>
-	<string name="backdrop_not_recommended">%1$s (권장하지 않음)</string>
+	<string name="backdrop_classic_scenes">클래식 풍경</string>
 	<string name="backdrop_photo">내 사진</string>
 	<string name="backdrop_cloud_mountains">구름 산맥</string>
 	<string name="backdrop_treescape">나무 풍경</string>

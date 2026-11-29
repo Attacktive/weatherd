@@ -186,7 +186,7 @@
 	<string name="backdrop_beach">ビーチ</string>
 	<string name="backdrop_mountains">山</string>
 	<string name="backdrop_countryside">田園</string>
-	<string name="backdrop_not_recommended">%1$s（非推奨）</string>
+	<string name="backdrop_classic_scenes">クラシックな風景</string>
 	<string name="backdrop_photo">自分の写真</string>
 	<string name="backdrop_cloud_mountains">雲の山々</string>
 	<string name="backdrop_treescape">木々の風景</string>

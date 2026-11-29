@@ -94,6 +94,36 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun classicBackdropCanBeSelectedAndItsGroupReopens() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LAKE))
+			clickText(R.string.appearance_category_scenery)
+			clickText(R.string.backdrop_lake)
+			scrollTo(R.string.backdrop_classic_scenes)
+			assertAbsent(R.string.backdrop_metropolis)
+
+			clickText(R.string.backdrop_classic_scenes)
+			scrollTo(R.string.backdrop_metropolis)
+			assertEquals(BackdropScene.LAKE, repository.settings.first().backdropScene)
+
+			clickText(R.string.backdrop_metropolis)
+			waitUntil("Metropolis selection persisted") { runBlocking { repository.settings.first().backdropScene == BackdropScene.METROPOLIS } }
+			clickText(R.string.backdrop_metropolis)
+			scrollTo(R.string.backdrop_beach)
+			clickText(R.string.backdrop_beach)
+			waitUntil("Reopened classic group allows switching to Beach") { runBlocking { repository.settings.first().backdropScene == BackdropScene.BEACH } }
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun treescapeSeasonRemainsEditableWithoutOptionalTrees() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

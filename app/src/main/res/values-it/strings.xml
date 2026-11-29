@@ -186,7 +186,7 @@
 	<string name="backdrop_beach">Spiaggia</string>
 	<string name="backdrop_mountains">Montagne</string>
 	<string name="backdrop_countryside">Campagna</string>
-	<string name="backdrop_not_recommended">%1$s (Da evitare)</string>
+	<string name="backdrop_classic_scenes">Scene classiche</string>
 	<string name="backdrop_photo">Le tue foto</string>
 	<string name="backdrop_cloud_mountains">Montagne tra le nuvole</string>
 	<string name="backdrop_treescape">Paesaggio alberato</string>

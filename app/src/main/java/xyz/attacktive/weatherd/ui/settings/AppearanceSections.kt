@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.DropdownMenuItem
@@ -81,8 +83,9 @@ import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
-import xyz.attacktive.weatherd.domain.model.availableBackdropScenes
+import xyz.attacktive.weatherd.domain.model.classicBackdropScenes
 import xyz.attacktive.weatherd.domain.model.drawsScenery
+import xyz.attacktive.weatherd.domain.model.featuredBackdropScenes
 import xyz.attacktive.weatherd.platform.lensFlareMotionSupported
 import xyz.attacktive.weatherd.ui.rememberControlledSliderState
 
@@ -610,6 +613,7 @@ private fun SunColorPicker(settings: AppSettings, defaults: AppSettings, onSave:
 @Composable
 internal fun BackdropSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
+	var classicsExpanded by remember(expanded) { mutableStateOf(settings.backdropScene.drawsScenery) }
 
 	ResettableSectionLabel(
 		text = stringResource(R.string.section_backdrop),
@@ -629,20 +633,45 @@ internal fun BackdropSection(settings: AppSettings, defaults: AppSettings, onSav
 		)
 
 		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-			availableBackdropScenes(settings.backdropScene).forEach { scene ->
-				DropdownMenuItem(
-					text = { Text(formatBackdrop(scene)) },
-					onClick = {
-						if (scene != settings.backdropScene) {
-							onSave(settings.copy(backdropScene = scene))
-						}
+			val selectScene: (BackdropScene) -> Unit = { scene ->
+				if (scene != settings.backdropScene) {
+					onSave(settings.copy(backdropScene = scene))
+				}
 
-						expanded = false
-					}
-				)
+				expanded = false
+			}
+
+			featuredBackdropScenes.forEach { scene ->
+				BackdropMenuItem(scene, settings.backdropScene, selectScene)
+			}
+
+			DropdownMenuItem(
+				text = { Text(stringResource(R.string.backdrop_classic_scenes)) },
+				onClick = { classicsExpanded = !classicsExpanded },
+				trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = classicsExpanded) }
+			)
+
+			if (classicsExpanded) {
+				classicBackdropScenes.forEach { scene ->
+					BackdropMenuItem(scene, settings.backdropScene, selectScene)
+				}
 			}
 		}
 	}
+}
+
+@Composable
+private fun BackdropMenuItem(scene: BackdropScene, selected: BackdropScene, onSelect: (BackdropScene) -> Unit) {
+	DropdownMenuItem(
+		text = { Text(formatBackdrop(scene)) },
+		onClick = { onSelect(scene) },
+		modifier = Modifier.padding(start = if (scene.drawsScenery) 16.dp else 0.dp),
+		trailingIcon = {
+			if (scene == selected) {
+				Icon(Icons.Filled.Check, contentDescription = null)
+			}
+		}
+	)
 }
 
 /**
@@ -1012,24 +1041,16 @@ private fun formatSunColor(preset: SunColorPreset) = when (preset) {
 }
 
 @Composable
-internal fun formatBackdrop(scene: BackdropScene, includeRecommendation: Boolean = true): String {
-	val label = when (scene) {
-		BackdropScene.NONE -> stringResource(R.string.backdrop_none)
-		BackdropScene.METROPOLIS -> stringResource(R.string.backdrop_metropolis)
-		BackdropScene.BEACH -> stringResource(R.string.backdrop_beach)
-		BackdropScene.MOUNTAINS -> stringResource(R.string.backdrop_mountains)
-		BackdropScene.COUNTRYSIDE -> stringResource(R.string.backdrop_countryside)
-		BackdropScene.PHOTO -> stringResource(R.string.backdrop_photo)
-		BackdropScene.CLOUD_MOUNTAINS -> stringResource(R.string.backdrop_cloud_mountains)
-		BackdropScene.TREESCAPE -> stringResource(R.string.backdrop_treescape)
-		BackdropScene.LAKE -> stringResource(R.string.backdrop_lake)
-	}
-
-	return if (scene.drawsScenery && includeRecommendation) {
-		stringResource(R.string.backdrop_not_recommended, label)
-	} else {
-		label
-	}
+internal fun formatBackdrop(scene: BackdropScene) = when (scene) {
+	BackdropScene.NONE -> stringResource(R.string.backdrop_none)
+	BackdropScene.METROPOLIS -> stringResource(R.string.backdrop_metropolis)
+	BackdropScene.BEACH -> stringResource(R.string.backdrop_beach)
+	BackdropScene.MOUNTAINS -> stringResource(R.string.backdrop_mountains)
+	BackdropScene.COUNTRYSIDE -> stringResource(R.string.backdrop_countryside)
+	BackdropScene.PHOTO -> stringResource(R.string.backdrop_photo)
+	BackdropScene.CLOUD_MOUNTAINS -> stringResource(R.string.backdrop_cloud_mountains)
+	BackdropScene.TREESCAPE -> stringResource(R.string.backdrop_treescape)
+	BackdropScene.LAKE -> stringResource(R.string.backdrop_lake)
 }
 
 @Composable

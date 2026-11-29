@@ -210,7 +210,7 @@
 	<string name="backdrop_beach">Beach</string>
 	<string name="backdrop_mountains">Mountains</string>
 	<string name="backdrop_countryside">Countryside</string>
-	<string name="backdrop_not_recommended">%1$s (Not recommended)</string>
+	<string name="backdrop_classic_scenes">Classic scenes</string>
 	<string name="backdrop_photo">Your photos</string>
 	<string name="backdrop_cloud_mountains">Cloud mountains</string>
 	<string name="backdrop_treescape">Treescape</string>
