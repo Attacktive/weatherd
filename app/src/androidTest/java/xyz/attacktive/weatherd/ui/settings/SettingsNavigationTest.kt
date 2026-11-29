@@ -107,21 +107,38 @@ class SettingsNavigationTest {
 			clickText(R.string.backdrop_lake)
 			scrollTo(R.string.backdrop_classic_scenes)
 			assertAbsent(R.string.backdrop_metropolis)
+			assertClassicGroupState(R.string.group_collapsed)
 
 			clickText(R.string.backdrop_classic_scenes)
+			assertClassicGroupState(R.string.group_expanded)
 			scrollTo(R.string.backdrop_metropolis)
 			assertEquals(BackdropScene.LAKE, repository.settings.first().backdropScene)
 
 			clickText(R.string.backdrop_metropolis)
 			waitUntil("Metropolis selection persisted") { runBlocking { repository.settings.first().backdropScene == BackdropScene.METROPOLIS } }
+			waitUntil("Backdrop menu dismissed") { !isVisible(R.string.backdrop_classic_scenes) && !isVisible(R.string.backdrop_beach) }
 			clickText(R.string.backdrop_metropolis)
+			scrollTo(R.string.backdrop_metropolis)
+			waitForNode("Metropolis marked as selected") {
+				isMenuRow(it, R.string.backdrop_metropolis) && (it.isSelected || AccessibilityNodeInfoCompat.wrap(it).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE)
+			}
+
 			scrollTo(R.string.backdrop_beach)
-			clickText(R.string.backdrop_beach)
+			click(waitForNode("Clickable Beach menu row") { isMenuRow(it, R.string.backdrop_beach) })
 			waitUntil("Reopened classic group allows switching to Beach") { runBlocking { repository.settings.first().backdropScene == BackdropScene.BEACH } }
 		} finally {
 			repository.save(original)
 		}
 	}
+
+	private fun assertClassicGroupState(@StringRes state: Int) {
+		waitForNode("Classic group: ${text(state)}") {
+			isMenuRow(it, R.string.backdrop_classic_scenes) && AccessibilityNodeInfoCompat.wrap(it).stateDescription?.toString() == text(state)
+		}
+	}
+
+	private fun isMenuRow(node: AccessibilityNodeInfo, @StringRes label: Int) =
+		node.isClickable && findNode(node) { matchesText(it, text(label)) } != null
 
 	@Test
 	fun treescapeSeasonRemainsEditableWithoutOptionalTrees() = runBlocking {

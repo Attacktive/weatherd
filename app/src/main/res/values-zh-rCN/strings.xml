@@ -186,7 +186,9 @@
 	<string name="backdrop_beach">海滩</string>
 	<string name="backdrop_mountains">山峦</string>
 	<string name="backdrop_countryside">乡村</string>
-	<string name="backdrop_classic_scenes">经典场景</string>
+	<string name="backdrop_classic_scenes">经典风光</string>
+	<string name="group_expanded">已展开</string>
+	<string name="group_collapsed">已收起</string>
 	<string name="backdrop_photo">我的照片</string>
 	<string name="backdrop_cloud_mountains">云雾山峦</string>
 	<string name="backdrop_treescape">树木风景</string>

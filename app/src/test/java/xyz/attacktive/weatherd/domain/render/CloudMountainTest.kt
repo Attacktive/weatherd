@@ -6,10 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
-import xyz.attacktive.weatherd.domain.model.classicBackdropScenes
 import xyz.attacktive.weatherd.domain.model.drawsScenery
-import xyz.attacktive.weatherd.domain.model.featuredBackdropScenes
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
+import xyz.attacktive.weatherd.ui.settings.classicBackdropScenes
+import xyz.attacktive.weatherd.ui.settings.featuredBackdropScenes
 
 class CloudMountainTest {
 	@Test

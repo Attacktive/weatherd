@@ -27,6 +27,3 @@ val BackdropScene.drawsScenery
 		BackdropScene.NONE, BackdropScene.PHOTO, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE -> false
 		BackdropScene.METROPOLIS, BackdropScene.BEACH, BackdropScene.MOUNTAINS, BackdropScene.COUNTRYSIDE -> true
 	}
-
-internal val featuredBackdropScenes = listOf(BackdropScene.NONE, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.PHOTO)
-internal val classicBackdropScenes = BackdropScene.entries.filter { it.drawsScenery }

@@ -186,7 +186,9 @@
 	<string name="backdrop_beach">Plaj</string>
 	<string name="backdrop_mountains">Dağlar</string>
 	<string name="backdrop_countryside">Kırsal</string>
-	<string name="backdrop_classic_scenes">Klasik sahneler</string>
+	<string name="backdrop_classic_scenes">Klasik manzaralar</string>
+	<string name="group_expanded">Genişletildi</string>
+	<string name="group_collapsed">Daraltıldı</string>
 	<string name="backdrop_photo">Fotoğraflarınız</string>
 	<string name="backdrop_cloud_mountains">Bulutlu dağlar</string>
 	<string name="backdrop_treescape">Ağaçlı manzara</string>

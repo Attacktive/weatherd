@@ -211,6 +211,8 @@
 	<string name="backdrop_mountains">Mountains</string>
 	<string name="backdrop_countryside">Countryside</string>
 	<string name="backdrop_classic_scenes">Classic scenes</string>
+	<string name="group_expanded">Expanded</string>
+	<string name="group_collapsed">Collapsed</string>
 	<string name="backdrop_photo">Your photos</string>
 	<string name="backdrop_cloud_mountains">Cloud mountains</string>
 	<string name="backdrop_treescape">Treescape</string>
