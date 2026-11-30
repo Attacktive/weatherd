@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
+import xyz.attacktive.weatherd.domain.model.usesElapsedClock
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
@@ -309,6 +310,8 @@ class SettingsRepository internal constructor(
 	val defaults = defaultAppSettings()
 	private val json = Json { ignoreUnknownKeys = true }
 
+	internal fun readOverrideClock() = clock()
+
 	private fun storedCustomSkyGradient(preferences: Preferences): CustomSkyGradient {
 		val raw = preferences[Keys.CUSTOM_SKY_GRADIENT]
 		if (raw == null) {
@@ -378,6 +381,7 @@ class SettingsRepository internal constructor(
 		val OVERRIDE_WALL_DEADLINE = longPreferencesKey("weather_override_wall_deadline")
 		val OVERRIDE_ELAPSED_DEADLINE = longPreferencesKey("weather_override_elapsed_deadline")
 		val OVERRIDE_BOOT_COUNT = intPreferencesKey("weather_override_boot_count")
+		val OVERRIDE_PROCESS_TOKEN = stringPreferencesKey("weather_override_process_token")
 		val SCENE_SIMULATOR_PRESET_INDEX = intPreferencesKey("scene_simulator_preset_index")
 		val SCENE_SIMULATOR_DAY_PHASE = stringPreferencesKey("scene_simulator_day_phase")
 		val SCENE_SIMULATOR_CELESTIAL_PROGRESS = floatPreferencesKey("scene_simulator_celestial_progress")
@@ -639,7 +643,7 @@ class SettingsRepository internal constructor(
 				}
 				val timing = duration?.let {
 					val now = clock()
-					WeatherOverrideTiming(it, now.wallTimeMillis + it, now.elapsedRealtimeMillis + it, now.bootCount)
+					WeatherOverrideTiming(it, now.wallTimeMillis + it, now.elapsedRealtimeMillis + it, now.bootCount, now.processToken)
 				}
 				this[Keys.SCENE_SIMULATOR_PRESET_INDEX] = mutation.index.coerceAtLeast(0)
 				this[Keys.SCENE_MODE] = SceneMode.WEATHER_OVERRIDE.name
@@ -687,7 +691,7 @@ class SettingsRepository internal constructor(
 
 		val now = clock()
 
-		return now.bootCount != null && now.bootCount != timing.bootCount
+		return !timing.usesElapsedClock(now)
 	}
 
 	private fun MutablePreferences.normalizeSceneSelection() {
@@ -701,7 +705,7 @@ class SettingsRepository internal constructor(
 		}
 
 		val now = clock()
-		if (now.bootCount == null || now.bootCount == timing.bootCount) {
+		if (timing.usesElapsedClock(now)) {
 			return
 		}
 
@@ -712,7 +716,7 @@ class SettingsRepository internal constructor(
 			return
 		}
 
-		writeOverrideTiming(WeatherOverrideTiming(remaining, now.wallTimeMillis + remaining, now.elapsedRealtimeMillis + remaining, now.bootCount))
+		writeOverrideTiming(WeatherOverrideTiming(remaining, now.wallTimeMillis + remaining, now.elapsedRealtimeMillis + remaining, now.bootCount, now.processToken))
 	}
 
 	private fun storedOverrideTiming(preferences: Preferences): WeatherOverrideTiming? {
@@ -720,7 +724,7 @@ class SettingsRepository internal constructor(
 		val wall = preferences[Keys.OVERRIDE_WALL_DEADLINE] ?: return WeatherOverrideTiming(0L, 0L, 0L, null)
 		val elapsed = preferences[Keys.OVERRIDE_ELAPSED_DEADLINE] ?: return WeatherOverrideTiming(0L, 0L, 0L, null)
 
-		return WeatherOverrideTiming(duration.coerceAtLeast(0L), wall, elapsed, preferences[Keys.OVERRIDE_BOOT_COUNT])
+		return WeatherOverrideTiming(duration.coerceAtLeast(0L), wall, elapsed, preferences[Keys.OVERRIDE_BOOT_COUNT], preferences[Keys.OVERRIDE_PROCESS_TOKEN])
 	}
 
 	private fun MutablePreferences.writeOverrideTiming(timing: WeatherOverrideTiming?) {
@@ -728,6 +732,7 @@ class SettingsRepository internal constructor(
 		putOrRemove(Keys.OVERRIDE_WALL_DEADLINE, timing?.wallDeadlineMillis)
 		putOrRemove(Keys.OVERRIDE_ELAPSED_DEADLINE, timing?.elapsedDeadlineMillis)
 		putOrRemove(Keys.OVERRIDE_BOOT_COUNT, timing?.bootCount)
+		putOrRemove(Keys.OVERRIDE_PROCESS_TOKEN, timing?.processToken)
 	}
 
 	private fun MutablePreferences.selectSceneMode(mode: SceneMode) {

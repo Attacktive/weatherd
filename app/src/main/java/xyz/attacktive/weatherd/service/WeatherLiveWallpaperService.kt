@@ -140,6 +140,7 @@ class WeatherLiveWallpaperService: WallpaperService() {
 
 		override fun onVisibilityChanged(visible: Boolean) {
 			this.visible = visible
+			activeParams = null
 			weatherRefreshJob?.cancel()
 			choreographer.removeFrameCallback(this)
 			if (!visible) {

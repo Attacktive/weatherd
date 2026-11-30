@@ -8,5 +8,8 @@
 	<string name="weather_override_return_live">Revenir à la météo actuelle</string>
 	<string name="weather_override_choose_condition">Choisir une condition</string>
 	<string name="weather_override_manual_condition">Météo manuelle : %1$s</string>
-	<string name="weather_override_remaining_minutes">%1$d minutes restantes</string>
+	<plurals name="weather_override_remaining_minutes">
+		<item quantity="one">%1$d minute restante</item>
+		<item quantity="other">%1$d minutes restantes</item>
+	</plurals>
 </resources>

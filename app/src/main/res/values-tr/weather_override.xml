@@ -8,5 +8,8 @@
 	<string name="weather_override_return_live">Güncel hava durumuna dön</string>
 	<string name="weather_override_choose_condition">Bir hava durumu seçin</string>
 	<string name="weather_override_manual_condition">Elle seçilen hava durumu: %1$s</string>
-	<string name="weather_override_remaining_minutes">%1$d dakika kaldı</string>
+	<plurals name="weather_override_remaining_minutes">
+		<item quantity="one">%1$d dakika kaldı</item>
+		<item quantity="other">%1$d dakika kaldı</item>
+	</plurals>
 </resources>

@@ -3,10 +3,14 @@ package xyz.attacktive.weatherd.ui.weatheroverride
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -16,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.R
+import xyz.attacktive.weatherd.di.StorageModule
 import xyz.attacktive.weatherd.data.provider.ProviderEvaluationEntryPoint
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
@@ -52,5 +57,71 @@ class WeatherOverridePickerTest {
 			repository.save(original)
 		}
 		Unit
+	}
+
+	@Test
+	fun selectedWeatherPersistsAndPickerClosesAfterRecreationDuringWrite() = runBlocking {
+		assertPendingWriteSurvivesRecreation(
+			initialMode = SceneMode.LIVE,
+			button = R.string.weather_clear_sky,
+			expectedMode = SceneMode.WEATHER_OVERRIDE
+		)
+	}
+
+	@Test
+	fun returnToLivePersistsAndPickerClosesAfterRecreationDuringWrite() = runBlocking {
+		assertPendingWriteSurvivesRecreation(
+			initialMode = SceneMode.WEATHER_OVERRIDE,
+			button = R.string.weather_override_return_live,
+			expectedMode = SceneMode.LIVE
+		)
+	}
+
+	private suspend fun assertPendingWriteSurvivesRecreation(initialMode: SceneMode, button: Int, expectedMode: SceneMode) {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		val release = CompletableDeferred<Unit>()
+
+		try {
+			if (initialMode == SceneMode.WEATHER_OVERRIDE) {
+				repository.update(listOf(SettingsMutation.SetWeatherOverride(1, null)))
+			} else {
+				repository.update(listOf(SettingsMutation.SceneModeSelection(initialMode)))
+			}
+
+			ActivityScenario.launch(WeatherOverrideActivity::class.java).use { scenario ->
+				compose.onNodeWithText(context.getString(button)).assertExists()
+				kotlinx.coroutines.coroutineScope {
+					val started = CompletableDeferred<Unit>()
+					val blocker = async(Dispatchers.IO) {
+						StorageModule.provideDataStore(context).updateData { preferences ->
+							started.complete(Unit)
+							release.await()
+							preferences
+						}
+					}
+
+					try {
+						withTimeout(5_000) { started.await() }
+						compose.onNodeWithText(context.getString(button)).performClick()
+						scenario.recreate()
+					} finally {
+						release.complete(Unit)
+						blocker.await()
+					}
+				}
+
+				val persisted = withTimeout(5_000) { repository.settings.first { it.sceneMode == expectedMode } }
+				if (expectedMode == SceneMode.WEATHER_OVERRIDE) {
+					assertEquals(0, persisted.sceneSimulatorPresetIndex)
+				}
+
+				compose.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
+			}
+		} finally {
+			release.complete(Unit)
+			repository.save(original)
+		}
 	}
 }

@@ -466,6 +466,44 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
+	fun `unknown boot count expires by elapsed time after wall clock rollback`() = runTest {
+		val store = dataStore()
+		var now = OverrideClockReading(10_000_000L, 10_000L, null, "process-one")
+		val repository = SettingsRepository(store) { now }
+		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
+		now = OverrideClockReading(1_000_000L, 1_810_000L, null, "process-one")
+		assertEquals(1_800_000L, SettingsRepository(store) { now }.settings.first().weatherOverrideRemainingMillis(now))
+		now = OverrideClockReading(1_000_000L, 3_610_000L, null, "process-one")
+		repository.update(listOf(SettingsMutation.ExpireWeatherOverride))
+		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
+	}
+
+	@Test
+	fun `unknown boot count reanchors from wall time on process restart`() = runTest {
+		val store = dataStore()
+		var now = OverrideClockReading(10_000_000L, 10_000L, null, "process-one")
+		val repository = SettingsRepository(store) { now }
+		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
+		now = OverrideClockReading(10_600_000L, 20L, null, "process-two")
+		assertEquals(3_000_000L, SettingsRepository(store) { now }.settings.first().weatherOverrideRemainingMillis(now))
+		now = OverrideClockReading(1_000_000L, 3_000_020L, null, "process-two")
+		repository.update(listOf(SettingsMutation.ExpireWeatherOverride))
+		assertEquals(SceneMode.LIVE, SettingsRepository(store) { now }.settings.first().sceneMode)
+	}
+
+	@Test
+	fun `unknown boot count restart persists expiry when wall deadline has passed`() = runTest {
+		val store = dataStore()
+		var now = OverrideClockReading(10_000_000L, 10_000L, null, "process-one")
+		val repository = SettingsRepository(store) { now }
+		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
+		now = OverrideClockReading(13_600_000L, 20L, null, "process-two")
+		assertEquals(SceneMode.LIVE, SettingsRepository(store) { now }.settings.first().sceneMode)
+		now = OverrideClockReading(1_000_000L, 30L, null, "process-two")
+		assertEquals(SceneMode.LIVE, SettingsRepository(store) { now }.settings.first().sceneMode)
+	}
+
+	@Test
 	fun `reboot uses wall deadline capped to original duration and stale expiry cannot cancel new override`() = runTest {
 		val store = dataStore()
 		var now = OverrideClockReading(10_000_000L, 100L, 1)

@@ -140,6 +140,34 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `manual weather uses restored device solar timing until a different fix is known`() {
+		val now = Instant.parse("2026-06-01T12:00:00Z").epochSecond
+		val settings = AppSettings(useDeviceLocation = true, celestialArcEnabled = true)
+		val location = GeoLocation(0.0, 0.0)
+		val state = WeatherSceneState(
+			settings = settings,
+			snapshot = snapshotWith(0).copy(
+				observedAtEpochSeconds = now,
+				sunriseEpochSeconds = now + 4 * 3600,
+				sunsetEpochSeconds = now + 10 * 3600
+			),
+			snapshotTarget = WeatherSceneTarget.from(settings, location),
+			restoredSnapshot = true
+		)
+		val live = provider.paramsFor(now, state)
+		val manual = state.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE))
+		val restored = provider.paramsFor(now, manual)
+		assertEquals(DayPhase.NIGHT, live.dayPhase)
+		assertEquals(live.dayPhase, restored.dayPhase)
+		assertEquals(live.celestialProgress, restored.celestialProgress, 0f)
+
+		val differentFix = manual.copy(deviceLocation = GeoLocation(0.0, 1.0))
+		val noSnapshot = differentFix.copy(snapshot = null, snapshotTarget = null)
+		assertEquals(provider.paramsFor(now, noSnapshot).dayPhase, provider.paramsFor(now, differentFix).dayPhase)
+		assertEquals(provider.paramsFor(now, noSnapshot).celestialProgress, provider.paramsFor(now, differentFix).celestialProgress, 0f)
+	}
+
+	@Test
 	fun `manual weather continues acquisition and live mode receives the fetched snapshot`() = runTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,

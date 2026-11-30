@@ -216,7 +216,7 @@ class VisibleWeatherRefreshTest {
 		val fixture = Fixture(backgroundScope)
 		fixture.settings.value = fixture.settings.value.copy(
 			sceneMode = SceneMode.WEATHER_OVERRIDE,
-			weatherOverrideTiming = WeatherOverrideTiming(1_000L, 500L, 500L, 1),
+			weatherOverrideTiming = WeatherOverrideTiming(1_000L, Long.MAX_VALUE, 500L, null),
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
 		)
 		runCurrent()
@@ -224,10 +224,31 @@ class VisibleWeatherRefreshTest {
 		coEvery { fixture.repository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } coAnswers {
 			fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE, weatherOverrideTiming = null)
 		}
-		backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible { OverrideClockReading(1_000L, 1_000L, 1) } }
+		backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible { OverrideClockReading(Long.MAX_VALUE, 1_000L, null) } }
 		runCurrent()
 		assertEquals(SceneMode.LIVE, fixture.provider.sceneState.value.settings.sceneMode)
 		assertEquals(WeatherNotice.UNAVAILABLE, fixture.provider.paramsFor(START_SECONDS).weatherNotice)
+	}
+
+	@Test
+	fun `expired override never reaches the first frame while cleanup is suspended`() = runTest {
+		val fixture = Fixture(backgroundScope)
+		fixture.settings.value = fixture.settings.value.copy(
+			sceneMode = SceneMode.WEATHER_OVERRIDE,
+			weatherOverrideTiming = WeatherOverrideTiming(1_000L, Long.MAX_VALUE, 1_000L, null, "current process"),
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
+		)
+		every { fixture.repository.readOverrideClock() } returns OverrideClockReading(0L, 1_000L, null, "current process")
+		coEvery { fixture.repository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } coAnswers { awaitCancellation() }
+		runCurrent()
+		assertEquals(WeatherNotice.UNAVAILABLE, fixture.provider.paramsFor(START_SECONDS).weatherNotice)
+		assertNull(fixture.provider.paramsFor(START_SECONDS).precipitation)
+		backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible() }
+		runCurrent()
+
+		assertEquals(SceneMode.WEATHER_OVERRIDE, fixture.provider.sceneState.value.settings.sceneMode)
+		assertEquals(WeatherNotice.UNAVAILABLE, fixture.provider.paramsFor(START_SECONDS).weatherNotice)
+		assertNull(fixture.provider.paramsFor(START_SECONDS).precipitation)
 	}
 
 	private class Fixture(scope: CoroutineScope, geocoder: ReverseGeocodingRepository = mockk()) {
@@ -244,6 +265,7 @@ class VisibleWeatherRefreshTest {
 		}
 		val repository = mockk<SettingsRepository> {
 			every { defaults } returns AppSettings()
+			every { readOverrideClock() } returns OverrideClockReading(100L, 100L, null)
 			every { settings } returns this@Fixture.settings
 		}
 		private val photos = mockk<PhotoBackgroundRepository> {

@@ -77,7 +77,6 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
-import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherFallbackReason
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSource
@@ -297,7 +296,7 @@ private fun AdvancedSettingsTab(viewModel: SettingsViewModel, scrollState: Scrol
 	val onSave = settingsChangeCallback(settings, viewModel::applySettingsChange)
 
 	SettingsTabContent(scrollState) {
-		SceneSimulatorSection(settings = settings, onSave = onSave)
+		SceneSimulatorSection(settings.sceneSimulatorEnabled, viewModel::setSceneSimulatorEnabled)
 
 		if (BuildConfig.DEBUG) {
 			Spacer(modifier = Modifier.height(24.dp))
@@ -615,21 +614,14 @@ private fun rememberCurrentHomeLauncher(): HomeLauncher? {
 }
 
 @Composable
-private fun SceneSimulatorSection(settings: AppSettings, onSave: (AppSettings) -> Unit) {
+private fun SceneSimulatorSection(enabled: Boolean, onToggle: (Boolean) -> Unit) {
 	SectionLabel(stringResource(R.string.section_preview_tools))
 
 	ToggleSetting(
 		label = stringResource(R.string.label_scene_simulator),
 		subtitle = stringResource(R.string.subtitle_scene_simulator),
-		checked = settings.sceneSimulatorEnabled,
-		onToggle = {
-			val disablingFullSimulation = !it && settings.sceneMode == SceneMode.FULL_SIMULATION
-			onSave(settings.copy(
-				sceneSimulatorEnabled = it,
-				sceneMode = if (disablingFullSimulation) SceneMode.LIVE else settings.sceneMode,
-				weatherOverrideTiming = if (disablingFullSimulation) null else settings.weatherOverrideTiming
-			))
-		}
+		checked = enabled,
+		onToggle = onToggle
 	)
 }
 

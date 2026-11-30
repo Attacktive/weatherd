@@ -36,7 +36,6 @@ import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.GeoLocation
 import xyz.attacktive.weatherd.domain.model.OverrideClockReading
 import xyz.attacktive.weatherd.domain.model.SceneMode
-import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
@@ -127,6 +126,8 @@ private data class WeatherRefreshFailure(
 	val epochSeconds: Long,
 	val retryDelaySeconds: Long
 )
+
+private data class SceneTiming(val phase: DayPhase, val progress: Float)
 
 internal enum class WeatherRefreshOutcome {
 	REFRESHED,
@@ -258,7 +259,7 @@ class WeatherSceneProvider @Inject constructor(
 			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason)
 		}
 
-		if (sceneMode == SceneMode.WEATHER_OVERRIDE) {
+		if (sceneMode == SceneMode.WEATHER_OVERRIDE && !weatherOverrideExpired(state.settings)) {
 			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason, manualWeather = true)
 		}
 
@@ -561,7 +562,7 @@ class WeatherSceneProvider @Inject constructor(
 		}
 	}
 
-	internal suspend fun expireWeatherOverrideWhileVisible(clock: () -> OverrideClockReading = { overrideClockReading(context) }) {
+	internal suspend fun expireWeatherOverrideWhileVisible(clock: () -> OverrideClockReading = settingsRepository::readOverrideClock) {
 		sceneState.map { it.settings }.distinctUntilChanged().collectLatest { settings ->
 			if (settings.sceneMode != SceneMode.WEATHER_OVERRIDE) {
 				return@collectLatest
@@ -579,55 +580,70 @@ class WeatherSceneProvider @Inject constructor(
 		}
 	}
 
+	private fun weatherOverrideExpired(settings: AppSettings) = settings.weatherOverrideTiming != null && settings.weatherOverrideRemainingMillis(settingsRepository.readOverrideClock()) == 0L
+
+	private fun matchingSolarSnapshot(state: WeatherSceneState): WeatherSnapshot? {
+		val target = state.snapshotTarget ?: return null
+		val unknownDeviceFix = state.restoredSnapshot && target.useDeviceLocation && state.deviceLocation == null && WeatherSceneTarget.selectsDeviceLocation(state.settings)
+
+		return state.snapshot.takeIf { unknownDeviceFix || target.matchesLocation(state.settings, state.deviceLocation) }
+	}
+
+	private fun snapshotTiming(nowEpochSeconds: Long, snapshot: WeatherSnapshot, celestialArcEnabled: Boolean): SceneTiming {
+		val phase = dayPhaseFor(
+			nowEpochSeconds,
+			snapshot.sunriseEpochSeconds,
+			snapshot.sunsetEpochSeconds,
+			snapshot.observation.isDay,
+			snapshot.observedAtEpochSeconds,
+			snapshot.locationLongitude,
+			snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
+		)
+		val completeSolarTimes = snapshot.sunriseEpochSeconds != null && snapshot.sunsetEpochSeconds != null
+		val progress = dayPhaseProgressFor(
+			nowEpochSeconds,
+			snapshot.sunriseEpochSeconds,
+			snapshot.sunsetEpochSeconds,
+			phase,
+			celestialArcEnabled && (!snapshot.isDayAuthoritativeWithoutCompleteSolarTimes || completeSolarTimes),
+			snapshot.locationLongitude
+		)
+
+		return SceneTiming(phase, progress)
+	}
+
+	private fun localTiming(nowEpochSeconds: Long, state: WeatherSceneState): SceneTiming {
+		val settings = state.settings
+		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(settings)
+		val latitude = if (usesDeviceLocation) state.deviceLocation?.latitude else settings.manualLatitude
+		val longitude = if (usesDeviceLocation) state.deviceLocation?.longitude else settings.manualLongitude
+		val solarTimes = if (latitude != null && longitude != null) localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude) else null
+		val phase = fallbackDayPhase(nowEpochSeconds, solarTimes)
+		val progress = dayPhaseProgressFor(
+			nowEpochSeconds,
+			solarTimes?.sunriseEpochSeconds,
+			solarTimes?.sunsetEpochSeconds,
+			phase,
+			settings.celestialArcEnabled && (solarTimes == null || solarTimes.sunriseEpochSeconds != null)
+		)
+
+		return SceneTiming(phase, progress)
+	}
+
+	private fun simulatorTiming(nowEpochSeconds: Long, state: WeatherSceneState, manualWeather: Boolean): SceneTiming {
+		if (!manualWeather) {
+			return SceneTiming(state.settings.sceneSimulatorDayPhase, state.settings.sceneSimulatorCelestialProgress.coerceIn(0f, 1f))
+		}
+
+		val snapshot = matchingSolarSnapshot(state) ?: return localTiming(nowEpochSeconds, state)
+
+		return snapshotTiming(nowEpochSeconds, snapshot, state.settings.celestialArcEnabled)
+	}
+
 	/** The persisted simulator scene, carrying the same display preferences as live weather while replacing its meteorological fields. */
 	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, manualWeather: Boolean = false) = with(state.settings) {
 		val preset = SCENE_PRESETS[sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)]
-		val matchingSnapshot = state.snapshot.takeIf { manualWeather && state.snapshotTarget?.matchesLocation(state.settings, state.deviceLocation) == true }
-		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(state.settings)
-		val latitude = if (usesDeviceLocation) state.deviceLocation?.latitude else manualLatitude
-		val longitude = if (usesDeviceLocation) state.deviceLocation?.longitude else manualLongitude
-		val solarTimes = if (manualWeather && matchingSnapshot == null && latitude != null && longitude != null) {
-			localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude)
-		} else {
-			null
-		}
-
-		val phase = if (!manualWeather) {
-			sceneSimulatorDayPhase
-		} else if (matchingSnapshot != null) {
-			dayPhaseFor(
-				nowEpochSeconds,
-				matchingSnapshot.sunriseEpochSeconds,
-				matchingSnapshot.sunsetEpochSeconds,
-				matchingSnapshot.observation.isDay,
-				matchingSnapshot.observedAtEpochSeconds,
-				matchingSnapshot.locationLongitude,
-				matchingSnapshot.isDayAuthoritativeWithoutCompleteSolarTimes
-			)
-		} else {
-			fallbackDayPhase(nowEpochSeconds, solarTimes)
-		}
-
-		val progress = if (!manualWeather) {
-			sceneSimulatorCelestialProgress.coerceIn(0f, 1f)
-		} else if (matchingSnapshot != null) {
-			dayPhaseProgressFor(
-				nowEpochSeconds,
-				matchingSnapshot.sunriseEpochSeconds,
-				matchingSnapshot.sunsetEpochSeconds,
-				phase,
-				celestialArcEnabled && !(matchingSnapshot.isDayAuthoritativeWithoutCompleteSolarTimes && (matchingSnapshot.sunriseEpochSeconds == null || matchingSnapshot.sunsetEpochSeconds == null)),
-				matchingSnapshot.locationLongitude
-			)
-		} else {
-			dayPhaseProgressFor(
-				nowEpochSeconds,
-				solarTimes?.sunriseEpochSeconds,
-				solarTimes?.sunsetEpochSeconds,
-				phase,
-				celestialArcEnabled && (solarTimes == null || solarTimes.sunriseEpochSeconds != null)
-			)
-		}
+		val timing = simulatorTiming(nowEpochSeconds, state, manualWeather)
 
 		val weatherLabel = if (!showWeatherLabel) {
 			null
@@ -639,7 +655,7 @@ class WeatherSceneProvider @Inject constructor(
 
 		debugSceneParams(
 			preset = preset,
-			dayPhase = phase,
+			dayPhase = timing.phase,
 			holidayCelebration = holiday,
 			birthdayGreeting = birthdayGreetingFor(holiday),
 			precipitationScale = precipitationIntensityScale,
@@ -666,7 +682,7 @@ class WeatherSceneProvider @Inject constructor(
 			sunbeamMode = sunbeamMode,
 			lensFlareEnabled = lensFlareEnabled,
 			rainbowSizeScale = rainbowSizeScale,
-			celestialProgress = progress,
+			celestialProgress = timing.progress,
 			lensFlareMotionEnabled = lensFlareMotionEnabled,
 			distantAircraftEnabled = distantAircraftEnabled,
 			birdFlockSize = birdFlockSize,
@@ -934,22 +950,12 @@ class WeatherSceneProvider @Inject constructor(
 
 	/** Derives offline lighting from the captured location; only an unknown location needs a coarse local-clock approximation. */
 	private fun fallbackParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason): SceneParams = with(state.settings) {
-		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(state.settings)
-		val latitude = if (usesDeviceLocation) state.deviceLocation?.latitude else manualLatitude
-		val longitude = if (usesDeviceLocation) state.deviceLocation?.longitude else manualLongitude
-
-		val solarTimes = if (latitude != null && longitude != null) {
-			localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude)
-		} else {
-			null
-		}
-
-		val phase = fallbackDayPhase(nowEpochSeconds, solarTimes)
+		val timing = localTiming(nowEpochSeconds, state)
 
 		SceneParams(
 			weatherNotice = WeatherNotice.UNAVAILABLE.takeUnless { hideStaleWeatherWarning },
-			dayPhase = phase,
-			holidayCelebration = visibleHolidayCelebration(phase, holiday),
+			dayPhase = timing.phase,
+			holidayCelebration = visibleHolidayCelebration(timing.phase, holiday),
 			birthdayGreeting = birthdayGreetingFor(holiday),
 			cloudiness = 0.05f,
 			fogDensity = 0f,
@@ -957,13 +963,7 @@ class WeatherSceneProvider @Inject constructor(
 			thunder = false,
 			windFactor = 0.2f,
 			moonPhase = moonPhaseFor(nowEpochSeconds),
-			celestialProgress = dayPhaseProgressFor(
-				nowEpochSeconds,
-				solarTimes?.sunriseEpochSeconds,
-				solarTimes?.sunsetEpochSeconds,
-				phase,
-				celestialArcEnabled && (solarTimes == null || solarTimes.sunriseEpochSeconds != null)
-			),
+			celestialProgress = timing.progress,
 			backdropScene = backdropScene,
 			photoRevision = state.photoRevision,
 			precipitationScale = precipitationIntensityScale,

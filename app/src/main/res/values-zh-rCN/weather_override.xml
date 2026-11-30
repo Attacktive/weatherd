@@ -8,5 +8,7 @@
 	<string name="weather_override_return_live">返回实时天气</string>
 	<string name="weather_override_choose_condition">选择天气状况</string>
 	<string name="weather_override_manual_condition">手动天气：%1$s</string>
-	<string name="weather_override_remaining_minutes">剩余%1$d分钟</string>
+	<plurals name="weather_override_remaining_minutes">
+		<item quantity="other">剩余%1$d分钟</item>
+	</plurals>
 </resources>

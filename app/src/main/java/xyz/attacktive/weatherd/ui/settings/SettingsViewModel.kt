@@ -92,6 +92,10 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) }
 	}
 
+	fun setSceneSimulatorEnabled(enabled: Boolean) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.SceneSimulatorEnabled(enabled))) }
+	}
+
 	private val _appearancePresetMutationState = MutableStateFlow<AppearancePresetMutationState>(AppearancePresetMutationState.Idle)
 	val appearancePresetMutationState = _appearancePresetMutationState.asStateFlow()
 

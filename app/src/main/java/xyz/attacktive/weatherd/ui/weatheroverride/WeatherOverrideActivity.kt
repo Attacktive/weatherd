@@ -2,6 +2,8 @@ package xyz.attacktive.weatherd.ui.weatheroverride
 
 import javax.inject.Inject
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -32,13 +34,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
@@ -57,24 +64,45 @@ class WeatherOverrideActivity: ComponentActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContent {
+			val viewModel: WeatherOverridePickerViewModel = hiltViewModel()
 			val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
+			LaunchedEffect(viewModel) {
+				viewModel.finished.collect {
+					if (it) {
+						finish()
+					}
+				}
+			}
+
 			WeatherdTheme {
 				settings?.let { current ->
 					WeatherOverridePicker(
 						settings = current,
-						onSelect = { index, duration -> apply(SettingsMutation.SetWeatherOverride(index, duration)) },
-						onReturnLive = { apply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) },
+						onSelect = { index, duration -> viewModel.apply(SettingsMutation.SetWeatherOverride(index, duration)) },
+						onReturnLive = { viewModel.apply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) },
 						onExpire = { lifecycleScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } }
 					)
 				}
 			}
 		}
 	}
+}
 
-	private fun apply(mutation: SettingsMutation) {
-		lifecycleScope.launch {
+@HiltViewModel
+class WeatherOverridePickerViewModel @Inject constructor(private val settingsRepository: SettingsRepository): ViewModel() {
+	private val _finished = MutableStateFlow(false)
+	val finished = _finished.asStateFlow()
+	private var applying = false
+
+	fun apply(mutation: SettingsMutation) {
+		if (applying) {
+			return
+		}
+
+		applying = true
+		viewModelScope.launch {
 			settingsRepository.update(listOf(mutation))
-			finish()
+			_finished.value = true
 		}
 	}
 }
@@ -125,6 +153,24 @@ internal fun WeatherOverridePicker(settings: AppSettings, onSelect: (Int, Int?) 
 
 @Composable
 internal fun WeatherOverrideStatus(settings: AppSettings, onExpire: () -> Unit) {
+	val remaining = rememberWeatherOverrideRemaining(settings, onExpire)
+	if (settings.sceneMode != SceneMode.WEATHER_OVERRIDE || (remaining != null && remaining <= 0L)) {
+		Text(stringResource(if (settings.sceneMode == SceneMode.FULL_SIMULATION) R.string.scene_mode_simulated else R.string.scene_mode_live))
+		return
+	}
+
+	val condition = stringResource(SCENE_PRESETS[settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)].labelRes)
+	Text(stringResource(R.string.weather_override_manual_condition, condition))
+	if (settings.weatherOverrideTiming == null) {
+		Text(stringResource(R.string.weather_override_duration_indefinite))
+	} else if (remaining != null) {
+		val minutes = ((remaining + 59_999L) / 60_000L).toInt()
+		Text(pluralStringResource(R.plurals.weather_override_remaining_minutes, minutes, minutes))
+	}
+}
+
+@Composable
+private fun rememberWeatherOverrideRemaining(settings: AppSettings, onExpire: () -> Unit): Long? {
 	val context = LocalContext.current
 	val lifecycleOwner = LocalLifecycleOwner.current
 	var remaining by remember(settings) { mutableStateOf<Long?>(null) }
@@ -146,16 +192,5 @@ internal fun WeatherOverrideStatus(settings: AppSettings, onExpire: () -> Unit) 
 		}
 	}
 
-	val active = settings.sceneMode == SceneMode.WEATHER_OVERRIDE && (remaining == null || remaining!! > 0L)
-	if (active) {
-		val condition = stringResource(SCENE_PRESETS[settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)].labelRes)
-		Text(stringResource(R.string.weather_override_manual_condition, condition))
-		if (settings.weatherOverrideTiming == null) {
-			Text(stringResource(R.string.weather_override_duration_indefinite))
-		} else {
-			remaining?.let { Text(stringResource(R.string.weather_override_remaining_minutes, ((it + 59_999L) / 60_000L).toInt())) }
-		}
-	} else {
-		Text(stringResource(if (settings.sceneMode == SceneMode.FULL_SIMULATION) R.string.scene_mode_simulated else R.string.scene_mode_live))
-	}
+	return remaining
 }

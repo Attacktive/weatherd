@@ -8,5 +8,7 @@
 	<string name="weather_override_return_live">現在の天気に戻す</string>
 	<string name="weather_override_choose_condition">天気を選んでください</string>
 	<string name="weather_override_manual_condition">手動の天気: %1$s</string>
-	<string name="weather_override_remaining_minutes">残り%1$d分</string>
+	<plurals name="weather_override_remaining_minutes">
+		<item quantity="other">残り%1$d分</item>
+	</plurals>
 </resources>
