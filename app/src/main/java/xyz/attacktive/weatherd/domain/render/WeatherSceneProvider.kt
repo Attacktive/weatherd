@@ -4,9 +4,11 @@ import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -176,6 +178,7 @@ class WeatherSceneProvider @Inject constructor(
 		get() = _sceneState.value.deviceLocation
 
 	@Volatile private var geocodedKey: String? = null
+	private var labelLookup: Job? = null
 	private val cacheWrites = MutableStateFlow<CachedWeather?>(null)
 
 	init {
@@ -515,7 +518,9 @@ class WeatherSceneProvider @Inject constructor(
 					refreshFailure = null
 				}
 				val target = WeatherSceneTarget.from(requestSettings, location)
-				val cached = CachedWeather(weather, target, nowEpochSeconds, requestLocationLabel)
+				val state = sceneState.value
+				val label = requestLocationLabel ?: state.locationLabel.takeIf { state.locationLabelTarget?.matchesLocation(requestSettings, location) == true }
+				val cached = CachedWeather(weather, target, nowEpochSeconds, label)
 				_sceneState.update {
 					it.copy(
 						snapshot = weather,
@@ -620,7 +625,7 @@ class WeatherSceneProvider @Inject constructor(
 	 * Keeps [locationLabel] current: the user's own words in manual mode, a reverse-geocoded place name in device mode.
 	 * Device geocoding is cached per fix. It normally runs only for the wallpaper label, while Settings can explicitly request the same place name for its status row.
 	 */
-	private suspend fun refreshLocationLabel(settings: AppSettings, resolveForStatus: Boolean) {
+	private fun refreshLocationLabel(settings: AppSettings, resolveForStatus: Boolean) {
 		if (selectedManualLocation(settings) != null) {
 			publishLocationLabel(settings, settings.manualLocationLabel)
 			geocodedKey = null
@@ -646,10 +651,56 @@ class WeatherSceneProvider @Inject constructor(
 			return
 		}
 
-		val label = reverseGeocodingRepository.placeName(fix.latitude, fix.longitude)
-		publishLocationLabel(settings, label, fix)
-		geocodedKey = fixKey
-		publishStatus(settings)
+		startDeviceLabelLookup(fix, fixKey)
+	}
+
+	private fun startDeviceLabelLookup(fix: GeoLocation, fixKey: String) {
+		val lookup = synchronized(deviceFixLock) {
+			if (fix != lastDeviceFix || labelLookup?.isCompleted == false) {
+				return
+			}
+
+			applicationScope.launch(start = CoroutineStart.LAZY) {
+				resolveDeviceLabel(fix, fixKey)
+			}.also { labelLookup = it }
+		}
+
+		lookup.start()
+	}
+
+	private suspend fun resolveDeviceLabel(fix: GeoLocation, fixKey: String) {
+		val label = try {
+			reverseGeocodingRepository.placeName(fix.latitude, fix.longitude)
+		} catch (canceled: CancellationException) {
+			throw canceled
+		} catch (failure: Exception) {
+			logger.error(TAG, "Device place name unavailable", failure)
+			null
+		}
+
+		synchronized(deviceFixLock) {
+			val current = sceneState.value.settings
+			if (lastDeviceFix != fix || !WeatherSceneTarget.selectsDeviceLocation(current)) {
+				return
+			}
+
+			publishLocationLabel(current, label, fix)
+			geocodedKey = fixKey
+			if (label != null) {
+				retainResolvedLabel(current, fix, label)
+			}
+
+			publishStatus(current)
+		}
+	}
+
+	private fun retainResolvedLabel(settings: AppSettings, fix: GeoLocation, label: String) = synchronized(weatherRequestLock) {
+		val cached = cacheWrites.value ?: return@synchronized
+		if (cached.locationLabel == null && cached.target.matchesLocation(settings, fix)) {
+			val updated = cached.copy(locationLabel = label)
+			_sceneState.update { it.copy(snapshotNotice = updated.notice) }
+			cacheWrites.value = updated
+		}
 	}
 
 	private fun publishLocationLabel(settings: AppSettings, label: String?, deviceLocation: GeoLocation? = null) {
@@ -689,6 +740,8 @@ class WeatherSceneProvider @Inject constructor(
 		}
 
 		if (location != lastDeviceFix) {
+			labelLookup?.cancel()
+			labelLookup = null
 			_sceneState.update { it.copy(deviceLocation = location, locationLabel = null, locationLabelTarget = null) }
 			publishStatus(settings)
 

@@ -364,8 +364,9 @@ class WeatherSceneProviderTest {
 	private val logger = mockk<AppLogger>(relaxed = true)
 
 	private val applicationScope = CoroutineScope(UnconfinedTestDispatcher())
+	private val weatherCache = weatherCacheFixture()
 	private val provider by lazy {
-		WeatherSceneProvider(context, locationRepository, weatherRepository, reverseGeocodingRepository, settingsRepository, photoBackgroundRepository, logger, applicationScope, weatherCacheFixture())
+		WeatherSceneProvider(context, locationRepository, weatherRepository, reverseGeocodingRepository, settingsRepository, photoBackgroundRepository, logger, applicationScope, weatherCache)
 	}
 
 	@After
@@ -848,48 +849,44 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `settings changed during reverse geocoding cannot invalidate a newer request`() = runTest {
-		val settings = MutableStateFlow(AppSettings(useDeviceLocation = true))
-		every { settingsRepository.settings } returns settings
+	fun `late device place name backfills retained weather and its persisted record`() = runTest {
+		val label = CompletableDeferred<String>()
+		val weather = snapshotWith(weatherCode = 3)
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
-		val reverseGeocodingStarted = CompletableDeferred<Unit>()
-		val releaseReverseGeocoding = CompletableDeferred<Unit>()
-		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers {
-			reverseGeocodingStarted.complete(Unit)
-			releaseReverseGeocoding.await()
-			"Seoul"
-		}
+		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers { label.await() }
+		coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(weather)
+		provider.refresh(1_000_000L, force = true, resolveLocationName = true)
+		assertEquals(WeatherNotice(1_000_000L, null), provider.sceneState.value.snapshotNotice)
 
-		val manualRequestStarted = CompletableDeferred<Unit>()
-		val releaseManualRequest = CompletableDeferred<Unit>()
-		coEvery { weatherRepository.current(44.5, 11.34) } coAnswers {
-			manualRequestStarted.complete(Unit)
-			releaseManualRequest.await()
-			Result.success(snapshotWith(weatherCode = 3, source = WeatherSource(WeatherProviderType.ITALIA_METEO)))
-		}
+		label.complete("Seoul")
+		runCurrent()
 
-		val obsoleteRefresh = async { provider.refreshWithResult(1_000_000L, force = true, resolveLocationName = true) }
-		reverseGeocodingStarted.await()
-		settings.value = settings.value.copy(
-			useDeviceLocation = false,
-			manualLatitude = 44.5,
-			manualLongitude = 11.34,
-			manualLocationLabel = "Bologna",
-			weatherProvider = WeatherProviderType.ITALIA_METEO
-		)
-		val currentRefresh = async { provider.refreshWithResult(1_000_060L, force = true) }
-		manualRequestStarted.await()
-		releaseReverseGeocoding.complete(Unit)
-		val obsoleteResult = obsoleteRefresh.await()
-		releaseManualRequest.complete(Unit)
-		val currentResult = currentRefresh.await()
+		val expected = WeatherNotice(1_000_000L, "Seoul")
+		assertEquals(expected, provider.sceneState.value.snapshotNotice)
+		coVerify { weatherCache.save(match { it.snapshot == weather && it.notice == expected }) }
+		coVerify(exactly = 1) { weatherRepository.current(any(), any()) }
+	}
 
-		assertTrue(obsoleteResult.isSuccess)
-		assertTrue(currentResult.isSuccess)
+	@Test
+	fun `refresh completes with a pending place name and a late label cannot replace a manual city`() = runTest {
+		val label = CompletableDeferred<String>()
+		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
+		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers { label.await() }
+		coEvery { weatherRepository.current(any(), any()) } returns Result.success(snapshotWith(weatherCode = 3))
+		val refresh = async { provider.refresh(1_000_000L, force = true, resolveLocationName = true) }
+		runCurrent()
+
+		coVerify(exactly = 1) { reverseGeocodingRepository.placeName(37.57, 126.98) }
+		assertTrue(refresh.isCompleted)
+		assertEquals(1_000_000L, provider.status.value.lastRefreshEpochSeconds)
+		persistedSettings.value = AppSettings(useDeviceLocation = false, manualLatitude = 44.5, manualLongitude = 11.34, manualLocationLabel = "Bologna")
+		provider.refresh(1_000_060L, force = true)
+		label.complete("Seoul")
+		runCurrent()
+
+		assertEquals("Bologna", provider.sceneState.value.locationLabel)
+		assertEquals("Bologna", provider.status.value.locationLabel)
 		assertEquals(1_000_060L, provider.status.value.lastRefreshEpochSeconds)
-		assertEquals(WeatherProviderType.ITALIA_METEO, provider.status.value.weatherSource?.provider)
-		coVerify(exactly = 0) { weatherRepository.current(37.57, 126.98) }
-		coVerify(exactly = 1) { weatherRepository.current(44.5, 11.34) }
 	}
 
 	@Test
