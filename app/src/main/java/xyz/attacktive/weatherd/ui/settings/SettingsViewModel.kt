@@ -88,6 +88,10 @@ class SettingsViewModel @Inject constructor(
 	val appearancePresets = appearancePresetRepository.state
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearancePresetStorageState.Ready(emptyList()))
 
+	fun expireWeatherOverride() {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) }
+	}
+
 	private val _appearancePresetMutationState = MutableStateFlow<AppearancePresetMutationState>(AppearancePresetMutationState.Idle)
 	val appearancePresetMutationState = _appearancePresetMutationState.asStateFlow()
 

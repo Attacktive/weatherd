@@ -43,7 +43,7 @@ import xyz.attacktive.weatherd.platform.wallpaperScrollingSupportedBy
 
 /**
  * Live wallpaper that animates the shared weather scene.
- * The scene comes from [WeatherSceneProvider] (shared with the rest of the app): live weather is fetched when the wallpaper becomes visible and cached, while an active scene-simulator override replaces it immediately from persisted settings.
+ * The scene comes from [WeatherSceneProvider] (shared with the rest of the app): live weather is fetched when the wallpaper becomes visible and cached, while overrides select the displayed weather or simulate the entire scene.
  * The static backdrop is cached and only rebuilt when the scene actually changes — a weather refresh or a dawn/day/dusk/night flip; the animated foreground is redrawn on every vsync the user's frame-rate cap allows and gated on visibility, so it costs nothing while the screen is off or covered.
  * An optional idle timeout freezes continuous foreground motion after the wallpaper has stayed visible for the selected period, then wakes only for scene changes, launcher offsets, and a low-frequency clock refresh until visibility or an explicit widget refresh restarts the motion window.
  * Scene flips crossfade briefly instead of swapping in one frame while motion is active; settled scenes update directly so a frozen animation clock cannot strand a crossfade.

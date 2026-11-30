@@ -68,6 +68,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.debugToolsEnabled
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
 import xyz.attacktive.weatherd.domain.render.SceneRenderer
 import xyz.attacktive.weatherd.domain.render.SceneScreenEffects
@@ -78,6 +79,7 @@ import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
 import xyz.attacktive.weatherd.service.WeatherLiveWallpaperService
 import xyz.attacktive.weatherd.service.wallpaperAnimationActive
 import xyz.attacktive.weatherd.ui.rememberControlledSliderState
+import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 
 /**
  * A live preview of the current scene — the same renderer and weather source the wallpaper uses, including the persisted scene-simulator override.
@@ -96,7 +98,8 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 	val sceneState by viewModel.sceneState.collectAsStateWithLifecycle()
 	val settings = sceneState.settings
 	var sunTextureReady by remember(renderer, settings.sunStyle) { mutableStateOf(renderer.isSunTextureReady(settings.sunStyle)) }
-	val debugEnabled = sceneState.simulatorActive
+	val sceneSimulatorVisible = debugToolsEnabled || settings.sceneSimulatorEnabled
+	val debugEnabled = settings.sceneMode == SceneMode.FULL_SIMULATION && sceneSimulatorVisible
 	val debugSceneIndex = settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)
 	val debugPhaseIndex = settings.sceneSimulatorDayPhase.ordinal
 	var debugCelestialProgress by remember(settings.sceneSimulatorCelestialProgress) {
@@ -110,7 +113,6 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 
 	var controlsVisible by remember { mutableStateOf(true) }
 	val previewInteraction = remember { MutableInteractionSource() }
-	val sceneSimulatorVisible = debugToolsEnabled || settings.sceneSimulatorEnabled
 
 	// Read inside the frame loop, which stays alive for the current motion window and has to see a cap the user changes while it runs.
 	val currentCap = rememberUpdatedState(settings.frameRateCap)
@@ -249,8 +251,8 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 		}
 	}
 
-	LaunchedEffect(sceneSimulatorVisible, settings.sceneSimulatorActive) {
-		if (!sceneSimulatorVisible && settings.sceneSimulatorActive) {
+	LaunchedEffect(sceneSimulatorVisible, settings.sceneMode) {
+		if (!sceneSimulatorVisible && settings.sceneMode == SceneMode.FULL_SIMULATION) {
 			viewModel.setSceneSimulatorActive(false)
 		}
 	}
@@ -341,6 +343,10 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 				horizontalAlignment = Alignment.CenterHorizontally,
 				verticalArrangement = Arrangement.spacedBy(8.dp)
 			) {
+				TextButton(onClick = { context.startActivity(Intent(context, WeatherOverrideActivity::class.java)) }) {
+					Text(stringResource(R.string.weather_override_title), color = Color.White)
+				}
+
 				if (sceneSimulatorVisible) {
 					SceneSimulatorControls(
 						debugEnabled = debugEnabled,

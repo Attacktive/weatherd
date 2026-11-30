@@ -25,6 +25,16 @@
 			</intent-filter>
 		</activity>
 
+		<activity android:name=".ui.weatheroverride.WeatherOverrideActivity" android:exported="false" />
+
+		<receiver android:name=".widget.WeatherOverrideWidgetProvider" android:exported="false" android:label="@string/weather_override_title">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+				<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+			</intent-filter>
+			<meta-data android:name="android.appwidget.provider" android:resource="@xml/weather_override_widget_info" />
+		</receiver>
+
 		<receiver android:name=".widget.WeatherRefreshWidgetProvider" android:exported="false" android:label="@string/refresh_now">
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

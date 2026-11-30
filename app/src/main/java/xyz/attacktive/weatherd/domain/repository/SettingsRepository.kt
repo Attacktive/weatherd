@@ -1,5 +1,8 @@
 package xyz.attacktive.weatherd.domain.repository
 
+import android.content.Context
+import android.os.SystemClock
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.MonthDay
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -16,7 +19,9 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import xyz.attacktive.weatherd.debugToolsEnabled
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.AppearancePresetSnapshot
@@ -29,6 +34,11 @@ import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
+import xyz.attacktive.weatherd.domain.model.OverrideClockReading
+import xyz.attacktive.weatherd.domain.model.SceneMode
+import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
+import xyz.attacktive.weatherd.domain.model.overrideClockReading
+import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
@@ -102,7 +112,9 @@ sealed interface SettingsMutation {
 	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize): SettingsMutation
 	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval): SettingsMutation
 	data class SceneSimulatorEnabled(val enabled: Boolean): SettingsMutation
-	data class SceneSimulatorActive(val active: Boolean): SettingsMutation
+	data class SceneModeSelection(val mode: SceneMode): SettingsMutation
+	data class SetWeatherOverride(val index: Int, val durationMinutes: Int?): SettingsMutation
+	data object ExpireWeatherOverride: SettingsMutation
 	data class SceneSimulatorPresetIndex(val index: Int): SettingsMutation
 	data class SceneSimulatorDayPhase(val dayPhase: DayPhase): SettingsMutation
 	data class SceneSimulatorCelestialProgress(val progress: Float): SettingsMutation
@@ -167,7 +179,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
 		addIfChanged(previous.birdAppearanceInterval, updated.birdAppearanceInterval, SettingsMutation::BirdAppearanceInterval)
 		addIfChanged(previous.sceneSimulatorEnabled, updated.sceneSimulatorEnabled, SettingsMutation::SceneSimulatorEnabled)
-		addIfChanged(previous.sceneSimulatorActive, updated.sceneSimulatorActive, SettingsMutation::SceneSimulatorActive)
+		addIfChanged(previous.sceneMode, updated.sceneMode, SettingsMutation::SceneModeSelection)
 		addIfChanged(previous.sceneSimulatorPresetIndex, updated.sceneSimulatorPresetIndex, SettingsMutation::SceneSimulatorPresetIndex)
 		addIfChanged(previous.sceneSimulatorDayPhase, updated.sceneSimulatorDayPhase, SettingsMutation::SceneSimulatorDayPhase)
 		addIfChanged(previous.sceneSimulatorCelestialProgress, updated.sceneSimulatorCelestialProgress, SettingsMutation::SceneSimulatorCelestialProgress)
@@ -265,8 +277,13 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.DistantAircraftEnabled -> settings.copy(distantAircraftEnabled = enabled)
 	is SettingsMutation.BirdFlockSize -> settings.copy(birdFlockSize = value)
 	is SettingsMutation.BirdAppearanceInterval -> settings.copy(birdAppearanceInterval = value)
-	is SettingsMutation.SceneSimulatorEnabled -> settings.copy(sceneSimulatorEnabled = enabled, sceneSimulatorActive = settings.sceneSimulatorActive && enabled)
-	is SettingsMutation.SceneSimulatorActive -> settings.copy(sceneSimulatorActive = active)
+	is SettingsMutation.SceneSimulatorEnabled -> settings.copy(
+		sceneSimulatorEnabled = enabled,
+		sceneMode = if (!enabled && settings.sceneMode == SceneMode.FULL_SIMULATION) SceneMode.LIVE else settings.sceneMode
+	)
+	is SettingsMutation.SceneModeSelection -> settings.copy(sceneMode = mode, weatherOverrideTiming = null)
+	is SettingsMutation.SetWeatherOverride -> settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE, sceneSimulatorPresetIndex = index.coerceAtLeast(0))
+	SettingsMutation.ExpireWeatherOverride -> settings
 	is SettingsMutation.SceneSimulatorPresetIndex -> settings.copy(sceneSimulatorPresetIndex = index.coerceAtLeast(0))
 	is SettingsMutation.SceneSimulatorDayPhase -> settings.copy(sceneSimulatorDayPhase = dayPhase)
 	is SettingsMutation.SceneSimulatorCelestialProgress -> settings.copy(sceneSimulatorCelestialProgress = progress.coerceIn(0f, 1f))
@@ -283,7 +300,12 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 
 /** Persists [AppSettings] to a DataStore; defaults are resolved once when the repository is created and reused for absent keys. */
 @Singleton
-class SettingsRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
+class SettingsRepository internal constructor(
+	private val dataStore: DataStore<Preferences>,
+	private val debugToolsAvailable: Boolean = debugToolsEnabled,
+	private val clock: () -> OverrideClockReading = { OverrideClockReading(System.currentTimeMillis(), SystemClock.elapsedRealtime(), null) }
+) {
+	@Inject constructor(dataStore: DataStore<Preferences>, @ApplicationContext context: Context): this(dataStore, debugToolsEnabled, { overrideClockReading(context) })
 	val defaults = defaultAppSettings()
 	private val json = Json { ignoreUnknownKeys = true }
 
@@ -351,6 +373,11 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 		val BIRD_APPEARANCE_INTERVAL = stringPreferencesKey("bird_appearance_interval")
 		val SCENE_SIMULATOR_ENABLED = booleanPreferencesKey("scene_simulator_enabled")
 		val SCENE_SIMULATOR_ACTIVE = booleanPreferencesKey("scene_simulator_active")
+		val SCENE_MODE = stringPreferencesKey("scene_mode")
+		val OVERRIDE_DURATION = longPreferencesKey("weather_override_duration")
+		val OVERRIDE_WALL_DEADLINE = longPreferencesKey("weather_override_wall_deadline")
+		val OVERRIDE_ELAPSED_DEADLINE = longPreferencesKey("weather_override_elapsed_deadline")
+		val OVERRIDE_BOOT_COUNT = intPreferencesKey("weather_override_boot_count")
 		val SCENE_SIMULATOR_PRESET_INDEX = intPreferencesKey("scene_simulator_preset_index")
 		val SCENE_SIMULATOR_DAY_PHASE = stringPreferencesKey("scene_simulator_day_phase")
 		val SCENE_SIMULATOR_CELESTIAL_PROGRESS = floatPreferencesKey("scene_simulator_celestial_progress")
@@ -365,7 +392,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 		val FORCED_HOLIDAY_CELEBRATION = stringPreferencesKey("forced_holiday_celebration")
 	}
 
-	val settings: Flow<AppSettings> = dataStore.data.map { preferences ->
+	val settings: Flow<AppSettings> = dataStore.data.map { original ->
+		val preferences = if (needsNormalization(original)) dataStore.edit { it.normalizeSceneSelection() } else original
 		AppSettings(
 			weatherProvider = enumOrDefault(preferences[Keys.WEATHER_PROVIDER], WeatherProviderType.entries, defaults.weatherProvider),
 			weatherFallbackProvider = globalWeatherProviderOrDefault(preferences[Keys.WEATHER_FALLBACK_PROVIDER], defaults.weatherFallbackProvider),
@@ -416,7 +444,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
 			birdAppearanceInterval = enumOrDefault(preferences[Keys.BIRD_APPEARANCE_INTERVAL], BirdAppearanceInterval.entries, defaults.birdAppearanceInterval),
 			sceneSimulatorEnabled = preferences[Keys.SCENE_SIMULATOR_ENABLED] ?: defaults.sceneSimulatorEnabled,
-			sceneSimulatorActive = preferences[Keys.SCENE_SIMULATOR_ACTIVE] ?: defaults.sceneSimulatorActive,
+			sceneMode = storedSceneMode(preferences),
+			weatherOverrideTiming = storedOverrideTiming(preferences),
 			sceneSimulatorPresetIndex = (preferences[Keys.SCENE_SIMULATOR_PRESET_INDEX] ?: defaults.sceneSimulatorPresetIndex).coerceAtLeast(0),
 			sceneSimulatorDayPhase = enumOrDefault(preferences[Keys.SCENE_SIMULATOR_DAY_PHASE], DayPhase.entries, defaults.sceneSimulatorDayPhase),
 			sceneSimulatorCelestialProgress = (preferences[Keys.SCENE_SIMULATOR_CELESTIAL_PROGRESS] ?: defaults.sceneSimulatorCelestialProgress).coerceIn(0f, 1f),
@@ -439,13 +468,23 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 		}
 
 		dataStore.edit { preferences ->
+			preferences.normalizeSceneSelection()
 			// The production DataStore migration already initializes this key; preserve the same behavior in unmigrated test stores.
 			if (preferences[Keys.TREE_SEASON] == null) {
 				preferences[Keys.TREE_SEASON] = storedTreeSeason(preferences).name
 			}
 
+			val oldLatitude = preferences[Keys.MANUAL_LATITUDE]
+			val oldLongitude = preferences[Keys.MANUAL_LONGITUDE]
+			val oldDevice = (preferences[Keys.USE_DEVICE_LOCATION] ?: defaults.useDeviceLocation) || oldLatitude == null || oldLongitude == null
+
 			mutations.forEach { mutation ->
 				preferences.applyMutation(mutation)
+			}
+			val newDevice = (preferences[Keys.USE_DEVICE_LOCATION] ?: defaults.useDeviceLocation) || preferences[Keys.MANUAL_LATITUDE] == null || preferences[Keys.MANUAL_LONGITUDE] == null
+			val locationChanged = oldDevice != newDevice || (!oldDevice && !newDevice && (oldLatitude != preferences[Keys.MANUAL_LATITUDE] || oldLongitude != preferences[Keys.MANUAL_LONGITUDE]))
+			if (locationChanged && storedSceneMode(preferences) == SceneMode.WEATHER_OVERRIDE) {
+				preferences.selectSceneMode(SceneMode.LIVE)
 			}
 		}
 	}
@@ -507,7 +546,8 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
 			preferences[Keys.BIRD_APPEARANCE_INTERVAL] = settings.birdAppearanceInterval.name
 			preferences[Keys.SCENE_SIMULATOR_ENABLED] = settings.sceneSimulatorEnabled
-			preferences[Keys.SCENE_SIMULATOR_ACTIVE] = settings.sceneSimulatorActive
+			preferences[Keys.SCENE_MODE] = settings.sceneMode.name
+			preferences.writeOverrideTiming(settings.weatherOverrideTiming)
 			preferences[Keys.SCENE_SIMULATOR_PRESET_INDEX] = settings.sceneSimulatorPresetIndex
 			preferences[Keys.SCENE_SIMULATOR_DAY_PHASE] = settings.sceneSimulatorDayPhase.name
 			preferences[Keys.SCENE_SIMULATOR_CELESTIAL_PROGRESS] = settings.sceneSimulatorCelestialProgress.coerceIn(0f, 1f)
@@ -582,12 +622,35 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
 			is SettingsMutation.BirdAppearanceInterval -> this[Keys.BIRD_APPEARANCE_INTERVAL] = mutation.value.name
 			is SettingsMutation.SceneSimulatorEnabled -> {
+				if (!mutation.enabled && storedSceneMode(this) == SceneMode.FULL_SIMULATION) {
+					selectSceneMode(SceneMode.LIVE)
+				}
+
 				this[Keys.SCENE_SIMULATOR_ENABLED] = mutation.enabled
-				if (!mutation.enabled) {
-					this[Keys.SCENE_SIMULATOR_ACTIVE] = false
+			}
+			is SettingsMutation.SceneModeSelection -> {
+				require(mutation.mode != SceneMode.WEATHER_OVERRIDE)
+				selectSceneMode(mutation.mode)
+			}
+			is SettingsMutation.SetWeatherOverride -> {
+				val duration = mutation.durationMinutes?.let {
+					require(it > 0)
+					it.toLong() * 60_000L
+				}
+				val timing = duration?.let {
+					val now = clock()
+					WeatherOverrideTiming(it, now.wallTimeMillis + it, now.elapsedRealtimeMillis + it, now.bootCount)
+				}
+				this[Keys.SCENE_SIMULATOR_PRESET_INDEX] = mutation.index.coerceAtLeast(0)
+				this[Keys.SCENE_MODE] = SceneMode.WEATHER_OVERRIDE.name
+				writeOverrideTiming(timing)
+			}
+			SettingsMutation.ExpireWeatherOverride -> {
+				val settings = AppSettings(sceneMode = storedSceneMode(this), weatherOverrideTiming = storedOverrideTiming(this))
+				if (settings.sceneMode == SceneMode.WEATHER_OVERRIDE && (settings.weatherOverrideRemainingMillis(clock()) ?: Long.MAX_VALUE) <= 0L) {
+					selectSceneMode(SceneMode.LIVE)
 				}
 			}
-			is SettingsMutation.SceneSimulatorActive -> this[Keys.SCENE_SIMULATOR_ACTIVE] = mutation.active
 			is SettingsMutation.SceneSimulatorPresetIndex -> this[Keys.SCENE_SIMULATOR_PRESET_INDEX] = mutation.index.coerceAtLeast(0)
 			is SettingsMutation.SceneSimulatorDayPhase -> this[Keys.SCENE_SIMULATOR_DAY_PHASE] = mutation.dayPhase.name
 			is SettingsMutation.SceneSimulatorCelestialProgress -> this[Keys.SCENE_SIMULATOR_CELESTIAL_PROGRESS] = mutation.progress.coerceIn(0f, 1f)
@@ -601,6 +664,75 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			is SettingsMutation.ForceHolidayCelebration -> this[Keys.FORCE_HOLIDAY_CELEBRATION] = mutation.enabled
 			is SettingsMutation.ForcedHolidayCelebration -> this[Keys.FORCED_HOLIDAY_CELEBRATION] = mutation.value.name
 		}
+	}
+
+	private fun storedSceneMode(preferences: Preferences): SceneMode {
+		val stored = preferences[Keys.SCENE_MODE]
+		if (stored != null) {
+			return enumOrDefault(stored, SceneMode.entries, SceneMode.LIVE)
+		}
+
+		return if (preferences[Keys.SCENE_SIMULATOR_ACTIVE] == true && (preferences[Keys.SCENE_SIMULATOR_ENABLED] == true || debugToolsAvailable)) SceneMode.FULL_SIMULATION else SceneMode.LIVE
+	}
+
+	private fun needsNormalization(preferences: Preferences): Boolean {
+		if (preferences[Keys.SCENE_MODE] == null && preferences[Keys.SCENE_SIMULATOR_ACTIVE] != null) {
+			return true
+		}
+
+		val timing = storedOverrideTiming(preferences) ?: return false
+		if (storedSceneMode(preferences) != SceneMode.WEATHER_OVERRIDE) {
+			return false
+		}
+
+		val now = clock()
+
+		return now.bootCount != null && now.bootCount != timing.bootCount
+	}
+
+	private fun MutablePreferences.normalizeSceneSelection() {
+		if (this[Keys.SCENE_MODE] == null && this[Keys.SCENE_SIMULATOR_ACTIVE] != null) {
+			this[Keys.SCENE_MODE] = storedSceneMode(this).name
+		}
+
+		val timing = storedOverrideTiming(this) ?: return
+		if (storedSceneMode(this) != SceneMode.WEATHER_OVERRIDE) {
+			return
+		}
+
+		val now = clock()
+		if (now.bootCount == null || now.bootCount == timing.bootCount) {
+			return
+		}
+
+		val remaining = AppSettings(weatherOverrideTiming = timing).weatherOverrideRemainingMillis(now) ?: return
+		if (remaining <= 0L) {
+			selectSceneMode(SceneMode.LIVE)
+
+			return
+		}
+
+		writeOverrideTiming(WeatherOverrideTiming(remaining, now.wallTimeMillis + remaining, now.elapsedRealtimeMillis + remaining, now.bootCount))
+	}
+
+	private fun storedOverrideTiming(preferences: Preferences): WeatherOverrideTiming? {
+		val duration = preferences[Keys.OVERRIDE_DURATION] ?: return null
+		val wall = preferences[Keys.OVERRIDE_WALL_DEADLINE] ?: return WeatherOverrideTiming(0L, 0L, 0L, null)
+		val elapsed = preferences[Keys.OVERRIDE_ELAPSED_DEADLINE] ?: return WeatherOverrideTiming(0L, 0L, 0L, null)
+
+		return WeatherOverrideTiming(duration.coerceAtLeast(0L), wall, elapsed, preferences[Keys.OVERRIDE_BOOT_COUNT])
+	}
+
+	private fun MutablePreferences.writeOverrideTiming(timing: WeatherOverrideTiming?) {
+		putOrRemove(Keys.OVERRIDE_DURATION, timing?.durationMillis)
+		putOrRemove(Keys.OVERRIDE_WALL_DEADLINE, timing?.wallDeadlineMillis)
+		putOrRemove(Keys.OVERRIDE_ELAPSED_DEADLINE, timing?.elapsedDeadlineMillis)
+		putOrRemove(Keys.OVERRIDE_BOOT_COUNT, timing?.bootCount)
+	}
+
+	private fun MutablePreferences.selectSceneMode(mode: SceneMode) {
+		this[Keys.SCENE_MODE] = mode.name
+		writeOverrideTiming(null)
 	}
 
 	private fun MutablePreferences.writeAppearancePreset(snapshot: AppearancePresetSnapshot) {

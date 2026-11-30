@@ -11,6 +11,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 
 /** Seeds only the isolated measurement package; never write the user's simulator settings. */
@@ -29,7 +30,7 @@ class LakeWallpaperCaptureSetup {
 			backdropScene = BackdropScene.LAKE,
 			frameRateCap = FrameRateCap.FPS_30,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == scene }.also { require(it >= 0) },
 			sceneSimulatorDayPhase = DayPhase.valueOf(arguments.getString("phase", "DAY"))
 		)
@@ -41,7 +42,7 @@ class LakeWallpaperCaptureSetup {
 		assertEquals(settings.backdropScene, saved.backdropScene)
 		assertEquals(settings.frameRateCap, saved.frameRateCap)
 		assertEquals(settings.sceneSimulatorPresetIndex, saved.sceneSimulatorPresetIndex)
-		assertEquals(settings.sceneSimulatorActive, saved.sceneSimulatorActive)
+		assertEquals(settings.sceneMode, saved.sceneMode)
 	}
 
 	private companion object {

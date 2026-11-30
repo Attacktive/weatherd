@@ -27,6 +27,7 @@ import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.render.WeatherSceneState
@@ -70,7 +71,7 @@ class HomeViewModelTest {
 			viewModel.viewModelScope.coroutineContext.job.children.toList().joinAll()
 
 			val settings = repository.settings.first()
-			assertFalse(settings.sceneSimulatorActive)
+			assertEquals(SceneMode.LIVE, settings.sceneMode)
 			assertEquals(2, settings.sceneSimulatorPresetIndex)
 			assertEquals(DayPhase.NIGHT, settings.sceneSimulatorDayPhase)
 		} finally {
@@ -80,9 +81,37 @@ class HomeViewModelTest {
 	}
 
 	@Test
+	fun `entering and leaving full simulation selects the intended modes`() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val repository = SettingsRepository(
+			PreferenceDataStoreFactory.create(scope = backgroundScope) {
+				temporaryFolder.newFile("simulator-modes.preferences_pb")
+			}
+		)
+		val provider = mockk<WeatherSceneProvider> {
+			every { sceneState } returns MutableStateFlow(WeatherSceneState(AppSettings()))
+			coEvery { refresh(any(), any(), any()) } returns Unit
+		}
+		val viewModel = HomeViewModel(provider, mockk(), repository, mockk())
+		try {
+			repository.update(listOf(SettingsMutation.SetWeatherOverride(2, null)))
+			viewModel.toggleSceneSimulator()
+			viewModel.viewModelScope.coroutineContext.job.children.toList().joinAll()
+			assertEquals(SceneMode.FULL_SIMULATION, repository.settings.first().sceneMode)
+
+			viewModel.toggleSceneSimulator()
+			viewModel.viewModelScope.coroutineContext.job.children.toList().joinAll()
+			assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
+		} finally {
+			viewModel.viewModelScope.cancel()
+			Dispatchers.resetMain()
+		}
+	}
+
+	@Test
 	fun `simulator can be reenabled and changed before its exit refresh finishes`() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-		val settings = MutableStateFlow(AppSettings(sceneSimulatorActive = true, sceneSimulatorDayPhase = DayPhase.NIGHT, sceneSimulatorCelestialProgress = 0.78f))
+		val settings = MutableStateFlow(AppSettings(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = DayPhase.NIGHT, sceneSimulatorCelestialProgress = 0.78f))
 		val repository = mockk<SettingsRepository> {
 			every { defaults } returns AppSettings()
 			every { this@mockk.settings } returns settings
@@ -91,7 +120,7 @@ class HomeViewModelTest {
 		coEvery { repository.update(any()) } coAnswers {
 			firstArg<List<SettingsMutation>>().forEach { mutation ->
 				settings.value = when (mutation) {
-					is SettingsMutation.SceneSimulatorActive -> settings.value.copy(sceneSimulatorActive = mutation.active)
+					is SettingsMutation.SceneModeSelection -> settings.value.copy(sceneMode = mutation.mode)
 					is SettingsMutation.SceneSimulatorDayPhase -> settings.value.copy(sceneSimulatorDayPhase = mutation.dayPhase)
 					else -> error("Unexpected mutation: $mutation")
 				}

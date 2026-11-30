@@ -44,6 +44,7 @@ import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
+import xyz.attacktive.weatherd.domain.model.SceneMode
 
 @RunWith(AndroidJUnit4::class)
 class SettingsNavigationTest {
@@ -918,7 +919,7 @@ class SettingsNavigationTest {
 			repository.update(
 				listOf(
 					SettingsMutation.SceneSimulatorEnabled(true),
-					SettingsMutation.SceneSimulatorActive(true),
+					SettingsMutation.SceneModeSelection(SceneMode.FULL_SIMULATION),
 					SettingsMutation.SceneSimulatorPresetIndex(13)
 				)
 			)
@@ -994,7 +995,7 @@ class SettingsNavigationTest {
 			repository.update(
 				listOf(
 					SettingsMutation.SceneSimulatorEnabled(true),
-					SettingsMutation.SceneSimulatorActive(true),
+					SettingsMutation.SceneModeSelection(SceneMode.FULL_SIMULATION),
 					SettingsMutation.SceneSimulatorDayPhase(DayPhase.NIGHT),
 					SettingsMutation.ForceHolidayCelebration(false),
 					SettingsMutation.ForcedHolidayCelebration(HolidayCelebration.HALLOWEEN)

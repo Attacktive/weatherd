@@ -27,6 +27,7 @@ import org.junit.Test
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
@@ -61,12 +62,128 @@ import xyz.attacktive.weatherd.util.AppLogger
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeatherSceneProviderTest {
 	@Test
+	fun `manual weather follows current location and clock without using stale snapshot timing`() {
+		val settings = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 0.0,
+			manualLongitude = 0.0,
+			manualLocationLabel = "Current place",
+			sceneMode = SceneMode.WEATHER_OVERRIDE,
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" },
+			sceneSimulatorDayPhase = DayPhase.NIGHT,
+			sceneSimulatorCelestialProgress = 0.9f,
+			celestialArcEnabled = true,
+			showWeatherLabel = true,
+			showLocationLabel = true
+		)
+		val now = Instant.parse("2026-06-01T12:00:00Z").epochSecond
+		val fallback = WeatherSceneState(settings)
+		val stale = fallback.copy(
+			snapshot = snapshotWith(0, isDay = false),
+			snapshotTarget = WeatherSceneTarget.from(settings.copy(manualLongitude = 180.0))
+		)
+		val manual = provider.paramsFor(now, stale, debugToolsAvailable = false)
+		val clock = provider.paramsFor(now, fallback.copy(settings = settings.copy(sceneMode = SceneMode.LIVE)))
+
+		assertEquals(DayPhase.DAY, manual.dayPhase)
+		assertEquals(clock.celestialProgress, manual.celestialProgress, 0f)
+		assertEquals(clock.moonPhase, manual.moonPhase, 0f)
+		assertEquals(PrecipitationKind.RAIN, manual.precipitation?.kind)
+		assertEquals("Manual: Rain", manual.overlayLabels?.weather)
+		assertEquals("Current place", manual.overlayLabels?.location)
+		assertNull(manual.weatherNotice)
+
+		val night = provider.paramsFor(now + 12 * 3600, stale, debugToolsAvailable = false)
+		assertEquals(DayPhase.NIGHT, night.dayPhase)
+		assertEquals(PrecipitationKind.RAIN, night.precipitation?.kind)
+
+		val device = stale.copy(settings = settings.copy(useDeviceLocation = true), deviceLocation = GeoLocation(0.0, 180.0))
+		assertEquals(DayPhase.NIGHT, provider.paramsFor(now, device, debugToolsAvailable = false).dayPhase)
+	}
+
+	@Test
+	fun `manual weather retains matching provider solar timing when live weather is replaced`() {
+		val now = Instant.parse("2026-06-01T12:00:00Z").epochSecond
+		val settings = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 0.0,
+			manualLongitude = 0.0,
+			celestialArcEnabled = true,
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
+		)
+		val state = WeatherSceneState(
+			settings = settings,
+			snapshot = snapshotWith(0).copy(
+				observedAtEpochSeconds = now,
+				sunriseEpochSeconds = now - 2 * 3600,
+				sunsetEpochSeconds = now + 10 * 3600
+			),
+			snapshotTarget = WeatherSceneTarget.from(settings)
+		)
+		val live = provider.paramsFor(now, state)
+		val manual = provider.paramsFor(now, state.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE)))
+		val offline = provider.paramsFor(now, state.copy(snapshot = null, snapshotTarget = null))
+
+		assertEquals(DayPhase.DAY, live.dayPhase)
+		assertNotEquals(offline.celestialProgress, live.celestialProgress)
+		assertEquals(live.dayPhase, manual.dayPhase)
+		assertEquals(live.celestialProgress, manual.celestialProgress, 0f)
+		assertEquals(live.moonPhase, manual.moonPhase, 0f)
+		assertEquals(PrecipitationKind.RAIN, manual.precipitation?.kind)
+
+		val beforeSunrise = state.copy(snapshot = state.snapshot!!.copy(sunriseEpochSeconds = now + 4 * 3600, sunsetEpochSeconds = now + 10 * 3600))
+		val liveNight = provider.paramsFor(now, beforeSunrise)
+		val manualNight = provider.paramsFor(now, beforeSunrise.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE)))
+		assertEquals(DayPhase.NIGHT, liveNight.dayPhase)
+		assertEquals(liveNight.dayPhase, manualNight.dayPhase)
+		assertEquals(liveNight.celestialProgress, manualNight.celestialProgress, 0f)
+	}
+
+	@Test
+	fun `manual weather continues acquisition and live mode receives the fetched snapshot`() = runTest {
+		persistedSettings.value = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 52.52,
+			manualLongitude = 13.40,
+			sceneMode = SceneMode.WEATHER_OVERRIDE,
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
+		)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(73))
+
+		provider.refreshWithResult(1_000_000L, debugToolsAvailable = false)
+
+		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_000L, debugToolsAvailable = false).precipitation?.kind)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
+		assertEquals(PrecipitationKind.SNOW, provider.paramsFor(1_000_000L, debugToolsAvailable = false).precipitation?.kind)
+	}
+
+	@Test
+	fun `manual scene never writes cache and failed acquisition returns to unavailable live weather`() = runTest {
+		persistedSettings.value = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 52.52,
+			manualLongitude = 13.40,
+			sceneMode = SceneMode.WEATHER_OVERRIDE,
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
+		)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.failure(IllegalStateException("offline"))
+		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_000L).precipitation?.kind)
+		coVerify(exactly = 0) { weatherCache.save(any()) }
+
+		provider.refreshWithResult(1_000_000L, debugToolsAvailable = false)
+		assertNull(provider.paramsFor(1_000_000L).weatherNotice)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
+		assertEquals(WeatherNotice.UNAVAILABLE, provider.paramsFor(1_000_000L).weatherNotice)
+		coVerify(exactly = 0) { weatherCache.save(any()) }
+	}
+
+	@Test
 	fun `cloud size normalization covers live simulated and offline scenes`() {
 		val now = Instant.parse("2026-11-12T12:00:00Z").epochSecond
 		val settings = AppSettings(useDeviceLocation = false, cloudSizeScale = 2f)
 		val fallback = WeatherSceneState(settings)
 		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
-		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true))
+		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
 
 		for (scene in listOf(fallback, live, simulated)) {
 			assertEquals(1.5f, provider.paramsFor(now, scene).cloudSizeScale, 0f)
@@ -81,7 +198,7 @@ class WeatherSceneProviderTest {
 		val settings = AppSettings(useDeviceLocation = false, backdropScene = BackdropScene.LAKE)
 		val fallback = WeatherSceneState(settings)
 		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
-		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true))
+		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
 
 		for (scene in listOf(fallback, live, simulated)) {
 			assertEquals(BackdropScene.LAKE, provider.paramsFor(now, scene).backdropScene)
@@ -101,7 +218,7 @@ class WeatherSceneProviderTest {
 		)
 		val fallback = WeatherSceneState(settings)
 		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
-		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true))
+		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
 		for (scene in listOf(fallback, live, simulated)) {
 			val north = provider.paramsFor(now, scene)
 			assertEquals(BackdropScene.TREESCAPE, north.backdropScene)
@@ -153,7 +270,7 @@ class WeatherSceneProviderTest {
 
 			for (phase in DayPhase.entries) {
 				val simulated = fallback.copy(
-					settings = settings.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true, sceneSimulatorDayPhase = phase)
+					settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = phase)
 				)
 
 				assertEquals(
@@ -173,7 +290,7 @@ class WeatherSceneProviderTest {
 	@Test
 	fun `holiday opt out changes both consumers without rewriting a captured state`() {
 		val now = Instant.parse("2026-10-31T22:00:00Z").epochSecond
-		persistedSettings.value = AppSettings(sceneSimulatorEnabled = true, sceneSimulatorActive = true, sceneSimulatorDayPhase = DayPhase.NIGHT)
+		persistedSettings.value = AppSettings(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = DayPhase.NIGHT)
 		val captured = provider.sceneState.value
 		assertEquals(HolidayCelebration.HALLOWEEN, provider.paramsFor(now, captured).holidayCelebration)
 		persistedSettings.value = persistedSettings.value.copy(seasonalCelebrationsEnabled = false)
@@ -189,7 +306,7 @@ class WeatherSceneProviderTest {
 			for (phase in DayPhase.entries) {
 				persistedSettings.value = AppSettings(
 					sceneSimulatorEnabled = true,
-					sceneSimulatorActive = true,
+					sceneMode = SceneMode.FULL_SIMULATION,
 					sceneSimulatorDayPhase = phase,
 					seasonalCelebrationsEnabled = false,
 					forceHolidayCelebration = true,
@@ -211,30 +328,11 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `scene simulator override requires available controls`() {
-		assertFalse(
-			sceneSimulatorOverridesWeather(
-				sceneSimulatorActive = true,
-				sceneSimulatorEnabled = false,
-				debugToolsEnabled = false
-			)
-		)
-
-		assertTrue(
-			sceneSimulatorOverridesWeather(
-				sceneSimulatorActive = true,
-				sceneSimulatorEnabled = true,
-				debugToolsEnabled = false
-			)
-		)
-
-		assertTrue(
-			sceneSimulatorOverridesWeather(
-				sceneSimulatorActive = true,
-				sceneSimulatorEnabled = false,
-				debugToolsEnabled = true
-			)
-		)
+	fun `full simulation requires available controls`() {
+		assertFalse(sceneSimulatorOverridesWeather(SceneMode.FULL_SIMULATION, false, false))
+		assertTrue(sceneSimulatorOverridesWeather(SceneMode.FULL_SIMULATION, true, false))
+		assertTrue(sceneSimulatorOverridesWeather(SceneMode.FULL_SIMULATION, false, true))
+		assertFalse(sceneSimulatorOverridesWeather(SceneMode.WEATHER_OVERRIDE, true, true))
 	}
 
 	@Test
@@ -242,7 +340,7 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,
 			sceneSimulatorEnabled = false,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorDayPhase = DayPhase.DAY
 		)
 
@@ -261,7 +359,7 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorDayPhase = DayPhase.DAY
 		)
 
@@ -298,7 +396,7 @@ class WeatherSceneProviderTest {
 		assertEquals(backdropSignature(live), backdropSignature(provider.paramsFor(1_000_030L)))
 
 		persistedSettings.value = persistedSettings.value.copy(
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorPresetIndex = 0,
 			sceneSimulatorDayPhase = DayPhase.DAY,
 			birdFlockSize = BirdFlockSize.MEDIUM,
@@ -330,7 +428,7 @@ class WeatherSceneProviderTest {
 		assertEquals(backdropSignature(broadleaf), backdropSignature(evergreen))
 
 		persistedSettings.value = persistedSettings.value.copy(
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorDayPhase = DayPhase.DAY,
 			treeStyle = TreeStyle.BROADLEAF
 		)
@@ -347,6 +445,7 @@ class WeatherSceneProviderTest {
 	private val context = mockk<Context>(relaxed = true) {
 		every { getString(R.string.weather_clear_sky) } returns "Clear sky"
 		every { getString(R.string.weather_rain) } returns "Rain"
+		every { getString(R.string.weather_override_manual_condition, "Rain") } returns "Manual: Rain"
 	}
 
 	private val locationRepository = mockk<LocationRepository>()
@@ -479,14 +578,14 @@ class WeatherSceneProviderTest {
 		val refresh = async { provider.refresh(1_000_000L, force = true) }
 		started.await()
 		try {
-			persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = true)
+			persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.FULL_SIMULATION)
 			provider.refresh(1_000_060L, resolveLocationName = true)
 		} finally {
 			response.complete(Result.success(snapshotWith(weatherCode = 63)))
 		}
 
 		refresh.await()
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = false)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
 		assertEquals("Berlin", provider.paramsFor(1_000_090L).weatherNotice?.locationLabel)
 		assertEquals("Berlin", provider.paramsFor(1_000_090L).overlayLabels?.location)
 	}
@@ -519,7 +618,7 @@ class WeatherSceneProviderTest {
 			sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO,
 			lensFlareEnabled = false,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorPresetIndex = presetIndex,
 			sceneSimulatorDayPhase = DayPhase.DUSK,
 			sceneSimulatorCelestialProgress = 0.73f
@@ -566,7 +665,7 @@ class WeatherSceneProviderTest {
 			showWeatherLabel = true,
 			showLocationLabel = true,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true
+			sceneMode = SceneMode.FULL_SIMULATION
 		)
 
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
@@ -582,7 +681,7 @@ class WeatherSceneProviderTest {
 		val settings = AppSettings(
 			showWeatherLabel = true,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "DRIZZLE" }
 		)
 
@@ -599,7 +698,7 @@ class WeatherSceneProviderTest {
 			showWeatherLabel = true,
 			showLocationLabel = true,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorPresetIndex = 0,
 			labelVerticalPosition = 0.65f
 		)
@@ -628,7 +727,7 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorPresetIndex = 0,
 			sceneSimulatorDayPhase = DayPhase.NIGHT
 		)
@@ -652,7 +751,7 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 		val liveParams = provider.paramsFor(1_000_030L)
 
-		persistedSettings.value = live.copy(sceneSimulatorActive = true, sceneSimulatorPresetIndex = 0, sceneSimulatorDayPhase = DayPhase.NIGHT)
+		persistedSettings.value = live.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorPresetIndex = 0, sceneSimulatorDayPhase = DayPhase.NIGHT)
 		provider.refresh(1_000_060L)
 		assertEquals(DayPhase.NIGHT, provider.paramsFor(1_000_060L).dayPhase)
 
@@ -679,11 +778,11 @@ class WeatherSceneProviderTest {
 		runCurrent()
 
 		try {
-			settings.value = settings.value.copy(sceneSimulatorActive = true, sceneSimulatorDayPhase = DayPhase.DUSK)
+			settings.value = settings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = DayPhase.DUSK)
 			runCurrent()
 			assertEquals(DayPhase.DUSK, provider.paramsFor(1_000_060L).dayPhase)
 
-			settings.value = settings.value.copy(sceneSimulatorActive = false)
+			settings.value = settings.value.copy(sceneMode = SceneMode.LIVE)
 			runCurrent()
 			val live = provider.paramsFor(1_000_060L)
 			assertEquals(DayPhase.DAY, live.dayPhase)
@@ -691,13 +790,13 @@ class WeatherSceneProviderTest {
 			assertEquals(PrecipitationKind.RAIN, live.precipitation?.kind)
 			assertFalse(refresh.isCompleted)
 
-			settings.value = settings.value.copy(sceneSimulatorActive = true, sceneSimulatorDayPhase = DayPhase.NIGHT)
+			settings.value = settings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = DayPhase.NIGHT)
 			runCurrent()
 			response.complete(Result.success(snapshotWith(weatherCode = 3)))
 			refresh.await()
 			assertEquals(DayPhase.NIGHT, provider.paramsFor(1_000_090L).dayPhase)
 
-			settings.value = settings.value.copy(sceneSimulatorActive = false)
+			settings.value = settings.value.copy(sceneMode = SceneMode.LIVE)
 			runCurrent()
 			assertNull(provider.paramsFor(1_000_090L).precipitation)
 		} finally {
@@ -717,11 +816,11 @@ class WeatherSceneProviderTest {
 		runCurrent()
 
 		try {
-			settings.value = settings.value.copy(sceneSimulatorActive = true, sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" })
+			settings.value = settings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" })
 			runCurrent()
 			assertEquals(PrecipitationKind.SNOW, provider.paramsFor(1_000_030L).precipitation?.kind)
 
-			settings.value = settings.value.copy(sceneSimulatorActive = false, windIntensityScale = 1.5f, sunStyle = SunStyle.RADIANT, sunbeamMode = SunbeamMode.OFF, moonSizeScale = 1.75f, rainbowSizeScale = 0.75f)
+			settings.value = settings.value.copy(sceneMode = SceneMode.LIVE, windIntensityScale = 1.5f, sunStyle = SunStyle.RADIANT, sunbeamMode = SunbeamMode.OFF, moonSizeScale = 1.75f, rainbowSizeScale = 0.75f)
 			runCurrent()
 			val fallback = provider.paramsFor(1_000_030L)
 			assertNull(fallback.precipitation)
@@ -1531,10 +1630,10 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_030L).precipitation?.kind)
 
-		persistedSettings.value = berlin.copy(sceneSimulatorActive = true)
+		persistedSettings.value = berlin.copy(sceneMode = SceneMode.FULL_SIMULATION)
 		provider.refresh(1_000_060L)
 		val munich = berlin.copy(manualLatitude = 48.14, manualLongitude = 11.58, manualLocationLabel = "Munich")
-		persistedSettings.value = munich.copy(sceneSimulatorActive = true)
+		persistedSettings.value = munich.copy(sceneMode = SceneMode.FULL_SIMULATION)
 		provider.refresh(1_000_090L)
 		persistedSettings.value = munich
 
@@ -1568,9 +1667,9 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = berlin
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 63))
 		provider.refresh(1_000_000L)
-		persistedSettings.value = berlin.copy(sceneSimulatorActive = true, weatherProvider = WeatherProviderType.MET_NORWAY)
+		persistedSettings.value = berlin.copy(sceneMode = SceneMode.FULL_SIMULATION, weatherProvider = WeatherProviderType.MET_NORWAY)
 		provider.refresh(1_000_060L)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = false)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
 
 		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_090L).precipitation?.kind)
 		assertEquals(1_000_000L, provider.paramsFor(1_000_090L).weatherNotice?.refreshedAtEpochSeconds)
@@ -1585,9 +1684,9 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = berlin
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 63))
 		provider.refresh(1_000_000L)
-		persistedSettings.value = berlin.copy(sceneSimulatorActive = true, weatherFallbackProvider = WeatherProviderType.MET_NORWAY)
+		persistedSettings.value = berlin.copy(sceneMode = SceneMode.FULL_SIMULATION, weatherFallbackProvider = WeatherProviderType.MET_NORWAY)
 		provider.refresh(1_000_060L)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = false)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
 
 		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_090L).precipitation?.kind)
 		assertEquals(1_000_000L, provider.paramsFor(1_000_090L).weatherNotice?.refreshedAtEpochSeconds)
@@ -1599,9 +1698,9 @@ class WeatherSceneProviderTest {
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 63))
 		coEvery { locationRepository.currentLocation() } returns null
 		provider.refresh(1_000_000L)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = true, useDeviceLocation = true)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, useDeviceLocation = true)
 		provider.refresh(1_000_060L)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = false)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
 
 		val fallback = provider.paramsFor(1_000_090L)
 		assertEquals(PrecipitationKind.RAIN, fallback.precipitation?.kind)
@@ -1631,9 +1730,9 @@ class WeatherSceneProviderTest {
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 63))
 		coEvery { weatherRepository.current(48.14, 11.58) } returns Result.success(snapshotWith(weatherCode = 71))
 		provider.refresh(1_000_000L)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = true)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.FULL_SIMULATION)
 		provider.refresh(1_000_060L, resolveLocationName = true)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = false)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
 
 		val fallback = provider.paramsFor(1_000_090L)
 		assertEquals(PrecipitationKind.RAIN, fallback.precipitation?.kind)
@@ -1664,9 +1763,9 @@ class WeatherSceneProviderTest {
 		val oldRefresh = async { provider.refresh(1_003_600L) }
 
 		runCurrent()
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = true)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.FULL_SIMULATION)
 		provider.refresh(1_003_610L, resolveLocationName = true)
-		persistedSettings.value = persistedSettings.value.copy(sceneSimulatorActive = false)
+		persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.LIVE)
 		val matchingRefresh = async { provider.refresh(1_003_620L) }
 
 		runCurrent()
@@ -1719,7 +1818,7 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			wallpaperDimmingStrength = 0.6f,
 			statusBarShadeStrength = 0.15f
 		)
@@ -1766,7 +1865,7 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			celestialArcEnabled = true,
 			sunHorizontalPosition = 0.35f
 		)
@@ -1812,7 +1911,7 @@ class WeatherSceneProviderTest {
 		)
 		persistedSettings.value = AppSettings(
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom
 		)
@@ -1852,7 +1951,7 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 		assertTrue(provider.paramsFor(1_000_000L).frostOnGlassEnabled)
 
-		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true)
+		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
 		assertTrue(provider.paramsFor(1_000_000L).frostOnGlassEnabled)
 	}
 

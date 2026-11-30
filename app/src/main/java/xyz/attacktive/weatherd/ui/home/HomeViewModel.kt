@@ -11,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
 import xyz.attacktive.weatherd.domain.render.SceneParams
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
@@ -37,11 +38,11 @@ class HomeViewModel @Inject constructor(
 	suspend fun refreshWhileVisible() = sceneProvider.refreshWhileVisible()
 
 	fun setSceneSimulatorActive(active: Boolean) {
-		updateSceneSimulator { SettingsMutation.SceneSimulatorActive(active) }
+		updateSceneSimulator { SettingsMutation.SceneModeSelection(if (active) SceneMode.FULL_SIMULATION else SceneMode.LIVE) }
 	}
 
 	fun toggleSceneSimulator() {
-		updateSceneSimulator { SettingsMutation.SceneSimulatorActive(!it.sceneSimulatorActive) }
+		updateSceneSimulator { SettingsMutation.SceneModeSelection(if (it.sceneMode == SceneMode.FULL_SIMULATION) SceneMode.LIVE else SceneMode.FULL_SIMULATION) }
 	}
 
 	fun changeSceneSimulatorPreset(step: Int) {
@@ -69,7 +70,7 @@ class HomeViewModel @Inject constructor(
 				mutation
 			}
 
-			if (mutation is SettingsMutation.SceneSimulatorActive && !mutation.active) {
+			if (mutation is SettingsMutation.SceneModeSelection && mutation.mode == SceneMode.LIVE) {
 				refresh()
 			}
 		}

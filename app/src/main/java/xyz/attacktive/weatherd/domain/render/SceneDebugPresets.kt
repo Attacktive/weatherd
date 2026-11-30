@@ -2,6 +2,7 @@ package xyz.attacktive.weatherd.domain.render
 
 import androidx.annotation.StringRes
 import xyz.attacktive.weatherd.R
+import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
@@ -128,7 +129,10 @@ fun debugSceneParams(
 	birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	holidayCelebration: HolidayCelebration = HolidayCelebration.NONE,
-	birthdayGreeting: String = ""
+	birthdayGreeting: String = "",
+	backdropScene: BackdropScene = BackdropScene.NONE,
+	photoRevision: Int = 0,
+	overlayLabels: OverlayLabels? = null
 ) = SceneParams(
 	dayPhase = dayPhase,
 	cloudiness = preset.cloudiness,
@@ -162,6 +166,9 @@ fun debugSceneParams(
 	lensFlareEnabled = lensFlareEnabled,
 	rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 	celestialProgress = celestialProgress,
+	backdropScene = backdropScene,
+	photoRevision = photoRevision,
+	overlayLabels = overlayLabels,
 	lensFlareMotionEnabled = lensFlareMotionEnabled,
 	distantAircraftEnabled = distantAircraftEnabled,
 	birdFlockSize = birdFlockSize,

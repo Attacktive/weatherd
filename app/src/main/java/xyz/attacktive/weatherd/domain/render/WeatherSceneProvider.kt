@@ -10,12 +10,16 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -30,6 +34,10 @@ import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.OverrideClockReading
+import xyz.attacktive.weatherd.domain.model.SceneMode
+import xyz.attacktive.weatherd.domain.model.overrideClockReading
+import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
@@ -46,6 +54,7 @@ import xyz.attacktive.weatherd.domain.repository.LocationRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.ReverseGeocodingRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
+import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
@@ -77,7 +86,7 @@ data class WeatherSceneState(
 	val restoredSnapshot: Boolean = false
 ) {
 	val simulatorActive: Boolean
-		get() = sceneSimulatorOverridesWeather(settings.sceneSimulatorActive, settings.sceneSimulatorEnabled, debugToolsEnabled)
+		get() = sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsEnabled)
 
 	val weatherNotice: WeatherNotice?
 		get() = if (snapshot == null) {
@@ -125,13 +134,13 @@ internal enum class WeatherRefreshOutcome {
 }
 
 internal fun sceneSimulatorOverridesWeather(
-	sceneSimulatorActive: Boolean,
+	sceneMode: SceneMode,
 	sceneSimulatorEnabled: Boolean,
 	debugToolsEnabled: Boolean
-) = sceneSimulatorActive && (sceneSimulatorEnabled || debugToolsEnabled)
+) = sceneMode == SceneMode.FULL_SIMULATION && (sceneSimulatorEnabled || debugToolsEnabled)
 
 /**
- * Shared source of truth for the current [SceneParams], so the live wallpaper and the in-app preview never disagree about what to draw. Live weather is fetched lazily and cached; while the persisted scene simulator is active, its preset, phase and progress replace those meteorological fields for both consumers.
+ * Shared source of truth for the current [SceneParams], so the live wallpaper and the in-app preview never disagree about what to draw. Live weather is fetched lazily and cached, including while a weather-only override is displayed.
  * Settings and weather publish independently into one immutable input snapshot, shared by both rendering surfaces.
  */
 @Singleton
@@ -245,8 +254,12 @@ class WeatherSceneProvider @Inject constructor(
 			birthday = birthdayCelebrationAt(Instant.ofEpochSecond(nowEpochSeconds), birthdayCelebrationEnabled, birthdayDate, birthdayEveryDay)
 		)
 
-		if (sceneSimulatorOverridesWeather(sceneSimulatorActive, sceneSimulatorEnabled, debugToolsAvailable)) {
+		if (sceneSimulatorOverridesWeather(sceneMode, sceneSimulatorEnabled, debugToolsAvailable)) {
 			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason)
+		}
+
+		if (sceneMode == SceneMode.WEATHER_OVERRIDE) {
+			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason, manualWeather = true)
 		}
 
 		val snapshot = state.snapshot ?: return@with fallbackParams(nowEpochSeconds, state, holiday, effectiveTreeSeason)
@@ -350,7 +363,7 @@ class WeatherSceneProvider @Inject constructor(
 		}
 
 		val settings = settingsRepository.settings.first()
-		if (sceneSimulatorOverridesWeather(settings.sceneSimulatorActive, settings.sceneSimulatorEnabled, debugToolsAvailable)) {
+		if (sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsAvailable)) {
 			refreshSimulatorStatus(settings, resolveLocationName)
 			return Result.success(WeatherRefreshOutcome.SKIPPED)
 		}
@@ -548,14 +561,85 @@ class WeatherSceneProvider @Inject constructor(
 		}
 	}
 
+	internal suspend fun expireWeatherOverrideWhileVisible(clock: () -> OverrideClockReading = { overrideClockReading(context) }) {
+		sceneState.map { it.settings }.distinctUntilChanged().collectLatest { settings ->
+			if (settings.sceneMode != SceneMode.WEATHER_OVERRIDE) {
+				return@collectLatest
+			}
+
+			while (true) {
+				val remaining = settings.weatherOverrideRemainingMillis(clock()) ?: return@collectLatest
+				if (remaining <= 0L) {
+					settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride))
+					return@collectLatest
+				}
+
+				delay(remaining)
+			}
+		}
+	}
 
 	/** The persisted simulator scene, carrying the same display preferences as live weather while replacing its meteorological fields. */
-	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason) = with(state.settings) {
+	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, manualWeather: Boolean = false) = with(state.settings) {
 		val preset = SCENE_PRESETS[sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)]
+		val matchingSnapshot = state.snapshot.takeIf { manualWeather && state.snapshotTarget?.matchesLocation(state.settings, state.deviceLocation) == true }
+		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(state.settings)
+		val latitude = if (usesDeviceLocation) state.deviceLocation?.latitude else manualLatitude
+		val longitude = if (usesDeviceLocation) state.deviceLocation?.longitude else manualLongitude
+		val solarTimes = if (manualWeather && matchingSnapshot == null && latitude != null && longitude != null) {
+			localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude)
+		} else {
+			null
+		}
+
+		val phase = if (!manualWeather) {
+			sceneSimulatorDayPhase
+		} else if (matchingSnapshot != null) {
+			dayPhaseFor(
+				nowEpochSeconds,
+				matchingSnapshot.sunriseEpochSeconds,
+				matchingSnapshot.sunsetEpochSeconds,
+				matchingSnapshot.observation.isDay,
+				matchingSnapshot.observedAtEpochSeconds,
+				matchingSnapshot.locationLongitude,
+				matchingSnapshot.isDayAuthoritativeWithoutCompleteSolarTimes
+			)
+		} else {
+			fallbackDayPhase(nowEpochSeconds, solarTimes)
+		}
+
+		val progress = if (!manualWeather) {
+			sceneSimulatorCelestialProgress.coerceIn(0f, 1f)
+		} else if (matchingSnapshot != null) {
+			dayPhaseProgressFor(
+				nowEpochSeconds,
+				matchingSnapshot.sunriseEpochSeconds,
+				matchingSnapshot.sunsetEpochSeconds,
+				phase,
+				celestialArcEnabled && !(matchingSnapshot.isDayAuthoritativeWithoutCompleteSolarTimes && (matchingSnapshot.sunriseEpochSeconds == null || matchingSnapshot.sunsetEpochSeconds == null)),
+				matchingSnapshot.locationLongitude
+			)
+		} else {
+			dayPhaseProgressFor(
+				nowEpochSeconds,
+				solarTimes?.sunriseEpochSeconds,
+				solarTimes?.sunsetEpochSeconds,
+				phase,
+				celestialArcEnabled && (solarTimes == null || solarTimes.sunriseEpochSeconds != null)
+			)
+		}
+
+		val weatherLabel = if (!showWeatherLabel) {
+			null
+		} else if (manualWeather) {
+			context.getString(R.string.weather_override_manual_condition, context.getString(preset.labelRes))
+		} else {
+			context.getString(preset.labelRes)
+		}
 
 		debugSceneParams(
 			preset = preset,
-			dayPhase = sceneSimulatorDayPhase,
+			dayPhase = phase,
 			holidayCelebration = holiday,
 			birthdayGreeting = birthdayGreetingFor(holiday),
 			precipitationScale = precipitationIntensityScale,
@@ -582,7 +666,7 @@ class WeatherSceneProvider @Inject constructor(
 			sunbeamMode = sunbeamMode,
 			lensFlareEnabled = lensFlareEnabled,
 			rainbowSizeScale = rainbowSizeScale,
-			celestialProgress = sceneSimulatorCelestialProgress.coerceIn(0f, 1f),
+			celestialProgress = progress,
 			lensFlareMotionEnabled = lensFlareMotionEnabled,
 			distantAircraftEnabled = distantAircraftEnabled,
 			birdFlockSize = birdFlockSize,
@@ -594,13 +678,11 @@ class WeatherSceneProvider @Inject constructor(
 			treeSeason = season,
 			labelVerticalPosition = labelVerticalPosition,
 			wallpaperDimmingStrength = wallpaperDimmingStrength,
-			statusBarShadeStrength = statusBarShadeStrength
+			statusBarShadeStrength = statusBarShadeStrength,
+			backdropScene = backdropScene,
+			photoRevision = state.photoRevision,
+			overlayLabels = overlayLabels(snapshot = null, state = state, simulatedWeather = weatherLabel)
 		)
-			.copy(
-				backdropScene = backdropScene,
-				photoRevision = state.photoRevision,
-				overlayLabels = overlayLabels(snapshot = null, state = state, simulatedWeather = if (showWeatherLabel) context.getString(preset.labelRes) else null)
-			)
 	}
 
 	/** Manual coordinates win only when the user opted out of device location and actually set a place; otherwise the device fix. */

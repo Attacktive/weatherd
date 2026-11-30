@@ -1,0 +1,12 @@
+<resources>
+	<string name="weather_override_title">选择天气</string>
+	<string name="weather_override_duration">持续时间</string>
+	<string name="weather_override_duration_30">30分钟</string>
+	<string name="weather_override_duration_60">1小时</string>
+	<string name="weather_override_duration_180">3小时</string>
+	<string name="weather_override_duration_indefinite">直到清除</string>
+	<string name="weather_override_return_live">返回实时天气</string>
+	<string name="weather_override_choose_condition">选择天气状况</string>
+	<string name="weather_override_manual_condition">手动天气：%1$s</string>
+	<string name="weather_override_remaining_minutes">剩余%1$d分钟</string>
+</resources>

@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
@@ -103,7 +104,7 @@ class BirthdayWeatherSceneProviderTest {
 		}
 
 		for (phase in DayPhase.entries) {
-			val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true, sceneSimulatorDayPhase = phase))
+			val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = phase))
 			val expected = if (phase == DayPhase.NIGHT) {
 				HolidayCelebration.BIRTHDAY
 			} else {
@@ -127,7 +128,7 @@ class BirthdayWeatherSceneProviderTest {
 			birthdayCelebrationEnabled = true,
 			birthdayDate = today,
 			sceneSimulatorEnabled = true,
-			sceneSimulatorActive = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
 			sceneSimulatorDayPhase = DayPhase.NIGHT
 		)
 

@@ -28,7 +28,7 @@ These are actual Weatherd **3.9.20** preview captures using simulated weather an
 - Optional Halloween, Christmas, and New Year's night-sky celebrations, with a setting to turn them off.
 - Lake scenery with wind-driven reflections and rain rings, seasonal Treescape, personal photo backgrounds, and optional Evergreen or Broadleaf trees with seasonal foliage.
 - Appearance presets, weather/location labels, and readability shading behind launcher icons.
-- A scene simulator that changes both the preview and live wallpaper without replacing cached real weather.
+- Correct the displayed weather from Weather settings or a separate home-screen widget without freezing the sun or moon. The correction lasts one hour by default; full simulation can also pin the time of day. Neither replaces cached provider weather.
 - A home-screen weather refresh widget and configurable motion/performance controls.
 
 **Settings** groups controls into Appearance, Weather, Wallpaper, and Advanced; the app interface follows Android's system light/dark appearance independently of the scene.

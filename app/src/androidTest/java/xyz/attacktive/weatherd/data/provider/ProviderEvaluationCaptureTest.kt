@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 
@@ -149,14 +150,14 @@ class ProviderEvaluationCaptureTest {
 					label = parsedArguments.stationId
 				),
 				SettingsMutation.SceneSimulatorEnabled(false),
-				SettingsMutation.SceneSimulatorActive(false)
+				SettingsMutation.SceneModeSelection(SceneMode.LIVE)
 			)
 		)
 
 		val settings = settingsRepository.settings.first()
 		assertFalse("Settings useDeviceLocation must be false", settings.useDeviceLocation)
 		assertFalse("Settings sceneSimulatorEnabled must be false", settings.sceneSimulatorEnabled)
-		assertFalse("Settings sceneSimulatorActive must be false", settings.sceneSimulatorActive)
+		assertEquals(SceneMode.LIVE, settings.sceneMode)
 
 		val persistedLatitude = checkNotNull(settings.manualLatitude) {
 			"Settings manualLatitude must not be null"
@@ -189,7 +190,7 @@ class ProviderEvaluationCaptureTest {
 			put("location_source", LOCATION_SOURCE_MANUAL_STATION)
 			put("device_location", settings.useDeviceLocation)
 			put("location_verified", true)
-			put("simulator_active", settings.sceneSimulatorActive)
+			put("simulator_active", settings.sceneMode != SceneMode.LIVE)
 			put("latitude", checkNotNull(settings.manualLatitude))
 			put("longitude", checkNotNull(settings.manualLongitude))
 			put("capture_started_at_epoch_seconds", captureStartedAtEpochSeconds)

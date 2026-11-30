@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.ui.settings
 
 import android.text.format.DateUtils
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -76,6 +77,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherFallbackReason
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSource
@@ -87,6 +89,8 @@ import xyz.attacktive.weatherd.domain.model.UPDATE_INTERVAL_OPTIONS
 import xyz.attacktive.weatherd.platform.HomeLauncher
 import xyz.attacktive.weatherd.platform.currentHomeLauncher
 import xyz.attacktive.weatherd.platform.wallpaperScrollingSupportedBy
+import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
+import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -197,8 +201,14 @@ private fun WeatherSettingsTab(viewModel: SettingsViewModel, scrollState: Scroll
 	val citySearch by viewModel.citySearch.collectAsStateWithLifecycle()
 	val weatherStatus by viewModel.weatherStatus.collectAsStateWithLifecycle()
 	val weatherRefreshInProgress by viewModel.weatherRefreshInProgress.collectAsStateWithLifecycle()
+	val context = LocalContext.current
 
 	SettingsTabContent(scrollState) {
+		WeatherOverrideStatus(settings, viewModel::expireWeatherOverride)
+		TextButton(onClick = { context.startActivity(Intent(context, WeatherOverrideActivity::class.java)) }) {
+			Text(stringResource(R.string.weather_override_title))
+		}
+
 		LocationSection(
 			state = LocationSectionState(
 				settings = settings,
@@ -613,7 +623,12 @@ private fun SceneSimulatorSection(settings: AppSettings, onSave: (AppSettings) -
 		subtitle = stringResource(R.string.subtitle_scene_simulator),
 		checked = settings.sceneSimulatorEnabled,
 		onToggle = {
-			onSave(settings.copy(sceneSimulatorEnabled = it, sceneSimulatorActive = settings.sceneSimulatorActive && it))
+			val disablingFullSimulation = !it && settings.sceneMode == SceneMode.FULL_SIMULATION
+			onSave(settings.copy(
+				sceneSimulatorEnabled = it,
+				sceneMode = if (disablingFullSimulation) SceneMode.LIVE else settings.sceneMode,
+				weatherOverrideTiming = if (disablingFullSimulation) null else settings.weatherOverrideTiming
+			))
 		}
 	)
 }

@@ -1,0 +1,12 @@
+<resources>
+	<string name="weather_override_title">Wetter auswählen</string>
+	<string name="weather_override_duration">Dauer</string>
+	<string name="weather_override_duration_30">30 Minuten</string>
+	<string name="weather_override_duration_60">1 Stunde</string>
+	<string name="weather_override_duration_180">3 Stunden</string>
+	<string name="weather_override_duration_indefinite">Bis zum Zurücksetzen</string>
+	<string name="weather_override_return_live">Zum aktuellen Wetter zurückkehren</string>
+	<string name="weather_override_choose_condition">Wetterlage auswählen</string>
+	<string name="weather_override_manual_condition">Manuelles Wetter: %1$s</string>
+	<string name="weather_override_remaining_minutes">Noch %1$d Minuten</string>
+</resources>

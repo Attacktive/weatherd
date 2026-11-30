@@ -252,6 +252,14 @@ Prerequisites:
 
 ## Weather State
 
+### Temporary Weather Corrections
+
+Use **Settings → Weather** or the weather-selection widget to match the displayed sky to local conditions. Picking a preset applies it immediately for 30 minutes, one hour (default), three hours, or until manually cleared. Picking again starts a fresh interval. The manual condition belongs to the display; the provider status, refresh action, and last successful forecast remain real.
+
+Only the weather changes: the preset supplies cloud layers, precipitation, thunder, fog, humidity haze, and wind. Keep celestial timing automatic, including the normal offline solar fallback. Returning to live shows the latest available provider weather immediately, including its stale or unavailable status.
+
+Measure the interval against elapsed time on the same boot, including device sleep; after reboot use the persisted UTC deadline, never extending it beyond the selected duration. Expiration must not require a network request, device wakeup, or periodic widget update. Cancel on changes of selected location mode or manual coordinates, not on a new device fix, a label update, or a provider change.
+
 ### Last-Success Weather and Stale Status
 
 The shared scene retains the last successful forecast while acquiring replacement weather, including after travel or a provider change. Failed requests preserve meteorological conditions instead of displaying the mostly clear no-history background.

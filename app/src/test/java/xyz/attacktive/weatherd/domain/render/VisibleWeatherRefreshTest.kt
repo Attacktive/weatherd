@@ -22,8 +22,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.OverrideClockReading
+import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.repository.LocationRepository
@@ -31,6 +35,7 @@ import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundState
 import xyz.attacktive.weatherd.domain.repository.ReverseGeocodingRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
+import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.weather.conditionForWmoCode
 import xyz.attacktive.weatherd.util.AppLogger
@@ -167,16 +172,62 @@ class VisibleWeatherRefreshTest {
 	@Test
 	fun `simulator suppresses acquisition until live mode returns`() = runTest {
 		val fixture = Fixture(backgroundScope)
-		fixture.settings.value = fixture.settings.value.copy(sceneSimulatorActive = true, sceneSimulatorEnabled = true)
+		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorEnabled = true)
 		backgroundScope.launch { fixture.provider.refreshWhileVisible { START_SECONDS + testScheduler.currentTime / 1000 } }
 		runCurrent()
 		advanceTimeBy(60_000)
 		runCurrent()
 		coVerify(exactly = 0) { fixture.weather.current(any(), any()) }
-		fixture.settings.value = fixture.settings.value.copy(sceneSimulatorActive = false)
+		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE)
 		advanceTimeBy(30_000)
 		runCurrent()
 		coVerify(exactly = 1) { fixture.weather.current(any(), any()) }
+	}
+
+	@Test
+	fun `visible override expires at its deadline and cancels when no longer visible`() = runTest {
+		val fixture = Fixture(backgroundScope)
+		val timing = WeatherOverrideTiming(1_000L, 1_000L, 1_000L, 1)
+		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.WEATHER_OVERRIDE, weatherOverrideTiming = timing)
+		coEvery { fixture.repository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } coAnswers {
+			fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE, weatherOverrideTiming = null)
+		}
+
+		val clock = { OverrideClockReading(testScheduler.currentTime, testScheduler.currentTime, 1) }
+		val visible = backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible(clock) }
+		runCurrent()
+		advanceTimeBy(999)
+		runCurrent()
+		assertEquals(SceneMode.WEATHER_OVERRIDE, fixture.provider.sceneState.value.settings.sceneMode)
+		advanceTimeBy(1)
+		runCurrent()
+		assertEquals(SceneMode.LIVE, fixture.provider.sceneState.value.settings.sceneMode)
+
+		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.WEATHER_OVERRIDE, weatherOverrideTiming = timing.copy(wallDeadlineMillis = 2_000L, elapsedDeadlineMillis = 2_000L))
+		runCurrent()
+		visible.cancel()
+		advanceTimeBy(1_000)
+		runCurrent()
+		assertEquals(SceneMode.WEATHER_OVERRIDE, fixture.provider.sceneState.value.settings.sceneMode)
+	}
+
+	@Test
+	fun `already expired override is cleared when visibility starts`() = runTest {
+		val fixture = Fixture(backgroundScope)
+		fixture.settings.value = fixture.settings.value.copy(
+			sceneMode = SceneMode.WEATHER_OVERRIDE,
+			weatherOverrideTiming = WeatherOverrideTiming(1_000L, 500L, 500L, 1),
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
+		)
+		runCurrent()
+		assertEquals(PrecipitationKind.SNOW, fixture.provider.paramsFor(START_SECONDS).precipitation?.kind)
+		coEvery { fixture.repository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } coAnswers {
+			fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE, weatherOverrideTiming = null)
+		}
+		backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible { OverrideClockReading(1_000L, 1_000L, 1) } }
+		runCurrent()
+		assertEquals(SceneMode.LIVE, fixture.provider.sceneState.value.settings.sceneMode)
+		assertEquals(WeatherNotice.UNAVAILABLE, fixture.provider.paramsFor(START_SECONDS).weatherNotice)
 	}
 
 	private class Fixture(scope: CoroutineScope, geocoder: ReverseGeocodingRepository = mockk()) {
@@ -191,7 +242,7 @@ class VisibleWeatherRefreshTest {
 		private val locations = mockk<LocationRepository> {
 			coEvery { currentLocation() } returns GeoLocation(52.52, 13.40)
 		}
-		private val repository = mockk<SettingsRepository> {
+		val repository = mockk<SettingsRepository> {
 			every { defaults } returns AppSettings()
 			every { settings } returns this@Fixture.settings
 		}

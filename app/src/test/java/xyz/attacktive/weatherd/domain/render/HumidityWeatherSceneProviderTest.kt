@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
@@ -123,7 +124,7 @@ class HumidityWeatherSceneProviderTest {
 		liveState.copy(
 			settings = liveSettings.copy(
 				sceneSimulatorEnabled = true,
-				sceneSimulatorActive = true,
+				sceneMode = SceneMode.FULL_SIMULATION,
 				sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == presetName },
 				sceneSimulatorDayPhase = DayPhase.DAY
 			)

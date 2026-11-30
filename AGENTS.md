@@ -154,10 +154,13 @@ Coordinates necessarily go to queried providers; preserve that disclosure and th
 
 ### Scene Simulator Overrides Live Weather
 
-The scene simulator on `HomeScreen` has two modes:
+Preview and wallpaper share three mutually exclusive scene modes:
 
-1. **Live mode (`debugEnabled = false`)**: `WeatherSceneProvider` derives both the preview and live wallpaper from current weather and clock-derived day phase.
-2. **Debug mode (`debugEnabled = true`)**: The persisted simulator selection overrides weather in `WeatherSceneProvider`, so the preview and already-running live wallpaper both render the chosen `SCENE_PRESETS` preset, day phase and celestial progress until debug mode is turned off.
+1. **Live** follows provider weather and automatic celestial timing.
+2. **Weather override** uses the selected `SCENE_PRESETS` weather with automatic celestial timing. Acquisition continues. Neither a successful refresh nor a GPS fix clears the selection; changing the selected location, returning to live, or reaching the deadline does.
+3. **Full simulation** pins the preset, day phase, and celestial progress indefinitely and suspends weather acquisition. Only this mode requires simulator access.
+
+Weather settings and the separate weather-selection widget open the same picker. The one-tap refresh widget remains independent. Never put either manual mode's weather in the provider cache. See [weather corrections](docs/development.md#temporary-weather-corrections).
 Simulator condition and day-phase controls use localized resources; the simulated weather overlay uses the same localized condition as the control on both preview and wallpaper.
 Keep simulator cycle buttons usable at narrow widths and large font scales; truncate long labels between the buttons instead of shrinking their touch targets.
 

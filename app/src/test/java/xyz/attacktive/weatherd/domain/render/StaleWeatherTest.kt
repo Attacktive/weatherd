@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.GeoLocation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
@@ -146,9 +147,30 @@ class StaleWeatherTest {
 		runCurrent()
 		provider.refresh(1_000_000L, force = true)
 		assertEquals(WeatherNotice.UNAVAILABLE, provider.paramsFor(1_000_000L).weatherNotice)
-		fixture.settings.value = fixture.settings.value.copy(sceneSimulatorEnabled = true, sceneSimulatorActive = true)
+		fixture.settings.value = fixture.settings.value.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
 		runCurrent()
 		assertNull(provider.paramsFor(1_000_000L).weatherNotice)
+	}
+
+	@Test
+	fun `manual weather hides stale warning without losing stale fallback`() = runTest {
+		val fixture = Fixture(this)
+		val provider = fixture.provider()
+		runCurrent()
+		provider.refresh(1_000_000L, force = true)
+		fixture.settings.value = fixture.settings.value.copy(
+			sceneMode = SceneMode.WEATHER_OVERRIDE,
+			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
+		)
+		runCurrent()
+		fixture.offline()
+		provider.refresh(1_000_060L, force = true)
+		assertEquals(PrecipitationKind.SNOW, provider.paramsFor(1_000_060L).precipitation?.kind)
+		assertNull(provider.paramsFor(1_000_060L).weatherNotice)
+		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE)
+		runCurrent()
+		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_060L).precipitation?.kind)
+		assertEquals(1_000_000L, provider.paramsFor(1_000_060L).weatherNotice?.refreshedAtEpochSeconds)
 	}
 
 	@Test

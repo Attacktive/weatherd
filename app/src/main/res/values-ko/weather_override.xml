@@ -1,0 +1,12 @@
+<resources>
+	<string name="weather_override_title">날씨 선택</string>
+	<string name="weather_override_duration">유지 시간</string>
+	<string name="weather_override_duration_30">30분</string>
+	<string name="weather_override_duration_60">1시간</string>
+	<string name="weather_override_duration_180">3시간</string>
+	<string name="weather_override_duration_indefinite">해제할 때까지</string>
+	<string name="weather_override_return_live">실제 날씨로 돌아가기</string>
+	<string name="weather_override_choose_condition">날씨 상태 선택</string>
+	<string name="weather_override_manual_condition">수동 날씨: %1$s</string>
+	<string name="weather_override_remaining_minutes">%1$d분 남음</string>
+</resources>

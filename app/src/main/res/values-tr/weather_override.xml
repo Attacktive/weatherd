@@ -1,0 +1,12 @@
+<resources>
+	<string name="weather_override_title">Hava durumunu seç</string>
+	<string name="weather_override_duration">Süre</string>
+	<string name="weather_override_duration_30">30 dakika</string>
+	<string name="weather_override_duration_60">1 saat</string>
+	<string name="weather_override_duration_180">3 saat</string>
+	<string name="weather_override_duration_indefinite">Temizlenene kadar</string>
+	<string name="weather_override_return_live">Güncel hava durumuna dön</string>
+	<string name="weather_override_choose_condition">Bir hava durumu seçin</string>
+	<string name="weather_override_manual_condition">Elle seçilen hava durumu: %1$s</string>
+	<string name="weather_override_remaining_minutes">%1$d dakika kaldı</string>
+</resources>

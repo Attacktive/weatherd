@@ -1,0 +1,12 @@
+<resources>
+	<string name="weather_override_title">Choose weather</string>
+	<string name="weather_override_duration">Duration</string>
+	<string name="weather_override_duration_30">30 minutes</string>
+	<string name="weather_override_duration_60">1 hour</string>
+	<string name="weather_override_duration_180">3 hours</string>
+	<string name="weather_override_duration_indefinite">Until cleared</string>
+	<string name="weather_override_return_live">Return to live weather</string>
+	<string name="weather_override_choose_condition">Choose a condition</string>
+	<string name="weather_override_manual_condition">Manual weather: %1$s</string>
+	<string name="weather_override_remaining_minutes">%1$d minutes remaining</string>
+</resources>
