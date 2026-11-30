@@ -1,5 +1,7 @@
 <resources>
 	<string name="weather_override_title">Choose weather</string>
+	<string name="weather_override_save_failed">Could not save your weather selection.</string>
+	<string name="weather_override_retry">Retry</string>
 	<string name="weather_override_duration">Duration</string>
 	<string name="weather_override_duration_30">30 minutes</string>
 	<string name="weather_override_duration_60">1 hour</string>

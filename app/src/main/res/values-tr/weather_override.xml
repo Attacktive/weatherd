@@ -1,5 +1,7 @@
 <resources>
 	<string name="weather_override_title">Hava durumunu seç</string>
+	<string name="weather_override_save_failed">Hava durumu seçiminiz kaydedilemedi.</string>
+	<string name="weather_override_retry">Tekrar dene</string>
 	<string name="weather_override_duration">Süre</string>
 	<string name="weather_override_duration_30">30 dakika</string>
 	<string name="weather_override_duration_60">1 saat</string>

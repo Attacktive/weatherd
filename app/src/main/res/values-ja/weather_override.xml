@@ -1,5 +1,7 @@
 <resources>
 	<string name="weather_override_title">天気を選択</string>
+	<string name="weather_override_save_failed">選択した天気を保存できませんでした。</string>
+	<string name="weather_override_retry">再試行</string>
 	<string name="weather_override_duration">期間</string>
 	<string name="weather_override_duration_30">30分</string>
 	<string name="weather_override_duration_60">1時間</string>

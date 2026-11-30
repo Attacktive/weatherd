@@ -1,5 +1,7 @@
 <resources>
 	<string name="weather_override_title">Escolher o clima</string>
+	<string name="weather_override_save_failed">Não foi possível salvar a seleção de clima.</string>
+	<string name="weather_override_retry">Tentar novamente</string>
 	<string name="weather_override_duration">Duração</string>
 	<string name="weather_override_duration_30">30 minutos</string>
 	<string name="weather_override_duration_60">1 hora</string>

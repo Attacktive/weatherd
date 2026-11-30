@@ -1,5 +1,7 @@
 <resources>
 	<string name="weather_override_title">选择天气</string>
+	<string name="weather_override_save_failed">无法保存所选天气。</string>
+	<string name="weather_override_retry">重试</string>
 	<string name="weather_override_duration">持续时间</string>
 	<string name="weather_override_duration_30">30分钟</string>
 	<string name="weather_override_duration_60">1小时</string>

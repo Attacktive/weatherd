@@ -1,5 +1,7 @@
 <resources>
 	<string name="weather_override_title">Choisir la météo</string>
+	<string name="weather_override_save_failed">Impossible d’enregistrer votre choix de météo.</string>
+	<string name="weather_override_retry">Réessayer</string>
 	<string name="weather_override_duration">Durée</string>
 	<string name="weather_override_duration_30">30 minutes</string>
 	<string name="weather_override_duration_60">1 heure</string>

@@ -1,5 +1,9 @@
 package xyz.attacktive.weatherd.ui.weatheroverride
 
+import java.io.IOException
+import androidx.activity.compose.setContent
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +30,7 @@ import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
+import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 
 @RunWith(AndroidJUnit4::class)
 class WeatherOverridePickerTest {
@@ -75,6 +80,44 @@ class WeatherOverridePickerTest {
 			button = R.string.weather_override_return_live,
 			expectedMode = SceneMode.LIVE
 		)
+	}
+
+	@Test
+	fun retryAfterStorageFailureSavesTheSelectedWeatherAndClosesThePicker() = runBlocking {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val store = StorageModule.provideDataStore(context)
+		var failNextWrite = true
+		val repository = SettingsRepository(object: DataStore<Preferences> by store {
+			override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+				if (failNextWrite) {
+					failNextWrite = false
+					throw IOException("Storage full")
+				}
+
+				return store.updateData(transform)
+			}
+		})
+		val realRepository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = realRepository.settings.first()
+		try {
+			realRepository.update(listOf(SettingsMutation.SceneModeSelection(SceneMode.LIVE)))
+			ActivityScenario.launch(WeatherOverrideActivity::class.java).use { scenario ->
+				scenario.onActivity { activity ->
+					val viewModel = WeatherOverridePickerViewModel(repository)
+					activity.setContent { WeatherOverrideScreen(viewModel, activity::finish) }
+				}
+
+				compose.onNodeWithText(context.getString(R.string.weather_clear_sky)).performClick()
+				compose.onNodeWithText(context.getString(R.string.weather_override_save_failed)).assertExists()
+				assertEquals(SceneMode.LIVE, realRepository.settings.first().sceneMode)
+				compose.onNodeWithText(context.getString(R.string.weather_override_retry)).performClick()
+				val saved = withTimeout(5_000) { realRepository.settings.first { it.sceneMode == SceneMode.WEATHER_OVERRIDE } }
+				assertEquals(0, saved.sceneSimulatorPresetIndex)
+				compose.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
+			}
+		} finally {
+			realRepository.save(original)
+		}
 	}
 
 	private suspend fun assertPendingWriteSurvivesRecreation(initialMode: SceneMode, button: Int, expectedMode: SceneMode) {

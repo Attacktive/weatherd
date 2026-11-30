@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.ui.weatheroverride
 
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -44,7 +47,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import xyz.attacktive.weatherd.R
@@ -59,50 +61,79 @@ import xyz.attacktive.weatherd.ui.theme.WeatherdTheme
 
 @AndroidEntryPoint
 class WeatherOverrideActivity: ComponentActivity() {
-	@Inject lateinit var settingsRepository: SettingsRepository
-
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		setContent {
-			val viewModel: WeatherOverridePickerViewModel = hiltViewModel()
-			val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
-			LaunchedEffect(viewModel) {
-				viewModel.finished.collect {
-					if (it) {
-						finish()
-					}
-				}
-			}
+		setContent { WeatherOverrideScreen(hiltViewModel(), ::finish) }
+	}
+}
 
-			WeatherdTheme {
-				settings?.let { current ->
-					WeatherOverridePicker(
-						settings = current,
-						onSelect = { index, duration -> viewModel.apply(SettingsMutation.SetWeatherOverride(index, duration)) },
-						onReturnLive = { viewModel.apply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) },
-						onExpire = { lifecycleScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } }
-					)
-				}
-			}
+@Composable
+internal fun WeatherOverrideScreen(viewModel: WeatherOverridePickerViewModel, onFinished: () -> Unit) {
+	val settings by viewModel.settings.collectAsStateWithLifecycle(initialValue = null)
+	val writeState by viewModel.writeState.collectAsStateWithLifecycle()
+	LaunchedEffect(writeState) {
+		if (writeState == PickerWriteState.Saved) {
+			onFinished()
+		}
+	}
+
+	WeatherdTheme {
+		settings?.let { current ->
+			WeatherOverridePicker(
+				settings = current,
+				onSelect = { index, duration -> viewModel.apply(SettingsMutation.SetWeatherOverride(index, duration)) },
+				onReturnLive = { viewModel.apply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) },
+				onExpire = viewModel::expire
+			)
+		}
+
+		(writeState as? PickerWriteState.Failed)?.let { failed ->
+			AlertDialog(
+				onDismissRequest = viewModel::dismissFailure,
+				text = { Text(stringResource(R.string.weather_override_save_failed)) },
+				confirmButton = { TextButton(onClick = { viewModel.apply(failed.mutation) }) { Text(stringResource(R.string.weather_override_retry)) } },
+				dismissButton = { TextButton(onClick = viewModel::dismissFailure) { Text(stringResource(R.string.cancel)) } }
+			)
 		}
 	}
 }
 
+internal sealed interface PickerWriteState {
+	data object Idle: PickerWriteState
+	data object Saving: PickerWriteState
+	data object Saved: PickerWriteState
+	data class Failed(val mutation: SettingsMutation): PickerWriteState
+}
+
 @HiltViewModel
 class WeatherOverridePickerViewModel @Inject constructor(private val settingsRepository: SettingsRepository): ViewModel() {
-	private val _finished = MutableStateFlow(false)
-	val finished = _finished.asStateFlow()
-	private var applying = false
+	val settings = settingsRepository.settings
+	private val _writeState = MutableStateFlow<PickerWriteState>(PickerWriteState.Idle)
+	internal val writeState = _writeState.asStateFlow()
+
+	fun expire() {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) }
+	}
+
+	fun dismissFailure() {
+		if (_writeState.value is PickerWriteState.Failed) {
+			_writeState.value = PickerWriteState.Idle
+		}
+	}
 
 	fun apply(mutation: SettingsMutation) {
-		if (applying) {
+		if (_writeState.value == PickerWriteState.Saving || _writeState.value == PickerWriteState.Saved) {
 			return
 		}
 
-		applying = true
+		_writeState.value = PickerWriteState.Saving
 		viewModelScope.launch {
-			settingsRepository.update(listOf(mutation))
-			_finished.value = true
+			_writeState.value = try {
+				settingsRepository.update(listOf(mutation))
+				PickerWriteState.Saved
+			} catch (_: IOException) {
+				PickerWriteState.Failed(mutation)
+			}
 		}
 	}
 }
