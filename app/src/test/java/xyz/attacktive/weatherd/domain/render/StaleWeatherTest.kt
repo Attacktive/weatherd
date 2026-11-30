@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -77,6 +78,47 @@ class StaleWeatherTest {
 	}
 
 	@Test
+	fun `late device name enriches restored weather after failed refresh and survives restart`() = runTest {
+		val fixture = Fixture(this)
+		val first = fixture.provider()
+		runCurrent()
+		first.refresh(1_000_000L, force = true)
+		runCurrent()
+		val originalSnapshot = first.sceneState.value.snapshot
+		assertNotNull(originalSnapshot)
+		assertNull(first.sceneState.value.snapshotNotice?.locationLabel)
+
+		val name = CompletableDeferred<String?>()
+		coEvery { fixture.geocoder.placeName(52.52, 13.40) } coAnswers { name.await() }
+		fixture.settings.value = fixture.settings.value.copy(showLocationLabel = true)
+		fixture.offline()
+		val restored = fixture.provider()
+		runCurrent()
+		assertEquals(originalSnapshot, restored.sceneState.value.snapshot)
+		assertEquals(1_000_000L, restored.status.value.lastRefreshEpochSeconds)
+		assertNull(restored.paramsFor(1_000_120L).weatherNotice?.locationLabel)
+
+		restored.refresh(1_000_120L, force = true)
+		runCurrent()
+		assertEquals(1_000_120L, restored.status.value.lastFailureEpochSeconds)
+		assertNull(restored.paramsFor(1_000_120L).weatherNotice?.locationLabel)
+		name.complete("Berlin")
+		runCurrent()
+		assertEquals("Berlin", restored.paramsFor(1_000_120L).weatherNotice?.locationLabel)
+		assertEquals(1_000_000L, restored.paramsFor(1_000_120L).weatherNotice?.refreshedAtEpochSeconds)
+		assertEquals(originalSnapshot, restored.sceneState.value.snapshot)
+		assertEquals(PrecipitationKind.RAIN, restored.paramsFor(1_000_120L).precipitation?.kind)
+
+		val restarted = fixture.provider()
+		runCurrent()
+		assertEquals(originalSnapshot, restarted.sceneState.value.snapshot)
+		assertEquals(1_000_000L, restarted.status.value.lastRefreshEpochSeconds)
+		assertEquals(1_000_000L, restarted.paramsFor(1_000_180L).weatherNotice?.refreshedAtEpochSeconds)
+		assertEquals("Berlin", restarted.paramsFor(1_000_180L).weatherNotice?.locationLabel)
+		assertEquals(PrecipitationKind.RAIN, restarted.paramsFor(1_000_180L).precipitation?.kind)
+	}
+
+	@Test
 	fun `travel retains original location label until current target succeeds`() = runTest {
 		val fixture = Fixture(this)
 		fixture.settings.value = fixture.settings.value.copy(useDeviceLocation = false, manualLatitude = 52.52, manualLongitude = 13.40, manualLocationLabel = "Berlin", showLocationLabel = true)
@@ -128,6 +170,7 @@ class StaleWeatherTest {
 	private inner class Fixture(private val scope: TestScope) {
 		val settings = MutableStateFlow(AppSettings())
 		val weather = mockk<WeatherRepository>()
+		val geocoder = mockk<ReverseGeocodingRepository>(relaxed = true)
 		private val locations = mockk<LocationRepository> {
 			coEvery { currentLocation() } returns GeoLocation(52.52, 13.40)
 		}
@@ -147,7 +190,7 @@ class StaleWeatherTest {
 			succeed(63)
 		}
 
-		fun provider() = WeatherSceneProvider(mockk<Context>(relaxed = true), locations, weather, mockk(relaxed = true), preferences, photos, logger, scope.backgroundScope, cache)
+		fun provider() = WeatherSceneProvider(mockk<Context>(relaxed = true), locations, weather, geocoder, preferences, photos, logger, scope.backgroundScope, cache)
 
 		fun offline() {
 			coEvery { weather.current(any(), any()) } returns Result.failure(IllegalStateException("offline"))

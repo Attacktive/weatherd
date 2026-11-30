@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -17,6 +18,7 @@ import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.AppSettings
@@ -126,6 +128,31 @@ class VisibleWeatherRefreshTest {
 	}
 
 	@Test
+	fun `timed out device geocoding can be retried on a forced refresh at the same coordinates`() = runTest {
+		val geocoder = mockk<ReverseGeocodingRepository>()
+		var attempts = 0
+		coEvery { geocoder.placeName(52.52, 13.40) } coAnswers {
+			if (attempts++ == 0) {
+				awaitCancellation()
+			} else {
+				"Berlin"
+			}
+		}
+
+		val fixture = Fixture(backgroundScope, geocoder)
+		val firstRefresh = async { fixture.provider.refresh(START_SECONDS, resolveLocationName = true) }
+		runCurrent()
+		assertTrue(firstRefresh.isCompleted)
+		assertEquals(START_SECONDS, fixture.provider.status.value.lastRefreshEpochSeconds)
+		assertNull(fixture.provider.status.value.locationLabel)
+		advanceTimeBy(15_000)
+		runCurrent()
+		fixture.provider.refresh(START_SECONDS + 15, force = true, resolveLocationName = true)
+		runCurrent()
+		assertEquals("Berlin", fixture.provider.status.value.locationLabel)
+	}
+
+	@Test
 	fun `location change bypasses the previous targets retry delay`() = runTest {
 		val fixture = Fixture(backgroundScope)
 		coEvery { fixture.weather.current(any(), any()) } returns Result.failure(IllegalStateException("Offline"))
@@ -152,7 +179,7 @@ class VisibleWeatherRefreshTest {
 		coVerify(exactly = 1) { fixture.weather.current(any(), any()) }
 	}
 
-	private class Fixture(scope: CoroutineScope) {
+	private class Fixture(scope: CoroutineScope, geocoder: ReverseGeocodingRepository = mockk()) {
 		val settings = MutableStateFlow(AppSettings(useDeviceLocation = true, updateIntervalMinutes = 1, animationIdleTimeout = AnimationIdleTimeout.SECONDS_15))
 		val weather = mockk<WeatherRepository>()
 		val snapshot = WeatherSnapshot(
@@ -171,7 +198,7 @@ class VisibleWeatherRefreshTest {
 		private val photos = mockk<PhotoBackgroundRepository> {
 			every { state } returns MutableStateFlow(PhotoBackgroundState(emptySet()))
 		}
-		val provider = WeatherSceneProvider(mockk<Context>(relaxed = true), locations, weather, mockk<ReverseGeocodingRepository>(), repository, photos, mockk<AppLogger>(relaxed = true), scope, weatherCacheFixture())
+		val provider = WeatherSceneProvider(mockk<Context>(relaxed = true), locations, weather, geocoder, repository, photos, mockk<AppLogger>(relaxed = true), scope, weatherCacheFixture())
 
 		init {
 			coEvery { weather.current(any(), any()) } returns Result.success(snapshot)

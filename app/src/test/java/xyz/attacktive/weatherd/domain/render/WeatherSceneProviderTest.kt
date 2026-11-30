@@ -1,7 +1,9 @@
 package xyz.attacktive.weatherd.domain.render
 
 import java.time.Instant
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -849,6 +851,37 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `cache restored after device name resolution retains and persists the matching label`() = runTest {
+		val fix = GeoLocation(37.57, 126.98)
+		val cached = xyz.attacktive.weatherd.domain.repository.CachedWeather(
+			snapshotWith(weatherCode = 63),
+			WeatherSceneTarget.from(persistedSettings.value, fix),
+			1_000_000L,
+			null
+		)
+
+		val restore = CompletableDeferred<Unit>()
+		coEvery { weatherCache.load() } coAnswers {
+			restore.await()
+			cached
+		}
+		coEvery { locationRepository.currentLocation() } returns fix
+		coEvery { reverseGeocodingRepository.placeName(fix.latitude, fix.longitude) } returns "Seoul"
+		coEvery { weatherRepository.current(any(), any()) } returns Result.failure(IllegalStateException("offline"))
+		provider.refresh(1_000_060L, force = true, resolveLocationName = true)
+		assertEquals("Seoul", provider.status.value.locationLabel)
+		assertNull(provider.sceneState.value.snapshot)
+
+		restore.complete(Unit)
+		runCurrent()
+
+		val enriched = cached.copy(locationLabel = "Seoul")
+		assertEquals(enriched.notice, provider.status.value.weatherNotice)
+		assertTrue(provider.sceneState.value.restoredSnapshot)
+		coVerify { weatherCache.save(enriched) }
+	}
+
+	@Test
 	fun `late device place name backfills retained weather and its persisted record`() = runTest {
 		val label = CompletableDeferred<String>()
 		val weather = snapshotWith(weatherCode = 3)
@@ -865,6 +898,39 @@ class WeatherSceneProviderTest {
 		assertEquals(expected, provider.sceneState.value.snapshotNotice)
 		coVerify { weatherCache.save(match { it.snapshot == weather && it.notice == expected }) }
 		coVerify(exactly = 1) { weatherRepository.current(any(), any()) }
+	}
+
+	@Test
+	fun `a device label completing during a settings switch keeps the manual status`() = runTest {
+		val dispatcher = object : CoroutineDispatcher() {
+			override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+		}
+		val scope = CoroutineScope(dispatcher)
+		try {
+			val label = CompletableDeferred<String>()
+			val manual = AppSettings(useDeviceLocation = false, manualLatitude = 44.5, manualLongitude = 11.34, manualLocationLabel = "Bologna")
+			var switchedDuringSave = false
+			coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
+			coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers { label.await() }
+			coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(snapshotWith(weatherCode = 3))
+			val raceProvider = WeatherSceneProvider(context, locationRepository, weatherRepository, reverseGeocodingRepository, settingsRepository, photoBackgroundRepository, logger, scope, weatherCache)
+			coEvery { weatherCache.save(any()) } coAnswers {
+				if (firstArg<xyz.attacktive.weatherd.domain.repository.CachedWeather>().locationLabel == "Seoul") {
+					persistedSettings.value = manual
+					assertEquals(manual, raceProvider.sceneState.value.settings)
+					assertEquals("Bologna", raceProvider.status.value.locationLabel)
+					switchedDuringSave = true
+				}
+			}
+
+			raceProvider.refresh(1_000_000L, force = true, resolveLocationName = true)
+			label.complete("Seoul")
+
+			assertTrue(switchedDuringSave)
+			assertEquals("Bologna", raceProvider.status.value.locationLabel)
+		} finally {
+			scope.cancel()
+		}
 	}
 
 	@Test

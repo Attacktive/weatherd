@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import xyz.attacktive.weatherd.R
@@ -193,7 +194,7 @@ class WeatherSceneProvider @Inject constructor(
 				settings to photoRevision
 			}.collect { (settings, revision) ->
 				_sceneState.update { it.copy(settings = settings, photoRevision = revision) }
-				publishStatus(settings)
+				publishStatus()
 			}
 		}
 
@@ -202,16 +203,22 @@ class WeatherSceneProvider @Inject constructor(
 			if (cached != null) {
 				synchronized(weatherRequestLock) {
 					if (snapshot == null) {
+						val restored = withResolvedDeviceLabel(cached, sceneState.value)
 						_sceneState.update {
 							it.copy(
 								snapshot = cached.snapshot,
 								snapshotTarget = cached.target,
-								snapshotNotice = cached.notice,
+								snapshotNotice = restored.notice,
 								restoredSnapshot = true
 							)
 						}
+
+						if (restored !== cached) {
+							cacheWrites.value = restored
+						}
+
 						lastRefreshEpochSeconds = cached.refreshedAtEpochSeconds
-						publishStatus(sceneState.value.settings)
+						publishStatus()
 					}
 				}
 			}
@@ -361,7 +368,7 @@ class WeatherSceneProvider @Inject constructor(
 				synchronized(weatherRequestLock) {
 					if (lastPublishedWeatherRequestSequence == publishedBeforeLocation) {
 						_sceneState.update { it.copy(failedRefreshTarget = WeatherSceneTarget.from(settings, it.deviceLocation)) }
-						publishStatus(settings)
+						publishStatus()
 					}
 				}
 			}
@@ -457,7 +464,7 @@ class WeatherSceneProvider @Inject constructor(
 			}
 			refreshFailure = WeatherRefreshFailure(request, target, nowEpochSeconds, delay)
 			_sceneState.update { it.copy(failedRefreshTarget = target) }
-			publishStatus(settings)
+			publishStatus()
 		}
 	}
 
@@ -534,7 +541,7 @@ class WeatherSceneProvider @Inject constructor(
 
 				lastRefreshEpochSeconds = nowEpochSeconds
 				lastLocationKey = locationKey
-				publishStatus(requestSettings)
+				publishStatus()
 				true
 			}
 		}
@@ -629,7 +636,7 @@ class WeatherSceneProvider @Inject constructor(
 		if (selectedManualLocation(settings) != null) {
 			publishLocationLabel(settings, settings.manualLocationLabel)
 			geocodedKey = null
-			publishStatus(settings)
+			publishStatus()
 			return
 		}
 
@@ -641,13 +648,13 @@ class WeatherSceneProvider @Inject constructor(
 		if (fix == null) {
 			publishLocationLabel(settings, null)
 			geocodedKey = null
-			publishStatus(settings)
+			publishStatus()
 			return
 		}
 
 		val fixKey = locationFixKey(fix)
 		if (fixKey == geocodedKey && locationLabel != null) {
-			publishStatus(settings)
+			publishStatus()
 			return
 		}
 
@@ -670,7 +677,9 @@ class WeatherSceneProvider @Inject constructor(
 
 	private suspend fun resolveDeviceLabel(fix: GeoLocation, fixKey: String) {
 		val label = try {
-			reverseGeocodingRepository.placeName(fix.latitude, fix.longitude)
+			withTimeoutOrNull(PLACE_NAME_TIMEOUT_MILLIS) {
+				reverseGeocodingRepository.placeName(fix.latitude, fix.longitude)
+			}
 		} catch (canceled: CancellationException) {
 			throw canceled
 		} catch (failure: Exception) {
@@ -690,14 +699,27 @@ class WeatherSceneProvider @Inject constructor(
 				retainResolvedLabel(current, fix, label)
 			}
 
-			publishStatus(current)
+			publishStatus()
 		}
 	}
 
+	private fun withResolvedDeviceLabel(cached: CachedWeather, state: WeatherSceneState): CachedWeather {
+		if (cached.locationLabel != null || !cached.target.useDeviceLocation || !cached.target.matchesLocation(state.settings, state.deviceLocation)) {
+			return cached
+		}
+
+		val label = displayedLocationLabel(state) ?: return cached
+
+		return cached.copy(locationLabel = label)
+	}
+
 	private fun retainResolvedLabel(settings: AppSettings, fix: GeoLocation, label: String) = synchronized(weatherRequestLock) {
-		val cached = cacheWrites.value ?: return@synchronized
-		if (cached.locationLabel == null && cached.target.matchesLocation(settings, fix)) {
-			val updated = cached.copy(locationLabel = label)
+		val state = sceneState.value
+		val weather = state.snapshot ?: return@synchronized
+		val target = state.snapshotTarget ?: return@synchronized
+		val refreshedAt = state.snapshotNotice?.refreshedAtEpochSeconds ?: return@synchronized
+		if (state.snapshotNotice.locationLabel == null && target.matchesLocation(settings, fix)) {
+			val updated = CachedWeather(weather, target, refreshedAt, label)
 			_sceneState.update { it.copy(snapshotNotice = updated.notice) }
 			cacheWrites.value = updated
 		}
@@ -743,31 +765,27 @@ class WeatherSceneProvider @Inject constructor(
 			labelLookup?.cancel()
 			labelLookup = null
 			_sceneState.update { it.copy(deviceLocation = location, locationLabel = null, locationLabelTarget = null) }
-			publishStatus(settings)
+			publishStatus()
 
 			geocodedKey = null
 		}
 	}
 
-	private fun publishStatus(settings: AppSettings) {
-		val manual = selectedManualLocation(settings)
-		val currentLocation = manual ?: lastDeviceFix
-		val currentFixKey = currentLocation?.let(::locationFixKey)
-		val statusLabel = manual?.let { settings.manualLocationLabel } ?: deviceLocationLabel(currentFixKey)
+	@Synchronized
+	private fun publishStatus() {
 		val state = sceneState.value
+		val settings = state.settings
 		val lastUpdated = state.snapshotNotice?.refreshedAtEpochSeconds
 		val weatherSource = state.snapshot?.source
 
 		_status.value = WeatherSceneStatus(
-			locationLabel = statusLabel,
+			locationLabel = displayedLocationLabel(state),
 			lastRefreshEpochSeconds = lastUpdated,
 			weatherSource = weatherSource,
-			lastFailureEpochSeconds = refreshFailure?.takeIf { it.target.matchesWeather(settings, lastDeviceFix) }?.epochSeconds,
+			lastFailureEpochSeconds = refreshFailure?.takeIf { it.target.matchesWeather(settings, state.deviceLocation) }?.epochSeconds,
 			weatherNotice = state.weatherNotice
 		)
 	}
-
-	private fun deviceLocationLabel(currentFixKey: String?) = locationLabel.takeIf { currentFixKey != null && currentFixKey == geocodedKey }
 
 	private fun locationFixKey(location: GeoLocation) = "${location.latitude},${location.longitude}"
 
@@ -903,6 +921,7 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	companion object {
+		private const val PLACE_NAME_TIMEOUT_MILLIS = 15_000L
 		private const val TAG = "WeatherSceneProvider"
 		private const val SECONDS_PER_MINUTE = 60L
 		private const val INITIAL_RETRY_SECONDS = 60L
