@@ -55,7 +55,7 @@ private val DEFAULT_CUSTOM_SKY_GRADIENT = CustomSkyGradient()
  * [skyBrightnessScale], [skySaturationScale] and [skyColorPreset] customize the painted phase gradient; brightness also scales weather grayness, the overcast ceiling, and overcast-bank RGB lighting before weather darkening, plus the lower-sky horizon haze without changing opacity.
  * [nightBrightnessScale] dims the completed static night backdrop after weather transforms, so 0 makes the background black without dimming dawn, day, dusk, stars, celestial bodies or animated weather; bitmap mountains and trees also follow this scale, with continuous twilight transitions.
  * [sunVisible], [moonVisible], [sunSizeScale], [moonSizeScale], [moonOpacity], [sunColorPreset] and [sunStyle] customize the celestial bodies without changing the time-of-day lighting.
- * [sunHorizontalPosition] anchors the Sun's center across scene width without moving the Moon or changing celestial height and timing.
+ * [sunHorizontalPosition] anchors the Sun when [celestialArcEnabled] is off; the saved anchor is ignored during arc travel.
  * [sunbeamMode] controls atmospheric shafts independently of sun artwork and lens flare; partial-cloud openings are the default and clear-sky rays are opt-in.
  * [lensFlareEnabled] is a display preference for camera-style streaks and optical ghosts around the sun; it does not disable the physical corona or atmospheric light shafts.
  * [rainbowSizeScale] scales the destination reach of the procedural prismatic arc when [lensFlareEnabled] is active.
@@ -99,6 +99,7 @@ data class SceneParams(
 	val moonVisible: Boolean = true,
 	val sunSizeScale: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	val celestialArcEnabled: Boolean = false,
 	val moonSizeScale: Float = 1f,
 	val moonOpacity: Float = 1f,
 	val sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,
@@ -142,7 +143,8 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		else -> params.celestialProgress
 	}
 
-	val backdropSunHorizontalPosition = if (usesTwilightGlow && (params.dayPhase != DayPhase.DAWN || dawnDaylightStrength(params.celestialProgress) < 1f)) {
+	val glowFollowsPosition = usesTwilightGlow && (params.dayPhase != DayPhase.DAWN || dawnDaylightStrength(params.celestialProgress) < 1f)
+	val backdropSunHorizontalPosition = if (glowFollowsPosition && !params.celestialArcEnabled) {
 		params.sunHorizontalPosition
 	} else {
 		DEFAULT_SUN_HORIZONTAL_POSITION
@@ -162,6 +164,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		moonPhase = 0f,
 		celestialProgress = backdropCelestialProgress,
 		sunHorizontalPosition = backdropSunHorizontalPosition,
+		celestialArcEnabled = glowFollowsPosition && params.celestialArcEnabled,
 		customSkyGradient = backdropCustomSkyGradient,
 		overlayLabels = null,
 		weatherNotice = null,
@@ -277,6 +280,7 @@ fun sceneParamsFor(
 	sunSizeScale: Float = 1f,
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	celestialArcEnabled: Boolean = false,
 	moonOpacity: Float = 1f,
 	sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,
 	sunStyle: SunStyle = SunStyle.CLASSIC,
@@ -350,11 +354,19 @@ fun sceneParamsFor(
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+		celestialArcEnabled = celestialArcEnabled,
 		sunColorPreset = sunColorPreset,
 		sunStyle = sunStyle,
 		sunbeamMode = sunbeamMode,
 		moonPhase = moonPhaseFor(nowEpochSeconds),
-		celestialProgress = dayPhaseProgressFor(nowEpochSeconds, snapshot.sunriseEpochSeconds, snapshot.sunsetEpochSeconds, dayPhase),
+		celestialProgress = dayPhaseProgressFor(
+			nowEpochSeconds,
+			snapshot.sunriseEpochSeconds,
+			snapshot.sunsetEpochSeconds,
+			dayPhase,
+			celestialArcEnabled && !(snapshot.isDayAuthoritativeWithoutCompleteSolarTimes && (snapshot.sunriseEpochSeconds == null || snapshot.sunsetEpochSeconds == null)),
+			snapshot.locationLongitude
+		),
 		backdropScene = backdropScene,
 		photoRevision = photoRevision,
 		overlayLabels = overlayLabels,

@@ -35,6 +35,7 @@ data class AppSettings(
 	val moonVisible: Boolean = true,
 	val sunSizeScale: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	val celestialArcEnabled: Boolean = false,
 	val moonSizeScale: Float = 1f,
 	val moonOpacity: Float = 1f,
 	val sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,

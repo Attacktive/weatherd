@@ -388,6 +388,9 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 		onToggle = { onSave(settings.copy(moonVisible = it)) },
 	)
 
+	Spacer(modifier = Modifier.height(12.dp))
+	CelestialPathPicker(settings = settings, defaults = defaults, onSave = onSave)
+
 	AnimatedVisibility(visible = settings.moonVisible) {
 		Column {
 			Spacer(modifier = Modifier.height(12.dp))
@@ -405,8 +408,11 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 			SunbeamsPicker(settings = settings, defaults = defaults, onSave = onSave)
 			Spacer(modifier = Modifier.height(12.dp))
 			SunSizeSlider(settings = settings, defaults = defaults, onSave = onSave)
-			Spacer(modifier = Modifier.height(12.dp))
-			SunHorizontalPositionSlider(settings = settings, defaults = defaults, onSave = onSave)
+			if (!settings.celestialArcEnabled) {
+				Spacer(modifier = Modifier.height(12.dp))
+				SunHorizontalPositionSlider(settings = settings, defaults = defaults, onSave = onSave)
+			}
+
 			Spacer(modifier = Modifier.height(12.dp))
 			SunColorPicker(settings = settings, defaults = defaults, onSave = onSave)
 			Spacer(modifier = Modifier.height(12.dp))
@@ -441,6 +447,46 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 				onToggle = { onSave(settings.copy(lensFlareMotionEnabled = it)) },
 				enabled = motionSupported && settings.lensFlareEnabled,
 			)
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CelestialPathPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+	var expanded by remember { mutableStateOf(false) }
+	val selectedLabel = if (settings.celestialArcEnabled) R.string.celestial_path_arc else R.string.celestial_path_fixed
+
+	ResettableSectionLabel(
+		text = stringResource(R.string.label_celestial_path),
+		isDefault = settings.celestialArcEnabled == defaults.celestialArcEnabled,
+		onReset = { onSave(settings.copy(celestialArcEnabled = defaults.celestialArcEnabled)) }
+	)
+
+	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+		OutlinedTextField(
+			value = stringResource(selectedLabel),
+			onValueChange = {},
+			readOnly = true,
+			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+			modifier = Modifier
+				.fillMaxWidth()
+				.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+		)
+
+		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+			listOf(false, true).forEach { arcEnabled ->
+				DropdownMenuItem(
+					text = { Text(stringResource(if (arcEnabled) R.string.celestial_path_arc else R.string.celestial_path_fixed)) },
+					onClick = {
+						if (arcEnabled != settings.celestialArcEnabled) {
+							onSave(settings.copy(celestialArcEnabled = arcEnabled))
+						}
+
+						expanded = false
+					}
+				)
+			}
 		}
 	}
 }

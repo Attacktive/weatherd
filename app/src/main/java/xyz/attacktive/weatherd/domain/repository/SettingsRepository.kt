@@ -89,6 +89,7 @@ sealed interface SettingsMutation {
 	data class MoonVisible(val visible: Boolean): SettingsMutation
 	data class SunSize(val value: Float): SettingsMutation
 	data class SunHorizontalPosition(val value: Float): SettingsMutation
+	data class CelestialArcEnabled(val enabled: Boolean): SettingsMutation
 	data class MoonSize(val value: Float): SettingsMutation
 	data class MoonOpacity(val value: Float): SettingsMutation
 	data class SunColor(val value: SunColorPreset): SettingsMutation
@@ -153,6 +154,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.moonVisible, updated.moonVisible, SettingsMutation::MoonVisible)
 		addIfChanged(previous.sunSizeScale, updated.sunSizeScale, SettingsMutation::SunSize)
 		addIfChanged(previous.sunHorizontalPosition, updated.sunHorizontalPosition, SettingsMutation::SunHorizontalPosition)
+		addIfChanged(previous.celestialArcEnabled, updated.celestialArcEnabled, SettingsMutation::CelestialArcEnabled)
 		addIfChanged(previous.moonSizeScale, updated.moonSizeScale, SettingsMutation::MoonSize)
 		addIfChanged(previous.moonOpacity, updated.moonOpacity, SettingsMutation::MoonOpacity)
 		addIfChanged(previous.sunColorPreset, updated.sunColorPreset, SettingsMutation::SunColor)
@@ -251,6 +253,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.MoonVisible -> settings.copy(moonVisible = visible)
 	is SettingsMutation.SunSize -> settings.copy(sunSizeScale = value)
 	is SettingsMutation.SunHorizontalPosition -> settings.copy(sunHorizontalPosition = normalizeSunHorizontalPosition(value))
+	is SettingsMutation.CelestialArcEnabled -> settings.copy(celestialArcEnabled = enabled)
 	is SettingsMutation.MoonSize -> settings.copy(moonSizeScale = value)
 	is SettingsMutation.MoonOpacity -> settings.copy(moonOpacity = normalizeMoonOpacity(value))
 	is SettingsMutation.SunColor -> settings.copy(sunColorPreset = value)
@@ -334,6 +337,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 		val MOON_VISIBLE = booleanPreferencesKey("moon_visible")
 		val SUN_SIZE_SCALE = floatPreferencesKey("sun_size_scale")
 		val SUN_HORIZONTAL_POSITION = floatPreferencesKey("sun_horizontal_position")
+		val CELESTIAL_ARC_ENABLED = booleanPreferencesKey("celestial_arc_enabled")
 		val MOON_SIZE_SCALE = floatPreferencesKey("moon_size_scale")
 		val MOON_OPACITY = floatPreferencesKey("moon_opacity")
 		val SUN_COLOR_PRESET = stringPreferencesKey("sun_color_preset")
@@ -399,6 +403,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			moonVisible = preferences[Keys.MOON_VISIBLE] ?: defaults.moonVisible,
 			sunSizeScale = (preferences[Keys.SUN_SIZE_SCALE] ?: defaults.sunSizeScale).coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive),
 			sunHorizontalPosition = normalizeSunHorizontalPosition(preferences[Keys.SUN_HORIZONTAL_POSITION] ?: defaults.sunHorizontalPosition),
+			celestialArcEnabled = preferences[Keys.CELESTIAL_ARC_ENABLED] ?: defaults.celestialArcEnabled,
 			moonSizeScale = normalizeMoonSizeScale(preferences[Keys.MOON_SIZE_SCALE] ?: defaults.moonSizeScale),
 			moonOpacity = normalizeMoonOpacity(preferences[Keys.MOON_OPACITY] ?: defaults.moonOpacity),
 			sunColorPreset = enumOrDefault(preferences[Keys.SUN_COLOR_PRESET], SunColorPreset.entries, defaults.sunColorPreset),
@@ -489,6 +494,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			preferences[Keys.MOON_VISIBLE] = settings.moonVisible
 			preferences[Keys.SUN_SIZE_SCALE] = settings.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 			preferences[Keys.SUN_HORIZONTAL_POSITION] = normalizeSunHorizontalPosition(settings.sunHorizontalPosition)
+			preferences[Keys.CELESTIAL_ARC_ENABLED] = settings.celestialArcEnabled
 			preferences[Keys.MOON_SIZE_SCALE] = normalizeMoonSizeScale(settings.moonSizeScale)
 			preferences[Keys.MOON_OPACITY] = normalizeMoonOpacity(settings.moonOpacity)
 			preferences[Keys.SUN_COLOR_PRESET] = settings.sunColorPreset.name
@@ -563,6 +569,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 			is SettingsMutation.MoonVisible -> this[Keys.MOON_VISIBLE] = mutation.visible
 			is SettingsMutation.SunSize -> this[Keys.SUN_SIZE_SCALE] = mutation.value.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 			is SettingsMutation.SunHorizontalPosition -> this[Keys.SUN_HORIZONTAL_POSITION] = normalizeSunHorizontalPosition(mutation.value)
+			is SettingsMutation.CelestialArcEnabled -> this[Keys.CELESTIAL_ARC_ENABLED] = mutation.enabled
 			is SettingsMutation.MoonSize -> this[Keys.MOON_SIZE_SCALE] = normalizeMoonSizeScale(mutation.value)
 			is SettingsMutation.MoonOpacity -> this[Keys.MOON_OPACITY] = normalizeMoonOpacity(mutation.value)
 			is SettingsMutation.SunColor -> this[Keys.SUN_COLOR_PRESET] = mutation.value.name
@@ -620,6 +627,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
 		this[Keys.MOON_VISIBLE] = snapshot.moonVisible
 		this[Keys.SUN_SIZE_SCALE] = snapshot.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 		this[Keys.SUN_HORIZONTAL_POSITION] = normalizeSunHorizontalPosition(snapshot.sunHorizontalPosition)
+		this[Keys.CELESTIAL_ARC_ENABLED] = snapshot.celestialArcEnabled
 		this[Keys.MOON_SIZE_SCALE] = normalizeMoonSizeScale(snapshot.moonSizeScale)
 		this[Keys.MOON_OPACITY] = normalizeMoonOpacity(snapshot.moonOpacity)
 		this[Keys.SUN_COLOR_PRESET] = snapshot.sunColorPreset.name

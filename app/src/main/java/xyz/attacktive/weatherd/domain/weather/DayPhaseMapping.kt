@@ -1,7 +1,9 @@
 package xyz.attacktive.weatherd.domain.weather
 
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlin.math.roundToLong
 import xyz.attacktive.weatherd.domain.model.DayPhase
 
@@ -94,23 +96,32 @@ private fun solarClockHour(nowEpochSeconds: Long, longitude: Double): Int {
 
 /**
  * How far through its current phase window the moment sits, 0..1, quantized to coarse steps so scene params hold stable for minutes at a time.
- * Night reports a fixed midpoint: its window would span two calendar days' sun times, and a moon hanging steady beats one that jumps at midnight.
+ * Fixed-position nights retain the historical midpoint; arc nights use the interval between dusk and the following dawn.
  */
-fun dayPhaseProgressFor(nowEpochSeconds: Long, sunriseEpochSeconds: Long?, sunsetEpochSeconds: Long?, dayPhase: DayPhase): Float {
-	if (sunriseEpochSeconds == null || sunsetEpochSeconds == null || dayPhase == DayPhase.NIGHT) {
+fun dayPhaseProgressFor(nowEpochSeconds: Long, sunriseEpochSeconds: Long?, sunsetEpochSeconds: Long?, dayPhase: DayPhase, celestialArcEnabled: Boolean = false, fallbackLongitude: Double? = null): Float {
+	if (sunriseEpochSeconds == null || sunsetEpochSeconds == null) {
+		return if (celestialArcEnabled) clockPhaseProgress(nowEpochSeconds, dayPhase, fallbackLongitude) else 0.5f
+	}
+
+	if (!celestialArcEnabled && dayPhase == DayPhase.NIGHT) {
 		return 0.5f
 	}
 
+	return solarPhaseProgress(nowEpochSeconds, sunriseEpochSeconds, sunsetEpochSeconds, dayPhase)
+}
+
+private fun solarPhaseProgress(nowEpochSeconds: Long, sunriseEpochSeconds: Long, sunsetEpochSeconds: Long, dayPhase: DayPhase): Float {
 	val solarOffsetSeconds = solarDayOffsetSeconds(nowEpochSeconds, sunsetEpochSeconds)
 	val sunrise = sunriseEpochSeconds + solarOffsetSeconds
 	val sunset = sunsetEpochSeconds + solarOffsetSeconds
 	val window = when (dayPhase) {
 		DayPhase.DAWN -> (sunrise - TWILIGHT_SECONDS)..(sunrise + TWILIGHT_SECONDS)
 		DayPhase.DUSK -> (sunset - TWILIGHT_SECONDS)..(sunset + TWILIGHT_SECONDS)
-		else -> (sunrise + TWILIGHT_SECONDS)..(sunset - TWILIGHT_SECONDS)
+		DayPhase.NIGHT -> (sunset - SECONDS_PER_DAY + TWILIGHT_SECONDS)..(sunrise - TWILIGHT_SECONDS)
+		DayPhase.DAY -> (sunrise + TWILIGHT_SECONDS)..(sunset - TWILIGHT_SECONDS)
 	}
 
-	if (window.isEmpty()) {
+	if (window.last <= window.first) {
 		return 0.5f
 	}
 
@@ -119,6 +130,53 @@ fun dayPhaseProgressFor(nowEpochSeconds: Long, sunriseEpochSeconds: Long?, sunse
 
 	return stepped.coerceIn(0f, 1f)
 }
+
+private fun clockPhaseProgress(nowEpochSeconds: Long, dayPhase: DayPhase, longitude: Double?): Float {
+	if (longitude != null && longitude.isFinite()) {
+		val offset = (longitude.coerceIn(MIN_LONGITUDE, MAX_LONGITUDE) / FULL_CIRCLE_DEGREES * SECONDS_PER_DAY).roundToLong()
+		val seconds = Math.floorMod(nowEpochSeconds + offset, SECONDS_PER_DAY)
+
+		return quantizeClockProgress(clockPhaseFraction(seconds, dayPhase))
+	}
+
+	return zonedClockPhaseProgress(nowEpochSeconds, dayPhase, ZoneId.systemDefault())
+}
+
+internal fun zonedClockPhaseProgress(nowEpochSeconds: Long, dayPhase: DayPhase, zone: ZoneId) =
+	quantizeClockProgress(zonedClockPhaseFraction(nowEpochSeconds, dayPhase, zone))
+
+private fun zonedClockPhaseFraction(nowEpochSeconds: Long, dayPhase: DayPhase, zone: ZoneId): Float {
+	val now = Instant.ofEpochSecond(nowEpochSeconds).atZone(zone)
+	if (dayPhase == DayPhase.NIGHT) {
+		return localNightFraction(now)
+	}
+
+	return clockPhaseFraction(now.toLocalTime().toSecondOfDay().toLong(), dayPhase)
+}
+
+private fun localNightFraction(now: ZonedDateTime): Float {
+	val nightDate = if (now.hour < (DAWN_HOUR + NIGHT_HOUR) / 2) now.toLocalDate().minusDays(1) else now.toLocalDate()
+	val nightStart = nightDate.atTime(NIGHT_HOUR, 0).atZone(now.zone).toEpochSecond()
+	val dawnStart = nightDate.plusDays(1).atTime(DAWN_HOUR, 0).atZone(now.zone).toEpochSecond()
+
+	return (now.toEpochSecond() - nightStart).toFloat() / (dawnStart - nightStart).toFloat()
+}
+
+private fun clockPhaseFraction(seconds: Long, dayPhase: DayPhase): Float {
+	val hour = seconds / 3600f
+
+	return when (dayPhase) {
+		DayPhase.DAWN -> (hour - DAWN_HOUR) / (DAY_HOUR - DAWN_HOUR)
+		DayPhase.DAY -> (hour - DAY_HOUR) / (DUSK_HOUR - DAY_HOUR)
+		DayPhase.DUSK -> (hour - DUSK_HOUR) / (NIGHT_HOUR - DUSK_HOUR)
+		DayPhase.NIGHT -> {
+			val overnightHour = if (hour < (DAWN_HOUR + NIGHT_HOUR) / 2f) hour + 24f else hour
+			(overnightHour - NIGHT_HOUR) / (24 + DAWN_HOUR - NIGHT_HOUR)
+		}
+	}
+}
+
+private fun quantizeClockProgress(progress: Float) = (progress.coerceIn(0f, 1f) * PROGRESS_STEPS).toInt().toFloat() / PROGRESS_STEPS
 
 /** Repeats cached solar times every 24 hours after their dusk window ends so day/night lighting keeps moving while weather is offline. */
 private fun solarDayOffsetSeconds(nowEpochSeconds: Long, sunsetEpochSeconds: Long): Long {

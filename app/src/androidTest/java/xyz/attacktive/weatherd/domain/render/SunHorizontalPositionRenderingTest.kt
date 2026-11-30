@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -233,6 +234,77 @@ class SunHorizontalPositionRenderingTest {
 			assertTrue("Pixel at old anchor must be clear when sun is at right endpoint", Color.alpha(pixelAtOldAnchor) < 60)
 		} finally {
 			foregroundRight.recycle()
+		}
+	}
+
+	@Test
+	fun arcMovesRenderedSunAndMoon() {
+		val renderer = renderer()
+		runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.5f) }
+
+		for ((progress, expectedX) in listOf(0.25f to 0.375f, 0.75f to 0.625f)) {
+			val params = clearParams().copy(celestialArcEnabled = true, celestialProgress = progress, sunColorPreset = SunColorPreset.WHITE)
+			val image = renderForeground(params, renderer)
+			try {
+				val core = whiteCoreBounds(image)
+				assertTrue("Sun core should follow the arc", abs(core.centerX - PORTRAIT_WIDTH * expectedX) <= 3f)
+			} finally {
+				image.recycle()
+			}
+		}
+
+		for ((progress, expectedX) in listOf(0.25f to 0.30f, 0.75f to 0.70f)) {
+			val params = clearParams().copy(dayPhase = DayPhase.NIGHT, celestialArcEnabled = true, celestialProgress = progress)
+			val image = renderForeground(params, renderer)
+			try {
+				val x = (PORTRAIT_WIDTH * expectedX).roundToInt()
+				val y = (PORTRAIT_HEIGHT * 0.325f).roundToInt()
+				assertTrue("Prepared moon should follow the arc", Color.alpha(image.getPixel(x, y)) >= 200)
+			} finally {
+				image.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun captureCelestialArcContactSheet() {
+		val args = InstrumentationRegistry.getArguments()
+		if (!args.containsKey("celestialArcEvidence")) {
+			return
+		}
+
+		val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null) ?: return
+		val renderer = renderer()
+		runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.5f) }
+		val sheet = createBitmap(PORTRAIT_WIDTH * 3, PORTRAIT_HEIGHT * 4)
+		val canvas = Canvas(sheet)
+		val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+			color = Color.WHITE
+			textSize = 25f
+			setShadowLayer(3f, 1f, 1f, Color.BLACK)
+		}
+
+		try {
+			for ((row, phase) in listOf(DayPhase.DAWN, DayPhase.DAY, DayPhase.DUSK, DayPhase.NIGHT).withIndex()) {
+				for ((column, progress) in listOf(0f, 0.5f, 1f).withIndex()) {
+					val params = clearParams().copy(dayPhase = phase, celestialArcEnabled = true, celestialProgress = progress)
+					val image = renderCompleteScene(params, renderer = renderer)
+					try {
+						val left = column * PORTRAIT_WIDTH.toFloat()
+						val top = row * PORTRAIT_HEIGHT.toFloat()
+						canvas.drawBitmap(image, left, top, null)
+						canvas.drawText("$phase $progress", left + 10f, top + 30f, labelPaint)
+					} finally {
+						image.recycle()
+					}
+				}
+			}
+
+			FileOutputStream(File(dir, "celestial_arc_contact_sheet.png")).use { out ->
+				sheet.compress(Bitmap.CompressFormat.PNG, 100, out)
+			}
+		} finally {
+			sheet.recycle()
 		}
 	}
 

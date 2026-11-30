@@ -563,6 +563,17 @@ class SceneParamsTest {
 	}
 
 	@Test
+	fun `arc position replaces the fixed anchor only for an active twilight glow`() {
+		val dusk = fullyPopulatedParams().copy(dayPhase = DayPhase.DUSK, backdropScene = BackdropScene.NONE)
+		val arc = dusk.copy(celestialArcEnabled = true)
+		assertNotEquals(backdropSignature(dusk), backdropSignature(arc))
+		assertEquals(backdropSignature(arc), backdropSignature(arc.copy(sunHorizontalPosition = 0.11f)))
+
+		val day = dusk.copy(dayPhase = DayPhase.DAY)
+		assertEquals(backdropSignature(day), backdropSignature(day.copy(celestialArcEnabled = true)))
+	}
+
+	@Test
 	fun `sun horizontal position invalidates a procedural twilight backdrop`() {
 		val early = fullyPopulatedParams().copy(
 			dayPhase = DayPhase.DUSK,

@@ -1733,12 +1733,14 @@ class WeatherSceneProviderTest {
 	fun `sun horizontal position reaches fallback scene params`() = runTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,
+			celestialArcEnabled = true,
 			sunHorizontalPosition = 0.25f
 		)
 
 		val params = provider.paramsFor(1_000_000L)
 
 		assertEquals(0.25f, params.sunHorizontalPosition, 0.0001f)
+		assertEquals(true, params.celestialArcEnabled)
 	}
 
 	@Test
@@ -1752,10 +1754,11 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 		assertEquals(0.72f, provider.paramsFor(1_000_030L).sunHorizontalPosition, 0.0001f)
 
-		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f)
+		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f, celestialArcEnabled = true)
 		provider.refresh(1_000_060L)
 
 		assertEquals(0.90f, provider.paramsFor(1_000_090L).sunHorizontalPosition, 0.0001f)
+		assertEquals(true, provider.paramsFor(1_000_090L).celestialArcEnabled)
 	}
 
 	@Test
@@ -1764,12 +1767,14 @@ class WeatherSceneProviderTest {
 			useDeviceLocation = false,
 			sceneSimulatorEnabled = true,
 			sceneSimulatorActive = true,
+			celestialArcEnabled = true,
 			sunHorizontalPosition = 0.35f
 		)
 
 		val params = provider.paramsFor(1_000_000L)
 
 		assertEquals(0.35f, params.sunHorizontalPosition, 0.0001f)
+		assertEquals(true, params.celestialArcEnabled)
 	}
 
 	@Test

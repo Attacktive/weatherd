@@ -84,6 +84,9 @@
 	<string name="label_sun_horizontal_position">Position horizontale du soleil · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Gauche</string>
 	<string name="sun_horizontal_position_right">Droite</string>
+	<string name="label_celestial_path">Trajectoire du soleil et de la lune</string>
+	<string name="celestial_path_fixed">Position horizontale fixe</string>
+	<string name="celestial_path_arc">Arc dans le ciel</string>
 	<string name="label_sun_color">Couleur du soleil</string>
 	<string name="sun_color_natural">Naturel</string>
 	<string name="sun_color_white">Blanc</string>

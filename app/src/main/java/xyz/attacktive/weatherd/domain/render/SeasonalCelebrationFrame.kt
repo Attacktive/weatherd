@@ -78,6 +78,8 @@ internal class SeasonalCelebrationFrame {
 	private var safeSkyBottom = 0f
 	private var labelExclusionTop = 0f
 	private var labelExclusionBottom = 0f
+	private var fireworkLaneLeft = 0f
+	private var fireworkLaneRight = 0f
 
 	val activeBurstCount: Int
 		get() = activeBurstsList.size
@@ -209,6 +211,15 @@ internal class SeasonalCelebrationFrame {
 	}
 
 	private fun selectSkyBand(width: Float, height: Float, params: SceneParams, avoidMoon: Boolean, skyBottomFraction: Float = 0.56f): Boolean {
+		if (selectSkyBandWithinBounds(width, height, params, avoidMoon, skyBottomFraction)) {
+			return true
+		}
+
+		return avoidMoon && params.celestialArcEnabled && params.moonVisible &&
+			selectSkyBandWithinBounds(width, height, params, avoidMoon, 0.98f)
+	}
+
+	private fun selectSkyBandWithinBounds(width: Float, height: Float, params: SceneParams, avoidMoon: Boolean, skyBottomFraction: Float): Boolean {
 		val skyTop = height * 0.10f
 		val skyBottom = height * skyBottomFraction
 		updateLabelExclusion(height, params, skyTop, skyBottom)
@@ -220,43 +231,29 @@ internal class SeasonalCelebrationFrame {
 		if (avoidMoon && params.moonVisible) {
 			// Reserve more than the rendered 0.10f Moon disc for the edge glow and the full-width greeting.
 			val radius = minOf(width, height) * (0.145f * params.moonSizeScale.coerceIn(0.5f, 2f) + 0.015f)
-			moonTop = (height * 0.24f - radius).coerceIn(skyTop, skyBottom)
-			moonBottom = (height * 0.24f + radius).coerceIn(skyTop, skyBottom)
+			// Reserve the entire arc so a pass has the same band even when a surface joins midway.
+			val moonTopFraction = if (params.celestialArcEnabled) nightArcYFraction(0.5f) else celestialYFraction(params)
+			val moonBottomFraction = if (params.celestialArcEnabled) nightArcYFraction(0f) else moonTopFraction
+			moonTop = (height * moonTopFraction - radius).coerceIn(skyTop, skyBottom)
+			moonBottom = (height * moonBottomFraction + radius).coerceIn(skyTop, skyBottom)
 		}
 
-		val labelsFirst = labelTop <= moonTop
-		val firstTop = if (labelsFirst) {
-			labelTop
+		if (labelTop <= moonTop) {
+			selectLargestSkyGap(skyTop, skyBottom, labelTop, labelBottom, moonTop, moonBottom)
 		} else {
-			moonTop
+			selectLargestSkyGap(skyTop, skyBottom, moonTop, moonBottom, labelTop, labelBottom)
 		}
 
-		val firstBottom = if (labelsFirst) {
-			labelBottom
-		} else {
-			moonBottom
-		}
+		return safeSkyBottom - safeSkyTop > height * 0.025f
+	}
 
-		val secondTop = if (labelsFirst) {
-			moonTop
-		} else {
-			labelTop
-		}
-
-		val secondBottom = if (labelsFirst) {
-			moonBottom
-		} else {
-			labelBottom
-		}
-
+	private fun selectLargestSkyGap(skyTop: Float, skyBottom: Float, firstTop: Float, firstBottom: Float, secondTop: Float, secondBottom: Float) {
 		safeSkyTop = skyTop
 		safeSkyBottom = skyTop
 		considerSkyGap(skyTop, firstTop)
 		val afterFirst = maxOf(skyTop, firstBottom)
 		considerSkyGap(afterFirst, secondTop)
 		considerSkyGap(maxOf(afterFirst, secondBottom), skyBottom)
-
-		return safeSkyBottom - safeSkyTop > height * 0.025f
 	}
 
 	private fun considerSkyGap(top: Float, bottom: Float) {
@@ -267,11 +264,58 @@ internal class SeasonalCelebrationFrame {
 	}
 
 	private fun sampleFireworks(width: Float, height: Float, params: SceneParams, epochMillis: Long): Boolean {
-		if (!selectSkyBand(width, height, params, avoidMoon = false)) {
+		val hasSky = if (params.celestialArcEnabled && params.moonVisible) {
+			selectArcFireworkBand(width, height, params)
+		} else {
+			fireworkLaneLeft = width * 0.12f
+			fireworkLaneRight = if (params.moonVisible) {
+				width * celestialXFraction(params) - minOf(width, height) * 0.10f * params.moonSizeScale.coerceIn(0.5f, 2f)
+			} else {
+				width * 0.88f
+			}
+
+			selectSkyBand(width, height, params, avoidMoon = false)
+		}
+
+		if (!hasSky) {
 			return false
 		}
 
-		return sampleFireworksInBand(width, height, params, epochMillis, params.nightBrightnessScale.coerceIn(0f, 1f))
+		return sampleFireworksInBand(width, height, epochMillis, params.nightBrightnessScale.coerceIn(0f, 1f))
+	}
+
+	private fun selectArcFireworkBand(width: Float, height: Float, params: SceneParams): Boolean {
+		// Bound the Moon over each entire horizontal lane so placement does not change with arc progress.
+		val radius = minOf(width, height) * 0.10f * params.moonSizeScale.coerceIn(0.5f, 2f) + 4f
+		fireworkLaneLeft = width * ARC_UPPER_LANE_LEFT
+		fireworkLaneRight = width * ARC_UPPER_LANE_RIGHT
+		val closest = nightArcProgressAtX((fireworkLaneLeft - radius) / width).coerceAtLeast(0.5f)
+		val upperBottom = height * nightArcYFraction(closest) - radius
+		if (selectArcLane(height, params, height * 0.10f, minOf(height * 0.56f, upperBottom))) {
+			return true
+		}
+
+		fireworkLaneLeft = width * ARC_LOWER_LANE_LEFT
+		fireworkLaneRight = width * ARC_LOWER_LANE_RIGHT
+		val leftProgress = nightArcProgressAtX((fireworkLaneLeft - radius) / width)
+		val rightProgress = nightArcProgressAtX((fireworkLaneRight + radius) / width)
+		val lowerTop = height * maxOf(nightArcYFraction(leftProgress), nightArcYFraction(rightProgress)) + radius
+
+		return selectArcLane(height, params, maxOf(height * 0.10f, lowerTop), height * 0.80f)
+	}
+
+	private fun selectArcLane(height: Float, params: SceneParams, top: Float, bottom: Float): Boolean {
+		if (bottom - top <= height * 0.025f) {
+			return false
+		}
+
+		updateLabelExclusion(height, params, top, bottom)
+		safeSkyTop = top
+		safeSkyBottom = top
+		considerSkyGap(top, labelExclusionTop)
+		considerSkyGap(labelExclusionBottom, bottom)
+
+		return safeSkyBottom - safeSkyTop > height * 0.025f
 	}
 
 	private fun sampleBirthday(width: Float, height: Float, params: SceneParams, epochMillis: Long): Boolean {
@@ -287,27 +331,27 @@ internal class SeasonalCelebrationFrame {
 		birthdayGreetingY = safeSkyTop + birthdayGreetingHeight * 0.5f
 		birthdayGreetingOpacity = minOf(1f, elapsed / 700f, (BIRTHDAY_DURATION_MILLIS - elapsed) / 700f) * params.nightBrightnessScale.coerceIn(0f, 1f)
 		safeSkyTop += birthdayGreetingHeight + bandHeight * 0.08f
-		sampleBirthdayFireworks(width, height, slot, start, elapsed, epochMillis, birthdayGreetingOpacity)
+		sampleBirthdayFireworks(width, height, slot, elapsed, birthdayGreetingOpacity)
 		return true
 	}
 
-	private fun sampleBirthdayFireworks(width: Float, height: Float, slot: Long, start: Long, elapsed: Long, epochMillis: Long, nightDimming: Float) {
+	private fun sampleBirthdayFireworks(width: Float, height: Float, slot: Long, elapsed: Long, nightDimming: Float) {
 		val index = elapsed / BIRTHDAY_FIREWORK_INTERVAL_MILLIS
-		configureBirthdayFireworkSlot(burst1, slot, index, start, epochMillis, width, height, nightDimming)
-		configureBirthdayFireworkSlot(burst2, slot, index - 1L, start, epochMillis, width, height, nightDimming)
+		configureBirthdayFireworkSlot(burst1, slot, index, elapsed, width, height, nightDimming)
+		configureBirthdayFireworkSlot(burst2, slot, index - 1L, elapsed, width, height, nightDimming)
 		collectActiveBursts()
 	}
 
-	private fun configureBirthdayFireworkSlot(burst: FireworkBurst, slot: Long, index: Long, start: Long, epochMillis: Long, width: Float, height: Float, nightDimming: Float) {
-		val burstStart = start + index * BIRTHDAY_FIREWORK_INTERVAL_MILLIS
+	private fun configureBirthdayFireworkSlot(burst: FireworkBurst, slot: Long, index: Long, elapsed: Long, width: Float, height: Float, nightDimming: Float) {
+		val burstElapsed = elapsed - index * BIRTHDAY_FIREWORK_INTERVAL_MILLIS
 		val hash = slotHash(slot * 4L + index, BIRTHDAY_SALT xor FIREWORK_SALT)
-		configureFireworkBurst(burst, burstStart, hash, epochMillis, width, height, width * 0.88f, nightDimming)
+		configureFireworkBurst(burst, burstElapsed, hash, width, height, width * 0.12f, width * 0.88f, nightDimming)
 	}
 
-	private fun sampleFireworksInBand(width: Float, height: Float, params: SceneParams, epochMillis: Long, nightDimming: Float): Boolean {
+	private fun sampleFireworksInBand(width: Float, height: Float, epochMillis: Long, nightDimming: Float): Boolean {
 		val currentSlot = Math.floorDiv(epochMillis, FIREWORK_SLOT_MILLIS)
-		configureFireworkSlot(burst1, currentSlot, epochMillis, width, height, params, nightDimming)
-		configureFireworkSlot(burst2, currentSlot - 1L, epochMillis, width, height, params, nightDimming)
+		configureFireworkSlot(burst1, currentSlot, epochMillis, width, height, nightDimming)
+		configureFireworkSlot(burst2, currentSlot - 1L, epochMillis, width, height, nightDimming)
 
 		collectActiveBursts()
 
@@ -330,21 +374,19 @@ internal class SeasonalCelebrationFrame {
 		epochMillis: Long,
 		width: Float,
 		height: Float,
-		params: SceneParams,
 		nightDimming: Float
-	) {
-		val shortEdge = minOf(width, height)
-		val rightBoundary = if (params.moonVisible) {
-			width * 0.72f - shortEdge * 0.10f * params.moonSizeScale.coerceIn(0.5f, 2f)
-		} else {
-			width * 0.88f
-		}
+	) = configureFireworkBurst(
+		burst,
+		epochMillis - fireworkStartMillis(slotIndex),
+		slotHash(slotIndex, FIREWORK_SALT),
+		width,
+		height,
+		fireworkLaneLeft,
+		fireworkLaneRight,
+		nightDimming
+	)
 
-		configureFireworkBurst(burst, fireworkStartMillis(slotIndex), slotHash(slotIndex, FIREWORK_SALT), epochMillis, width, height, rightBoundary, nightDimming)
-	}
-
-	private fun configureFireworkBurst(burst: FireworkBurst, startMillis: Long, hash: Long, epochMillis: Long, width: Float, height: Float, rightBoundary: Float, nightDimming: Float) {
-		val elapsed = epochMillis - startMillis
+	private fun configureFireworkBurst(burst: FireworkBurst, elapsed: Long, hash: Long, width: Float, height: Float, leftBoundary: Float, rightBoundary: Float, nightDimming: Float) {
 		if (elapsed !in 0L until FIREWORK_BURST_DURATION_MILLIS) {
 			burst.clear()
 			return
@@ -361,7 +403,7 @@ internal class SeasonalCelebrationFrame {
 		burst.apexY = safeSkyTop + bandHeight * (0.40f + 0.10f * (((positiveHash ushr 20) % 1000L).toFloat() / 1000f))
 		burst.launchDistance = minOf(height * 0.22f, safeSkyBottom - burst.apexY - bandHeight * 0.08f)
 		val horizontalEnvelope = maxOf(burst.maximumRadius * 1.25f + 4f, width * 0.04f + 4f)
-		val left = width * 0.12f + horizontalEnvelope
+		val left = leftBoundary + horizontalEnvelope
 		val right = rightBoundary - horizontalEnvelope
 
 		if (right < left) {
@@ -466,6 +508,11 @@ internal class SeasonalCelebrationFrame {
 	}
 
 	companion object {
+		private const val ARC_UPPER_LANE_LEFT = 0.72f
+		private const val ARC_UPPER_LANE_RIGHT = 0.96f
+		private const val ARC_LOWER_LANE_LEFT = 0.35f
+		private const val ARC_LOWER_LANE_RIGHT = 0.65f
+
 		const val BIRTHDAY_SLOT_MILLIS = 90_000L
 		const val BIRTHDAY_DURATION_MILLIS = 12_000L
 		const val BIRTHDAY_FIREWORK_INTERVAL_MILLIS = 3_000L

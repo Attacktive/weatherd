@@ -359,10 +359,8 @@ class SceneRenderer private constructor(
 		val fogDensity = effectiveFogDensity(params)
 		val observedCover = observedOpaqueCloudiness(params)
 		val renderedCover = effectiveOpaqueCloudiness(params)
-		val sunCenterX = w * params.sunHorizontalPosition
-		val moonCenterX = w * CELESTIAL_X_FRACTION
-		val celestialCenterX = if (params.dayPhase == DayPhase.NIGHT) moonCenterX else sunCenterX
-		val celestialCenterY = h * celestialHeightFraction(params.dayPhase, params.celestialProgress)
+		val celestialCenterX = w * celestialXFraction(params)
+		val celestialCenterY = h * celestialYFraction(params)
 		val precipKey = params.precipitation?.let { "${it.kind}-${(it.severity * 100f).toInt()}" } ?: "dry"
 
 		// Wind and cloud rendering are foreground concerns: they do not change cached tile pixels, so a refresh must not discard them.
@@ -373,7 +371,7 @@ class SceneRenderer private constructor(
 			tilesKey = key
 		}
 
-		prepareMoonOcclusion(w, h, moonCenterX, celestialCenterY, params, timeSeconds)
+		prepareMoonOcclusion(w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 
 		val starStrength = when (params.dayPhase) {
 			DayPhase.DAWN -> 1f - dawnSunriseStrength(params.celestialProgress)
@@ -408,7 +406,7 @@ class SceneRenderer private constructor(
 		drawLowCloudDecks(canvas, w, h, params, timeSeconds, observedCover, renderedCover)
 
 		if (showsOvercastSunTransmission(params)) {
-			drawOvercastSunTransmission(canvas, w, h, sunCenterX, celestialCenterY, params, timeSeconds)
+			drawOvercastSunTransmission(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 		}
 
 		// The scenery draws after the celestial body and clouds (they belong to the sky behind it) but before fog, rain, and lightning (weather happens in front of the horizon).
@@ -597,8 +595,8 @@ class SceneRenderer private constructor(
 		val horizonGlowAlpha = warmHorizonGlowAlpha(params.dayPhase, params.celestialProgress)
 		if (horizonGlowAlpha > 0 && showsCelestialBody(params)) {
 			val glow = sunColor(params.dayPhase, SunColorPreset.NATURAL)
-			val centerX = width * params.sunHorizontalPosition
-			val centerY = height * celestialHeightFraction(params.dayPhase, params.celestialProgress)
+			val centerX = width * celestialXFraction(params)
+			val centerY = height * celestialYFraction(params)
 			val radius = min(width, height) * TWILIGHT_SKY_GLOW_RADIUS
 
 			paint.shader = RadialGradient(
@@ -1650,6 +1648,7 @@ class SceneRenderer private constructor(
 			params.dayPhase != previous.dayPhase || abs(params.celestialProgress - previous.celestialProgress) > 0.01f ||
 			(timeSeconds == previousSunShaftTime && params.celestialProgress != previous.celestialProgress) ||
 			params.sunHorizontalPosition != previous.sunHorizontalPosition ||
+			params.celestialArcEnabled != previous.celestialArcEnabled ||
 			params.cloudiness != previous.cloudiness || params.cloudLayers != previous.cloudLayers ||
 			params.cloudScale != previous.cloudScale || params.cloudSizeScale != previous.cloudSizeScale || params.cloudCountScale != previous.cloudCountScale ||
 			params.windFactor != previous.windFactor || params.windScale != previous.windScale ||
@@ -2006,7 +2005,7 @@ class SceneRenderer private constructor(
 		val direction = birdFrame.direction
 		val flockSize = birdFrame.flockSize
 		val originalY = height * birdFrame.heightFraction
-		val sunHeight = celestialHeightFraction(params.dayPhase, params.celestialProgress)
+		val sunHeight = celestialYFraction(params)
 		val visibility = if (params.sunVisible) {
 			sunVisibility(params.dayPhase, params.celestialProgress)
 		} else {
@@ -2039,7 +2038,7 @@ class SceneRenderer private constructor(
 		}
 
 		val wing = width * 0.011f
-		val sunX = width * params.sunHorizontalPosition
+		val sunX = width * celestialXFraction(params)
 		val lowerY = (height * sunHeight + radius + wing).coerceAtMost(height * 0.88f)
 		paint.style = Paint.Style.STROKE
 		paint.strokeCap = Paint.Cap.ROUND
@@ -2229,8 +2228,8 @@ class SceneRenderer private constructor(
 		blitSprite(
 			canvas,
 			atmosphere,
-			width * params.sunHorizontalPosition,
-			height * celestialHeightFraction(params.dayPhase, params.celestialProgress),
+			width * celestialXFraction(params),
+			height * celestialYFraction(params),
 			min(width, height) * SUN_RADIUS_FRACTION * params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive) * SUN_CUMULUS_VEIL_REACH,
 			veilAlpha
 		)
@@ -2298,7 +2297,7 @@ class SceneRenderer private constructor(
 		return CloudLayer.CumulusShadow(
 			lower = lower,
 			upper = upper,
-			sourceOffsetX = width * (params.sunHorizontalPosition - 0.5f) * CUMULUS_CAST_SHADOW_HORIZONTAL_PROJECTION,
+			sourceOffsetX = width * (celestialXFraction(params) - 0.5f) * CUMULUS_CAST_SHADOW_HORIZONTAL_PROJECTION,
 			sourceOffsetY = cumulusCastShadowOffsetY(width, height),
 			strength = strength
 		)
@@ -3972,8 +3971,6 @@ class SceneRenderer private constructor(
 
 		/** Edge length of the celestial halo sprite; the falloff is smooth enough that upscaling to the on-screen glow stays clean. */
 		private const val HALO_SPRITE_SIZE = 256
-
-		private const val CELESTIAL_X_FRACTION = 0.72f
 
 		/** The moon's radius as a fraction of the screen's shorter side; it stays the generous disc it always was, because a moon genuinely does read large. */
 		private const val MOON_RADIUS_FRACTION = 0.1f

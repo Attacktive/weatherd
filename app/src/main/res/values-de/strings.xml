@@ -84,6 +84,9 @@
 	<string name="label_sun_horizontal_position">Horizontale Sonnenposition · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Links</string>
 	<string name="sun_horizontal_position_right">Rechts</string>
+	<string name="label_celestial_path">Bahn von Sonne und Mond</string>
+	<string name="celestial_path_fixed">Feste horizontale Position</string>
+	<string name="celestial_path_arc">Bogen über den Himmel</string>
 	<string name="label_sun_color">Sonnenfarbe</string>
 	<string name="sun_color_natural">Natürlich</string>
 	<string name="sun_color_white">Weiß</string>

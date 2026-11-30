@@ -84,6 +84,9 @@
 	<string name="label_sun_horizontal_position">Posizione orizzontale del sole · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Sinistra</string>
 	<string name="sun_horizontal_position_right">Destra</string>
+	<string name="label_celestial_path">Percorso del sole e della luna</string>
+	<string name="celestial_path_fixed">Posizione orizzontale fissa</string>
+	<string name="celestial_path_arc">Arco nel cielo</string>
 	<string name="label_sun_color">Colore del sole</string>
 	<string name="sun_color_natural">Naturale</string>
 	<string name="sun_color_white">Bianco</string>

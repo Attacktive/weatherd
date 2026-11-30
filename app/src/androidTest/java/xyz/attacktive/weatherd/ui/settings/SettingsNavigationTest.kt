@@ -244,6 +244,35 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun celestialPathChoiceRetainsSunPositionAcrossRecreation() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+		val original = repository.settings.first()
+		val position = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, 25)
+
+		try {
+			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.25f), SettingsMutation.CelestialArcEnabled(false)))
+			clickText(R.string.appearance_category_sun)
+			scrollTo(R.string.celestial_path_fixed)
+			clickText(R.string.celestial_path_fixed)
+			clickText(R.string.celestial_path_arc)
+			waitUntil("Celestial arc selected") { runBlocking { repository.settings.first().celestialArcEnabled } }
+			scenario.recreate()
+			scrollTo(R.string.celestial_path_arc)
+			assertTrue(findNode(automation.rootInActiveWindow) { matchesText(it, position) } == null)
+			assertEquals(0.25f, repository.settings.first().sunHorizontalPosition, 0.0001f)
+			clickText(R.string.celestial_path_arc)
+			clickText(R.string.celestial_path_fixed)
+			waitUntil("Fixed celestial path selected") { runBlocking { !repository.settings.first().celestialArcEnabled } }
+			scrollToSlider(position)
+		} finally {
+			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.CelestialArcEnabled(original.celestialArcEnabled)))
+		}
+	}
+
+	@Test
 	fun sunPositionSurvivesHidingAndRecreationAndResetsIndependently() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,
@@ -255,7 +284,7 @@ class SettingsNavigationTest {
 		fun positionText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, percent)
 
 		try {
-			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.72f)))
+			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.72f), SettingsMutation.CelestialArcEnabled(false)))
 			clickText(R.string.appearance_category_sun)
 			waitUntil("Sun detail") { !isVisible(R.string.settings_tab_weather) }
 
@@ -312,7 +341,7 @@ class SettingsNavigationTest {
 			setSliderProgress(positionText(72), 0f)
 			waitUntil("Sun position persisted at left edge") { runBlocking { repository.settings.first().sunHorizontalPosition == 0f } }
 		} finally {
-			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition)))
+			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.CelestialArcEnabled(original.celestialArcEnabled)))
 		}
 	}
 

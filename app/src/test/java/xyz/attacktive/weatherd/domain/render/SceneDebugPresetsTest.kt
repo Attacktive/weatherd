@@ -362,6 +362,13 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `arc mode can be enabled independently of the debug preset`() {
+		val preset = SCENE_PRESETS.first()
+		assertEquals(false, debugSceneParams(preset, DayPhase.NIGHT).celestialArcEnabled)
+		assertEquals(true, debugSceneParams(preset, DayPhase.NIGHT, celestialArcEnabled = true).celestialArcEnabled)
+	}
+
+	@Test
 	fun `sun horizontal position reaches debug scene params and is clamped to valid range`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
 		val normal = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = 0.25f)

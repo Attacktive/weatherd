@@ -128,6 +128,72 @@ class SeasonalCelebrationMotionTest {
 	}
 
 	@Test
+	fun `arc flybys prefer the ordinary sky when it has a safe band`() {
+		for (celebration in listOf(HolidayCelebration.HALLOWEEN, HolidayCelebration.CHRISTMAS)) {
+			val params = testParams(holidayCelebration = celebration).copy(celestialArcEnabled = true)
+			val frame = SeasonalCelebrationFrame()
+			assertTrue(frame.sample(1000f, 2000f, params, findPassStartMillis(celebration) + 4000L))
+			assertTrue("A safe upper band must be preferred over the extended fallback", frame.flybyY + frame.flybyScale * 165f <= 2000f * 0.56f)
+		}
+	}
+
+	@Test
+	fun `arc flybys and birthdays keep a safe stable band for the whole night and when rejoining`() {
+		for (celebration in listOf(HolidayCelebration.HALLOWEEN, HolidayCelebration.CHRISTMAS, HolidayCelebration.BIRTHDAY)) {
+			val start = if (celebration == HolidayCelebration.BIRTHDAY) {
+				SeasonalCelebrationFrame.passStartMillis(200L, SeasonalCelebrationFrame.BIRTHDAY_SLOT_MILLIS, SeasonalCelebrationFrame.BIRTHDAY_DURATION_MILLIS, SeasonalCelebrationFrame.BIRTHDAY_SALT)
+			} else {
+				findPassStartMillis(celebration)
+			}
+
+			for ((width, height) in listOf(1000f to 2000f, 2000f to 1000f)) {
+				for (labelPosition in listOf<Float?>(null, 0.09f, 0.75f)) {
+					val params = testParams(holidayCelebration = celebration).copy(
+						celestialArcEnabled = true,
+						overlayLabels = if (labelPosition == null) null else OverlayLabels("Clear", "Rome"),
+						labelVerticalPosition = labelPosition ?: 0.09f
+					)
+					val frame = SeasonalCelebrationFrame()
+					var previousY = 0f
+					for (step in 0..32) {
+						val current = params.copy(celestialProgress = step / 32f)
+						val timestamp = start + 4000L
+						assertTrue("$celebration must fit at step $step in $width x $height with labels $labelPosition", frame.sample(width, height, current, timestamp))
+						val y = if (celebration == HolidayCelebration.BIRTHDAY) frame.birthdayGreetingY else frame.flybyY
+						val extent = if (celebration == HolidayCelebration.BIRTHDAY) frame.birthdayGreetingHeight * 0.5f else frame.flybyScale * 165f
+						if (step > 0) {
+							assertEquals("Band must not jump", previousY, y, 0.001f)
+						}
+
+						val rejoined = SeasonalCelebrationFrame()
+						assertTrue(rejoined.sample(width, height, current, timestamp))
+						assertEquals(y, if (celebration == HolidayCelebration.BIRTHDAY) rejoined.birthdayGreetingY else rejoined.flybyY, 0f)
+						val moonY = height * celestialYFraction(current)
+						val moonRadius = minOf(width, height) * 0.16f
+						assertTrue("Celebration must clear the Moon", y + extent <= moonY - moonRadius || y - extent >= moonY + moonRadius)
+						if (labelPosition == 0.09f) {
+							assertTrue("Celebration must clear labels", y - extent >= height * 0.1559f)
+						}
+
+						if (labelPosition == 0.75f) {
+							assertTrue("Celebration must clear labels", y + extent <= height * 0.6700f || y - extent >= height * 0.7898f)
+						}
+
+						if (celebration == HolidayCelebration.BIRTHDAY) {
+							assertTrue("Birthday fireworks must remain visible", frame.activeBurstCount > 0)
+							val burst = frame.getActiveBurst(0)
+							assertTrue("Fireworks must clear the greeting", burst.apexY - burst.maximumRadius * 1.25f >= y + extent)
+							assertEquals(burst.apexY, rejoined.getActiveBurst(0).apexY, 0f)
+						}
+
+						previousY = y
+					}
+				}
+			}
+		}
+	}
+
+	@Test
 	fun `enlarged moon suppresses flybys only when the shallow landscape has no safe sky`() {
 		val frame = SeasonalCelebrationFrame()
 		val width = 780f
@@ -225,6 +291,105 @@ class SeasonalCelebrationMotionTest {
 						distToMoon > moonRadius * 0.85f
 					)
 				}
+			}
+		}
+	}
+
+	@Test
+	fun `new year fireworks use open sky to the right of an early night moon`() {
+		val params = testParams(dayPhase = DayPhase.NIGHT, holidayCelebration = HolidayCelebration.NEW_YEAR, moonVisible = true).copy(celestialArcEnabled = true, celestialProgress = 0.25f)
+		val frame = SeasonalCelebrationFrame()
+		assertTrue(frame.sample(1000f, 2000f, params, findFireworkStartMillis() + 1200L))
+		assertTrue(frame.activeBursts().all { it.apexX - it.maximumRadius > 400f })
+	}
+
+	@Test
+	fun `arc fireworks keep slot coordinates across moon midpoint and fresh samplers`() {
+		val width = 1000f
+		val height = 2000f
+		val start = findFireworkStartMillis()
+		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialArcEnabled = true)
+		val frame = SeasonalCelebrationFrame()
+		assertTrue(frame.sample(width, height, params.copy(celestialProgress = 15f / 32f), start + 1200L))
+		val x = frame.getActiveBurst(0).apexX
+		val y = frame.getActiveBurst(0).apexY
+
+		for (sampler in listOf(frame, SeasonalCelebrationFrame())) {
+			assertTrue(sampler.sample(width, height, params.copy(celestialProgress = 16f / 32f), start + 1400L))
+			assertEquals(x, sampler.getActiveBurst(0).apexX, 0f)
+			assertEquals(y, sampler.getActiveBurst(0).apexY, 0f)
+		}
+	}
+
+	@Test
+	fun `arc fireworks remain visible and clear the moon throughout its path`() {
+		val width = 1000f
+		val height = 2000f
+		val start = findFireworkStartMillis()
+		val frame = SeasonalCelebrationFrame()
+		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialArcEnabled = true)
+
+		for (step in 0..32) {
+			val progress = step / 32f
+			val current = params.copy(celestialProgress = progress)
+			assertTrue("Firework must remain visible at $progress", frame.sample(width, height, current, start + 1200L))
+			val moonX = width * celestialXFraction(current)
+			val moonY = height * celestialYFraction(current)
+			val burst = frame.getActiveBurst(0)
+			val clearance = minOf(width, height) * 0.10f + burst.maximumRadius * 1.25f
+			assertTrue("Firework must clear the moon at $progress", hypot(burst.apexX - moonX, burst.apexY - moonY) > clearance)
+		}
+	}
+
+	@Test
+	fun `arc fireworks clear labels while remaining visible in portrait and landscape`() {
+		val start = findFireworkStartMillis()
+		val frame = SeasonalCelebrationFrame()
+		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(
+			celestialArcEnabled = true,
+			overlayLabels = OverlayLabels("Clear", "Rome")
+		)
+
+		for ((width, height) in listOf(1000f to 2000f, 2000f to 1000f)) {
+			for (progress in listOf(0.25f, 0.5f, 0.75f)) {
+				val current = params.copy(celestialProgress = progress)
+				assertTrue(frame.sample(width, height, current, start + 1200L))
+				val burst = frame.getActiveBurst(0)
+				assertTrue(burst.apexY - burst.maximumRadius * 1.25f >= height * 0.156f)
+			}
+		}
+	}
+
+	@Test
+	fun `large arc moon leaves stable fireworks with label clearance in landscape and square`() {
+		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(
+			celestialArcEnabled = true,
+			moonSizeScale = 2f,
+			overlayLabels = OverlayLabels("Clear", "Rome")
+		)
+		val start = findFireworkStartMillis()
+
+		for ((width, height) in listOf(2000f to 1000f, 1000f to 1000f)) {
+			var x = 0f
+			var y = 0f
+			for (step in 0..32) {
+				val progress = step / 32f
+				val current = params.copy(celestialProgress = progress)
+				val frame = SeasonalCelebrationFrame()
+				assertTrue("Firework must remain visible at $progress in $width x $height", frame.sample(width, height, current, start + 1200L))
+				val burst = frame.getActiveBurst(0)
+				if (step == 0) {
+					x = burst.apexX
+					y = burst.apexY
+				}
+
+				assertEquals(x, burst.apexX, 0f)
+				assertEquals(y, burst.apexY, 0f)
+				val moonX = width * celestialXFraction(current)
+				val moonY = height * celestialYFraction(current)
+				val clearance = minOf(width, height) * 0.20f + burst.maximumRadius * 1.25f
+				assertTrue("Firework must clear the Moon at $progress", hypot(burst.apexX - moonX, burst.apexY - moonY) > clearance)
+				assertTrue(burst.apexY - burst.maximumRadius * 1.25f >= height * 0.156f)
 			}
 		}
 	}

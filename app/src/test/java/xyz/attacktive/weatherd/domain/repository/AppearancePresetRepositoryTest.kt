@@ -73,7 +73,7 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		val raw = dataStore.data.first()[key]!!
-		assertEquals(21, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(22, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 
 		val snapshot = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
 		assertEquals(BackdropScene.LAKE, snapshot.backdropScene)
@@ -91,13 +91,13 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		dataStore.edit { preferences ->
-			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":21", "\"schemaVersion\":20")
+			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":22", "\"schemaVersion\":20")
 		}
 
 		val beach = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		assertEquals(BackdropScene.BEACH, beach.snapshot.backdropScene)
 		assertTrue(repository.rename(beach.id, "Coast").isSuccess)
-		assertEquals(21, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(22, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 	}
 
 	@Test

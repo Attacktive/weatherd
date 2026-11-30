@@ -31,6 +31,45 @@ class SunHorizontalPositionSettingsRepositoryTest {
 	}
 
 	@Test
+	fun `celestial arc defaults off and survives save mutations and reopening without changing sun position`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val original = repository.settings.first()
+		assertEquals(false, original.celestialArcEnabled)
+
+		repository.save(original.copy(sunHorizontalPosition = 0.25f, celestialArcEnabled = true))
+		assertEquals(true, SettingsRepository(store).settings.first().celestialArcEnabled)
+		repository.update(listOf(SettingsMutation.CelestialArcEnabled(false)))
+		val fixed = repository.settings.first()
+		assertEquals(false, fixed.celestialArcEnabled)
+		assertEquals(0.25f, fixed.sunHorizontalPosition, 0.0001f)
+		repository.update(settingsMutationsBetween(fixed, fixed.copy(celestialArcEnabled = true)))
+		assertEquals(true, SettingsRepository(store).settings.first().celestialArcEnabled)
+	}
+
+	@Test
+	fun `celestial arc presets round trip and old presets default off`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		assertTrue(presets.create("Arc", AppSettings(celestialArcEnabled = true, sunHorizontalPosition = 0.25f).toAppearancePresetSnapshot()).isSuccess)
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		assertEquals(true, saved.snapshot.celestialArcEnabled)
+		val settings = SettingsRepository(store)
+		settings.applyAppearancePreset(saved.snapshot)
+		assertEquals(true, settings.settings.first().celestialArcEnabled)
+		assertEquals(0.25f, settings.settings.first().sunHorizontalPosition, 0.0001f)
+
+		val raw = store.data.first()[key]!!
+		val legacy = raw.replace("\"schemaVersion\":22", "\"schemaVersion\":21").replace(Regex(""""celestialArcEnabled":true,?"""), "")
+		store.edit { it[key] = legacy }
+		val old = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		assertEquals(false, old.snapshot.celestialArcEnabled)
+		settings.applyAppearancePreset(old.snapshot)
+		assertEquals(false, settings.settings.first().celestialArcEnabled)
+	}
+
+	@Test
 	fun `older installs default to 0_72 and choices survive save update and reopening`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

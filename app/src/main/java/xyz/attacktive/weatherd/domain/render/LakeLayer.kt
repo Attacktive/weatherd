@@ -175,7 +175,7 @@ internal class LakeLayer(private val resources: Resources) {
 			return
 		}
 
-		val sunX = params.sunHorizontalPosition
+		val sunX = celestialXFraction(params)
 		glintPaint.color = glintColor(params)
 
 		for (i in 0 until GLINT_COUNT) {
@@ -206,8 +206,8 @@ internal class LakeLayer(private val resources: Resources) {
 			return 0f
 		}
 
-		val sunY = celestialHeightFraction(params.dayPhase, params.celestialProgress)
-		if (params.sunHorizontalPosition !in 0f..1f || sunY !in 0f..LAKE_WATER_START) {
+		val sunY = celestialYFraction(params)
+		if (celestialXFraction(params) !in 0f..1f || sunY !in 0f..LAKE_WATER_START) {
 			return 0f
 		}
 

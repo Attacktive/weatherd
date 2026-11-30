@@ -207,6 +207,7 @@ private data class StoredSnapshot(
 	val moonVisible: Boolean,
 	val sunSizeScale: Float,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	val celestialArcEnabled: Boolean = false,
 	val moonSizeScale: Float = 1f,
 	val moonOpacity: Float = 1f,
 	val sunColorPreset: String,
@@ -248,6 +249,7 @@ private data class StoredSnapshot(
 		moonVisible = moonVisible,
 		sunSizeScale = sunSizeScale,
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+		celestialArcEnabled = celestialArcEnabled,
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunColorPreset = enumValue(sunColorPreset, SunColorPreset.entries),
@@ -297,6 +299,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	sunSizeScale = sunSizeScale,
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+	celestialArcEnabled = celestialArcEnabled,
 	moonOpacity = normalizeMoonOpacity(moonOpacity),
 	sunColorPreset = sunColorPreset.name,
 	sunStyle = sunStyle.name,
@@ -355,7 +358,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields are added, removed, renamed, or change meaning. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 21
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 22
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION
