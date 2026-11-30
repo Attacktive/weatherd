@@ -3,6 +3,7 @@ package xyz.attacktive.weatherd.domain.repository
 import android.content.Context
 import android.os.SystemClock
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import java.time.MonthDay
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -396,8 +397,20 @@ class SettingsRepository internal constructor(
 		val FORCED_HOLIDAY_CELEBRATION = stringPreferencesKey("forced_holiday_celebration")
 	}
 
+	private suspend fun normalizedScenePreferences(original: Preferences): Preferences {
+		if (!needsNormalization(original)) {
+			return original
+		}
+
+		return try {
+			dataStore.edit { it.normalizeSceneSelection() }
+		} catch (_: IOException) {
+			original.toMutablePreferences().apply { normalizeSceneSelection() }
+		}
+	}
+
 	val settings: Flow<AppSettings> = dataStore.data.map { original ->
-		val preferences = if (needsNormalization(original)) dataStore.edit { it.normalizeSceneSelection() } else original
+		val preferences = normalizedScenePreferences(original)
 		AppSettings(
 			weatherProvider = enumOrDefault(preferences[Keys.WEATHER_PROVIDER], WeatherProviderType.entries, defaults.weatherProvider),
 			weatherFallbackProvider = globalWeatherProviderOrDefault(preferences[Keys.WEATHER_FALLBACK_PROVIDER], defaults.weatherFallbackProvider),
@@ -488,6 +501,14 @@ class SettingsRepository internal constructor(
 			val newDevice = (preferences[Keys.USE_DEVICE_LOCATION] ?: defaults.useDeviceLocation) || preferences[Keys.MANUAL_LATITUDE] == null || preferences[Keys.MANUAL_LONGITUDE] == null
 			val locationChanged = oldDevice != newDevice || (!oldDevice && !newDevice && (oldLatitude != preferences[Keys.MANUAL_LATITUDE] || oldLongitude != preferences[Keys.MANUAL_LONGITUDE]))
 			if (locationChanged && storedSceneMode(preferences) == SceneMode.WEATHER_OVERRIDE) {
+				preferences.selectSceneMode(SceneMode.LIVE)
+			}
+		}
+	}
+
+	internal suspend fun clearRestoredWeatherOverride() {
+		dataStore.edit { preferences ->
+			if (storedSceneMode(preferences) == SceneMode.WEATHER_OVERRIDE) {
 				preferences.selectSceneMode(SceneMode.LIVE)
 			}
 		}

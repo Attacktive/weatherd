@@ -449,6 +449,53 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
+	fun `restore clears timed correction even when devices have equal boot counts`() = runTest {
+		val store = dataStore()
+		val source = SettingsRepository(store) { OverrideClockReading(1_000_000L, 10_000L, 4, "source") }
+		source.update(listOf(SettingsMutation.ShowLocationLabel(true), SettingsMutation.SetWeatherOverride(7, 60)))
+		val destination = SettingsRepository(store) { OverrideClockReading(1_100_000L, 20_000L, 4, "destination") }
+
+		destination.clearRestoredWeatherOverride()
+
+		val settings = destination.settings.first()
+		assertEquals(SceneMode.LIVE, settings.sceneMode)
+		assertNull(settings.weatherOverrideTiming)
+		assertTrue(settings.showLocationLabel)
+		assertEquals(7, settings.sceneSimulatorPresetIndex)
+	}
+
+	@Test
+	fun `restore clears indefinite correction`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		repository.update(listOf(SettingsMutation.SetWeatherOverride(3, null)))
+
+		repository.clearRestoredWeatherOverride()
+
+		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
+	}
+
+	@Test
+	fun `restore preserves full simulation and unrelated settings`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val mutations = listOf(
+			SettingsMutation.SceneSimulatorEnabled(true),
+			SettingsMutation.SceneSimulatorPresetIndex(5),
+			SettingsMutation.SceneSimulatorDayPhase(DayPhase.NIGHT),
+			SettingsMutation.ShowLocationLabel(true),
+			SettingsMutation.SceneModeSelection(SceneMode.FULL_SIMULATION)
+		)
+
+		repository.update(mutations)
+		val before = repository.settings.first()
+
+		repository.clearRestoredWeatherOverride()
+
+		assertEquals(before, repository.settings.first())
+	}
+
+	@Test
 	fun `timed selection survives repository recreation and expires using elapsed time on the same boot`() = runTest {
 		val store = dataStore()
 		var now = OverrideClockReading(1_000_000L, 10_000L, 4)

@@ -57,6 +57,7 @@ import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
+import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.ui.theme.WeatherdTheme
 
 @AndroidEntryPoint
@@ -112,7 +113,7 @@ class WeatherOverridePickerViewModel @Inject constructor(private val settingsRep
 	internal val writeState = _writeState.asStateFlow()
 
 	fun expire() {
-		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) }
+		viewModelScope.launch { settingsRepository.expireWeatherOverride() }
 	}
 
 	fun dismissFailure() {

@@ -45,6 +45,7 @@ import xyz.attacktive.weatherd.domain.repository.GeocodingRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
+import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.domain.repository.settingsMutationsBetween
 
 /** UI state for the city-name search shown under the manual-location option. */
@@ -89,7 +90,7 @@ class SettingsViewModel @Inject constructor(
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearancePresetStorageState.Ready(emptyList()))
 
 	fun expireWeatherOverride() {
-		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride)) }
+		viewModelScope.launch { settingsRepository.expireWeatherOverride() }
 	}
 
 	fun setSceneSimulatorEnabled(enabled: Boolean) {

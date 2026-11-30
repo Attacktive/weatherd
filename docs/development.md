@@ -260,6 +260,8 @@ Only the weather changes: the preset supplies cloud layers, precipitation, thund
 
 Measure the interval against elapsed time on the same boot, including device sleep; after reboot use the persisted UTC deadline, never extending it beyond the selected duration. Expiration must not require a network request, device wakeup, or periodic widget update. Cancel on changes of selected location mode or manual coordinates, not on a new device fix, a label update, or a provider change.
 
+Temporary weather corrections do not transfer to a new phone, even when set to **Until cleared**. The new phone starts in Live.
+
 ### Last-Success Weather and Stale Status
 
 The shared scene retains the last successful forecast while acquiring replacement weather, including after travel or a provider change. Failed requests preserve meteorological conditions instead of displaying the mostly clear no-history background.

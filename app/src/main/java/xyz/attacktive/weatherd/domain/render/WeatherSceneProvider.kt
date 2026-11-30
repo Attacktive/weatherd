@@ -53,7 +53,7 @@ import xyz.attacktive.weatherd.domain.repository.LocationRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.ReverseGeocodingRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
-import xyz.attacktive.weatherd.domain.repository.SettingsMutation
+import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
@@ -571,7 +571,7 @@ class WeatherSceneProvider @Inject constructor(
 			while (true) {
 				val remaining = settings.weatherOverrideRemainingMillis(clock()) ?: return@collectLatest
 				if (remaining <= 0L) {
-					settingsRepository.update(listOf(SettingsMutation.ExpireWeatherOverride))
+					settingsRepository.expireWeatherOverride()
 					return@collectLatest
 				}
 

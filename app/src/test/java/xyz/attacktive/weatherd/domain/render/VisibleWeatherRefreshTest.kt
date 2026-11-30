@@ -1,15 +1,20 @@
 package xyz.attacktive.weatherd.domain.render
 
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import android.content.Context
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -18,6 +23,8 @@ import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
@@ -42,6 +49,9 @@ import xyz.attacktive.weatherd.util.AppLogger
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VisibleWeatherRefreshTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	@Test
 	fun `visible scene keeps acquiring weather after animations settle and stops on cancellation`() = runTest {
 		val fixture = Fixture(backgroundScope)
@@ -251,7 +261,56 @@ class VisibleWeatherRefreshTest {
 		assertNull(fixture.provider.paramsFor(START_SECONDS).precipitation)
 	}
 
-	private class Fixture(scope: CoroutineScope, geocoder: ReverseGeocodingRepository = mockk()) {
+	@Test
+	fun `failed expiry write keeps visible refresh alive and retries later`() = runTest {
+		val stored = PreferenceDataStoreFactory.create(scope = backgroundScope) { temporaryFolder.newFile("expiry.preferences_pb") }
+		var failWrite = false
+		var writes = 0
+		val dataStore = object: DataStore<Preferences> by stored {
+			override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+				writes++
+				if (failWrite) {
+					failWrite = false
+					throw IOException("write failed")
+				}
+
+				return stored.updateData(transform)
+			}
+		}
+		val repository = SettingsRepository(dataStore, clock = { OverrideClockReading(testScheduler.currentTime, testScheduler.currentTime, 1) })
+		repository.update(listOf(SettingsMutation.SetWeatherOverride(SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }, 1)))
+		val fixture = Fixture(backgroundScope, repositoryOverride = repository)
+		failWrite = true
+		writes = 0
+		var checks = 0
+		val visible = backgroundScope.launch {
+			fixture.provider.refreshWhileVisible {
+				checks++
+				START_SECONDS + testScheduler.currentTime / 1_000
+			}
+		}
+
+		runCurrent()
+		advanceTimeBy(60_000)
+		runCurrent()
+
+		assertTrue(visible.isActive)
+		assertEquals(1, writes)
+		assertEquals(SceneMode.WEATHER_OVERRIDE, repository.settings.first().sceneMode)
+		assertNull(fixture.provider.paramsFor(START_SECONDS).precipitation)
+		val checksAfterFailure = checks
+		advanceTimeBy(1_000)
+		runCurrent()
+		assertEquals(1, writes)
+		advanceTimeBy(30_000)
+		runCurrent()
+		assertTrue(visible.isActive)
+		assertTrue(checks > checksAfterFailure)
+		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
+		assertNull(repository.settings.first().weatherOverrideTiming)
+	}
+
+	private class Fixture(scope: CoroutineScope, geocoder: ReverseGeocodingRepository = mockk(), repositoryOverride: SettingsRepository? = null) {
 		val settings = MutableStateFlow(AppSettings(useDeviceLocation = true, updateIntervalMinutes = 1, animationIdleTimeout = AnimationIdleTimeout.SECONDS_15))
 		val weather = mockk<WeatherRepository>()
 		val snapshot = WeatherSnapshot(
@@ -263,7 +322,7 @@ class VisibleWeatherRefreshTest {
 		private val locations = mockk<LocationRepository> {
 			coEvery { currentLocation() } returns GeoLocation(52.52, 13.40)
 		}
-		val repository = mockk<SettingsRepository> {
+		val repository = repositoryOverride ?: mockk<SettingsRepository> {
 			every { defaults } returns AppSettings()
 			every { readOverrideClock() } returns OverrideClockReading(100L, 100L, null)
 			every { settings } returns this@Fixture.settings
