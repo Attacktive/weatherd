@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -20,6 +21,11 @@ class WeatherClockWidgetProvider: AppWidgetProvider() {
 				updates.refresh { pending.finish() }
 			}
 		}
+	}
+
+	override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
+		val pending = goAsync()
+		updates.refresh { pending.finish() }
 	}
 
 	override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {

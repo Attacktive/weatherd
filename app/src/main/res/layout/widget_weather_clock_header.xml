@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent" android:layout_height="match_parent" android:baselineAligned="false">
+	<TextClock android:id="@+id/clock_date" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="start|center_vertical" android:format12Hour="EEE, MMM d" android:format24Hour="EEE, MMM d" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:textColor="#FFFFFFFF" />
+	<TextView android:id="@+id/clock_weather" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="end|center_vertical" android:maxLines="1" android:includeFontPadding="false" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="22sp" android:textColor="#FFFFFFFF" android:visibility="gone" />
+</LinearLayout>

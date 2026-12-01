@@ -96,7 +96,8 @@ class ClockWidgetUpdates @Inject constructor(
 		val twelve = clockPattern(locale, false)
 		val twentyFour = clockPattern(locale, true)
 		for (id in ids) {
-			val views = RemoteViews(context.packageName, R.layout.widget_weather_clock)
+			val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 64)
+			val views = RemoteViews(context.packageName, clockWidgetLayout(height))
 			views.setCharSequence(R.id.clock_date, "setFormat12Hour", date)
 			views.setCharSequence(R.id.clock_date, "setFormat24Hour", date)
 			views.setCharSequence(R.id.clock_time, "setFormat12Hour", twelve)
@@ -115,6 +116,8 @@ class ClockWidgetUpdates @Inject constructor(
 		}
 	}
 }
+
+internal fun clockWidgetLayout(heightDp: Int) = if (heightDp < 100) R.layout.widget_weather_clock_compact else R.layout.widget_weather_clock
 
 internal fun clockPattern(locale: Locale, twentyFour: Boolean): String {
 	val pattern = DateFormat.getBestDateTimePattern(locale, if (twentyFour) "Hm" else "hm")

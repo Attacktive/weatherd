@@ -1,8 +1,5 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	android:id="@+id/clock_widget" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="6dp">
-	<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-		<TextClock android:id="@+id/clock_date" android:layout_width="0dp" android:layout_weight="1" android:layout_height="24dp" android:gravity="start|center_vertical" android:format12Hour="EEE, MMM d" android:format24Hour="EEE, MMM d" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:textColor="#FFFFFFFF" />
-		<TextView android:id="@+id/clock_weather" android:layout_width="wrap_content" android:layout_height="24dp" android:gravity="end|center_vertical" android:textColor="#FFFFFFFF" android:singleLine="true" android:textSize="14sp" />
-	</LinearLayout>
-	<TextClock android:id="@+id/clock_time" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:includeFontPadding="false" android:fontFamily="sans-serif-condensed-light" android:textScaleX="0.72" android:format12Hour="h:mm" android:format24Hour="HH:mm" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="320dp" android:autoSizeStepGranularity="1dp" android:textColor="#FFFFFFFF" />
+	<include layout="@layout/widget_weather_clock_header" android:layout_width="match_parent" android:layout_height="32dp" />
+	<include layout="@layout/widget_weather_clock_time" />
 </LinearLayout>
