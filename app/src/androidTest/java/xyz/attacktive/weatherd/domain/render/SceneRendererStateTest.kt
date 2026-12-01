@@ -1,10 +1,9 @@
 package xyz.attacktive.weatherd.domain.render
 
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.max
 import android.graphics.Bitmap
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -14,18 +13,18 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
-import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
-
-import kotlin.math.abs
-import kotlin.math.max
 
 @RunWith(AndroidJUnit4::class)
 class SceneRendererStateTest {
@@ -316,6 +315,7 @@ class SceneRendererStateTest {
 		val bitmap = createBitmap(WIDTH, HEIGHT)
 		renderer.renderBackdrop(Canvas(bitmap), WIDTH, HEIGHT, params)
 		saveCapture(bitmap, filename)
+
 		return bitmap
 	}
 
@@ -379,6 +379,7 @@ class SceneRendererStateTest {
 				customSkyGradient = initialParams.customSkyGradient.copy(middleColor = 0xFFAABBCC.toInt())
 			)
 		)
+
 		assertNotEquals(first, middleChanged)
 		assertEquals(0xFFAABBCC.toInt(), middleChanged.middleColor)
 
@@ -387,6 +388,7 @@ class SceneRendererStateTest {
 				customSkyGradient = initialParams.customSkyGradient.copy(startColor = 0xFFFF0000.toInt(), endColor = 0xFF0000FF.toInt())
 			)
 		)
+
 		assertNotEquals(first, endpointsChanged)
 		assertEquals(0xFFFF0000.toInt(), endpointsChanged.topColor)
 		assertEquals(0xFF0000FF.toInt(), endpointsChanged.bottomColor)
@@ -450,6 +452,7 @@ class SceneRendererStateTest {
 				skyColorPreset = SkyColorPreset.CUSTOM,
 				customSkyGradient = custom
 			)
+
 			val bitmap = createBitmap(WIDTH, HEIGHT)
 			renderer.renderBackdrop(Canvas(bitmap), WIDTH, HEIGHT, params)
 			val pixel = bitmap.getPixel(WIDTH / 2, HEIGHT / 2)
@@ -479,6 +482,7 @@ class SceneRendererStateTest {
 				endColor = Color.YELLOW
 			)
 		)
+
 		val backdrop = createBitmap(WIDTH, HEIGHT)
 		renderer.renderBackdrop(Canvas(backdrop), WIDTH, HEIGHT, params)
 		val pixel = backdrop.getPixel(WIDTH / 2, HEIGHT / 2)
@@ -514,6 +518,7 @@ class SceneRendererStateTest {
 					skyColorPreset = SkyColorPreset.CUSTOM,
 					customSkyGradient = custom
 				)
+
 				val customBitmap = renderSky(
 					renderer,
 					customParams,
@@ -557,6 +562,7 @@ class SceneRendererStateTest {
 					skyColorPreset = SkyColorPreset.CUSTOM,
 					customSkyGradient = custom
 				)
+
 				val params2 = clearSceneParams(phase2, prog2).copy(
 					skyColorPreset = SkyColorPreset.CUSTOM,
 					customSkyGradient = custom
@@ -567,11 +573,13 @@ class SceneRendererStateTest {
 					params1,
 					"custom-${sample.label}-a-$name.png"
 				)
+
 				val bitmap2 = renderSky(
 					renderer,
 					params2,
 					"custom-${sample.label}-b-$name.png"
 				)
+
 				val delta = maxChannelDifference(bitmap1, bitmap2, sample.maxY)
 
 				assertTrue(

@@ -25,6 +25,7 @@ class PhotoBackgroundRepositoryTest {
 				heightPixels = 2400
 			}
 		}
+
 		every { contentResolver } throws IllegalArgumentException("invalid source")
 	}
 

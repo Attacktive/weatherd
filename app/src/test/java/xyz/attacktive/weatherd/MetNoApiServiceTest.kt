@@ -109,6 +109,7 @@ class MetNoApiServiceTest {
 			// The deliberately cache-bearing parent client proves a null diagnostic cache must be explicit.
 			val baseClient = OkHttpClient.Builder().cache(cache).build()
 			val json = Json { ignoreUnknownKeys = true }
+
 			val baseUrl = server.url("/").toString()
 			val normal = createMetNoApiService(baseClient, json, baseUrl, cache)
 			val diagnostic = createMetNoApiService(baseClient, json, baseUrl, memoryCache = true)

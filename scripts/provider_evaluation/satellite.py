@@ -89,6 +89,7 @@ def decode_grib_file(path):
 				'parameterCategory': eccodes.codes_get(message, 'parameterCategory'),
 				'parameterNumber': eccodes.codes_get(message, 'parameterNumber')
 			}
+
 			if tuple(classification_keys.values()) != (2, 3, 0, 7):
 				raise ValueError('GRIB parameter is not WMO cloud-mask code table 4.217')
 
@@ -138,6 +139,7 @@ def pixel_within_radius(latitude, longitude, station_lat, station_lon, radius_km
 	lon_diff = (lon_r - math.radians(station_lon) + math.pi) % (2 * math.pi) - math.pi
 	haversine = math.sin(lat_diff / 2) ** 2 + math.cos(math.radians(station_lat)) * math.cos(lat_r) * math.sin(lon_diff / 2) ** 2
 	distance = 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(min(1.0, max(0.0, haversine))))
+
 	return distance <= radius_km
 
 
@@ -154,6 +156,7 @@ def footprint_from_counts(counts, total, radius_km):
 	valid = counts[0] + counts[1] + counts[2]
 	valid_fraction = valid / total if total else 0.0
 	quality_ok = valid >= MIN_VALID_PIXELS and valid_fraction >= MIN_VALID_FRACTION
+
 	return {
 		'status': 'USABLE' if quality_ok else 'INSUFFICIENT_COVERAGE',
 		'cloud_fraction_percent': 100.0 * counts[2] / valid if quality_ok else None,
@@ -244,6 +247,7 @@ def validate_observation_fraction(footprint, counts, valid, quality_ok, path):
 	if not quality_ok:
 		if reported is not None:
 			raise ValueError(f'Satellite record with insufficient coverage must not provide a cloud score: {path}')
+
 		return
 
 	fraction = 100 * counts['cloud'] / valid
@@ -295,6 +299,7 @@ def parse_observation(path):
 	validate_observation_location_time(observation, path)
 	validate_observation_footprint(observation, path)
 	validate_observation_source(observation, path)
+
 	return observation
 
 

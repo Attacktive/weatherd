@@ -23,6 +23,7 @@ ORIGINALS = {
 	'scene': ('7bb0835b-271c-4281-8028-38138850b492', 'e7a703906662f86b07963684ecf354703ecabdb42549b967b5dc67dd3372c3ff'),
 	'meadow': ('8932dcd8-5256-4286-ae0f-0d7739c4e5f6', 'c472cb63622306a58067ef3528cc0904191c00dd1ac3fa0da357ec2f1a780308'),
 }
+
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
 
 

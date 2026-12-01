@@ -55,6 +55,7 @@ class MoonOpacitySettingsRepositoryTest {
 		assertEquals(1f, repository.settings.first().moonOpacity, 0.0001f)
 
 		store.edit { it[floatPreferencesKey("moon_opacity")] = Float.NEGATIVE_INFINITY }
+
 		assertEquals(1f, SettingsRepository(store).settings.first().moonOpacity, 0.0001f)
 	}
 

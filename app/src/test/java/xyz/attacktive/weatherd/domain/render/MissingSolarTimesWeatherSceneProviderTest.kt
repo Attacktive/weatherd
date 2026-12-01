@@ -1,10 +1,5 @@
 package xyz.attacktive.weatherd.domain.render
 
-import android.content.Context
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,6 +7,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import android.content.Context
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,6 +38,7 @@ class MissingSolarTimesWeatherSceneProviderTest {
 		manualLongitude = 0.0,
 		updateIntervalMinutes = 15
 	)
+
 	private val persistedSettings = MutableStateFlow(appSettings)
 	private val photoState = MutableStateFlow(PhotoBackgroundState(emptySet()))
 	private val context = mockk<Context>(relaxed = true)
@@ -48,9 +49,11 @@ class MissingSolarTimesWeatherSceneProviderTest {
 		every { defaults } returns appSettings
 		every { settings } returns persistedSettings
 	}
+
 	private val photoBackgroundRepository = mockk<PhotoBackgroundRepository> {
 		every { state } returns photoState
 	}
+
 	private val logger = mockk<AppLogger>(relaxed = true)
 	private val applicationScope = CoroutineScope(UnconfinedTestDispatcher())
 	private val provider = WeatherSceneProvider(
@@ -90,6 +93,7 @@ class MissingSolarTimesWeatherSceneProviderTest {
 				sunsetEpochSeconds = null,
 				locationLongitude = 0.0
 			)
+
 			coEvery { weatherRepository.current(51.48, 0.0) } returns Result.success(snapshot) andThen Result.failure(IllegalStateException("Offline"))
 
 			val initialRefresh = provider.refreshWithResult(NOON_EPOCH_SECONDS, force = true)

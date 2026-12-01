@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.widget
 
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -7,14 +8,13 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CancellationException
 import xyz.attacktive.weatherd.diagnostics.Diagnostics
 import xyz.attacktive.weatherd.domain.render.SceneAnimationRestartController
 import xyz.attacktive.weatherd.domain.render.WeatherRefreshOutcome
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 
 /** Runs widget-triggered refreshes outside the broadcast receiver timeout window. */
-internal class WeatherRefreshWorker(appContext: Context, workerParams: WorkerParameters): CoroutineWorker(appContext, workerParams) {
+internal class WeatherRefreshWorker(appContext: Context, workerParams: WorkerParameters) : CoroutineWorker(appContext, workerParams) {
 	override suspend fun doWork(): Result {
 		val diagnostics = Diagnostics.get(applicationContext)
 		diagnostics.record("worker_started", "work_id" to id.toString(), "attempt" to runAttemptCount.toString())

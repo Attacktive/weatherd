@@ -13,5 +13,6 @@ internal fun weatherNoticeTitle(resources: Resources, notice: WeatherNotice) = w
 internal fun weatherNoticeUpdated(resources: Resources, notice: WeatherNotice, nowMillis: Long): String? {
 	val refreshedAt = notice.refreshedAtEpochSeconds ?: return null
 	val age = DateUtils.getRelativeTimeSpanString(refreshedAt * 1000L, nowMillis, DateUtils.MINUTE_IN_MILLIS)
+
 	return resources.getString(R.string.stale_weather_updated, age)
 }

@@ -331,6 +331,7 @@ private fun snowcaps(range: List<OutlinePoint>): List<SceneryGlyph> {
 
 		val run = range.subList(index, end + 1)
 		val summitY = run.minOf { it.y }
+
 		val snowline = maxOf(summitY + SNOWCAP_DEPTH, run.maxOf { it.y } + 0.008f)
 
 		// The cap's bottom corners slide down the actual slopes to the snowline instead of dropping vertically off the run's edge vertices.
@@ -448,7 +449,10 @@ private fun towerRun(
 	return points
 }
 
-/** An unfinished tower for the construction site: a bare slab line with the lift core poking above it. Returns the slab height for the crane to stand on. */
+/**
+ * An unfinished tower for the construction site: a bare slab line with the lift core poking above it.
+ * Returns the slab height for the crane to stand on.
+ */
 private fun appendConstructionTower(
 	points: MutableList<OutlinePoint>,
 	random: Random,
@@ -712,6 +716,7 @@ private fun mountainRange(
 			if (random.nextFloat() < 0.65f) {
 				points += OutlinePoint((crestLeft + crestRight) * 0.5f, crestDip)
 			}
+
 			points += OutlinePoint(crestRight, crest + random.nextFloat(0.006f))
 		} else {
 			val summit = left + span * random.nextFloat(0.4f, 0.6f)
@@ -835,6 +840,7 @@ private fun attachWindmillTower(hills: List<OutlinePoint>, mill: SceneryWindmill
 	val left = (mill.hubX - half).coerceAtLeast(0.02f)
 	val right = (mill.hubX + half).coerceAtMost(0.48f)
 	val before = hills.filter { it.x < left }
+
 	val after = hills.filter { it.x > right }
 
 	return before + listOf(
@@ -876,6 +882,7 @@ private fun sampleOutlineY(outline: List<OutlinePoint>, x: Float): Float {
 /** [count] slot boundaries of randomized widths, normalized so the first edge is exactly 0 and the last exactly 1. */
 private fun segmentEdges(random: Random, count: Int): FloatArray {
 	val widths = FloatArray(count) { random.nextFloat(0.6f, 1.5f) }
+
 	val total = widths.sum()
 	val edges = FloatArray(count + 1)
 

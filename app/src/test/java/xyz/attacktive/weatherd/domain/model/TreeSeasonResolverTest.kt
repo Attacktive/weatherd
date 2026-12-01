@@ -33,6 +33,7 @@ class TreeSeasonResolverTest {
 		for (latitude in listOf(null, 0.0, 1.3, -14.99, 15.0, -15.0, 91.0, -91.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
 			assertEquals("Latitude $latitude", TreeSeason.SPRING, resolvedTreeSeason(TreeSeason.AUTO, now, latitude))
 		}
+
 		assertEquals(TreeSeason.AUTUMN, resolvedTreeSeason(TreeSeason.AUTO, now, 15.01))
 		assertEquals(TreeSeason.SPRING, resolvedTreeSeason(TreeSeason.AUTO, now, -15.01))
 	}

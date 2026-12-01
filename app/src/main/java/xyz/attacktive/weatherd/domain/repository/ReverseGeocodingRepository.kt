@@ -21,6 +21,7 @@ class ReverseGeocodingRepository @Inject constructor(@ApplicationContext private
 	suspend fun placeName(latitude: Double, longitude: Double): String? {
 		if (!Geocoder.isPresent()) {
 			logger.debug(TAG, "no geocoder backend on this device")
+
 			return null
 		}
 
@@ -37,16 +38,21 @@ class ReverseGeocodingRepository @Inject constructor(@ApplicationContext private
 	private suspend fun Geocoder.firstAddress(latitude: Double, longitude: Double): Address? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 		suspendCancellableCoroutine { continuation ->
 			// The listener form (not the lambda) is deliberate: a plain lambda only covers onGeocode, and a backend error would leave the coroutine suspended forever.
-			getFromLocation(latitude, longitude, 1, object: Geocoder.GeocodeListener {
-				override fun onGeocode(addresses: MutableList<Address>) {
-					continuation.resume(addresses.firstOrNull())
-				}
+			getFromLocation(
+				latitude,
+				longitude,
+				1,
+				object : Geocoder.GeocodeListener {
+					override fun onGeocode(addresses: MutableList<Address>) {
+						continuation.resume(addresses.firstOrNull())
+					}
 
-				override fun onError(errorMessage: String?) {
-					logger.debug(TAG, "reverse geocode failed: $errorMessage")
-					continuation.resume(null)
+					override fun onError(errorMessage: String?) {
+						logger.debug(TAG, "reverse geocode failed: $errorMessage")
+						continuation.resume(null)
+					}
 				}
-			})
+			)
 		}
 	} else {
 		withContext(Dispatchers.IO) {

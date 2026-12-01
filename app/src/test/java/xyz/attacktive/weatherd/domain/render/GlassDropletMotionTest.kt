@@ -60,7 +60,6 @@ class GlassDropletMotionTest {
 		for (step in 0..192) {
 			frame.sample(7, WIDTH, HEIGHT, step * 0.25f)
 			val current = Sample(frame.centerX, frame.centerY, frame.radius, frame.verticalStretch, frame.opacity)
-
 			if (current.opacity == 0f) {
 				foundInvisible = true
 				wasInvisible = true

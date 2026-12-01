@@ -82,6 +82,7 @@ class CurrentLocationSummaryTest {
 			compose.runOnIdle { assertTrue(cleared) }
 
 			compose.runOnIdle { settings = settings.copy(manualLongitude = 14.28) }
+
 			newCity.assertIsDisplayed()
 			clear.assertIsNotEnabled()
 		}
@@ -127,6 +128,7 @@ class CurrentLocationSummaryTest {
 	private fun showItalianSummary(content: @Composable () -> Unit) = ActivityScenario.launch(WeatherOverrideActivity::class.java).also { scenario ->
 		scenario.onActivity { activity ->
 			val configuration = Configuration(activity.resources.configuration).apply { setLocale(Locale.ITALIAN) }
+
 			val localizedContext = activity.createConfigurationContext(configuration)
 			activity.setContent {
 				CompositionLocalProvider(LocalContext provides localizedContext, LocalResources provides localizedContext.resources) {

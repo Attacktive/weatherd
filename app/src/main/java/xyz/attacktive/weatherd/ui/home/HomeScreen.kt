@@ -60,10 +60,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.debugToolsEnabled
@@ -90,14 +90,20 @@ import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
 	val context = LocalContext.current
 	val renderer = remember { SceneRenderer(context.resources) }
+
 	val screenEffects = remember(renderer) { SceneScreenEffects(renderer) }
+
 	val motionSensor = viewModel.lensFlareMotionSensor
 	val motionOwner = remember { Any() }
+
 	var timeSeconds by remember { mutableFloatStateOf(sceneAnimationTimeSeconds(System.nanoTime())) }
+
 	var celebrationEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
 	val sceneState by viewModel.sceneState.collectAsStateWithLifecycle()
 	val settings = sceneState.settings
 	var sunTextureReady by remember(renderer, settings.sunStyle) { mutableStateOf(renderer.isSunTextureReady(settings.sunStyle)) }
+
 	val sceneSimulatorVisible = debugToolsEnabled || settings.sceneSimulatorEnabled
 	val debugEnabled = settings.sceneMode == SceneMode.FULL_SIMULATION && sceneSimulatorVisible
 	val debugSceneIndex = settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)
@@ -107,11 +113,15 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 	}
 
 	var clockSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1000L) }
+
 	var previewResumed by remember { mutableStateOf(false) }
+
 	var previewMotionStartedAtNanos by remember { mutableLongStateOf(System.nanoTime()) }
+
 	var previewMotionActive by remember { mutableStateOf(false) }
 
 	var controlsVisible by remember { mutableStateOf(true) }
+
 	val previewInteraction = remember { MutableInteractionSource() }
 
 	// Read inside the frame loop, which stays alive for the current motion window and has to see a cap the user changes while it runs.
@@ -269,6 +279,7 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 	BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
 		val density = LocalDensity.current
 		val widthPx = with(density) { maxWidth.roundToPx() }
+
 		val heightPx = with(density) { maxHeight.roundToPx() }
 
 		// The backdrop cannot show the moon or the sun's arc, so keying on the whole params would rebuild it for foreground-only celestial motion.
@@ -319,6 +330,7 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 						includeOverlayLabels = false,
 						celebrationEpochMillis = celebrationEpochMillis
 					)
+
 					screenEffects.render(canvas.nativeCanvas, widthPx, heightPx, params, timeSeconds, noticeEpochSeconds)
 				}
 			}
@@ -434,6 +446,7 @@ private fun SceneSimulatorControls(
 				color = Color.White,
 				style = MaterialTheme.typography.labelMedium
 			)
+
 			Slider(
 				state = rememberControlledSliderState(celestialProgress),
 				onValueChange = onCelestialProgressChange,
@@ -451,6 +464,7 @@ private fun DebugCycleRow(label: String, onPrevious: () -> Unit, onNext: () -> U
 		verticalAlignment = Alignment.CenterVertically
 	) {
 		TextButton(onClick = onPrevious) { Text("<", color = Color.White) }
+
 		Text(
 			text = label,
 			modifier = Modifier.weight(1f),
@@ -478,6 +492,7 @@ private fun setLiveWallpaper(context: Context) {
 	for (intent in intents) {
 		try {
 			context.startActivity(intent)
+
 			return
 		} catch (_: ActivityNotFoundException) {
 			// Fall through to the next intent.

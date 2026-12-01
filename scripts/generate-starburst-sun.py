@@ -61,6 +61,7 @@ def starburst_texture():
 	alpha = 1 - (1 - alpha) * np.exp(-ray_energy * edge * LIGHT_EXPOSURE)
 	image = Image.new('RGBA', (TEXTURE_SIZE, TEXTURE_SIZE), (255, 255, 255, 0))
 	image.putalpha(Image.fromarray(np.rint(alpha * 255.0).astype(np.uint8)))
+
 	return image
 
 

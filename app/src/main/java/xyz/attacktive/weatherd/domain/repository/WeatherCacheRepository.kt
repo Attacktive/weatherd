@@ -3,10 +3,6 @@ package xyz.attacktive.weatherd.domain.repository
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -14,6 +10,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.render.WeatherNotice
 import xyz.attacktive.weatherd.domain.render.WeatherSceneTarget
@@ -64,6 +64,7 @@ class WeatherCacheRepository @Inject constructor(
 		try {
 			val encoded = json.encodeToString(weather)
 			dataStore.edit { it[KEY] = encoded }
+
 			cacheRevision.value++
 		} catch (exception: IOException) {
 			logger.error(TAG, "Unable to persist last successful weather", exception)

@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.widget
 
+import kotlin.math.abs
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -9,25 +10,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 import xyz.attacktive.weatherd.R
+import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 
 class ClockWidgetConfigurationCompactHeightTest {
 	@get:Rule val compose = createEmptyComposeRule()
@@ -80,9 +80,11 @@ class ClockWidgetConfigurationCompactHeightTest {
 
 			val tags = listOf("clock_preview_date", "clock_preview_weather", "clock_preview_time")
 			fun capture() = tags.map { compose.onNodeWithTag(it).captureToImage().toPixelMap() }
+
 			fun setOpacity(value: Float) {
 				compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
 					.performSemanticsAction(SemanticsActions.SetProgress) { it(value) }
+
 				compose.waitForIdle()
 			}
 
@@ -111,6 +113,7 @@ class ClockWidgetConfigurationCompactHeightTest {
 			}
 
 			compose.runOnIdle { assertTrue(opacity == 0) }
+
 			setOpacity(100f)
 			compose.runOnIdle { assertTrue(opacity == 100) }
 		}

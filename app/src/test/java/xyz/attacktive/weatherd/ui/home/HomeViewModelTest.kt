@@ -4,25 +4,25 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.job
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import android.content.Context
-import androidx.lifecycle.viewModelScope
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.viewModelScope
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Test
 import org.junit.Rule
+import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.DayPhase
@@ -88,10 +88,12 @@ class HomeViewModelTest {
 				temporaryFolder.newFile("simulator-modes.preferences_pb")
 			}
 		)
+
 		val provider = mockk<WeatherSceneProvider> {
 			every { sceneState } returns MutableStateFlow(WeatherSceneState(AppSettings()))
 			coEvery { refresh(any(), any(), any()) } returns Unit
 		}
+
 		val viewModel = HomeViewModel(provider, mockk(), repository, mockk())
 		try {
 			repository.update(listOf(SettingsMutation.SetWeatherOverride(2, null)))

@@ -1,9 +1,9 @@
 package xyz.attacktive.weatherd.ui.settings
 
-import android.text.format.DateUtils
 import android.content.Intent
-import androidx.annotation.StringRes
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -41,10 +41,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -77,13 +77,13 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
+import xyz.attacktive.weatherd.domain.model.UPDATE_INTERVAL_OPTIONS
 import xyz.attacktive.weatherd.domain.model.WeatherFallbackReason
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.globalWeatherProviders
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
 import xyz.attacktive.weatherd.domain.render.weatherNoticeTitle
-import xyz.attacktive.weatherd.domain.model.UPDATE_INTERVAL_OPTIONS
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.platform.HomeLauncher
 import xyz.attacktive.weatherd.platform.currentHomeLauncher
@@ -95,13 +95,16 @@ import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideStatus
 @Composable
 fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
 	var selectedTab by rememberSaveable { mutableStateOf(SettingsTab.APPEARANCE) }
+
 	var appearanceCategory by rememberSaveable { mutableStateOf<AppearanceCategory?>(null) }
+
 	val appearanceStateHolder = rememberSaveableStateHolder()
 	val weatherScrollState = rememberScrollState()
 	val wallpaperScrollState = rememberScrollState()
 	val advancedScrollState = rememberScrollState()
 	val view = LocalView.current
 	var pageReady by remember(view) { mutableStateOf(false) }
+
 	val category = appearanceCategory
 	val onBack = {
 		if (category != null) {
@@ -116,6 +119,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit, viewModel: SettingsViewModel = hi
 	// Wait for initial window insets before restored scroll offsets can be clamped by measurement.
 	DisposableEffect(view) {
 		val listener = OneShotPreDrawListener.add(view) { pageReady = true }
+
 		onDispose { listener.removeListener() }
 	}
 
@@ -576,7 +580,7 @@ private fun WallpaperMotionSection(settings: AppSettings, onSave: (AppSettings) 
 		subtitle = subtitle,
 		checked = settings.wallpaperScrollingEnabled && scrollingSupported,
 		onToggle = { onSave(settings.copy(wallpaperScrollingEnabled = it)) },
-		enabled = scrollingSupported,
+		enabled = scrollingSupported
 	)
 }
 
@@ -703,6 +707,7 @@ private fun LocationSection(
 	citySearchActions: CitySearchActions
 ) {
 	var query by rememberSaveable { mutableStateOf("") }
+
 	val settings = state.settings
 
 	SectionLabel(stringResource(R.string.section_location))
@@ -711,7 +716,7 @@ private fun LocationSection(
 		label = stringResource(R.string.label_use_device_location),
 		subtitle = stringResource(R.string.subtitle_use_device_location),
 		checked = settings.useDeviceLocation,
-		onToggle = locationActions.onToggleDeviceLocation,
+		onToggle = locationActions.onToggleDeviceLocation
 	)
 
 	Spacer(modifier = Modifier.height(8.dp))

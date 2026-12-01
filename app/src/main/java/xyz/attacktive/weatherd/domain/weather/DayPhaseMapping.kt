@@ -100,7 +100,7 @@ private fun solarClockHour(nowEpochSeconds: Long, longitude: Double): Int {
  */
 fun dayPhaseProgressFor(nowEpochSeconds: Long, sunriseEpochSeconds: Long?, sunsetEpochSeconds: Long?, dayPhase: DayPhase, celestialArcEnabled: Boolean = false, fallbackLongitude: Double? = null): Float {
 	if (sunriseEpochSeconds == null || sunsetEpochSeconds == null) {
-		return if (celestialArcEnabled) clockPhaseProgress(nowEpochSeconds, dayPhase, fallbackLongitude) else 0.5f
+		return if (celestialArcEnabled) { clockPhaseProgress(nowEpochSeconds, dayPhase, fallbackLongitude) } else { 0.5f }
 	}
 
 	if (!celestialArcEnabled && dayPhase == DayPhase.NIGHT) {
@@ -155,7 +155,8 @@ private fun zonedClockPhaseFraction(nowEpochSeconds: Long, dayPhase: DayPhase, z
 }
 
 private fun localNightFraction(now: ZonedDateTime): Float {
-	val nightDate = if (now.hour < (DAWN_HOUR + NIGHT_HOUR) / 2) now.toLocalDate().minusDays(1) else now.toLocalDate()
+	val nightDate = if (now.hour < (DAWN_HOUR + NIGHT_HOUR) / 2) { now.toLocalDate().minusDays(1) } else { now.toLocalDate() }
+
 	val nightStart = nightDate.atTime(NIGHT_HOUR, 0).atZone(now.zone).toEpochSecond()
 	val dawnStart = nightDate.plusDays(1).atTime(DAWN_HOUR, 0).atZone(now.zone).toEpochSecond()
 
@@ -170,7 +171,8 @@ private fun clockPhaseFraction(seconds: Long, dayPhase: DayPhase): Float {
 		DayPhase.DAY -> (hour - DAY_HOUR) / (DUSK_HOUR - DAY_HOUR)
 		DayPhase.DUSK -> (hour - DUSK_HOUR) / (NIGHT_HOUR - DUSK_HOUR)
 		DayPhase.NIGHT -> {
-			val overnightHour = if (hour < (DAWN_HOUR + NIGHT_HOUR) / 2f) hour + 24f else hour
+			val overnightHour = if (hour < (DAWN_HOUR + NIGHT_HOUR) / 2f) { hour + 24f } else { hour }
+
 			(overnightHour - NIGHT_HOUR) / (24 + DAWN_HOUR - NIGHT_HOUR)
 		}
 	}

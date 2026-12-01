@@ -276,6 +276,7 @@ class SunHorizontalPositionRenderingTest {
 		val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null) ?: return
 		val renderer = renderer()
 		runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.5f) }
+
 		val sheet = createBitmap(PORTRAIT_WIDTH * 3, PORTRAIT_HEIGHT * 4)
 		val canvas = Canvas(sheet)
 		val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

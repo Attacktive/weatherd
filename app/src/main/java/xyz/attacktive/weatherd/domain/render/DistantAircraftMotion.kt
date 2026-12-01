@@ -75,11 +75,13 @@ internal class DistantAircraftFrame {
 		} else {
 			width * (1f + HORIZONTAL_MARGIN_FRACTION)
 		}
+
 		val endX = if (fliesRight) {
 			width * (1f + HORIZONTAL_MARGIN_FRACTION)
 		} else {
 			-width * HORIZONTAL_MARGIN_FRACTION
 		}
+
 		val startY = height * startYFraction
 		val endY = height * endYFraction
 

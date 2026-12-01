@@ -59,6 +59,7 @@ def glare_texture():
 	mask = Image.fromarray(np.rint(alpha * 255.0).astype(np.uint8)).resize((TEXTURE_SIZE, TEXTURE_SIZE), Image.Resampling.LANCZOS)
 	image = Image.new('RGBA', mask.size, (255, 255, 255, 0))
 	image.putalpha(mask)
+
 	return image
 
 

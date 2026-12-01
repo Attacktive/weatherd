@@ -14,8 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.Precipitation
@@ -34,6 +34,7 @@ class SeasonalCelebrationRenderingTest {
 			SeasonalCelebrationFrame.HALLOWEEN_DURATION_MILLIS,
 			SeasonalCelebrationFrame.HALLOWEEN_SALT
 		)
+
 		val activeMillis = startMillis + 5000L
 		val inactiveMillis = startMillis + SeasonalCelebrationFrame.HALLOWEEN_DURATION_MILLIS + 1000L
 
@@ -76,6 +77,7 @@ class SeasonalCelebrationRenderingTest {
 			SeasonalCelebrationFrame.CHRISTMAS_DURATION_MILLIS,
 			SeasonalCelebrationFrame.CHRISTMAS_SALT
 		)
+
 		val activeMillis = startMillis + 6000L
 		val params = testParams(dayPhase = DayPhase.NIGHT, holidayCelebration = HolidayCelebration.CHRISTMAS)
 		val layer = SeasonalCelebrationLayer()
@@ -109,6 +111,7 @@ class SeasonalCelebrationRenderingTest {
 		val startMillis = SeasonalCelebrationFrame.fireworkStartMillis(
 			BASE_EPOCH_MILLIS / SeasonalCelebrationFrame.FIREWORK_SLOT_MILLIS
 		)
+
 		val ascentMillis = startMillis + 400L
 		val burstMillis = startMillis + 1500L
 		val params = testParams(dayPhase = DayPhase.NIGHT, holidayCelebration = HolidayCelebration.NEW_YEAR)
@@ -142,6 +145,7 @@ class SeasonalCelebrationRenderingTest {
 		val startMillis = SeasonalCelebrationFrame.fireworkStartMillis(
 			BASE_EPOCH_MILLIS / SeasonalCelebrationFrame.FIREWORK_SLOT_MILLIS
 		)
+
 		val ascentMillis = startMillis + 400L
 		val burstMillis = startMillis + 1500L
 		val layer = SeasonalCelebrationLayer()

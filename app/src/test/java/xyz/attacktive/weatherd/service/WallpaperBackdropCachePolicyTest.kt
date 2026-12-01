@@ -129,13 +129,16 @@ class WallpaperBackdropCachePolicyTest {
 		val night = backdropSignature(baseParams(dayPhase = DayPhase.NIGHT))
 
 		val first = cache.resolve(1080, 2400, day) { Any() }
+
 		val second = cache.resolve(1080, 2400, warm) { Any() }
+
 		cache.updateTransition(first, second, timeSeconds = 7.5f, motionActive = true)
 
 		assertSame(first, cache.previous)
 		assertEquals(7.5f, cache.fadeStartSeconds, 0.0001f)
 
 		val third = cache.resolve(1080, 2400, night) { Any() }
+
 		cache.updateTransition(second, third, timeSeconds = 9f, motionActive = false)
 
 		assertNull(cache.previous)

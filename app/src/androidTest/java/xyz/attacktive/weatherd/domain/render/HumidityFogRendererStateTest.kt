@@ -59,6 +59,7 @@ class HumidityFogRendererStateTest {
 			dayPhase = DayPhase.NIGHT,
 			nightBrightnessScale = 0f
 		)
+
 		val clearDayBitmap = renderBackdrop(renderer, clearDay)
 		val humidDayBitmap = renderBackdrop(renderer, humidDay)
 		val humidNightBitmap = renderBackdrop(renderer, humidNight)

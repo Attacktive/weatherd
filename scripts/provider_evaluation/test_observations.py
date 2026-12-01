@@ -180,6 +180,7 @@ class ObservationsTest(unittest.TestCase):
 			'temperature_celsius': 20.0,
 			'precipitation_millimeters': 0.0
 		}
+
 		capture = sample_capture(captured_at=capture_time, samples=[sample])
 		station = sample_station()
 
@@ -318,6 +319,7 @@ class ObservationsTest(unittest.TestCase):
 			obs_time=1792556400,
 			raw_ob='METAR LIRF nonsense 14010KT 9999 OVC010 19/18 Q1011'
 		)
+
 		result = match_capture(capture, station, [malformed_time_obs])
 		self.assertEqual(result['status'], 'PENDING')
 		self.assertEqual(result['reason'], 'no_observation_within_tolerance')
@@ -330,6 +332,7 @@ class ObservationsTest(unittest.TestCase):
 			obs_time=1792556400,
 			raw_ob='METAR LIRF 210425Z 14010KT 9999 OVC010 19/18 Q1011'
 		)
+
 		result = match_capture(capture, station, [mismatched_time_obs])
 		self.assertEqual(result['status'], 'PENDING')
 		self.assertEqual(result['reason'], 'no_observation_within_tolerance')
@@ -345,6 +348,7 @@ class ObservationsTest(unittest.TestCase):
 			temp=18.0,
 			receipt_time='2026-10-21T04:20:00.000Z'
 		)
+
 		cor_obs = sample_observation(
 			obs_time=target_time,
 			raw_ob='METAR COR LIRF 210420Z 14010KT 9999 SKC 20/17 Q1011',
@@ -373,6 +377,7 @@ class ObservationsTest(unittest.TestCase):
 			temp=18.0,
 			receipt_time='2026-10-21T04:20:00.000Z'
 		)
+
 		obs_b = sample_observation(
 			obs_time=target_time,
 			raw_ob='METAR LIRF 210420Z 14010KT 9999 SKC 20/17 Q1011',
@@ -418,6 +423,7 @@ class ObservationsTest(unittest.TestCase):
 			'temperature_celsius': None,
 			'precipitation_millimeters': None
 		}
+
 		capture = sample_capture(captured_at=capture_time, samples=[pending_sample])
 
 		match_result = match_capture(capture, station, [obs])
@@ -560,6 +566,7 @@ class ObservationsTest(unittest.TestCase):
 			'temperature_celsius': 18.0,
 			'precipitation_millimeters': 2.5
 		}
+
 		capture = sample_capture(captured_at=capture_time, samples=[rain_sample])
 		match_result = match_capture(capture, station, [obs])
 		sample_match = match_result['samples'][0]
@@ -589,6 +596,7 @@ class ObservationsTest(unittest.TestCase):
 				}
 			]
 		)
+
 		obs_1 = sample_observation(obs_time=1000, temp=20.0)
 		entries.append({
 			'capture': capture_1,
@@ -615,6 +623,7 @@ class ObservationsTest(unittest.TestCase):
 				}
 			]
 		)
+
 		obs_2 = sample_observation(obs_time=2000, temp=20.0)
 		entries.append({
 			'capture': capture_2,
@@ -641,6 +650,7 @@ class ObservationsTest(unittest.TestCase):
 				}
 			]
 		)
+
 		obs_3 = sample_observation(obs_time=3000, temp=20.0)
 		entries.append({
 			'capture': capture_3,
@@ -667,6 +677,7 @@ class ObservationsTest(unittest.TestCase):
 				}
 			]
 		)
+
 		obs_4 = sample_observation(obs_time=4000, raw_ob='METAR LIRF 010106Z 14010KT CAVOK 20/18 Q1011', temp=20.0)
 		entries.append({
 			'capture': capture_4,
@@ -726,6 +737,7 @@ class ObservationsTest(unittest.TestCase):
 				}
 			]
 		)
+
 		obs_1 = sample_observation(obs_time=1000, temp=20.0)
 		obs_2 = sample_observation(obs_time=1600, temp=20.0)
 
@@ -757,6 +769,7 @@ class ObservationsTest(unittest.TestCase):
 				}
 			]
 		)
+
 		obs = sample_observation(obs_time=1000, temp=20.0)
 		match_result = match_capture(capture, station, [obs])
 
@@ -808,6 +821,7 @@ class ObservationsTest(unittest.TestCase):
 			'temperature_celsius': None,
 			'precipitation_millimeters': None
 		}
+
 		im_sample_1 = {
 			'provider': 'ITALIA_METEO',
 			'status': 'SUCCESS',
@@ -815,6 +829,7 @@ class ObservationsTest(unittest.TestCase):
 			'condition': 'PARTLY_CLOUDY',
 			'temperature_celsius': 20.0
 		}
+
 		capture_1 = sample_capture(captured_at=1000, samples=[im_sample_1, failed_sample])
 
 		success_sample = {
@@ -824,6 +839,7 @@ class ObservationsTest(unittest.TestCase):
 			'condition': 'PARTLY_CLOUDY',
 			'temperature_celsius': 20.0
 		}
+
 		im_sample_2 = {
 			'provider': 'ITALIA_METEO',
 			'status': 'SUCCESS',
@@ -831,6 +847,7 @@ class ObservationsTest(unittest.TestCase):
 			'condition': 'PARTLY_CLOUDY',
 			'temperature_celsius': 20.0
 		}
+
 		capture_2 = sample_capture(captured_at=1010, samples=[im_sample_2, success_sample])
 
 		match_1 = match_capture(capture_1, station, [obs])
@@ -996,11 +1013,13 @@ class ObservationsTest(unittest.TestCase):
 			raw_ob='METAR LIRF 210415Z 14010KT 9999 OVC010 18/17 Q1011',
 			temp=18.0
 		)
+
 		obs_later = sample_observation(
 			obs_time=target_time + 300,
 			raw_ob='METAR LIRF 210425Z 14010KT 9999 SKC 22/17 Q1011',
 			temp=22.0
 		)
+
 		capture = sample_capture(
 			captured_at=target_time,
 			samples=[
@@ -1048,6 +1067,7 @@ class ObservationsTest(unittest.TestCase):
 			raw_ob='METAR LIRF 210420Z 14010KT 9999 SKC 21/17 Q1011',
 			temp=21.0
 		)
+
 		obs_meta_cor['metarType'] = 'COR'
 
 		capture = sample_capture(
@@ -1077,12 +1097,14 @@ class ObservationsTest(unittest.TestCase):
 			match_result['capture_observed_cloud_reason'],
 			'correction_automation_uncertain'
 		)
+
 		im_sample = match_result['samples'][0]
 		self.assertIsNone(im_sample['capture_time_match']['observed_cloud_category'])
 		self.assertEqual(
 			im_sample['capture_time_match']['observed_cloud_reason'],
 			'correction_automation_uncertain'
 		)
+
 		self.assertIsNone(im_sample['capture_time_match']['cloud_agreed'])
 		self.assertEqual(im_sample['capture_time_match']['observed_temperature'], 21.0)
 		self.assertEqual(im_sample['capture_time_match']['temperature_difference_celsius'], 0.0)
@@ -1104,6 +1126,7 @@ class ObservationsTest(unittest.TestCase):
 			temp=21.0,
 			receipt_time='2026-10-21T04:25:00.000Z'
 		)
+
 		plain_obs['metarType'] = 'METAR'
 
 		cor_obs = sample_observation(
@@ -1112,6 +1135,7 @@ class ObservationsTest(unittest.TestCase):
 			temp=21.0,
 			receipt_time='2026-10-21T04:25:00.000Z'
 		)
+
 		cor_obs['metarType'] = 'COR'
 
 		capture = sample_capture(
@@ -1136,12 +1160,14 @@ class ObservationsTest(unittest.TestCase):
 					result['capture_observed_cloud_reason'],
 					'correction_automation_uncertain'
 				)
+
 				im_match = result['samples'][0]['capture_time_match']
 				self.assertIsNone(im_match['observed_cloud_category'])
 				self.assertEqual(
 					im_match['observed_cloud_reason'],
 					'correction_automation_uncertain'
 				)
+
 				self.assertIsNone(im_match['cloud_agreed'])
 				self.assertEqual(im_match['observed_temperature'], 21.0)
 				self.assertEqual(im_match['temperature_difference_celsius'], 0.0)

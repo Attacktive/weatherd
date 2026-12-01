@@ -1,5 +1,8 @@
 package xyz.attacktive.weatherd.ui.settings
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -28,9 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.diagnostics.Diagnostics
 
@@ -45,8 +45,11 @@ internal fun DiagnosticsSection(modifier: Modifier = Modifier) {
 	val coroutineScope = rememberCoroutineScope()
 
 	var isBusy by remember { mutableStateOf(false) }
+
 	var operationFailed by rememberSaveable { mutableStateOf(false) }
+
 	var showClearDialog by rememberSaveable { mutableStateOf(false) }
+
 	var previewReportText by rememberSaveable { mutableStateOf<String?>(null) }
 
 	val ready = state.ready

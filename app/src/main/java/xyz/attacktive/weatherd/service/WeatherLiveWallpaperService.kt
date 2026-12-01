@@ -32,8 +32,8 @@ import xyz.attacktive.weatherd.domain.render.backdropSignature
 import xyz.attacktive.weatherd.domain.render.birthdayCalendarRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.holidayCalendarRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
-import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.refreshWhileVisible
+import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
@@ -49,7 +49,7 @@ import xyz.attacktive.weatherd.platform.wallpaperScrollingSupportedBy
  * Scene flips crossfade briefly instead of swapping in one frame while motion is active; settled scenes update directly so a frozen animation clock cannot strand a crossfade.
  */
 @AndroidEntryPoint
-class WeatherLiveWallpaperService: WallpaperService() {
+class WeatherLiveWallpaperService : WallpaperService() {
 	@Inject lateinit var sceneProvider: WeatherSceneProvider
 	@Inject lateinit var settingsRepository: SettingsRepository
 	@Inject lateinit var photoBackgroundRepository: PhotoBackgroundRepository
@@ -58,7 +58,7 @@ class WeatherLiveWallpaperService: WallpaperService() {
 
 	override fun onCreateEngine(): Engine = SceneEngine()
 
-	private inner class SceneEngine: Engine(), Choreographer.FrameCallback {
+	private inner class SceneEngine : Engine(), Choreographer.FrameCallback {
 		private val renderer = SceneRenderer(resources)
 		private val screenEffects = SceneScreenEffects(renderer)
 		private val choreographer = Choreographer.getInstance()
@@ -153,6 +153,7 @@ class WeatherLiveWallpaperService: WallpaperService() {
 
 			wallpaperScrollingSupported = wallpaperScrollingSupportedBy(currentHomeLauncher(this@WeatherLiveWallpaperService)?.packageName)
 			weatherRefreshJob = scope.launch { sceneProvider.refreshWhileVisible() }
+
 			restartAnimationWindow()
 		}
 
@@ -202,6 +203,7 @@ class WeatherLiveWallpaperService: WallpaperService() {
 			} else {
 				frozenAnimationTimeSeconds ?: sceneAnimationTimeSeconds(frameTimeNanos).also { frozenAnimationTimeSeconds = it }
 			}
+
 			val celebrationEpochMillis = if (motionActive) {
 				frozenCelebrationEpochMillis = null
 				calendarEpochMillis
@@ -410,6 +412,7 @@ class WeatherLiveWallpaperService: WallpaperService() {
 				includeOverlayLabels = false,
 				celebrationEpochMillis = celebrationEpochMillis
 			)
+
 			canvas.restoreToCount(saved)
 		}
 
@@ -481,6 +484,7 @@ internal fun wallpaperAnimationActive(timeout: AnimationIdleTimeout, motionStart
 	}
 
 	val elapsedNanos = (nowNanos - motionStartedAtNanos).coerceAtLeast(0L)
+
 	return elapsedNanos < timeout.seconds * NANOS_PER_SECOND
 }
 

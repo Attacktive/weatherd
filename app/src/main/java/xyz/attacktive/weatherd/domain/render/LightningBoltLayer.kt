@@ -67,6 +67,7 @@ internal class LightningBoltLayer {
 		for (branch in 1..3) {
 			val origin = (main.segments * (0.22f + (branch - 1) * 0.2f + random.nextFloat(-0.035f, 0.035f))).roundToInt()
 			val direction = if (random.nextBoolean()) { -1f } else { 1f }
+
 			val reach = span * random.nextFloat(0.16f, 0.32f)
 			val channel = channels[branch]
 			channel.setEnds(main.x[origin], main.y[origin], main.x[origin] + direction * reach, main.y[origin] + reach * random.nextFloat(0.8f, 1.6f))
@@ -78,6 +79,7 @@ internal class LightningBoltLayer {
 			val origin = random.nextInt(parent.segments / 3, parent.segments * 2 / 3)
 			val reach = span * random.nextFloat(0.065f, 0.12f)
 			val direction = if (parent.x.last() > parent.x[0]) { -1f } else { 1f }
+
 			val channel = channels[twig]
 			channel.setEnds(parent.x[origin], parent.y[origin], parent.x[origin] + direction * reach, parent.y[origin] + reach * random.nextFloat(0.7f, 1.4f))
 			buildChannel(channel, reach * 0.2f, parent.radius[origin] * 0.45f, false, random)

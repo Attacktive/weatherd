@@ -275,6 +275,7 @@ internal class SeasonalCelebrationLayer {
 						Color.green(paletteColor),
 						Color.blue(paletteColor)
 					)
+
 					canvas.drawCircle(burst.apexX, burst.apexY, burst.glowRadius, glowPaint)
 				}
 
@@ -290,6 +291,7 @@ internal class SeasonalCelebrationLayer {
 							Color.green(paletteColor),
 							Color.blue(paletteColor)
 						)
+
 						canvas.drawLine(
 							burst.sparkPrevX[i],
 							burst.sparkPrevY[i],

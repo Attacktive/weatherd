@@ -51,6 +51,7 @@ def moon_texture():
 	bottom = source[y1, x0] * (1 - fx) + source[y1, x1] * fx
 	rgb = np.rint(top * (1 - fy) + bottom * fy).astype(np.uint8)
 	rgba = np.dstack((rgb, visible.astype(np.uint8) * 255))
+
 	return Image.fromarray(rgba).resize((TEXTURE_SIZE, TEXTURE_SIZE), Image.Resampling.LANCZOS)
 
 

@@ -11,7 +11,7 @@ interface AppLogger {
 	fun error(tag: String, message: String, throwable: Throwable? = null)
 }
 
-class LogcatLogger: AppLogger {
+class LogcatLogger : AppLogger {
 	override fun debug(tag: String, message: String) {
 		Log.d(tag, message)
 	}

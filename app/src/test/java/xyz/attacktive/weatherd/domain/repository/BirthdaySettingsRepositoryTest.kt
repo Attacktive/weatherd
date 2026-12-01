@@ -77,6 +77,7 @@ class BirthdaySettingsRepositoryTest {
 
 		for (value in listOf("", "--02-30", "--13-01", "2026-11-07", "not-a-date")) {
 			store.edit { it[stringPreferencesKey("birthday_date")] = value }
+
 			assertNull(repository.settings.first().birthdayDate)
 		}
 	}

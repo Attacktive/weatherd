@@ -78,6 +78,7 @@ class DayPhaseMappingTest {
 				fallbackLongitude = 0.0
 			)
 		)
+
 		assertEquals(
 			DayPhase.NIGHT,
 			dayPhaseFor(
@@ -104,6 +105,7 @@ class DayPhaseMappingTest {
 				fallbackLongitude = 0.0
 			)
 		)
+
 		assertEquals(
 			DayPhase.DAY,
 			dayPhaseFor(
@@ -146,6 +148,7 @@ class DayPhaseMappingTest {
 				fallbackLongitude = 0.0
 			)
 		)
+
 		assertEquals(
 			DayPhase.NIGHT,
 			dayPhaseFor(

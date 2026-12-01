@@ -90,6 +90,7 @@ class DistantAircraftRenderingTest {
 				aircraft.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
 
 				val red = pixels.indices.filter { Color.alpha(pixels[it]) > 100 && Color.red(pixels[it]) > Color.green(pixels[it]) * 2 }
+
 				val green = pixels.indices.filter { Color.alpha(pixels[it]) > 100 && Color.green(pixels[it]) > Color.red(pixels[it]) * 2 }
 
 				val portOffsets = red.map { pixel ->

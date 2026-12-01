@@ -28,6 +28,7 @@ class WallpaperAnimationPolicyTest {
 				nowNanos = start + 29_999_999_999L
 			)
 		)
+
 		assertFalse(
 			wallpaperAnimationActive(
 				AnimationIdleTimeout.SECONDS_30,

@@ -53,5 +53,5 @@ private fun seasonalHemisphere(latitude: Double?): Int? {
 		return null
 	}
 
-	return if (latitude > 0.0) 1 else -1
+	return if (latitude > 0.0) { 1 } else { -1 }
 }

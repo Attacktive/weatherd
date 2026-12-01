@@ -103,6 +103,7 @@ def pixel_window(dataset, station, radius_km, geod, transformer, rasterio):
 	top = max(0, min(rows) - 2)
 	right = min(dataset.width, max(cols) + 3)
 	bottom = min(dataset.height, max(rows) + 3)
+
 	return rasterio.windows.Window(left, top, right - left, bottom - top)
 
 
@@ -148,6 +149,7 @@ def raster_footprint(dataset, station, radius_km, np, rasterio, CRS, Geod, Trans
 	y = transform.f + (cols_grid + 0.5) * transform.d + (rows_grid + 0.5) * transform.e
 	inverse = Transformer.from_crs(dataset.crs, CRS.from_epsg(4326), always_xy=True)
 	longitudes, latitudes = inverse.transform(x, y)
+
 	return cloud_fraction_in_footprint(latitudes.ravel(), longitudes.ravel(), values.ravel(), station, radius_km)
 
 

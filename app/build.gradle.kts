@@ -225,6 +225,7 @@ val prepareStormCloudDebugAssets = tasks.register("prepareStormCloudDebugAssets"
 val validateStormCloudPrototypeAssets = tasks.register("validateStormCloudPrototypeAssets") {
 	description = "Validates that all four debug storm-cloud PNG layers exist when stormCloudPrototype is enabled."
 	onlyIf { stormCloudDebugEnabled.get() }
+
 	dependsOn(prepareStormCloudDebugAssets)
 
 	doLast {
@@ -282,6 +283,7 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
 val verifyStormCloudReleasePackage = tasks.register("verifyStormCloudReleasePackage") {
 	description = "Verifies that the release APK and AAB contain matching authorized high-resolution storm-cloud assets."
 	onlyIf { stormCloudReleaseEnabled.get() }
+
 	dependsOn("assembleRelease")
 
 	doLast {

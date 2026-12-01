@@ -50,7 +50,9 @@ class ConfiguredWeatherProviderTest {
 		assertEquals(WeatherProviderType.ITALIA_METEO, homeAgain.source.provider)
 		assertEquals(null, homeAgain.source.fallbackReason)
 		coVerify(exactly = 2) { openMeteo.current(44.5, 11.34, WeatherProviderType.ITALIA_METEO) }
+
 		coVerify(exactly = 1) { openMeteo.current(55.75, 37.61, WeatherProviderType.OPEN_METEO) }
+
 		coVerify(exactly = 0) { settingsRepository.save(any()) }
 	}
 
@@ -70,6 +72,7 @@ class ConfiguredWeatherProviderTest {
 		assertEquals(WeatherProviderType.MET_NORWAY, actual.source.provider)
 		assertEquals(WeatherFallbackReason.OUTSIDE_COVERAGE, actual.source.fallbackReason)
 		coVerify(exactly = 0) { openMeteo.current(any(), any(), WeatherProviderType.ITALIA_METEO) }
+
 		coVerify(exactly = 1) { metNo.current(55.75, 37.61) }
 	}
 
@@ -90,6 +93,7 @@ class ConfiguredWeatherProviderTest {
 		assertEquals(WeatherProviderType.MET_NORWAY, actual.source.provider)
 		assertEquals(WeatherFallbackReason.PRIMARY_FAILED, actual.source.fallbackReason)
 		coVerify(exactly = 1) { openMeteo.current(37.5, 127.0, WeatherProviderType.DWD_ICON_GLOBAL) }
+
 		coVerify(exactly = 1) { metNo.current(37.5, 127.0) }
 	}
 

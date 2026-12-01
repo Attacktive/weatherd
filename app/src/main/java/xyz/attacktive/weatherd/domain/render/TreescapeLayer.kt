@@ -1,12 +1,12 @@
 package xyz.attacktive.weatherd.domain.render
 
+import kotlin.math.min
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import kotlin.math.min
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.TreeSeason
@@ -86,6 +86,6 @@ internal class TreescapeLayer(private val resources: Resources) {
 	private companion object {
 		@Volatile private var prepared = emptyMap<TreeSeason, Artwork>()
 
-		fun concreteSeason(season: TreeSeason) = if (season == TreeSeason.AUTO) TreeSeason.SPRING else season
+		fun concreteSeason(season: TreeSeason) = if (season == TreeSeason.AUTO) { TreeSeason.SPRING } else { season }
 	}
 }

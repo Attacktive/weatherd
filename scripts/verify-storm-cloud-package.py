@@ -13,6 +13,7 @@ MINIMUM_DIMENSIONS = {
 	"distant": (1200, 160),
 	"veil": (720, 360),
 }
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 SOURCE_ISSUE = "https://github.com/Attacktive/weatherd/issues/405"
 
@@ -50,6 +51,7 @@ def cloud_digest(bundle: zipfile.ZipFile, path: str, minimum_width: int, minimum
 def packaged_assets(archive: Path, prefix: str) -> dict[str, str]:
 	with zipfile.ZipFile(archive) as bundle:
 		check_artwork_permission(bundle, prefix)
+
 		return {
 			layer: cloud_digest(bundle, f"{prefix}storm-clouds/{layer}.png", minimum_width, minimum_height)
 			for layer, (minimum_width, minimum_height) in MINIMUM_DIMENSIONS.items()

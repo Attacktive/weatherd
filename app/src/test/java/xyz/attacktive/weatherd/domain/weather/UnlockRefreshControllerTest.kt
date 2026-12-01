@@ -72,7 +72,9 @@ class UnlockRefreshControllerTest {
 		val fixture = Fixture()
 		val release = CompletableDeferred<Unit>()
 		fixture.action = { release.await() }
+
 		val first = async(start = CoroutineStart.UNDISPATCHED) { fixture.controller.refresh() }
+
 		fixture.now = 2 * UNLOCK_REFRESH_COOLDOWN_MILLIS
 
 		assertEquals(UnlockRefreshResult.SKIPPED, fixture.controller.refresh())
@@ -103,7 +105,9 @@ class UnlockRefreshControllerTest {
 	fun `cancellation propagates releases the guard and retains cooldown`() = runBlocking {
 		val fixture = Fixture()
 		fixture.action = { awaitCancellation() }
+
 		val first = launch(start = CoroutineStart.UNDISPATCHED) { fixture.controller.refresh() }
+
 		first.cancel()
 		first.join()
 
@@ -113,6 +117,7 @@ class UnlockRefreshControllerTest {
 
 		fixture.now = UNLOCK_REFRESH_COOLDOWN_MILLIS
 		fixture.action = {}
+
 		assertEquals(UnlockRefreshResult.COMPLETED, fixture.controller.refresh())
 	}
 
@@ -120,6 +125,7 @@ class UnlockRefreshControllerTest {
 	fun `direct cancellation exceptions are not converted to failure`() = runBlocking {
 		val fixture = Fixture()
 		fixture.action = { throw CancellationException("canceled") }
+
 		var canceled = false
 
 		try {

@@ -45,6 +45,7 @@ class MoonRenderingTest {
 			assertFalse("A draw must not make an unprepared phase ready", renderer.isMoonPhaseReady(0.25f))
 
 			runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.25f) }
+
 			assertTrue(renderer.isMoonPhaseReady(0.25f))
 			val prepared = renderCachedForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params, 0f, renderer)
 			try {
@@ -63,6 +64,7 @@ class MoonRenderingTest {
 	fun changingToAnUnpreparedPhaseNeverBorrowsThePreviousDiscOrHalo() {
 		val renderer = SceneRenderer(resources)
 		runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.25f) }
+
 		val waxing = clearNightParams(moonPhase = 0.25f)
 		val waning = waxing.copy(moonPhase = 0.75f)
 		val before = renderCachedForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, waxing, 0f, renderer)
@@ -73,6 +75,7 @@ class MoonRenderingTest {
 			assertFalse(renderer.isMoonPhaseReady(0.75f))
 
 			runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.75f) }
+
 			val ready = renderCachedForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, waning, 0f, renderer)
 			val restored = renderCachedForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, waxing, 0f, renderer)
 			try {
@@ -113,6 +116,7 @@ class MoonRenderingTest {
 	fun evictingAPhaseNeverRecyclesAnImageCapturedByAFrame() {
 		val layer = MoonLayer(resources)
 		runBlocking(Dispatchers.Default) { layer.prewarm(0.25f) }
+
 		val captured = checkNotNull(layer.spriteFor(layer.phaseIndexFor(0.25f)))
 		val original = pixels(captured)
 		runBlocking(Dispatchers.Default) {
@@ -124,6 +128,7 @@ class MoonRenderingTest {
 		assertFalse("Old phases must not accumulate without bound", layer.isPhaseReady(0.25f))
 		assertArrayEquals("A frame's captured immutable sprite must survive cache eviction", original, pixels(captured))
 		runBlocking(Dispatchers.Default) { layer.prewarm(0.25f) }
+
 		assertArrayEquals(original, pixels(checkNotNull(layer.spriteFor(layer.phaseIndexFor(0.25f)))))
 	}
 
@@ -488,6 +493,7 @@ class MoonRenderingTest {
 				96f,
 				renderer
 			)
+
 			try {
 				val center = celestialCenter(540, 960)
 				val radius = minOf(540, 960) * MOON_RADIUS_FRACTION
@@ -742,6 +748,7 @@ class MoonRenderingTest {
 	): Bitmap {
 		val actualRenderer = renderer ?: SceneRenderer(resources)
 		actualRenderer.prewarmMoonPhase(params.moonPhase)
+
 		return renderCachedForeground(width, height, params, timeSeconds, actualRenderer)
 	}
 
@@ -785,6 +792,7 @@ class MoonRenderingTest {
 		val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
 			colorFilter = LightingColorFilter(Color.rgb(89, 89, 89), 0)
 		}
+
 		Canvas(output).drawBitmap(source, 0f, 0f, paint)
 
 		return output

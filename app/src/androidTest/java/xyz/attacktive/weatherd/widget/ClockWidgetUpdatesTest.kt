@@ -1,5 +1,8 @@
 package xyz.attacktive.weatherd.widget
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
@@ -13,9 +16,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.R
@@ -27,7 +27,7 @@ class ClockWidgetUpdatesTest {
 	@Test
 	fun startupAndRefreshCompleteWithoutAppWidgetService() = runBlocking {
 		val base = InstrumentationRegistry.getInstrumentation().targetContext
-		val context = object: ContextWrapper(base) {
+		val context = object : ContextWrapper(base) {
 			override fun getSystemService(name: String): Any? {
 				if (name == Context.APPWIDGET_SERVICE) {
 					return null
@@ -36,10 +36,12 @@ class ClockWidgetUpdatesTest {
 				return super.getSystemService(name)
 			}
 		}
-		val store = object: DataStore<Preferences> {
+
+		val store = object : DataStore<Preferences> {
 			override val data = flowOf(emptyPreferences())
 			override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = error("Unexpected write")
 		}
+
 		val updates = ClockWidgetUpdates(context, this, WeatherCacheRepository(store, Json, LogcatLogger()), SettingsRepository(store, context))
 		updates.startIfInstalled()
 		var finished = false

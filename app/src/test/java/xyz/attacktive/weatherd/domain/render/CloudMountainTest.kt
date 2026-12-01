@@ -50,6 +50,7 @@ class CloudMountainTest {
 			BackdropScene.CLOUD_MOUNTAINS,
 			AppSettings(backdropScene = BackdropScene.CLOUD_MOUNTAINS).toAppearancePresetSnapshot().backdropScene
 		)
+
 		assertEquals(
 			BackdropScene.MOUNTAINS,
 			AppSettings(backdropScene = BackdropScene.MOUNTAINS).toAppearancePresetSnapshot().backdropScene

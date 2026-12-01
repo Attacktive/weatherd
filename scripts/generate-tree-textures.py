@@ -33,20 +33,24 @@ def light_to_color(intensity):
 	if intensity > 0.68:
 		# Golden sunlit highlight tips.
 		u = clamp((intensity - 0.68) / 0.32, 0.0, 1.0)
+
 		return (int(152 + 58 * u), int(186 + 38 * u), int(56 + 36 * u))
 
 	if intensity > 0.42:
 		# Sunlit warm olive green.
 		u = (intensity - 0.42) / 0.26
+
 		return (int(74 + 78 * u), int(120 + 66 * u), int(30 + 26 * u))
 
 	if intensity > 0.22:
 		# Rich evergreen midtone.
 		u = (intensity - 0.22) / 0.20
+
 		return (int(32 + 42 * u), int(62 + 58 * u), int(18 + 12 * u))
 
 	# Deep forest shadow.
 	u = intensity / 0.22
+
 	return (int(14 + 18 * u), int(26 + 36 * u), int(10 + 8 * u))
 
 
@@ -81,12 +85,14 @@ def trunk_x(config, y):
 	"""Locate the organically bent trunk at a sprite height."""
 	t = (y - config.apex_y) / (float(CANVAS_HEIGHT) - config.apex_y)
 	bend = config.trunk_bend
+
 	return CANVAS_WIDTH * 0.5 + bend * 4.5 * math.sin(t * 2.5 + 0.3) + bend * 1.5 * math.sin(t * 6.2)
 
 
 def trunk_radius(config, y):
 	"""Taper the trunk toward the apex."""
 	t = (y - config.apex_y) / (float(CANVAS_HEIGHT) - config.apex_y)
+
 	return 1.8 + (config.base_width * 0.082) * (t ** 0.88)
 
 

@@ -12,7 +12,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import xyz.attacktive.weatherd.domain.repository.APPEARANCE_PRESET_SCHEMA_VERSION
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,6 +21,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
+import xyz.attacktive.weatherd.domain.repository.APPEARANCE_PRESET_SCHEMA_VERSION
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LabelVerticalPositionSettingsRepositoryTest {

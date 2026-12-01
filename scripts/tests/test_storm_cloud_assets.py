@@ -20,6 +20,7 @@ class StormCloudAssetTest(unittest.TestCase):
 		pixels[110:155, 25:215] = [120, 140, 160, 230]
 		pixels[12:15, 20:220] = [110, 130, 150, 24]
 		pixels[80:85, 25:215] = [0, 255, 255, 2]
+
 		return pixels
 
 	def test_separates_clouds_without_row_cutting_or_rgb_repainting(self):

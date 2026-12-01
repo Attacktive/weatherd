@@ -27,6 +27,7 @@ class CloudSizeSettingsRepositoryTest {
 	fun existingTwoHundredPercentPreferenceIsClampedOnRead() = runTest {
 		val store = dataStore()
 		store.edit { it[cloudSizeKey] = 2f }
+
 		val repository = SettingsRepository(store)
 		assertEquals(1.5f, repository.settings.first().cloudSizeScale, 0f)
 	}
@@ -72,6 +73,7 @@ class CloudSizeSettingsRepositoryTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)
 		store.edit { it[cloudSizeKey] = Float.NaN }
+
 		assertEquals(1f, repository.settings.first().cloudSizeScale, 0f)
 
 		repository.save(AppSettings(cloudSizeScale = Float.POSITIVE_INFINITY))

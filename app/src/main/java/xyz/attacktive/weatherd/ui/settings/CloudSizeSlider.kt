@@ -29,6 +29,7 @@ import xyz.attacktive.weatherd.ui.rememberControlledSliderState
 @Composable
 internal fun CloudSizeSlider(value: Float, defaultValue: Float, onCommit: (Float) -> Unit) {
 	var position by remember(value) { mutableFloatStateOf(normalizeCloudSizeScale(value)) }
+
 	val resetPosition = normalizeCloudSizeScale(defaultValue)
 	val labelText = stringResource(R.string.section_cloud_size, (position * 100f).roundToInt())
 

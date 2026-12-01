@@ -42,7 +42,6 @@ class LegacyPrecipitationRenderingTest {
 				for (x in 0 until width) {
 					val bankPixel = visibleWithoutSnow.getPixel(x, y)
 					val visiblePixel = visibleWithSnow.getPixel(x, y)
-
 					if (y >= 120 && bankPixel != visiblePixel) {
 						visibleSnow++
 					}

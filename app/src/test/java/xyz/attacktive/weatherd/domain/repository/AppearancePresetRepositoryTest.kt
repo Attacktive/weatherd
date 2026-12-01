@@ -504,7 +504,12 @@ class AppearancePresetRepositoryTest {
 			assertTrue(repository.create("Cloud", rawSnapshot).isSuccess)
 
 			val raw = store.data.first()[stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)]!!
-			val expected = if (value.isFinite()) 1.5f else 1f
+			val expected = if (value.isFinite()) {
+				1.5f
+			} else {
+				1f
+			}
+
 			assertEquals(expected, storedCloudSize(raw), 0f)
 			assertEquals(expected, (repository.state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot.cloudSizeScale, 0f)
 		}

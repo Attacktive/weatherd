@@ -285,6 +285,7 @@ class SunbeamRenderingTest {
 				val active = render(params.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO), renderer = shared, time = 0f)
 				Pair(active, off)
 			}
+
 			try {
 				// Measure energy on pixels unobscured by the newly spawned cumulus deck to isolate ray-field continuity from foreground cloud occlusion.
 				val boundaryOff = testCases.last().second
@@ -375,6 +376,7 @@ class SunbeamRenderingTest {
 	private fun render(params: SceneParams, width: Int = 360, height: Int = 780, renderer: SceneRenderer = renderer(), time: Float = 240f): Bitmap {
 		val bitmap = createBitmap(width, height)
 		renderer.renderForeground(Canvas(bitmap), width, height, params, time)
+
 		return bitmap
 	}
 

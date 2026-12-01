@@ -5,7 +5,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 
 /** Restores the refresh widget after briefly showing the result of a completed refresh. */
-internal class WeatherRefreshWidgetResetWorker(appContext: Context, workerParams: WorkerParameters): Worker(appContext, workerParams) {
+internal class WeatherRefreshWidgetResetWorker(appContext: Context, workerParams: WorkerParameters) : Worker(appContext, workerParams) {
 	override fun doWork(): Result {
 		val token = inputData.getString(TOKEN_INPUT_KEY)
 		if (token == null) {

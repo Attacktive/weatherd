@@ -9,8 +9,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import android.content.Context
 import io.mockk.coEvery
@@ -27,24 +27,24 @@ import org.junit.Test
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
-import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
-import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.model.DayPhase
-import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
+import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
-import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
-import xyz.attacktive.weatherd.domain.model.CloudCover
+import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
@@ -77,12 +77,14 @@ class WeatherSceneProviderTest {
 			showWeatherLabel = true,
 			showLocationLabel = true
 		)
+
 		val now = Instant.parse("2026-06-01T12:00:00Z").epochSecond
 		val fallback = WeatherSceneState(settings)
 		val stale = fallback.copy(
 			snapshot = snapshotWith(0, isDay = false),
 			snapshotTarget = WeatherSceneTarget.from(settings.copy(manualLongitude = 180.0))
 		)
+
 		val manual = provider.paramsFor(now, stale, debugToolsAvailable = false)
 		val clock = provider.paramsFor(now, fallback.copy(settings = settings.copy(sceneMode = SceneMode.LIVE)))
 
@@ -112,6 +114,7 @@ class WeatherSceneProviderTest {
 			celestialArcEnabled = true,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
 		)
+
 		val state = WeatherSceneState(
 			settings = settings,
 			snapshot = snapshotWith(0).copy(
@@ -121,6 +124,7 @@ class WeatherSceneProviderTest {
 			),
 			snapshotTarget = WeatherSceneTarget.from(settings)
 		)
+
 		val live = provider.paramsFor(now, state)
 		val manual = provider.paramsFor(now, state.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE)))
 		val offline = provider.paramsFor(now, state.copy(snapshot = null, snapshotTarget = null))
@@ -155,6 +159,7 @@ class WeatherSceneProviderTest {
 			snapshotTarget = WeatherSceneTarget.from(settings, location),
 			restoredSnapshot = true
 		)
+
 		val live = provider.paramsFor(now, state)
 		val manual = state.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE))
 		val restored = provider.paramsFor(now, manual)
@@ -177,6 +182,7 @@ class WeatherSceneProviderTest {
 			sceneMode = SceneMode.WEATHER_OVERRIDE,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
 		)
+
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(73))
 
 		provider.refreshWithResult(1_000_000L, debugToolsAvailable = false)
@@ -195,6 +201,7 @@ class WeatherSceneProviderTest {
 			sceneMode = SceneMode.WEATHER_OVERRIDE,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
 		)
+
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.failure(IllegalStateException("offline"))
 		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_000L).precipitation?.kind)
 		coVerify(exactly = 0) { weatherCache.save(any()) }
@@ -245,6 +252,7 @@ class WeatherSceneProviderTest {
 			manualLatitude = 37.57,
 			manualLongitude = 126.98
 		)
+
 		val fallback = WeatherSceneState(settings)
 		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
 		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
@@ -380,6 +388,7 @@ class WeatherSceneProviderTest {
 
 		assertEquals(DayPhase.NIGHT, provider.paramsFor(1_000_030L, debugToolsAvailable = false).dayPhase)
 		coVerify(exactly = 1) { locationRepository.currentLocation() }
+
 		coVerify(exactly = 1) { weatherRepository.current(52.52, 13.40) }
 	}
 
@@ -396,6 +405,7 @@ class WeatherSceneProviderTest {
 
 		assertEquals(DayPhase.DAY, provider.paramsFor(1_000_030L, debugToolsAvailable = false).dayPhase)
 		coVerify(exactly = 0) { locationRepository.currentLocation() }
+
 		coVerify(exactly = 0) { weatherRepository.current(any(), any()) }
 	}
 
@@ -550,6 +560,7 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = berlin
 		provider.refresh(1_000_120L)
 		coVerify(exactly = 1) { weatherRepository.current(52.52, 13.40) }
+
 		assertNull(provider.paramsFor(1_000_120L).weatherNotice)
 		assertNull(provider.status.value.weatherNotice)
 	}
@@ -572,7 +583,9 @@ class WeatherSceneProviderTest {
 			release.await()
 			null
 		}
+
 		val obsolete = async { provider.refresh(1_000_000L, force = true) }
+
 		started.await()
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		if (changeToManual) {
@@ -604,7 +617,9 @@ class WeatherSceneProviderTest {
 			started.complete(Unit)
 			response.await()
 		}
+
 		val refresh = async { provider.refresh(1_000_000L, force = true) }
+
 		started.await()
 		try {
 			persistedSettings.value = persistedSettings.value.copy(sceneMode = SceneMode.FULL_SIMULATION)
@@ -622,6 +637,7 @@ class WeatherSceneProviderTest {
 	@Test
 	fun `scene simulator override replaces weather without fetching`() = runTest {
 		val presetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
+
 		val preset = SCENE_PRESETS[presetIndex]
 		persistedSettings.value = AppSettings(
 			backdropScene = BackdropScene.BEACH,
@@ -684,6 +700,7 @@ class WeatherSceneProviderTest {
 		assertEquals(1.25f, params.rainbowSizeScale, 0.0001f)
 		assertEquals(moonPhaseFor(1_000_030L), params.moonPhase, 0.0001f)
 		coVerify(exactly = 0) { locationRepository.currentLocation() }
+
 		coVerify(exactly = 0) { weatherRepository.current(any(), any()) }
 	}
 
@@ -912,6 +929,7 @@ class WeatherSceneProviderTest {
 				weatherProvider = WeatherProviderType.ITALIA_METEO
 			)
 		)
+
 		every { settingsRepository.settings } returns settings
 		val firstStarted = CompletableDeferred<Unit>()
 		val releaseFirst = CompletableDeferred<Unit>()
@@ -924,6 +942,7 @@ class WeatherSceneProviderTest {
 		coEvery { weatherRepository.current(55.75, 37.61) } returns Result.success(snapshotWith(weatherCode = 61, source = WeatherSource(WeatherProviderType.OPEN_METEO)))
 
 		val obsoleteRefresh = async { provider.refresh(1_000_000L, force = true) }
+
 		firstStarted.await()
 
 		settings.value = settings.value.copy(manualLatitude = 55.75, manualLongitude = 37.61)
@@ -956,6 +975,7 @@ class WeatherSceneProviderTest {
 		}
 
 		val obsoleteRefresh = async { provider.refreshWithResult(1_000_000L, force = true) }
+
 		deviceLocationStarted.await()
 		settings.value = settings.value.copy(
 			useDeviceLocation = false,
@@ -963,7 +983,9 @@ class WeatherSceneProviderTest {
 			manualLongitude = 11.34,
 			weatherProvider = WeatherProviderType.ITALIA_METEO
 		)
+
 		val currentRefresh = async { provider.refreshWithResult(1_000_060L, force = true) }
+
 		manualRequestStarted.await()
 		releaseDeviceLocation.complete(Unit)
 		val obsoleteResult = obsoleteRefresh.await()
@@ -975,6 +997,7 @@ class WeatherSceneProviderTest {
 		assertEquals(1_000_060L, provider.status.value.lastRefreshEpochSeconds)
 		assertEquals(WeatherProviderType.ITALIA_METEO, provider.status.value.weatherSource?.provider)
 		coVerify(exactly = 0) { weatherRepository.current(37.57, 126.98) }
+
 		coVerify(exactly = 1) { weatherRepository.current(44.5, 11.34) }
 	}
 
@@ -993,6 +1016,7 @@ class WeatherSceneProviderTest {
 			restore.await()
 			cached
 		}
+
 		coEvery { locationRepository.currentLocation() } returns fix
 		coEvery { reverseGeocodingRepository.placeName(fix.latitude, fix.longitude) } returns "Seoul"
 		coEvery { weatherRepository.current(any(), any()) } returns Result.failure(IllegalStateException("offline"))
@@ -1015,6 +1039,7 @@ class WeatherSceneProviderTest {
 		val weather = snapshotWith(weatherCode = 3)
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
 		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers { label.await() }
+
 		coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(weather)
 		provider.refresh(1_000_000L, force = true, resolveLocationName = true)
 		assertEquals(WeatherNotice(1_000_000L, null), provider.sceneState.value.snapshotNotice)
@@ -1025,6 +1050,7 @@ class WeatherSceneProviderTest {
 		val expected = WeatherNotice(1_000_000L, "Seoul")
 		assertEquals(expected, provider.sceneState.value.snapshotNotice)
 		coVerify { weatherCache.save(match { it.snapshot == weather && it.notice == expected }) }
+
 		coVerify(exactly = 1) { weatherRepository.current(any(), any()) }
 	}
 
@@ -1033,6 +1059,7 @@ class WeatherSceneProviderTest {
 		val dispatcher = object : CoroutineDispatcher() {
 			override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
 		}
+
 		val scope = CoroutineScope(dispatcher)
 		try {
 			val label = CompletableDeferred<String>()
@@ -1040,6 +1067,7 @@ class WeatherSceneProviderTest {
 			var switchedDuringSave = false
 			coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
 			coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers { label.await() }
+
 			coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(snapshotWith(weatherCode = 3))
 			val raceProvider = WeatherSceneProvider(context, locationRepository, weatherRepository, reverseGeocodingRepository, settingsRepository, photoBackgroundRepository, logger, scope, weatherCache)
 			coEvery { weatherCache.save(any()) } coAnswers {
@@ -1066,11 +1094,14 @@ class WeatherSceneProviderTest {
 		val label = CompletableDeferred<String>()
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
 		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } coAnswers { label.await() }
+
 		coEvery { weatherRepository.current(any(), any()) } returns Result.success(snapshotWith(weatherCode = 3))
 		val refresh = async { provider.refresh(1_000_000L, force = true, resolveLocationName = true) }
+
 		runCurrent()
 
 		coVerify(exactly = 1) { reverseGeocodingRepository.placeName(37.57, 126.98) }
+
 		assertTrue(refresh.isCompleted)
 		assertEquals(1_000_000L, provider.status.value.lastRefreshEpochSeconds)
 		persistedSettings.value = AppSettings(useDeviceLocation = false, manualLatitude = 44.5, manualLongitude = 11.34, manualLocationLabel = "Bologna")
@@ -1103,6 +1134,7 @@ class WeatherSceneProviderTest {
 		}
 
 		val firstRefresh = async { provider.refreshWithResult(1_000_000L, force = true) }
+
 		firstStarted.await()
 		val newerFailure = provider.refreshWithResult(1_000_060L, force = true)
 		releaseFirst.complete(Unit)
@@ -1440,6 +1472,7 @@ class WeatherSceneProviderTest {
 			manualLongitude = 126.98,
 			manualLocationLabel = "Seoul"
 		)
+
 		persistedSettings.value = manual
 		coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(snapshotWith(weatherCode = 63))
 
@@ -1471,8 +1504,11 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_060L, force = true, resolveLocationName = true)
 
 		coVerify(exactly = 2) { locationRepository.currentLocation() }
+
 		coVerify(exactly = 0) { locationRepository.currentLocation(force = true) }
+
 		coVerify(exactly = 2) { weatherRepository.current(37.57, 126.98) }
+
 		assertEquals(
 			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_060L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.OVERCAST),
 			provider.status.value
@@ -1917,11 +1953,13 @@ class WeatherSceneProviderTest {
 			endPosition = 0.9f,
 			direction = SkyGradientDirection.HORIZONTAL
 		)
+
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom
 		)
+
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
 		provider.refresh(1_000_000L)
@@ -1938,6 +1976,7 @@ class WeatherSceneProviderTest {
 			endColor = 0xFF445566.toInt(),
 			direction = SkyGradientDirection.DIAGONAL
 		)
+
 		persistedSettings.value = AppSettings(
 			sceneSimulatorEnabled = true,
 			sceneMode = SceneMode.FULL_SIMULATION,
@@ -1956,6 +1995,7 @@ class WeatherSceneProviderTest {
 			startColor = 0xFF223344.toInt(),
 			endColor = 0xFF556677.toInt()
 		)
+
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,
 			manualLatitude = null,

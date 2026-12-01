@@ -1,31 +1,31 @@
 package xyz.attacktive.weatherd.ui.weatheroverride
 
 import java.io.IOException
-import androidx.activity.compose.setContent
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.lifecycle.Lifecycle
-import androidx.test.core.app.ActivityScenario
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dagger.hilt.android.EntryPointAccessors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.R
-import xyz.attacktive.weatherd.di.StorageModule
 import xyz.attacktive.weatherd.data.provider.ProviderEvaluationEntryPoint
+import xyz.attacktive.weatherd.di.StorageModule
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
@@ -50,6 +50,7 @@ class WeatherOverridePickerTest {
 				scenario.recreate()
 				compose.onNodeWithText(context.getString(R.string.weather_clear_sky)).performClick()
 				val selected = withTimeout(5_000) { repository.settings.first { it.sceneMode == SceneMode.WEATHER_OVERRIDE } }
+
 				assertEquals(0, selected.sceneSimulatorPresetIndex)
 				assertNull(selected.weatherOverrideRemainingMillis(overrideClockReading(context)))
 			}
@@ -61,6 +62,7 @@ class WeatherOverridePickerTest {
 		} finally {
 			repository.save(original)
 		}
+
 		Unit
 	}
 
@@ -87,16 +89,19 @@ class WeatherOverridePickerTest {
 		val context = InstrumentationRegistry.getInstrumentation().targetContext
 		val store = StorageModule.provideDataStore(context)
 		var failNextWrite = true
-		val repository = SettingsRepository(object: DataStore<Preferences> by store {
-			override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-				if (failNextWrite) {
-					failNextWrite = false
-					throw IOException("Storage full")
-				}
+		val repository = SettingsRepository(
+			object : DataStore<Preferences> by store {
+				override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+					if (failNextWrite) {
+						failNextWrite = false
+						throw IOException("Storage full")
+					}
 
-				return store.updateData(transform)
+					return store.updateData(transform)
+				}
 			}
-		})
+		)
+
 		val realRepository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = realRepository.settings.first()
 		try {
@@ -112,6 +117,7 @@ class WeatherOverridePickerTest {
 				assertEquals(SceneMode.LIVE, realRepository.settings.first().sceneMode)
 				compose.onNodeWithText(context.getString(R.string.weather_override_retry)).performClick()
 				val saved = withTimeout(5_000) { realRepository.settings.first { it.sceneMode == SceneMode.WEATHER_OVERRIDE } }
+
 				assertEquals(0, saved.sceneSimulatorPresetIndex)
 				compose.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
 			}
@@ -147,6 +153,7 @@ class WeatherOverridePickerTest {
 
 					try {
 						withTimeout(5_000) { started.await() }
+
 						compose.onNodeWithText(context.getString(button)).performClick()
 						scenario.recreate()
 					} finally {
@@ -156,6 +163,7 @@ class WeatherOverridePickerTest {
 				}
 
 				val persisted = withTimeout(5_000) { repository.settings.first { it.sceneMode == expectedMode } }
+
 				if (expectedMode == SceneMode.WEATHER_OVERRIDE) {
 					assertEquals(0, persisted.sceneSimulatorPresetIndex)
 				}

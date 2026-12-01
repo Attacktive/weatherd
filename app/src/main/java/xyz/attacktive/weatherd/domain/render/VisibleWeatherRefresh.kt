@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 /** Checks acquisition independently of the animation clock; cancelling the visible owner stops future checks. */
 internal suspend fun WeatherSceneProvider.refreshWhileVisible(nowEpochSeconds: () -> Long = { System.currentTimeMillis() / 1000L }) = coroutineScope {
 	launch { expireWeatherOverrideWhileVisible() }
+
 	while (currentCoroutineContext().isActive) {
 		refresh(nowEpochSeconds())
 		delay(VISIBLE_WEATHER_CHECK_MILLIS)

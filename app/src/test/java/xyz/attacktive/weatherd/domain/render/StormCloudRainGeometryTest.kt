@@ -70,6 +70,7 @@ class StormCloudRainGeometryTest {
 			boundary.reset(480f, 1056f)
 			boundary.include(profile, geometry.left, geometry.top, geometry.width, geometry.height, 255)
 			previous?.let { assertTrue(it.contentEquals(boundary.lowerEdges)) }
+
 			previous = boundary.lowerEdges.copyOf()
 		}
 	}

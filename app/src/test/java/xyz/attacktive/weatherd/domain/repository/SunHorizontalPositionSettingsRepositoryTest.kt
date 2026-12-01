@@ -4,13 +4,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -63,6 +63,7 @@ class SunHorizontalPositionSettingsRepositoryTest {
 		val raw = store.data.first()[key]!!
 		val legacy = raw.replace("\"schemaVersion\":22", "\"schemaVersion\":21").replace(Regex(""""celestialArcEnabled":true,?"""), "")
 		store.edit { it[key] = legacy }
+
 		val old = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		assertEquals(false, old.snapshot.celestialArcEnabled)
 		settings.applyAppearancePreset(old.snapshot)

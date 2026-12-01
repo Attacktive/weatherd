@@ -20,6 +20,7 @@ internal class CloudAlphaProfile private constructor(
 		val fraction = position - left
 		val first = lowerEdges[(left + lowerEdges.size) % lowerEdges.size]
 		val second = lowerEdges[(left + 1) % lowerEdges.size]
+
 		return first + (second - first) * fraction
 	}
 
@@ -28,9 +29,12 @@ internal class CloudAlphaProfile private constructor(
 			require(width > 0 && height > 0 && width.toLong() * height == pixels.size.toLong())
 			val edges = FloatArray(width)
 			val coveredRows = BooleanArray(height) { y -> scanRow(width, height, pixels, edges, y) }
+
 			val coveredBand = longestCoveredBand(coveredRows)
-			val coveredTop = if (coveredBand != null) (coveredBand.first + 0.5f) / height else Float.NaN
-			val coveredBottom = if (coveredBand != null) (coveredBand.last + 0.5f) / height else Float.NaN
+			val coveredTop = if (coveredBand != null) { (coveredBand.first + 0.5f) / height } else { Float.NaN }
+
+			val coveredBottom = if (coveredBand != null) { (coveredBand.last + 0.5f) / height } else { Float.NaN }
+
 			return CloudAlphaProfile(edges, coveredTop, coveredBottom)
 		}
 
@@ -70,7 +74,7 @@ internal class CloudAlphaProfile private constructor(
 				}
 			}
 
-			return if (longestStart >= 0) longestStart until longestStart + longestLength else null
+			return if (longestStart >= 0) { longestStart until longestStart + longestLength } else { null }
 		}
 
 		private const val RAIN_EDGE_ALPHA = 24

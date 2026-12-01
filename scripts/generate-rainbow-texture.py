@@ -52,12 +52,14 @@ def halo_alpha(radius):
 	distance = (radius - HALO_RADIUS) / HALO_SIGMA
 	spectral = np.exp(-0.5 * distance * distance) * SPECTRAL_PEAK_ALPHA
 	veil = np.exp(-0.5 * (distance / 1.8) ** 2) * VEIL_PEAK_ALPHA
+
 	return spectral + veil
 
 
 def atmospheric_veil(theta):
 	"""Make the lower-left arc gently stronger where the references reveal it through haze."""
 	veil = 0.86 + 0.08 * np.cos(theta - np.pi * 0.75) + 0.025 * np.sin(theta * 3.0 + 0.4)
+
 	return np.clip(veil, 0.72, 0.96)
 
 
@@ -75,6 +77,7 @@ def rainbow_texture():
 	has_alpha = final_alpha > 0.0
 	final_rgba[has_alpha, :3] = np.clip(final_rgb[has_alpha], 0, 255).astype(np.uint8)
 	final_rgba[..., 3] = (final_alpha * 255).astype(np.uint8)
+
 	return Image.fromarray(final_rgba)
 
 

@@ -66,6 +66,7 @@ class UnlockWeatherRefresherTest {
 		assertEquals(UnlockRefreshResult.FAILED, fixture.refresher.refresh())
 		assertEquals(UnlockRefreshResult.SKIPPED, fixture.refresher.refresh())
 		verify(exactly = 1) { fixture.logger.error(any(), any(), failure) }
+
 		coVerify(exactly = 1) { fixture.scene.refreshWithResult(any(), true, false, any()) }
 	}
 

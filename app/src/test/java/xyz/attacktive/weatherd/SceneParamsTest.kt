@@ -8,14 +8,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.BackdropScene
-import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
-import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CloudLayers
+import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
+import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
@@ -27,9 +27,9 @@ import xyz.attacktive.weatherd.domain.render.sceneParamsFor
 import xyz.attacktive.weatherd.domain.render.showsDirectSun
 import xyz.attacktive.weatherd.domain.render.showsRainbow
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_DRIZZLE
-import xyz.attacktive.weatherd.domain.weather.conditionForWmoCode
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STEADY
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STORM
+import xyz.attacktive.weatherd.domain.weather.conditionForWmoCode
 
 class SceneParamsTest {
 	@Test
@@ -644,6 +644,7 @@ class SceneParamsTest {
 			thunder = false,
 			windFactor = 0.2f
 		)
+
 		val partlyCloudyDusk = clearDay.copy(dayPhase = DayPhase.DUSK, cloudiness = 0.55f)
 		val overcastDay = clearDay.copy(cloudiness = 0.76f)
 		val foggyDay = clearDay.copy(fogDensity = 1f)
@@ -654,6 +655,7 @@ class SceneParamsTest {
 				observed = 0.6f
 			)
 		)
+
 		val night = clearDay.copy(dayPhase = DayPhase.NIGHT)
 
 		for (cloudiness in listOf(0.55f, 0.56f, 0.70f, 0.75f)) {
@@ -732,7 +734,7 @@ class SceneParamsTest {
 			"skySaturationScale" to params.copy(skySaturationScale = 0.7f),
 			"skyColorPreset" to params.copy(skyColorPreset = SkyColorPreset.WARM),
 			"backdropScene" to params.copy(backdropScene = BackdropScene.NONE),
-			"photoRevision" to params.copy(photoRevision = params.photoRevision + 1),
+			"photoRevision" to params.copy(photoRevision = params.photoRevision + 1)
 		)
 
 		for ((field, mutated) in changed) {
@@ -749,10 +751,12 @@ class SceneParamsTest {
 			endPosition = 1.5f,
 			direction = SkyGradientDirection.HORIZONTAL
 		)
+
 		val params = fullyPopulatedParams().copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom
 		)
+
 		val signature = backdropSignature(params)
 
 		assertEquals(custom.normalized(), signature.customSkyGradient)
@@ -764,10 +768,12 @@ class SceneParamsTest {
 			startColor = 0xFF123456.toInt(),
 			endColor = 0xFF654321.toInt()
 		)
+
 		val params = fullyPopulatedParams().copy(
 			skyColorPreset = SkyColorPreset.NATURAL,
 			customSkyGradient = custom
 		)
+
 		val signature = backdropSignature(params)
 
 		assertEquals(CustomSkyGradient(), signature.customSkyGradient)
@@ -779,10 +785,12 @@ class SceneParamsTest {
 			startColor = 0xFF111111.toInt(),
 			endColor = 0xFF222222.toInt()
 		)
+
 		val custom2 = CustomSkyGradient(
 			startColor = 0xFF333333.toInt(),
 			endColor = 0xFF444444.toInt()
 		)
+
 		val base = fullyPopulatedParams().copy(skyColorPreset = SkyColorPreset.CUSTOM)
 		val sig1 = backdropSignature(base.copy(customSkyGradient = custom1))
 		val sig2 = backdropSignature(base.copy(customSkyGradient = custom2))
@@ -796,10 +804,12 @@ class SceneParamsTest {
 			startColor = 0xFF111111.toInt(),
 			endColor = 0xFF222222.toInt()
 		)
+
 		val custom2 = CustomSkyGradient(
 			startColor = 0xFF333333.toInt(),
 			endColor = 0xFF444444.toInt()
 		)
+
 		val base = fullyPopulatedParams().copy(skyColorPreset = SkyColorPreset.NATURAL)
 		val sig1 = backdropSignature(base.copy(customSkyGradient = custom1))
 		val sig2 = backdropSignature(base.copy(customSkyGradient = custom2))
@@ -819,6 +829,7 @@ class SceneParamsTest {
 			middlePosition = 0.5f,
 			endPosition = 1.4f
 		)
+
 		val params = sceneParamsFor(
 			snapshot = snapshot,
 			nowEpochSeconds = NOW,

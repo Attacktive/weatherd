@@ -6,16 +6,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import android.content.Context
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -23,26 +23,26 @@ import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.AppSettings
-import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.GeoLocation
-import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.OverrideClockReading
-import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
+import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.repository.LocationRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundState
 import xyz.attacktive.weatherd.domain.repository.ReverseGeocodingRepository
-import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
+import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.weather.conditionForWmoCode
 import xyz.attacktive.weatherd.util.AppLogger
@@ -58,11 +58,14 @@ class VisibleWeatherRefreshTest {
 		val visible = backgroundScope.launch {
 			fixture.provider.refreshWhileVisible { START_SECONDS + testScheduler.currentTime / 1000 }
 		}
+
 		runCurrent()
 		coVerify(exactly = 1) { fixture.weather.current(any(), any()) }
+
 		advanceTimeBy(60_000)
 		runCurrent()
 		coVerify(exactly = 2) { fixture.weather.current(any(), any()) }
+
 		visible.cancel()
 		runCurrent()
 		advanceTimeBy(120_000)
@@ -75,16 +78,21 @@ class VisibleWeatherRefreshTest {
 		val fixture = Fixture(backgroundScope)
 		val response = CompletableDeferred<Result<WeatherSnapshot>>()
 		coEvery { fixture.weather.current(any(), any()) } coAnswers { response.await() }
+
 		val preview = backgroundScope.launch { fixture.provider.refreshWhileVisible { START_SECONDS + testScheduler.currentTime / 1000 } }
+
 		val wallpaper = backgroundScope.launch { fixture.provider.refreshWhileVisible { START_SECONDS + testScheduler.currentTime / 1000 } }
+
 		runCurrent()
 		coVerify(exactly = 1) { fixture.weather.current(any(), any()) }
+
 		preview.cancel()
 		response.complete(Result.success(fixture.snapshot))
 		runCurrent()
 		advanceTimeBy(60_000)
 		runCurrent()
 		coVerify(exactly = 2) { fixture.weather.current(any(), any()) }
+
 		wallpaper.cancel()
 	}
 
@@ -93,19 +101,23 @@ class VisibleWeatherRefreshTest {
 		val fixture = Fixture(backgroundScope)
 		coEvery { fixture.weather.current(any(), any()) } returns Result.failure(IllegalStateException("Offline"))
 		backgroundScope.launch { fixture.provider.refreshWhileVisible { START_SECONDS + testScheduler.currentTime / 1000 } }
+
 		runCurrent()
 		assertEquals(START_SECONDS, fixture.provider.status.value.lastFailureEpochSeconds)
 		assertNull(fixture.provider.status.value.lastRefreshEpochSeconds)
 		advanceTimeBy(60_000)
 		runCurrent()
 		coVerify(exactly = 2) { fixture.weather.current(any(), any()) }
+
 		advanceTimeBy(90_000)
 		runCurrent()
 		coVerify(exactly = 2) { fixture.weather.current(any(), any()) }
+
 		coEvery { fixture.weather.current(any(), any()) } returns Result.success(fixture.snapshot)
 		advanceTimeBy(30_000)
 		runCurrent()
 		coVerify(exactly = 3) { fixture.weather.current(any(), any()) }
+
 		assertNull(fixture.provider.status.value.lastFailureEpochSeconds)
 		assertEquals(START_SECONDS + 180, fixture.provider.status.value.lastRefreshEpochSeconds)
 	}
@@ -118,11 +130,13 @@ class VisibleWeatherRefreshTest {
 		fixture.provider.refresh(START_SECONDS + 60)
 		fixture.provider.refresh(START_SECONDS + 90)
 		coVerify(exactly = 2) { fixture.weather.current(any(), any()) }
+
 		assertEquals(START_SECONDS, fixture.provider.status.value.lastRefreshEpochSeconds)
 		assertNotNull(fixture.provider.status.value.lastFailureEpochSeconds)
 		coEvery { fixture.weather.current(any(), any()) } returns Result.success(fixture.snapshot)
 		fixture.provider.refresh(START_SECONDS + 91, force = true)
 		coVerify(exactly = 3) { fixture.weather.current(any(), any()) }
+
 		assertEquals(START_SECONDS + 91, fixture.provider.status.value.lastRefreshEpochSeconds)
 		assertNull(fixture.provider.status.value.lastFailureEpochSeconds)
 	}
@@ -132,7 +146,9 @@ class VisibleWeatherRefreshTest {
 		val fixture = Fixture(backgroundScope)
 		val response = CompletableDeferred<Result<WeatherSnapshot>>()
 		coEvery { fixture.weather.current(any(), any()) } coAnswers { response.await() }
+
 		val ordinary = async { fixture.provider.refresh(START_SECONDS) }
+
 		runCurrent()
 		coEvery { fixture.weather.current(any(), any()) } returns Result.success(fixture.snapshot)
 		fixture.provider.refresh(START_SECONDS + 1, force = true)
@@ -156,6 +172,7 @@ class VisibleWeatherRefreshTest {
 
 		val fixture = Fixture(backgroundScope, geocoder)
 		val firstRefresh = async { fixture.provider.refresh(START_SECONDS, resolveLocationName = true) }
+
 		runCurrent()
 		assertTrue(firstRefresh.isCompleted)
 		assertEquals(START_SECONDS, fixture.provider.status.value.lastRefreshEpochSeconds)
@@ -176,6 +193,7 @@ class VisibleWeatherRefreshTest {
 		coEvery { fixture.weather.current(any(), any()) } returns Result.success(fixture.snapshot)
 		fixture.provider.refresh(START_SECONDS + 1)
 		coVerify(exactly = 1) { fixture.weather.current(37.57, 126.98) }
+
 		assertNull(fixture.provider.status.value.lastFailureEpochSeconds)
 	}
 
@@ -184,10 +202,12 @@ class VisibleWeatherRefreshTest {
 		val fixture = Fixture(backgroundScope)
 		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorEnabled = true)
 		backgroundScope.launch { fixture.provider.refreshWhileVisible { START_SECONDS + testScheduler.currentTime / 1000 } }
+
 		runCurrent()
 		advanceTimeBy(60_000)
 		runCurrent()
 		coVerify(exactly = 0) { fixture.weather.current(any(), any()) }
+
 		fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE)
 		advanceTimeBy(30_000)
 		runCurrent()
@@ -204,7 +224,9 @@ class VisibleWeatherRefreshTest {
 		}
 
 		val clock = { OverrideClockReading(testScheduler.currentTime, testScheduler.currentTime, 1) }
+
 		val visible = backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible(clock) }
+
 		runCurrent()
 		advanceTimeBy(999)
 		runCurrent()
@@ -229,12 +251,15 @@ class VisibleWeatherRefreshTest {
 			weatherOverrideTiming = WeatherOverrideTiming(1_000L, Long.MAX_VALUE, 500L, null),
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
 		)
+
 		runCurrent()
 		assertEquals(PrecipitationKind.SNOW, fixture.provider.paramsFor(START_SECONDS).precipitation?.kind)
 		coEvery { fixture.repository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } coAnswers {
 			fixture.settings.value = fixture.settings.value.copy(sceneMode = SceneMode.LIVE, weatherOverrideTiming = null)
 		}
+
 		backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible { OverrideClockReading(Long.MAX_VALUE, 1_000L, null) } }
+
 		runCurrent()
 		assertEquals(SceneMode.LIVE, fixture.provider.sceneState.value.settings.sceneMode)
 		assertEquals(WeatherNotice.UNAVAILABLE, fixture.provider.paramsFor(START_SECONDS).weatherNotice)
@@ -248,12 +273,15 @@ class VisibleWeatherRefreshTest {
 			weatherOverrideTiming = WeatherOverrideTiming(1_000L, Long.MAX_VALUE, 1_000L, null, "current process"),
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
 		)
+
 		every { fixture.repository.readOverrideClock() } returns OverrideClockReading(0L, 1_000L, null, "current process")
 		coEvery { fixture.repository.update(listOf(SettingsMutation.ExpireWeatherOverride)) } coAnswers { awaitCancellation() }
+
 		runCurrent()
 		assertEquals(WeatherNotice.UNAVAILABLE, fixture.provider.paramsFor(START_SECONDS).weatherNotice)
 		assertNull(fixture.provider.paramsFor(START_SECONDS).precipitation)
 		backgroundScope.launch { fixture.provider.expireWeatherOverrideWhileVisible() }
+
 		runCurrent()
 
 		assertEquals(SceneMode.WEATHER_OVERRIDE, fixture.provider.sceneState.value.settings.sceneMode)
@@ -264,9 +292,10 @@ class VisibleWeatherRefreshTest {
 	@Test
 	fun `failed expiry write keeps visible refresh alive and retries later`() = runTest {
 		val stored = PreferenceDataStoreFactory.create(scope = backgroundScope) { temporaryFolder.newFile("expiry.preferences_pb") }
+
 		var failWrite = false
 		var writes = 0
-		val dataStore = object: DataStore<Preferences> by stored {
+		val dataStore = object : DataStore<Preferences> by stored {
 			override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
 				writes++
 				if (failWrite) {
@@ -277,6 +306,7 @@ class VisibleWeatherRefreshTest {
 				return stored.updateData(transform)
 			}
 		}
+
 		val repository = SettingsRepository(dataStore, clock = { OverrideClockReading(testScheduler.currentTime, testScheduler.currentTime, 1) })
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }, 1)))
 		val fixture = Fixture(backgroundScope, repositoryOverride = repository)
@@ -319,17 +349,21 @@ class VisibleWeatherRefreshTest {
 			sunriseEpochSeconds = null,
 			sunsetEpochSeconds = null
 		)
+
 		private val locations = mockk<LocationRepository> {
 			coEvery { currentLocation() } returns GeoLocation(52.52, 13.40)
 		}
+
 		val repository = repositoryOverride ?: mockk<SettingsRepository> {
 			every { defaults } returns AppSettings()
 			every { readOverrideClock() } returns OverrideClockReading(100L, 100L, null)
 			every { settings } returns this@Fixture.settings
 		}
+
 		private val photos = mockk<PhotoBackgroundRepository> {
 			every { state } returns MutableStateFlow(PhotoBackgroundState(emptySet()))
 		}
+
 		val provider = WeatherSceneProvider(mockk<Context>(relaxed = true), locations, weather, geocoder, repository, photos, mockk<AppLogger>(relaxed = true), scope, weatherCacheFixture())
 
 		init {

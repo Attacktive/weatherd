@@ -199,7 +199,9 @@ class BackdropSceneryTest {
 	fun `the barn keeps its proportions at every aspect`() {
 		val ratios = listOf(PORTRAIT, 1f, 2f).map { aspect ->
 			val points = sceneryOutlinesFor(BackdropScene.COUNTRYSIDE, aspect)!!.glyphs.flatMap { it.outline }
+
 			val width = points.maxOf { it.x } - points.minOf { it.x }
+
 			val height = points.maxOf { it.y } - points.minOf { it.y }
 
 			// On-screen height over on-screen width: dividing by the aspect converts the unit-frame width into height units.

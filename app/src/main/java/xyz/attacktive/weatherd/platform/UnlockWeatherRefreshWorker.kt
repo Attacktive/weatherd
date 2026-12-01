@@ -18,9 +18,10 @@ import xyz.attacktive.weatherd.domain.weather.UnlockRefreshController
 import xyz.attacktive.weatherd.domain.weather.UnlockRefreshResult
 import xyz.attacktive.weatherd.util.AppLogger
 
-internal class UnlockWeatherRefreshWorker(appContext: Context, workerParams: WorkerParameters): CoroutineWorker(appContext, workerParams) {
+internal class UnlockWeatherRefreshWorker(appContext: Context, workerParams: WorkerParameters) : CoroutineWorker(appContext, workerParams) {
 	override suspend fun doWork(): Result {
 		val entryPoint = EntryPointAccessors.fromApplication(applicationContext, UnlockWeatherRefreshEntryPoint::class.java)
+
 		return when (entryPoint.unlockWeatherRefresher().refresh()) {
 			UnlockRefreshResult.COMPLETED, UnlockRefreshResult.SKIPPED -> Result.success()
 			UnlockRefreshResult.FAILED -> Result.failure()

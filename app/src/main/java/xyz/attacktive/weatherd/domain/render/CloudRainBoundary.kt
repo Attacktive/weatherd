@@ -58,7 +58,7 @@ internal class CloudRainBoundary {
 			edge = maxOf(edge, lowerEdges[index])
 		}
 
-		return if (edge > 0f) (255f * ((top - edge) / radius).coerceIn(0f, 1f)).roundToInt() else 255
+		return if (edge > 0f) { (255f * ((top - edge) / radius).coerceIn(0f, 1f)).roundToInt() } else { 255 }
 	}
 
 	private fun intersectsViewport(left: Float, top: Float, cloudHeight: Float) =

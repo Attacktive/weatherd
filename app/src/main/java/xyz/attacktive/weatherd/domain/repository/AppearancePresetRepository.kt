@@ -19,40 +19,40 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import xyz.attacktive.weatherd.domain.model.AppearancePresetSnapshot
-import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
-import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
-import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
-import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
+import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
-import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
-import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
-import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
+import xyz.attacktive.weatherd.domain.model.TreeStyle
+import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
+import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 
 sealed interface AppearancePresetStorageState {
-	data class Ready(val presets: List<SavedAppearancePreset>): AppearancePresetStorageState
-	data class Unreadable(val reason: AppearancePresetUnreadableReason): AppearancePresetStorageState
+	data class Ready(val presets: List<SavedAppearancePreset>) : AppearancePresetStorageState
+	data class Unreadable(val reason: AppearancePresetUnreadableReason) : AppearancePresetStorageState
 }
 
 sealed interface AppearancePresetUnreadableReason {
-	data class UnsupportedVersion(val version: Int): AppearancePresetUnreadableReason
-	data object Malformed: AppearancePresetUnreadableReason
+	data class UnsupportedVersion(val version: Int) : AppearancePresetUnreadableReason
+	data object Malformed : AppearancePresetUnreadableReason
 }
 
-class AppearancePresetNameConflictException(val existingId: String): IllegalArgumentException()
+class AppearancePresetNameConflictException(val existingId: String) : IllegalArgumentException()
 
-private class AppearancePresetStorageUnreadableException: IllegalStateException()
+private class AppearancePresetStorageUnreadableException : IllegalStateException()
 
 @Singleton
 class AppearancePresetRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
@@ -147,6 +147,7 @@ class AppearancePresetRepository @Inject constructor(private val dataStore: Data
 
 	private fun decodeSupportedVersion(envelope: StoredEnvelope): AppearancePresetStorageState {
 		val presets = envelope.presets.map { it.toDomain() }
+
 		require(presets.map { it.id }.distinct().size == presets.size)
 		require(presets.map { appearancePresetNameKey(it.name) }.distinct().size == presets.size)
 

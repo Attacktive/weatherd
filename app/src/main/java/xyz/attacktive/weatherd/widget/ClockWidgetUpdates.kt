@@ -4,6 +4,17 @@ import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -14,17 +25,6 @@ import android.text.format.DateFormat
 import android.view.View
 import android.widget.RemoteViews
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.di.ApplicationScope
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
@@ -85,6 +85,7 @@ class ClockWidgetUpdates @Inject constructor(
 		}
 
 		val observation = cache.load()?.snapshot?.observation?.takeIf { it.temperatureCelsius.isFinite() }
+
 		val temperature = try {
 			observation?.let { settings.settings.first().temperatureUnit.format(it.temperatureCelsius) }
 		} catch (_: IOException) {
@@ -103,7 +104,7 @@ class ClockWidgetUpdates @Inject constructor(
 			views.setCharSequence(R.id.clock_time, "setFormat12Hour", twelve)
 			views.setCharSequence(R.id.clock_time, "setFormat24Hour", twentyFour)
 			views.setClockOpacity(clockOpacity(context, id))
-			views.setViewVisibility(R.id.clock_weather, if (temperature == null) View.GONE else View.VISIBLE)
+			views.setViewVisibility(R.id.clock_weather, if (temperature == null) { View.GONE } else { View.VISIBLE })
 			if (observation != null && temperature != null) {
 				val label = weatherLabelFor(observation.condition.label)?.let(context::getString)
 				views.setTextViewText(R.id.clock_weather, "${observation.symbol()} $temperature".trimStart())
@@ -124,11 +125,11 @@ internal fun RemoteViews.setClockOpacity(percent: Int) {
 	setTextColor(R.id.clock_weather, color)
 }
 
-internal fun clockWidgetLayout(heightDp: Int) = if (heightDp < 100) R.layout.widget_weather_clock_compact else R.layout.widget_weather_clock
+internal fun clockWidgetLayout(heightDp: Int) = if (heightDp < 100) { R.layout.widget_weather_clock_compact } else { R.layout.widget_weather_clock }
 
 internal fun clockPattern(locale: Locale, twentyFour: Boolean): String {
-	val pattern = DateFormat.getBestDateTimePattern(locale, if (twentyFour) "Hm" else "hm")
-	val hours = HOUR_FIELD.find(pattern)?.value ?: if (twentyFour) "HH" else "h"
+	val pattern = DateFormat.getBestDateTimePattern(locale, if (twentyFour) { "Hm" } else { "hm" })
+	val hours = HOUR_FIELD.find(pattern)?.value ?: if (twentyFour) { "HH" } else { "h" }
 
 	return "$hours:mm"
 }
@@ -143,6 +144,6 @@ private fun WeatherObservation.symbol() = when {
 	condition.fog -> "≋"
 	condition.label == WeatherLabel.PARTLY_CLOUDY -> "⛅︎"
 	condition.label == WeatherLabel.OVERCAST -> "☁︎"
-	condition.label == WeatherLabel.CLEAR_SKY || condition.label == WeatherLabel.MAINLY_CLEAR -> if (isDay) "☀︎" else "☾"
+	condition.label == WeatherLabel.CLEAR_SKY || condition.label == WeatherLabel.MAINLY_CLEAR -> if (isDay) { "☀︎" } else { "☾" }
 	else -> ""
 }

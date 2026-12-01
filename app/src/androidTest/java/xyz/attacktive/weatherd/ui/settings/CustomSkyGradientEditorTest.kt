@@ -90,6 +90,7 @@ class CustomSkyGradientEditorTest {
 				scenario.onActivity {
 					it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 				}
+
 				scenario.close()
 			}
 		} finally {
@@ -133,6 +134,7 @@ class CustomSkyGradientEditorTest {
 			waitUntil("2 colors mode selected") {
 				isSegmentedButtonSelected(R.string.custom_sky_gradient_two_colors)
 			}
+
 			instrumentation.waitForIdleSync()
 			automation.waitForIdle(500L, 5_000L)
 
@@ -144,6 +146,7 @@ class CustomSkyGradientEditorTest {
 			waitUntil("3 colors mode selected") {
 				isSegmentedButtonSelected(R.string.custom_sky_gradient_three_colors)
 			}
+
 			assertVisible(R.string.custom_sky_gradient_middle_color)
 
 			// Switch direction to Diagonal.
@@ -151,6 +154,7 @@ class CustomSkyGradientEditorTest {
 			waitUntil("Diagonal direction selected") {
 				isSegmentedButtonSelected(R.string.custom_sky_gradient_direction_diagonal)
 			}
+
 			instrumentation.waitForIdleSync()
 			automation.waitForIdle(500L, 5_000L)
 
@@ -215,6 +219,7 @@ class CustomSkyGradientEditorTest {
 			waitUntil("3 colors mode selected") {
 				isSegmentedButtonSelected(R.string.custom_sky_gradient_three_colors)
 			}
+
 			assertVisible(R.string.custom_sky_gradient_middle_color)
 
 			clickText(R.string.custom_sky_gradient_direction_horizontal)
@@ -225,6 +230,7 @@ class CustomSkyGradientEditorTest {
 			// Apply saves draft atomically.
 			clickText(R.string.apply)
 			waitUntil("Editor closed after Apply") { !isVisible(R.string.custom_sky_gradient_title) }
+
 			waitUntil("Applied mode and direction persisted") {
 				runBlocking {
 					val saved = repository.settings.first()
@@ -312,12 +318,14 @@ class CustomSkyGradientEditorTest {
 			waitUntil("3 colors mode selected") {
 				isSegmentedButtonSelected(R.string.custom_sky_gradient_three_colors)
 			}
+
 			assertVisible(R.string.custom_sky_gradient_middle_color)
 
 			// Middle position must not exceed End position (25%).
 			val middleNode = waitForNode(text(R.string.custom_sky_gradient_middle_position)) {
 				it.isVisibleToUser && matchesText(it, text(R.string.custom_sky_gradient_middle_position), prefix = true)
 			}
+
 			val middleText = middleNode.text?.toString() ?: ""
 			val middlePercent = middleText.substringAfterLast("·").replace("%", "").trim().toIntOrNull() ?: 100
 			assertTrue("Middle position ($middlePercent%) must not exceed End position (25%)", middlePercent <= 25)
@@ -371,6 +379,7 @@ class CustomSkyGradientEditorTest {
 			val enabledOk = waitForNode("Enabled OK button") {
 				matchesText(it, text(R.string.ok)) && clickTarget(it).isEnabled
 			}
+
 			click(enabledOk)
 			waitUntil("Dialog closed") { !isVisible(R.string.custom_sky_gradient_start_position) }
 
@@ -425,6 +434,7 @@ class CustomSkyGradientEditorTest {
 			// Apply in editor and verify persistence in repository.
 			clickText(R.string.apply)
 			waitUntil("Editor closed") { !isVisible(R.string.custom_sky_gradient_title) }
+
 			waitUntil("Applied color persisted") {
 				runBlocking { repository.settings.first().customSkyGradient.startColor == 0xFFFF5722.toInt() }
 			}
@@ -447,6 +457,7 @@ class CustomSkyGradientEditorTest {
 			// Cancel picker; color must remain #FF5722.
 			clickText(R.string.cancel)
 			waitUntil("Picker closed") { !isVisible(R.string.custom_sky_gradient_invalid_hex) }
+
 			assertVisibleText("#FF5722")
 
 			// Test toolbar Back button properly handles back navigation and retains draft/repository state.
@@ -458,6 +469,7 @@ class CustomSkyGradientEditorTest {
 
 			// Test landscape orientation adapts without losing controls or crashing.
 			scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+
 			SystemClock.sleep(400L)
 			instrumentation.waitForIdleSync()
 
@@ -470,6 +482,7 @@ class CustomSkyGradientEditorTest {
 			waitUntil("Editor closed in landscape") { !isVisible(R.string.custom_sky_gradient_title) }
 		} finally {
 			scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+
 			repository.update(
 				listOf(
 					SettingsMutation.SkyColor(original.skyColorPreset),
@@ -485,6 +498,7 @@ class CustomSkyGradientEditorTest {
 			instrumentation.targetContext.applicationContext,
 			ProviderEvaluationEntryPoint::class.java
 		).settingsRepository()
+
 		val original = repository.settings.first()
 
 		try {
@@ -531,7 +545,9 @@ class CustomSkyGradientEditorTest {
 			)
 
 			val handleBounds = Rect().also { handle.getBoundsInScreen(it) }
+
 			val previewBounds = Rect().also { preview.getBoundsInScreen(it) }
+
 			val travel = previewBounds.width() * 0.35f
 
 			compose.onNodeWithContentDescription(text(R.string.custom_sky_gradient_preview_handle_start), useUnmergedTree = true)
@@ -591,6 +607,7 @@ class CustomSkyGradientEditorTest {
 		}
 
 		waitForNode("Sky palette section", scroll = true) { matchesText(it, text(R.string.section_sky_palette)) }
+
 		val currentDropdown = waitForNode("Sky color dropdown", scroll = true) {
 			it.className == "android.widget.EditText" && (
 				matchesText(it, text(R.string.sky_color_natural)) ||
@@ -601,11 +618,13 @@ class CustomSkyGradientEditorTest {
 				matchesText(it, text(R.string.sky_color_custom))
 			)
 		}
+
 		click(currentDropdown)
 
 		val targetItem = waitForNode("Dropdown item ${text(label)}") { node ->
 			node.className == "android.widget.TextView" && matchesText(node, text(label))
 		}
+
 		click(targetItem)
 		waitForNode("Sky palette set to ${text(label)}") {
 			it.className == "android.widget.EditText" && matchesText(it, text(label))
@@ -620,6 +639,7 @@ class CustomSkyGradientEditorTest {
 		val node = waitForNode("TextButton $expectedText", scroll = true) {
 			it.text?.toString() == expectedText
 		}
+
 		click(node)
 	}
 
@@ -627,11 +647,14 @@ class CustomSkyGradientEditorTest {
 		val field = waitForNode("Dialog text field") {
 			it.isEditable && it.isVisibleToUser && it.packageName == instrumentation.targetContext.packageName
 		}
+
 		val args = Bundle().apply {
 			putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
 		}
+
 		assertTrue("Text entry accepted", field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args))
 		waitForNode("Updated input $value") { it.isEditable && it.text?.toString() == value }
+
 		instrumentation.waitForIdleSync()
 	}
 
@@ -664,6 +687,7 @@ class CustomSkyGradientEditorTest {
 
 	private fun isVisible(@StringRes label: Int, prefix: Boolean = false): Boolean {
 		val expected = text(label, prefix)
+
 		return findNode(automation.rootInActiveWindow) {
 			it.isVisibleToUser && matchesText(it, expected, prefix)
 		} != null
@@ -679,6 +703,7 @@ class CustomSkyGradientEditorTest {
 			if (target.isSelected || AccessibilityNodeInfoCompat.wrap(target).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE) {
 				return true
 			}
+
 			target = target.parent
 		}
 
@@ -687,6 +712,7 @@ class CustomSkyGradientEditorTest {
 
 	private fun text(@StringRes label: Int, prefix: Boolean = false): String {
 		val value = instrumentation.targetContext.getString(label)
+
 		return if (prefix) {
 			value.substringBefore('%').trimEnd()
 		} else {
@@ -696,6 +722,7 @@ class CustomSkyGradientEditorTest {
 
 	private fun matchesText(node: AccessibilityNodeInfo, label: String, prefix: Boolean = false): Boolean {
 		val value = node.text?.toString() ?: return false
+
 		return value == label || (value.startsWith(label) && (prefix || value.getOrNull(label.length) == '\n'))
 	}
 
@@ -713,6 +740,7 @@ class CustomSkyGradientEditorTest {
 					node.isVisibleToUser && node.className == "android.widget.ScrollView" &&
 						node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD }
 				}
+
 				if (scroller != null) {
 					searchForward = performScroll(scroller, searchForward)
 				}
@@ -773,6 +801,7 @@ class CustomSkyGradientEditorTest {
 		appendLine("Activity state: ${scenario.state}")
 		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val settings = runBlocking { repository.settings.first() }
+
 		appendLine("Saved sky palette: ${settings.skyColorPreset}")
 		appendLine("Saved custom sky: ${settings.customSkyGradient}")
 		appendLine("Active accessibility tree:")
@@ -782,10 +811,12 @@ class CustomSkyGradientEditorTest {
 	private fun StringBuilder.appendTree(node: AccessibilityNodeInfo?, depth: Int) {
 		if (node == null) {
 			appendLine("  ".repeat(depth) + "<no root>")
+
 			return
 		}
 
 		val bounds = Rect().also { node.getBoundsInScreen(it) }
+
 		appendLine("${"  ".repeat(depth)}${node.packageName}/${node.className} text=${node.text} description=${node.contentDescription} visible=${node.isVisibleToUser} enabled=${node.isEnabled} clickable=${node.isClickable} bounds=$bounds")
 		for (index in 0 until node.childCount) {
 			appendTree(node.getChild(index), depth + 1)

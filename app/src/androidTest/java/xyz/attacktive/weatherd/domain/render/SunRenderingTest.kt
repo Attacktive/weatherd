@@ -172,6 +172,7 @@ class SunRenderingTest {
 			"The reflection train must stay above the lower quarter in ${width}x$height at vertical offset $offsetY, but footprints were $footprints",
 			footprints.all { it.bottom < lowerQuarterTop }
 		)
+
 		enabled.recycle()
 		disabled.recycle()
 	}
@@ -267,6 +268,7 @@ class SunRenderingTest {
 			PORTRAIT_HEIGHT,
 			params.copy(sunVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
 		)
+
 		try {
 			val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
 			val span = minOf(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
@@ -620,7 +622,7 @@ class SunRenderingTest {
 
 	private fun celestialCenter(width: Int, height: Int, dayPhase: DayPhase, progress: Float = 0.5f) = PixelPoint(
 		x = (width * CELESTIAL_X_FRACTION).roundToInt(),
-		y = (height * celestialHeightFraction(dayPhase, progress)).roundToInt(),
+		y = (height * celestialHeightFraction(dayPhase, progress)).roundToInt()
 	)
 
 	private fun clearParams(dayPhase: DayPhase = DayPhase.DAY, cloudiness: Float = 0f, fogDensity: Float = 0f, cloudScale: Float = 1f, precipitation: Precipitation? = null, moonPhase: Float = 0.5f, celestialProgress: Float = 0.5f, ) = SceneParams(
@@ -632,7 +634,7 @@ class SunRenderingTest {
 		windFactor = 0.2f,
 		cloudScale = cloudScale,
 		moonPhase = moonPhase,
-		celestialProgress = celestialProgress,
+		celestialProgress = celestialProgress
 	)
 
 	private fun renderBackdrop(width: Int, height: Int, params: SceneParams): Bitmap {
@@ -672,7 +674,7 @@ class SunRenderingTest {
 		return maxOf(
 			abs(Color.red(first) - Color.red(second)),
 			abs(Color.green(first) - Color.green(second)),
-			abs(Color.blue(first) - Color.blue(second)),
+			abs(Color.blue(first) - Color.blue(second))
 		)
 	}
 

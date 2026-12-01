@@ -3,19 +3,19 @@ package xyz.attacktive.weatherd.data.api.dto
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.roundToLong
-import android.annotation.SuppressLint
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import android.annotation.SuppressLint
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CloudLayers
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.WeatherCondition
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_DRIZZLE
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_HEAVY
@@ -71,16 +71,26 @@ data class MetNoPeriodDetailsDto(@SerialName("precipitation_amount") val precipi
 
 fun MetNoForecastResponseDto.toSnapshot(sun: MetNoSunriseResponseDto, source: WeatherSource = WeatherSource(WeatherProviderType.MET_NORWAY)): WeatherSnapshot {
 	val current = checkNotNull(properties.timeseries.firstOrNull()) { "MET Norway response contains no timeseries" }
+
 	val time = checkNotNull(current.time) { "MET Norway current timeseries has no time" }
+
 	val data = checkNotNull(current.data) { "MET Norway current timeseries has no data" }
+
 	val details = checkNotNull(data.instant?.details) { "MET Norway current timeseries has no instant details" }
+
 	val nextOneHour = checkNotNull(data.nextOneHour) { "MET Norway current timeseries has no next-hour forecast" }
+
 	val symbolCode = checkNotNull(nextOneHour.summary?.symbolCode) { "MET Norway current timeseries has no next-hour symbol" }
+
 	val periodDetails = checkNotNull(nextOneHour.details) { "MET Norway current timeseries has no next-hour details" }
+
 	val precipitation = periodDetails.precipitationAmount ?: 0.0
 	val airTemperature = checkNotNull(details.airTemperature) { "MET Norway current timeseries has no air temperature" }
+
 	val cloudAreaFraction = checkNotNull(details.cloudAreaFraction) { "MET Norway current timeseries has no cloud cover" }
+
 	val windSpeed = checkNotNull(details.windSpeed) { "MET Norway current timeseries has no wind speed" }
+
 	val observedAtEpochSeconds = Instant.parse(time).epochSecond
 
 	return WeatherSnapshot(
@@ -118,6 +128,7 @@ private fun MetNoInstantDetailsDto.cloudLayers(): CloudLayers? {
 
 internal fun MetNoForecastResponseDto.sunriseDate(longitude: Double): String {
 	val time = checkNotNull(properties.timeseries.firstOrNull()?.time) { "MET Norway response contains no current time" }
+
 	val solarOffsetSeconds = (longitude / FULL_CIRCLE_DEGREES * SECONDS_PER_DAY).roundToLong()
 
 	return Instant.parse(time).plusSeconds(solarOffsetSeconds).atZone(ZoneOffset.UTC).toLocalDate().toString()

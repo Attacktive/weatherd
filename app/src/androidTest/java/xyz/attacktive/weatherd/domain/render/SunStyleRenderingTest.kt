@@ -132,8 +132,18 @@ class SunStyleRenderingTest {
 	fun imageSunStylesRespectSizeWithoutMovingTheCore() {
 		for (style in listOf(SunStyle.RADIANT, SunStyle.STARBURST)) {
 			// Warm rays distinguish Starburst's centered whitening mask from its asymmetric ray silhouette.
-			val color = if (style == SunStyle.STARBURST) SunColorPreset.GOLDEN else SunColorPreset.WHITE
-			val minimumColor = if (style == SunStyle.STARBURST) Color.rgb(253, 253, 253) else Color.rgb(245, 245, 240)
+			val color = if (style == SunStyle.STARBURST) {
+				SunColorPreset.GOLDEN
+			} else {
+				SunColorPreset.WHITE
+			}
+
+			val minimumColor = if (style == SunStyle.STARBURST) {
+				Color.rgb(253, 253, 253)
+			} else {
+				Color.rgb(245, 245, 240)
+			}
+
 			val params = clearParams().copy(sunStyle = style, sunColorPreset = color)
 			val small = render(params.copy(sunSizeScale = 0.5f))
 			val large = render(params.copy(sunSizeScale = 1.5f))
@@ -246,6 +256,7 @@ class SunStyleRenderingTest {
 	fun switchingStylesAndColorsDoesNotLeaveStaleTextureOrPaint() {
 		val switched = renderer()
 		val controls = SunStyle.entries.associateWith { renderer() }
+
 		val sequence = listOf(
 			clearParams(),
 			clearParams().copy(sunStyle = SunStyle.RADIANT, sunColorPreset = SunColorPreset.ORANGE),

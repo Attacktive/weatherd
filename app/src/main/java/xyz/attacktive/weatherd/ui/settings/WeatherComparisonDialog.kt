@@ -1,13 +1,13 @@
 package xyz.attacktive.weatherd.ui.settings
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,15 +50,15 @@ import xyz.attacktive.weatherd.data.provider.WeatherComparisonService
 import xyz.attacktive.weatherd.domain.model.AppSettings
 
 internal sealed interface WeatherComparisonUiState {
-	data object Idle: WeatherComparisonUiState
-	data object Loading: WeatherComparisonUiState
-	data object NoLocation: WeatherComparisonUiState
-	data object Failed: WeatherComparisonUiState
-	data class Ready(val capture: WeatherComparisonCapture): WeatherComparisonUiState
+	data object Idle : WeatherComparisonUiState
+	data object Loading : WeatherComparisonUiState
+	data object NoLocation : WeatherComparisonUiState
+	data object Failed : WeatherComparisonUiState
+	data class Ready(val capture: WeatherComparisonCapture) : WeatherComparisonUiState
 }
 
 @HiltViewModel
-class WeatherComparisonViewModel @Inject constructor(private val comparison: WeatherComparisonService): ViewModel() {
+class WeatherComparisonViewModel @Inject constructor(private val comparison: WeatherComparisonService) : ViewModel() {
 	private val _state = MutableStateFlow<WeatherComparisonUiState>(WeatherComparisonUiState.Idle)
 	internal val state = _state.asStateFlow()
 	private var comparisonJob: Job? = null
@@ -122,7 +122,9 @@ private fun WeatherComparisonDialog(
 	}
 
 	var observedSky by rememberSaveable { mutableStateOf(ObservedSky.UNSURE) }
+
 	var expanded by remember { mutableStateOf(false) }
+
 	val dismiss = {
 		viewModel.reset()
 		onDismiss()

@@ -14,7 +14,7 @@ internal class DeviceUnlockReceiver(
 	private val scope: CoroutineScope,
 	private val logger: AppLogger,
 	private val onUnlock: suspend () -> Unit
-): BroadcastReceiver() {
+) : BroadcastReceiver() {
 	override fun onReceive(context: Context?, intent: Intent?) {
 		if (intent?.action != Intent.ACTION_USER_PRESENT) {
 			return

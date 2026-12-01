@@ -34,7 +34,16 @@ class TwilightStarsRenderingTest {
 				assertTrue(partial.count { it != 0 } in 1 until night.count { it != 0 })
 				assertTrue(partial.indices.all { Color.alpha(partial[it]) <= Color.alpha(night[it]) })
 
-				val darker = frame(phase, if (phase == DayPhase.DUSK) 0.92f else 0.1f, time)
+				val darker = frame(
+					phase,
+					if (phase == DayPhase.DUSK) {
+						0.92f
+					} else {
+						0.1f
+					},
+					time
+				)
+
 				assertTrue(darker.count { it != 0 } > partial.count { it != 0 })
 				assertTrue(partial.indices.all { Color.alpha(partial[it]) <= Color.alpha(darker[it]) })
 			}

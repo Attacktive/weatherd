@@ -43,6 +43,7 @@ class CloudLightingTest {
 			cloudColorGradeFor(DayPhase.DAWN, 0.5f),
 			CloudColorGrade(0xFF597999.toInt(), 0xFFFFF6D5.toInt(), 1f)
 		)
+
 		val testContrasts = listOf(0.5f, 1f, 1.5f)
 		val testTints = listOf(Color.WHITE, 0xFF566078.toInt(), Color.RED)
 
@@ -115,6 +116,7 @@ class CloudLightingTest {
 			assertTrue("Dusk progress step at $progress had abrupt jump $delta", delta < 0.05f)
 			previousStrength = currentStrength
 		}
+
 		previousStrength = duskStart.strength
 		for (i in 1..100) {
 			val progress = i / 100f
@@ -148,6 +150,7 @@ class CloudLightingTest {
 				kotlin.math.abs(((currentTint ushr 8) and 255) - ((previousDawnTint ushr 8) and 255)),
 				kotlin.math.abs((currentTint and 255) - (previousDawnTint and 255))
 			)
+
 			assertTrue("Dawn tint step at $progress had abrupt jump $maxDelta", maxDelta <= 10)
 			previousDawnTint = currentTint
 		}
@@ -161,6 +164,7 @@ class CloudLightingTest {
 				kotlin.math.abs(((currentTint ushr 8) and 255) - ((previousDuskTint ushr 8) and 255)),
 				kotlin.math.abs((currentTint and 255) - (previousDuskTint and 255))
 			)
+
 			assertTrue("Dusk tint step at $progress had abrupt jump $maxDelta", maxDelta <= 10)
 			previousDuskTint = currentTint
 		}

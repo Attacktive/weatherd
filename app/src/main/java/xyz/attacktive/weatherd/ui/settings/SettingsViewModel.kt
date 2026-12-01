@@ -34,10 +34,10 @@ import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.di.ApplicationScope
 import xyz.attacktive.weatherd.domain.model.AppSettings
-import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
-import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.PhotoBucket
+import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
+import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetRepository
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetStorageState
@@ -50,25 +50,25 @@ import xyz.attacktive.weatherd.domain.repository.settingsMutationsBetween
 
 /** UI state for the city-name search shown under the manual-location option. */
 sealed interface CitySearchState {
-	data object Idle: CitySearchState
-	data object Loading: CitySearchState
-	data object Empty: CitySearchState
-	data class Results(val places: List<GeoPlace>): CitySearchState
-	data class Error(val message: String): CitySearchState
+	data object Idle : CitySearchState
+	data object Loading : CitySearchState
+	data object Empty : CitySearchState
+	data class Results(val places: List<GeoPlace>) : CitySearchState
+	data class Error(val message: String) : CitySearchState
 }
 
 sealed interface AppearancePresetMutationState {
-	data object Idle: AppearancePresetMutationState
-	data object InProgress: AppearancePresetMutationState
-	data object Succeeded: AppearancePresetMutationState
-	data object Failed: AppearancePresetMutationState
+	data object Idle : AppearancePresetMutationState
+	data object InProgress : AppearancePresetMutationState
+	data object Succeeded : AppearancePresetMutationState
+	data object Failed : AppearancePresetMutationState
 }
 
 private sealed interface SearchTrigger {
 	val query: String
 
-	data class Debounced(override val query: String): SearchTrigger
-	data class Immediate(override val query: String): SearchTrigger
+	data class Debounced(override val query: String) : SearchTrigger
+	data class Immediate(override val query: String) : SearchTrigger
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,7 +81,7 @@ class SettingsViewModel @Inject constructor(
 	private val photoBackgroundRepository: PhotoBackgroundRepository,
 	private val sceneProvider: WeatherSceneProvider,
 	@ApplicationScope private val applicationScope: CoroutineScope
-): AndroidViewModel(application) {
+) : AndroidViewModel(application) {
 	val defaults = settingsRepository.defaults
 	val settings = settingsRepository.settings
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), defaults)
@@ -160,6 +160,7 @@ class SettingsViewModel @Inject constructor(
 					val trimmed = trigger.query
 					if (trimmed.length < 2) {
 						_citySearch.value = CitySearchState.Idle
+
 						return@collectLatest
 					}
 
@@ -299,6 +300,7 @@ class SettingsViewModel @Inject constructor(
 					)
 				)
 			)
+
 			refreshWeatherStatus(force = true)
 
 			_citySearch.value = CitySearchState.Idle

@@ -292,6 +292,7 @@ class DawnSkyGradientTest {
 
 	private fun sample(gradient: SkyGradient, position: Float): Int {
 		val middle = gradient.middleColor
+
 		return if (middle == null) {
 			blend(gradient.topColor, gradient.bottomColor, (position - gradient.startPosition) / (gradient.endPosition - gradient.startPosition))
 		} else if (position <= gradient.middlePosition) {

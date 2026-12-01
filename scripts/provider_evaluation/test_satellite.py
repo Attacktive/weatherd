@@ -27,6 +27,7 @@ STAMP = 1792886400
 def satellite_observation(stamp=STAMP, icao='LIRN', clouds=2, clear=8, unprocessed=0):
 	valid = clouds + clear
 	total = valid + unprocessed
+
 	return {
 		'schema_version': 1,
 		'source': {'product_id_declared': 'EO:EUM:DAT:MSG:CLM', 'sha256': 'a' * 64},
@@ -84,9 +85,11 @@ class SatelliteTest(unittest.TestCase):
 				'validityTime': 1600,
 				'gridType': 'space_view'
 			}
+
 			seen_keys = []
 			def fake_eccodes():
 				messages = iter([object(), None])
+
 				return SimpleNamespace(
 					codes_grib_new_from_file=lambda stream: next(messages),
 					codes_get=lambda message, key: keys[key],

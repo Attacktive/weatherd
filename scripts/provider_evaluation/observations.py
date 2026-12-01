@@ -115,6 +115,7 @@ def request_awc_api(endpoint: str, query_params: str) -> tuple[str, str, list[di
 			return (source_url, retrieved_at, [])
 
 		records = json.loads(body.decode('utf-8'))
+
 		return (source_url, retrieved_at, records)
 	finally:
 		connection.close()
@@ -136,6 +137,7 @@ def fetch_station(station_id: str):
 		'/stationinfo',
 		f'ids={station_icao}&format=json'
 	)
+
 	if not raw_records:
 		return {
 			'source_url': source_url,
@@ -164,6 +166,7 @@ def fetch_observations(station_id: str, hours: int = 2):
 		'/metar',
 		f'ids={station_icao}&format=json&hours={int(hours)}'
 	)
+
 	return {
 		'source_url': source_url,
 		'retrieved_at_utc': retrieved_at,
@@ -345,6 +348,7 @@ def validate_raw_metar_time(raw_ob: str, obs_time: int | float) -> bool:
 		return False
 
 	day, hour, minute = time_parts
+
 	return obs_dt.day == day and obs_dt.hour == hour and obs_dt.minute == minute
 
 
@@ -379,6 +383,7 @@ def are_records_identical(record_a: dict, record_b: dict) -> bool:
 
 def all_records_identical(records: list[dict]) -> bool:
 	first = records[0]
+
 	return all(are_records_identical(first, r) for r in records[1:])
 
 
@@ -637,6 +642,7 @@ def check_obs_coordinates(obs: dict, station_lat: float, station_lon: float) -> 
 
 	delta_lat = abs(obs_lat - station_lat)
 	delta_lon = abs(obs_lon - station_lon)
+
 	return delta_lat <= MAX_COORDINATE_DELTA_DEGREES and delta_lon <= MAX_COORDINATE_DELTA_DEGREES
 
 
@@ -711,6 +717,7 @@ def match_capture_sample(sample: dict, captured_at: float, resolved_obs: list[di
 			reason = f'provider_{str(status).lower()}'
 
 		failure = make_unmatched_target_result(reason)
+
 		return build_sample_match_record(
 			provider,
 			status,
@@ -724,6 +731,7 @@ def match_capture_sample(sample: dict, captured_at: float, resolved_obs: list[di
 
 	cap_match = match_single_target(captured_at, resolved_obs, provider_cloud_cat, provider_temp)
 	fc_match = match_single_target(valid_at, resolved_obs, provider_cloud_cat, provider_temp)
+
 	return build_sample_match_record(
 		provider,
 		status,
@@ -800,6 +808,7 @@ def is_eligible_paired_axis(im_axis: dict, cand_axis: dict) -> bool:
 
 	im_time = im_axis.get('observation_time')
 	cand_time = cand_axis.get('observation_time')
+
 	return im_time is not None and im_time == cand_time
 
 
@@ -864,11 +873,13 @@ def compute_paired_comparison_for_axis(deduped_entries, candidate_name, match_ke
 		'cand_temp_errors': [],
 		'im_temp_errors': []
 	}
+
 	for entry in deduped_entries:
 		im_sample, cand_sample = find_provider_samples(
 			entry.get('match', {}).get('samples', []),
 			candidate_name
 		)
+
 		if im_sample is None or cand_sample is None:
 			continue
 
@@ -883,6 +894,7 @@ def compute_paired_comparison_for_axis(deduped_entries, candidate_name, match_ke
 			cand_axis.get('observed_cloud_category'),
 			stats
 		)
+
 		accumulate_temp_pair(
 			cand_axis.get('temperature_difference_celsius'),
 			im_axis.get('temperature_difference_celsius'),
@@ -920,6 +932,7 @@ def rank_entry_for_dedup(entry: dict) -> tuple:
 	success_count = sum(
 		1 for s in match.get('samples', []) if s.get('status') == 'SUCCESS'
 	)
+
 	return (is_matched, success_count)
 
 
@@ -979,11 +992,13 @@ def compute_comparisons_against_italia_meteo(deduped_entries: list[dict], provid
 			candidate,
 			'capture_time_match'
 		)
+
 		fc_comp = compute_paired_comparison_for_axis(
 			deduped_entries,
 			candidate,
 			'forecast_valid_match'
 		)
+
 		comparisons[candidate] = {
 			'cloud': cap_comp['cloud'],
 			'temperature': cap_comp['temperature'],

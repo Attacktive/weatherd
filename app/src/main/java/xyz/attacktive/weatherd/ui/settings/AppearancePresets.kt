@@ -33,8 +33,8 @@ import xyz.attacktive.weatherd.domain.repository.AppearancePresetStorageState
 import xyz.attacktive.weatherd.domain.repository.appearancePresetNameKey
 
 private sealed interface PresetNameEditor {
-	data object Create: PresetNameEditor
-	data class Rename(val preset: SavedAppearancePreset): PresetNameEditor
+	data object Create : PresetNameEditor
+	data class Rename(val preset: SavedAppearancePreset) : PresetNameEditor
 }
 
 private data class PendingPresetReplacement(val preset: SavedAppearancePreset, val name: String)
@@ -58,8 +58,11 @@ internal fun PresetsSection(
 
 		is AppearancePresetStorageState.Ready -> {
 			var nameEditor by remember { mutableStateOf<PresetNameEditor?>(null) }
+
 			var pendingReplacement by remember { mutableStateOf<PendingPresetReplacement?>(null) }
+
 			var pendingDelete by remember { mutableStateOf<SavedAppearancePreset?>(null) }
+
 			val mutationInProgress = mutationState == AppearancePresetMutationState.InProgress
 			val mutationFailed = mutationState == AppearancePresetMutationState.Failed
 
@@ -106,7 +109,7 @@ internal fun PresetsSection(
 			nameEditor?.let { editor ->
 				val renamedPreset = (editor as? PresetNameEditor.Rename)?.preset
 				PresetNameDialog(
-					title = stringResource(if (renamedPreset == null) R.string.preset_save_title else R.string.preset_rename_title),
+					title = stringResource(if (renamedPreset == null) { R.string.preset_save_title } else { R.string.preset_rename_title }),
 					initialName = renamedPreset?.name.orEmpty(),
 					nameExists = { candidate ->
 						renamedPreset != null && state.presets.any { preset ->
@@ -271,6 +274,7 @@ private fun PresetNameDialog(
 	onConfirm: (String) -> Unit
 ) {
 	var name by remember(initialName) { mutableStateOf(initialName) }
+
 	val normalized = name.trim()
 	val duplicate = normalized.isNotEmpty() && nameExists(normalized)
 	val canConfirm = normalized.isNotEmpty() && !duplicate && !operationInProgress

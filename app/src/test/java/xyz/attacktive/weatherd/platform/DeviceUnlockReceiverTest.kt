@@ -22,6 +22,7 @@ class DeviceUnlockReceiverTest {
 	fun `only user present queues an unlock refresh`() = runTest {
 		var unlocks = 0
 		val receiver = DeviceUnlockReceiver(backgroundScope, mockk(relaxed = true)) { unlocks += 1 }
+
 		for (action in listOf(null, Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_USER_UNLOCKED, "wallpaper-visible")) {
 			receiver.onReceive(null, intent(action))
 		}
@@ -58,6 +59,7 @@ class DeviceUnlockReceiverTest {
 		runCurrent()
 
 		verify(exactly = 1) { logger.error(any(), any(), any()) }
+
 		verify(exactly = 1) { pending.finish() }
 	}
 
@@ -74,6 +76,7 @@ class DeviceUnlockReceiverTest {
 		runCurrent()
 
 		verify(exactly = 1) { logger.error(any(), any(), any()) }
+
 		verify(exactly = 1) { pending.finish() }
 	}
 

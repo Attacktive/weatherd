@@ -26,6 +26,7 @@ class StormCloudPrototypeRenderingTest {
 	@Test
 	fun disabledPrototypeDoesNotDecodeOrTakeOverAnyWeather() {
 		val prototype = StormCloudPrototype(resources, enabled = false) { _, _ -> error("Disabled prototype decoded an asset") }
+
 		prototype.prewarm()
 		for (precipitation in listOf(rainy.precipitation, null, Precipitation(PrecipitationKind.SNOW, 0.5f, 1f), Precipitation(PrecipitationKind.SLEET, 0.5f, 1f))) {
 			assertFalse(prototype.draw(Canvas(), 480f, 1056f, rainy.copy(precipitation = precipitation), 0f, Color.WHITE, CloudColorGrade.IDENTITY))
@@ -58,6 +59,7 @@ class StormCloudPrototypeRenderingTest {
 	fun overcastSnowAndSleetUsePreparedStormClouds() {
 		val sources = mutableListOf<Bitmap>()
 		val prototype = StormCloudPrototype(resources, enabled = true) { _, _ -> fixture().also { sources.add(it) } }
+
 		val target = createBitmap(480, 1056)
 		val pixels = IntArray(480 * 1056)
 		try {
@@ -78,6 +80,7 @@ class StormCloudPrototypeRenderingTest {
 	fun transparentPixelsDoNotPaintRectanglesAndZeroOpacityDrawsNothing() {
 		val sources = mutableListOf<Bitmap>()
 		val prototype = StormCloudPrototype(resources, enabled = true) { _, _ -> fixture().also { sources.add(it) } }
+
 		val target = createBitmap(480, 1056)
 		try {
 			prototype.prewarm()

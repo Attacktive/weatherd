@@ -105,6 +105,7 @@ class BirdBehaviorSettingsRepositoryTest {
 				birdAppearanceInterval = BirdAppearanceInterval.NATURAL
 			)
 		)
+
 		val stale = repository.settings.first()
 
 		repository.update(

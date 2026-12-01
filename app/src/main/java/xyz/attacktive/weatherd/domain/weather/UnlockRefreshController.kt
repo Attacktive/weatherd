@@ -44,6 +44,7 @@ internal class UnlockRefreshController(
 			throw exception
 		} catch (exception: Exception) {
 			onFailure(exception)
+
 			return UnlockRefreshResult.FAILED
 		} finally {
 			mutex.unlock()

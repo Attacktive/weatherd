@@ -5,14 +5,14 @@ import java.time.Month
 import java.time.MonthDay
 import java.time.format.TextStyle
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +43,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 @Composable
 internal fun BirthdaySettings(settings: AppSettings, onSave: (AppSettings) -> Unit) {
 	var dateDialogOpen by rememberSaveable { mutableStateOf(false) }
+
 	SectionLabel(stringResource(R.string.birthday_title))
 	ToggleSetting(
 		label = stringResource(R.string.birthday_enable),
@@ -117,7 +118,9 @@ private fun BirthdayDateSetting(date: MonthDay?, onChoose: () -> Unit, onClear: 
 @Composable
 private fun BirthdayDateDialog(initial: MonthDay, onDismiss: () -> Unit, onConfirm: (MonthDay) -> Unit) {
 	var month by rememberSaveable { mutableIntStateOf(initial.monthValue) }
+
 	var day by rememberSaveable { mutableIntStateOf(initial.dayOfMonth) }
+
 	val locale = LocalConfiguration.current.locales[0]
 	AlertDialog(
 		onDismissRequest = onDismiss,
@@ -165,6 +168,7 @@ private fun BirthdayDateDialog(initial: MonthDay, onDismiss: () -> Unit, onConfi
 @Composable
 private fun BirthdayNumberPicker(label: String, value: Int, choices: IntRange, format: (Int) -> String, onSelect: (Int) -> Unit) {
 	var expanded by rememberSaveable { mutableStateOf(false) }
+
 	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
 		OutlinedTextField(
 			value = format(value),

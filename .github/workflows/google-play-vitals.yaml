@@ -16,7 +16,7 @@ concurrency:
 jobs:
   monitor:
     name: 'Collect Play Vitals'
-    if: github.ref_name == github.event.repository.default_branch
+    if: 'github.ref_name == github.event.repository.default_branch'
     runs-on: 'ubuntu-latest'
     steps:
       - name: 'Find previous snapshot'

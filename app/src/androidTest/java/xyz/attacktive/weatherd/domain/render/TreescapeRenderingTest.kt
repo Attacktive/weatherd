@@ -55,7 +55,9 @@ class TreescapeRenderingTest {
 			val bitmap = render(width, height, clear)
 			try {
 				val horizon = (0 until height).first { y -> (0 until width).count { x -> Color.alpha(bitmap.getPixel(x, y)) > 128 } > width * 0.9f }
+
 				val top = (0 until horizon).first { y -> (0 until width).any { x -> Color.alpha(bitmap.getPixel(x, y)) > 128 } }
+
 				val canopyBottom = top + (horizon - top) / 2
 				val treePixels = (top until canopyBottom).flatMap { y ->
 					(0 until width).filter { x -> Color.alpha(bitmap.getPixel(x, y)) > 128 }.map { x -> x to y }
@@ -63,7 +65,9 @@ class TreescapeRenderingTest {
 
 				assertTrue("Trees must rise above the meadow", treePixels.isNotEmpty())
 				val left = treePixels.minOf { it.first }
+
 				val right = treePixels.maxOf { it.first }
+
 				val grounded = groundedPixels(bitmap)
 				assertTrue("Trees must leave open sky", top > height * 0.15f)
 				assertTrue("Tree crowns must connect to the meadow through their trunks", treePixels.count { grounded[it.second * width + it.first] } > treePixels.size * 0.9f)
@@ -119,6 +123,7 @@ class TreescapeRenderingTest {
 			clear.copy(dayPhase = DayPhase.NIGHT),
 			clear.copy(cloudiness = 1f, fogDensity = 1f, precipitation = Precipitation(PrecipitationKind.RAIN, 1f, 1f))
 		)
+
 		try {
 			for (condition in conditions) {
 				val graded = render(240, 480, condition)
@@ -178,6 +183,7 @@ class TreescapeRenderingTest {
 	private fun render(width: Int, height: Int, params: SceneParams): Bitmap {
 		val bitmap = createBitmap(width, height)
 		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params)
+
 		return bitmap
 	}
 

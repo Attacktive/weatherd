@@ -22,6 +22,7 @@ class MoonOcclusionLayerTest {
 	fun denseCloudRevealsSkyWithoutLeakingABackgroundStar() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.WHITE) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f)
 		checkNotNull(layer.beginCloudMask(100f, 100f, params, 1f, 20_000L)).drawColor(Color.WHITE)
 		layer.finishCloudMask()
@@ -41,6 +42,7 @@ class MoonOcclusionLayerTest {
 	fun clearGapsStayBrightWhileThinCloudsTransmitAndDenseCloudsObscure() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.WHITE) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f)
 		val clouds = checkNotNull(layer.beginCloudMask(100f, 100f, params, 1f, 20_000L))
 		clouds.drawRect(35f, 10f, 65f, 90f, Paint().apply { color = Color.argb(110, 255, 255, 255) })
@@ -58,6 +60,7 @@ class MoonOcclusionLayerTest {
 	fun movingCloudReplacesTheOldMaskAndClearingCloudsRestoresTheMoon() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.WHITE) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f)
 		checkNotNull(layer.beginCloudMask(100f, 100f, params, 1f, 20_000L)).drawRect(10f, 10f, 50f, 90f, white)
 		layer.finishCloudMask()
@@ -104,6 +107,7 @@ class MoonOcclusionLayerTest {
 	fun changedGeometryAndSettingsCannotReuseAnOldCloudMask() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.WHITE) }
+
 		val phase = prepared(sprite)
 		layer.configure(phase, 50f, 50f, 40f)
 		checkNotNull(layer.beginCloudMask(100f, 100f, params, 0f, 20_000L)).drawColor(Color.WHITE)
@@ -127,6 +131,7 @@ class MoonOcclusionLayerTest {
 	fun cloudElsewhereDoesNotDimAStarAtAnUncoveredTranslucentLunarEdge() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.argb(128, 255, 0, 0)) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f)
 		checkNotNull(layer.beginCloudMask(100f, 100f, params, 1f, 20_000L)).drawRect(60f, 10f, 90f, 90f, white)
 		layer.finishCloudMask()
@@ -146,6 +151,7 @@ class MoonOcclusionLayerTest {
 	fun partialLunarAlphaBlocksTheSameStarLightAsCloudTransmissionChanges() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.argb(128, 255, 0, 0)) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f)
 		var previousRed = 256
 		for (cloudAlpha in listOf(0, 110, 255)) {
@@ -172,6 +178,7 @@ class MoonOcclusionLayerTest {
 	fun transparentMoonRevealsStarsThroughTheUnobstructedDisc() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.RED) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f, moonOpacity = 0.5f)
 		val output = createBitmap(100, 100)
 		val canvas = Canvas(output)
@@ -189,6 +196,7 @@ class MoonOcclusionLayerTest {
 	fun denseCloudStillBlocksStarsWhenMoonDiscIsTransparent() {
 		val layer = MoonOcclusionLayer()
 		val sprite = createBitmap(100, 100).apply { eraseColor(Color.RED) }
+
 		layer.configure(prepared(sprite), 50f, 50f, 40f, moonOpacity = 0.5f)
 		checkNotNull(layer.beginCloudMask(100f, 100f, params, 1f, 20_000L)).drawColor(Color.WHITE)
 		layer.finishCloudMask()

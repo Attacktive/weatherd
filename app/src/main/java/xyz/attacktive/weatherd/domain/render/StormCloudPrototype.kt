@@ -39,6 +39,7 @@ internal class StormCloudPrototype(
 			sprites = prepared.toList()
 		} catch (exception: Exception) {
 			prepared.forEach { it.bitmap.recycle() }
+
 			throw IllegalStateException("Prepare the #405 artwork with scripts/prepare-storm-cloud-prototype.py before enabling the renderer.", exception)
 		}
 	}

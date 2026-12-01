@@ -1,9 +1,9 @@
 package xyz.attacktive.weatherd
 
+import kotlinx.coroutines.test.runTest
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -60,10 +60,14 @@ class WeatherComparisonServiceTest {
 			listOf(WeatherProviderType.OPEN_METEO, WeatherProviderType.ITALIA_METEO, WeatherProviderType.DWD_ICON_EU, WeatherProviderType.MET_NORWAY),
 			captured?.samples?.map { it.provider }
 		)
+
 		assertEquals(List(4) { WeatherSampleStatus.SUCCESS }, captured?.samples?.map { it.status })
 		coVerify(exactly = 1) { openMeteo.current(latitude, longitude, WeatherProviderType.OPEN_METEO) }
+
 		coVerify(exactly = 1) { openMeteo.current(latitude, longitude, WeatherProviderType.ITALIA_METEO) }
+
 		coVerify(exactly = 1) { openMeteo.current(latitude, longitude, WeatherProviderType.DWD_ICON_EU) }
+
 		coVerify(exactly = 1) { metNorway.current(latitude, longitude) }
 	}
 
@@ -86,7 +90,9 @@ class WeatherComparisonServiceTest {
 			listOf(WeatherSampleStatus.SUCCESS, WeatherSampleStatus.OUTSIDE_COVERAGE, WeatherSampleStatus.OUTSIDE_COVERAGE, WeatherSampleStatus.SUCCESS),
 			captured?.samples?.map { it.status }
 		)
+
 		coVerify(exactly = 0) { openMeteo.current(latitude, longitude, WeatherProviderType.ITALIA_METEO) }
+
 		coVerify(exactly = 0) { openMeteo.current(latitude, longitude, WeatherProviderType.DWD_ICON_EU) }
 	}
 
@@ -94,6 +100,7 @@ class WeatherComparisonServiceTest {
 	fun unavailableManualLocationNeverStartsRequests() = runTest {
 		assertNull(comparison.capture(AppSettings(useDeviceLocation = false)))
 		coVerify(exactly = 0) { openMeteo.current(any(), any(), any()) }
+
 		coVerify(exactly = 0) { metNorway.current(any(), any()) }
 	}
 }

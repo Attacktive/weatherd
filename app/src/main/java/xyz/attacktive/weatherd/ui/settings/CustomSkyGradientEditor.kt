@@ -117,6 +117,7 @@ internal fun CustomSkyGradientEditor(
 	var draft by rememberSaveable(stateSaver = CustomSkyGradientSaver) {
 		mutableStateOf(initialGradient.normalized())
 	}
+
 	var editingStop by rememberSaveable { mutableStateOf<ColorStopIndex?>(null) }
 
 	Dialog(
@@ -282,6 +283,7 @@ internal fun CustomSkyGradientEditor(
 						contentDescription = null,
 						modifier = Modifier.size(18.dp)
 					)
+
 					Spacer(modifier = Modifier.width(8.dp))
 					Text(stringResource(R.string.custom_sky_gradient_reverse_colors))
 				}
@@ -364,6 +366,7 @@ internal fun CustomSkyGradientEditor(
 						ColorStopIndex.MIDDLE -> draft.copy(middleColor = newColor)
 						ColorStopIndex.END -> draft.copy(endColor = newColor)
 					}
+
 					editingStop = null
 				},
 				onDismiss = { editingStop = null }
@@ -382,6 +385,7 @@ private fun GradientPreviewWithHandles(
 	val density = LocalDensity.current
 	val handleSizeDp = 32.dp
 	val handleSizePx = with(density) { handleSizeDp.toPx() }
+
 	val previewDescription = stringResource(R.string.custom_sky_gradient_preview)
 
 	BoxWithConstraints(
@@ -430,6 +434,7 @@ private fun GradientPreviewWithHandles(
 
 		fun handleCenter(position: Float): Offset {
 			val clamped = position.coerceIn(0f, 1f)
+
 			return when (draft.direction) {
 				SkyGradientDirection.VERTICAL -> Offset(widthPx / 2f, clamped * heightPx)
 				SkyGradientDirection.HORIZONTAL -> Offset(clamped * widthPx, heightPx / 2f)
@@ -466,6 +471,7 @@ private fun GradientPreviewWithHandles(
 
 		val startCenter = handleCenter(draft.startPosition)
 		val startLeftDp = with(density) { (startCenter.x - handleSizePx / 2f).coerceIn(0f, widthPx - handleSizePx).toDp() }
+
 		val startTopDp = with(density) { (startCenter.y - handleSizePx / 2f).coerceIn(0f, heightPx - handleSizePx).toDp() }
 
 		StopHandle(
@@ -492,6 +498,7 @@ private fun GradientPreviewWithHandles(
 		if (draft.threeColors) {
 			val middleCenter = handleCenter(draft.middlePosition)
 			val middleLeftDp = with(density) { (middleCenter.x - handleSizePx / 2f).coerceIn(0f, widthPx - handleSizePx).toDp() }
+
 			val middleTopDp = with(density) { (middleCenter.y - handleSizePx / 2f).coerceIn(0f, heightPx - handleSizePx).toDp() }
 
 			StopHandle(
@@ -512,6 +519,7 @@ private fun GradientPreviewWithHandles(
 
 		val endCenter = handleCenter(draft.endPosition)
 		val endLeftDp = with(density) { (endCenter.x - handleSizePx / 2f).coerceIn(0f, widthPx - handleSizePx).toDp() }
+
 		val endTopDp = with(density) { (endCenter.y - handleSizePx / 2f).coerceIn(0f, heightPx - handleSizePx).toDp() }
 
 		StopHandle(
@@ -688,6 +696,7 @@ private fun PositionPercentDialog(
 ) {
 	val currentPercent = (currentPosition * 100).roundToInt()
 	var textValue by rememberSaveable { mutableStateOf(currentPercent.toString()) }
+
 	val minPercent = (positionRange.start * 100).roundToInt()
 	val maxPercent = (positionRange.endInclusive * 100).roundToInt()
 
@@ -741,9 +750,13 @@ private fun ColorPickerDialog(
 ) {
 	val initialOpaque = (0xFF shl 24) or (initialColor and 0x00FFFFFF)
 	var red by rememberSaveable { mutableIntStateOf((initialOpaque shr 16) and 0xFF) }
+
 	var green by rememberSaveable { mutableIntStateOf((initialOpaque shr 8) and 0xFF) }
+
 	var blue by rememberSaveable { mutableIntStateOf(initialOpaque and 0xFF) }
+
 	var hexText by rememberSaveable { mutableStateOf(String.format("%02X%02X%02X", red, green, blue)) }
+
 	var hexError by rememberSaveable { mutableStateOf(false) }
 
 	val currentColor = Color(red = red, green = green, blue = blue, alpha = 255)
@@ -799,6 +812,7 @@ private fun ColorPickerDialog(
 					text = "${stringResource(R.string.custom_sky_gradient_red)}: $red",
 					style = MaterialTheme.typography.bodyMedium
 				)
+
 				Slider(
 					state = rememberControlledSliderState(red.toFloat(), 0f..255f),
 					onValueChange = {
@@ -813,6 +827,7 @@ private fun ColorPickerDialog(
 					text = "${stringResource(R.string.custom_sky_gradient_green)}: $green",
 					style = MaterialTheme.typography.bodyMedium
 				)
+
 				Slider(
 					state = rememberControlledSliderState(green.toFloat(), 0f..255f),
 					onValueChange = {
@@ -827,6 +842,7 @@ private fun ColorPickerDialog(
 					text = "${stringResource(R.string.custom_sky_gradient_blue)}: $blue",
 					style = MaterialTheme.typography.bodyMedium
 				)
+
 				Slider(
 					state = rememberControlledSliderState(blue.toFloat(), 0f..255f),
 					onValueChange = {

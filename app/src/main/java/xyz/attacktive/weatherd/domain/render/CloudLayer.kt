@@ -34,7 +34,7 @@ internal const val CLOUD_TEXTURE_VIEWPORTS = 4f
 internal class CloudLayer private constructor(resources: Resources, @DrawableRes texture: Int, private val cumulusKind: CumulusKind?, private val epochDay: Long? = null) {
 	constructor(resources: Resources, @DrawableRes texture: Int, epochDay: Long? = null) : this(resources, texture, cumulusKindFor(texture), epochDay)
 
-	private val bitmap = if (cumulusKind == null) decode(resources, texture) else null
+	private val bitmap = if (cumulusKind == null) { decode(resources, texture) } else { null }
 	private val rainProfile = when (texture) {
 		R.drawable.cloud_overcast_veil, R.drawable.cloud_overcast_support, R.drawable.cloud_overcast_hero -> bitmap?.rainCloudProfile()
 		else -> null
@@ -80,6 +80,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		val kind = cumulusKind
 		if (kind != null) {
 			drawCumulus(canvas, geometry, tint, alpha, kind, grade, shadow, contrast)
+
 			return
 		}
 
@@ -141,7 +142,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			return null
 		}
 
-		val placements = if (kind == CumulusKind.FAR) farPlacementsFor() else nearPlacementsFor(kind)
+		val placements = if (kind == CumulusKind.FAR) { farPlacementsFor() } else { nearPlacementsFor(kind) }
 
 		opacitySampler.configure(
 			width = width,
@@ -172,6 +173,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		cachedOpacityStyleHeight = height
 		cachedOpacityStyleSizeScale = sizeScale
 		cachedOpacityStyle = style
+
 		return style
 	}
 
@@ -217,7 +219,8 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 
 			val baseCenterX = positiveModulo(offset + period * placement.xFraction, period)
 			val baseCenterY = top - style.topOffset + height * placement.yFraction
-			val mirrorDirection = if (placement.mirror) -1f else 1f
+			val mirrorDirection = if (placement.mirror) { -1f } else { 1f }
+
 			var opacity = 0f
 
 			val variant = HERO_VARIANTS[placement.spriteIndex % HERO_VARIANTS.size]
@@ -409,6 +412,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		if (cachedNearEpochDay == epochDay && cachedNearPlacements.isNotEmpty()) {
 			return cachedNearPlacements
 		}
+
 		val config = nearPlacementConfig(kind)
 		cachedNearPlacements = buildPlacements(
 			config.tuning,
@@ -472,6 +476,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 	private fun drawSprite(canvas: Canvas, sprite: Bitmap, placement: CumulusPlacement, centerX: Float, centerY: Float) {
 		if (!placement.mirror) {
 			canvas.drawBitmap(sprite, null, spriteDest, paint)
+
 			return
 		}
 

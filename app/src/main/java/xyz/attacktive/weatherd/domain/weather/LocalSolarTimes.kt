@@ -58,7 +58,6 @@ private fun calculateSolarTimes(solarDay: Long, latitude: Double, longitude: Dou
 
 	val latitudeRadians = latitude * PI / 180.0
 	val cosineHourAngle = (cos(SUNRISE_ZENITH_RADIANS) - sin(latitudeRadians) * sin(declination)) / (cos(latitudeRadians) * cos(declination))
-
 	if (cosineHourAngle >= 1.0) {
 		return LocalSolarTimes(null, null, isDay = false)
 	}

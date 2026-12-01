@@ -21,6 +21,7 @@ data class WeatherSceneTarget(
 
 		if (useDeviceLocation) {
 			val location = deviceLocation ?: return false
+
 			return latitude != null && longitude != null && latitude == location.latitude && longitude == location.longitude
 		}
 

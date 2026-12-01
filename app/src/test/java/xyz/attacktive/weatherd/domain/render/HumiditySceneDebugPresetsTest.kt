@@ -8,6 +8,7 @@ class HumiditySceneDebugPresetsTest {
 	@Test
 	fun `humidity haze preset stays distinct from reported fog`() {
 		val hazeIndex = SCENE_PRESETS.indexOfFirst { it.name == "HUMID HAZE" }
+
 		val haze = debugSceneParams(SCENE_PRESETS[hazeIndex], DayPhase.DAY)
 		val fog = debugSceneParams(SCENE_PRESETS.first { it.name == "FOG" }, DayPhase.DAY)
 

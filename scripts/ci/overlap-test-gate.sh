@@ -34,6 +34,7 @@ run_static_gate() {
 
 	printf '%s\n' "$status" > "$static_status_file.tmp"
 	mv "$static_status_file.tmp" "$static_status_file"
+
 	return "$status"
 }
 
@@ -57,6 +58,7 @@ wait_for_static_gate() {
 			if [[ ! -f "$static_status_file" ]]; then
 				cat "$static_log"
 				echo "Static gate exited before publishing its status." >&2
+
 				return 1
 			fi
 		fi
@@ -73,6 +75,7 @@ wait_for_static_gate() {
 	status="$(cat "$static_status_file")"
 	if (( status != 0 )); then
 		echo "Static gate failed with exit code $status." >&2
+
 		return "$status"
 	fi
 
@@ -132,6 +135,7 @@ run_instrumentation() {
 			measurements="$(adb -s "$serial" logcat -d -v brief -s RomeCloudIsolation:I | grep -F 'Rome cloud isolation' || true)"
 			if [[ -z "$measurements" ]]; then
 				echo "Rome cloud isolation measurements missing from emulator logcat." >&2
+
 				return 1
 			fi
 			printf '%s\n' "$measurements"
@@ -142,6 +146,7 @@ run_instrumentation() {
 				} >> "$GITHUB_STEP_SUMMARY"
 			fi
 		fi
+
 		return
 	fi
 

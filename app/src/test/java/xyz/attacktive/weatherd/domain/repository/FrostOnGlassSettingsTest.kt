@@ -7,9 +7,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.buildJsonObject
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -67,6 +67,7 @@ class FrostOnGlassSettingsTest {
 		}.toString()
 
 		store.edit { it[key] = legacy }
+
 		val restored = (bank.state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
 		assertEquals(legacy, store.data.first()[key])
 

@@ -3,16 +3,16 @@ package xyz.attacktive.weatherd.domain.render
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
-import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
+import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STORM
 
 class ScenePaletteTest {
@@ -60,6 +60,7 @@ class ScenePaletteTest {
 			precipitation = Precipitation(PrecipitationKind.RAIN, SEVERITY_STORM, observed = 0.9f),
 			thunder = true
 		)
+
 		val skyBottom = skyGradientFor(params).bottomColor
 
 		for (material in SceneryMaterial.entries) {
@@ -312,6 +313,7 @@ class ScenePaletteTest {
 			cloudiness = 0.9f,
 			cloudLayers = SceneCloudLayers(low = 0.7f, mid = 0.6f, high = 0.95f)
 		)
+
 		val overcast = partly.copy(cloudLayers = SceneCloudLayers(low = 0.85f, mid = 0.6f, high = 0f))
 
 		assertEquals(skyGradientFor(clearParams(DayPhase.DAY)), skyGradientFor(partly.copy(cloudCountScale = 2f)))
@@ -371,10 +373,12 @@ class ScenePaletteTest {
 			endPosition = 0.9f,
 			direction = SkyGradientDirection.HORIZONTAL
 		)
+
 		val params = clearParams(DayPhase.DAY).copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom
 		)
+
 		val result = skyGradientFor(params)
 
 		assertEquals(0xFF112233.toInt(), result.topColor)
@@ -397,10 +401,12 @@ class ScenePaletteTest {
 			endPosition = 0.95f,
 			direction = SkyGradientDirection.DIAGONAL
 		)
+
 		val params = clearParams(DayPhase.DAY).copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom
 		)
+
 		val result = skyGradientFor(params)
 
 		assertEquals(0xFF102030.toInt(), result.topColor)
@@ -421,15 +427,18 @@ class ScenePaletteTest {
 			threeColors = true,
 			middlePosition = 0.4f
 		)
+
 		val dawnStartParams = clearParams(DayPhase.DAWN).copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom,
 			celestialProgress = 0f
 		)
+
 		val naturalDawnParams = clearParams(DayPhase.DAWN).copy(
 			skyColorPreset = SkyColorPreset.NATURAL,
 			celestialProgress = 0f
 		)
+
 		val atDawnStart = skyGradientFor(dawnStartParams)
 		val naturalDawn = skyGradientFor(naturalDawnParams)
 
@@ -441,6 +450,7 @@ class ScenePaletteTest {
 			customSkyGradient = custom,
 			celestialProgress = 1f
 		)
+
 		val atDawnEnd = skyGradientFor(dawnEndParams)
 
 		assertEquals(custom.startColor, atDawnEnd.topColor)
@@ -452,6 +462,7 @@ class ScenePaletteTest {
 			customSkyGradient = custom,
 			celestialProgress = 0.7f
 		)
+
 		val midDawn = skyGradientFor(midDawnParams)
 
 		assertTrue(channelDistance(midDawn.topColor, naturalDawn.topColor) > 0)
@@ -467,11 +478,13 @@ class ScenePaletteTest {
 			threeColors = true,
 			middlePosition = 0.5f
 		)
+
 		val duskStartParams = clearParams(DayPhase.DUSK).copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = custom,
 			celestialProgress = 0f
 		)
+
 		val atDuskStart = skyGradientFor(duskStartParams)
 
 		assertEquals(custom.startColor, atDuskStart.topColor)
@@ -483,10 +496,12 @@ class ScenePaletteTest {
 			customSkyGradient = custom,
 			celestialProgress = 0.5f
 		)
+
 		val naturalDuskParams = clearParams(DayPhase.DUSK).copy(
 			skyColorPreset = SkyColorPreset.NATURAL,
 			celestialProgress = 0.5f
 		)
+
 		val atDuskMid = skyGradientFor(duskMidParams)
 		val naturalDusk = skyGradientFor(naturalDuskParams)
 
@@ -498,9 +513,11 @@ class ScenePaletteTest {
 			customSkyGradient = custom,
 			celestialProgress = 1f
 		)
+
 		val naturalNightParams = clearParams(DayPhase.NIGHT).copy(
 			skyColorPreset = SkyColorPreset.NATURAL
 		)
+
 		val atDuskEnd = skyGradientFor(duskEndParams)
 		val naturalNight = skyGradientFor(naturalNightParams)
 
@@ -517,12 +534,14 @@ class ScenePaletteTest {
 			threeColors = true,
 			middlePosition = 0.6f
 		)
+
 		val customNight = skyGradientFor(
 			clearParams(DayPhase.NIGHT).copy(
 				skyColorPreset = SkyColorPreset.CUSTOM,
 				customSkyGradient = custom
 			)
 		)
+
 		val naturalNight = skyGradientFor(
 			clearParams(DayPhase.NIGHT).copy(
 				skyColorPreset = SkyColorPreset.NATURAL
@@ -542,6 +561,7 @@ class ScenePaletteTest {
 			threeColors = true,
 			middlePosition = 0.4f
 		)
+
 		val overcast = skyGradientFor(
 			clearParams(DayPhase.DAY).copy(
 				skyColorPreset = SkyColorPreset.CUSTOM,
@@ -630,11 +650,13 @@ class ScenePaletteTest {
 			endPosition = 0.9f,
 			direction = SkyGradientDirection.HORIZONTAL
 		)
+
 		val dawnParams = clearParams(DayPhase.DAWN).copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = customHorizontal,
 			celestialProgress = 0.7f
 		)
+
 		val dawnGradient = skyGradientFor(dawnParams)
 
 		assertEquals(SkyGradientDirection.HORIZONTAL, dawnGradient.direction)
@@ -653,11 +675,13 @@ class ScenePaletteTest {
 			endPosition = 0.8f,
 			direction = SkyGradientDirection.DIAGONAL
 		)
+
 		val duskParams = clearParams(DayPhase.DUSK).copy(
 			skyColorPreset = SkyColorPreset.CUSTOM,
 			customSkyGradient = customDiagonal,
 			celestialProgress = 0.3f
 		)
+
 		val duskGradient = skyGradientFor(duskParams)
 
 		assertEquals(SkyGradientDirection.DIAGONAL, duskGradient.direction)
@@ -678,6 +702,7 @@ class ScenePaletteTest {
 				thunder = true,
 				skyBrightnessScale = 1.2f
 			)
+
 			val natural = naturalSkyGradientFor(params)
 			val custom = customDaylightSkyGradientFor(params)
 
@@ -771,6 +796,7 @@ class ScenePaletteTest {
 
 	private fun channelSpread(color: Int): Int {
 		val channels = listOf(red(color), green(color), blue(color))
+
 		return channels.max() - channels.min()
 	}
 

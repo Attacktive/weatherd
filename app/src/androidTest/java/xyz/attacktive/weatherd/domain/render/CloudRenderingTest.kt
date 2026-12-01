@@ -384,6 +384,7 @@ class CloudRenderingTest {
 			assertTrue("Composited floor entry 0.10 -> 0.11 must fade in smoothly, saw RGB delta $floorRgbDelta", floorRgbDelta in 1..8)
 		} finally {
 			foregroundFrames.forEach { it.recycle() }
+
 			compositedFrames.forEach { it.recycle() }
 		}
 	}
@@ -898,7 +899,11 @@ class CloudRenderingTest {
 
 	private data class PixelBounds(val left: Int, val right: Int, val bottom: Int) {
 		val width
-			get() = if (right < left) 0 else right - left + 1
+			get() = if (right < left) {
+				0
+			} else {
+				right - left + 1
+			}
 	}
 
 	private companion object {

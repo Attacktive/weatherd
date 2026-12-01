@@ -1,8 +1,5 @@
 package xyz.attacktive.weatherd.domain.repository
 
-import android.content.Context
-import android.os.SystemClock
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.time.MonthDay
 import java.time.format.DateTimeParseException
@@ -12,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -22,113 +21,114 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dagger.hilt.android.qualifiers.ApplicationContext
 import xyz.attacktive.weatherd.debugToolsEnabled
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.AppearancePresetSnapshot
-import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
-import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
-import xyz.attacktive.weatherd.domain.model.OverrideClockReading
-import xyz.attacktive.weatherd.domain.model.SceneMode
-import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
-import xyz.attacktive.weatherd.domain.model.overrideClockReading
-import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
-import xyz.attacktive.weatherd.domain.model.usesElapsedClock
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
-import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
-import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.NIGHT_BRIGHTNESS_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.OverrideClockReading
+import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
-import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
-import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
-import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
-import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
-import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
-import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
+import xyz.attacktive.weatherd.domain.model.TreeStyle
+import xyz.attacktive.weatherd.domain.model.WeatherOverrideTiming
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.defaultAppSettings
 import xyz.attacktive.weatherd.domain.model.definition
+import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
+import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.overrideClockReading
+import xyz.attacktive.weatherd.domain.model.usesElapsedClock
+import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 
 
 sealed interface SettingsMutation {
-	data class WeatherProvider(val value: WeatherProviderType): SettingsMutation
-	data class WeatherFallbackProvider(val value: WeatherProviderType): SettingsMutation
-	data class UpdateIntervalMinutes(val value: Int): SettingsMutation
-	data class RefreshOnUnlock(val enabled: Boolean): SettingsMutation
-	data class HideStaleWeatherWarning(val enabled: Boolean): SettingsMutation
-	data class UseDeviceLocation(val enabled: Boolean): SettingsMutation
-	data class ManualLocation(val latitude: Double, val longitude: Double, val label: String?): SettingsMutation
-	data object ClearManualLocation: SettingsMutation
-	data class Backdrop(val value: BackdropScene): SettingsMutation
-	data class ShowWeatherLabel(val enabled: Boolean): SettingsMutation
-	data class ShowLocationLabel(val enabled: Boolean): SettingsMutation
-	data class TemperatureUnitValue(val value: TemperatureUnit): SettingsMutation
-	data class FrameRate(val value: FrameRateCap): SettingsMutation
-	data class AnimationIdleTimeoutValue(val value: AnimationIdleTimeout): SettingsMutation
-	data class WallpaperScrolling(val enabled: Boolean): SettingsMutation
-	data class PrecipitationIntensity(val value: Float): SettingsMutation
-	data class GlassDropletsEnabled(val enabled: Boolean): SettingsMutation
-	data class FrostOnGlassEnabled(val enabled: Boolean): SettingsMutation
-	data class TreesEnabled(val enabled: Boolean): SettingsMutation
-	data class TreeStyle(val value: xyz.attacktive.weatherd.domain.model.TreeStyle): SettingsMutation
-	data class TreeSeason(val value: xyz.attacktive.weatherd.domain.model.TreeSeason): SettingsMutation
-	data class WindIntensity(val value: Float): SettingsMutation
-	data class CloudIntensity(val value: Float): SettingsMutation
-	data class CloudSize(val value: Float): SettingsMutation
-	data class CloudCount(val value: Float): SettingsMutation
-	data class CloudContrast(val value: Float): SettingsMutation
-	data class SkyBrightness(val value: Float): SettingsMutation
-	data class NightBrightness(val value: Float): SettingsMutation
-	data class SkySaturation(val value: Float): SettingsMutation
-	data class SkyColor(val value: SkyColorPreset): SettingsMutation
-	data class CustomSky(val value: CustomSkyGradient): SettingsMutation
-	data class SunVisible(val visible: Boolean): SettingsMutation
-	data class MoonVisible(val visible: Boolean): SettingsMutation
-	data class SunSize(val value: Float): SettingsMutation
-	data class SunHorizontalPosition(val value: Float): SettingsMutation
-	data class CelestialArcEnabled(val enabled: Boolean): SettingsMutation
-	data class MoonSize(val value: Float): SettingsMutation
-	data class MoonOpacity(val value: Float): SettingsMutation
-	data class SunColor(val value: SunColorPreset): SettingsMutation
-	data class SunStyle(val value: xyz.attacktive.weatherd.domain.model.SunStyle): SettingsMutation
-	data class SunbeamModeMutation(val value: xyz.attacktive.weatherd.domain.model.SunbeamMode): SettingsMutation
-	data class LensFlareEnabled(val enabled: Boolean): SettingsMutation
-	data class RainbowSize(val value: Float): SettingsMutation
-	data class LensFlareMotionEnabled(val enabled: Boolean): SettingsMutation
-	data class DistantAircraftEnabled(val enabled: Boolean): SettingsMutation
-	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize): SettingsMutation
-	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval): SettingsMutation
-	data class SceneSimulatorEnabled(val enabled: Boolean): SettingsMutation
-	data class SceneModeSelection(val mode: SceneMode): SettingsMutation
-	data class SetWeatherOverride(val index: Int, val durationMinutes: Int?): SettingsMutation
-	data object ExpireWeatherOverride: SettingsMutation
-	data class SceneSimulatorPresetIndex(val index: Int): SettingsMutation
-	data class SceneSimulatorDayPhase(val dayPhase: DayPhase): SettingsMutation
-	data class SceneSimulatorCelestialProgress(val progress: Float): SettingsMutation
-	data class LabelVerticalPosition(val value: Float): SettingsMutation
-	data class WallpaperDimmingStrength(val value: Float): SettingsMutation
-	data class StatusBarShadeStrength(val value: Float): SettingsMutation
-	data class BirthdayCelebrationEnabled(val enabled: Boolean): SettingsMutation
-	data class BirthdayDate(val value: MonthDay?): SettingsMutation
-	data class BirthdayEveryDay(val enabled: Boolean): SettingsMutation
-	data class SeasonalCelebrationsEnabled(val enabled: Boolean): SettingsMutation
-	data class ForceHolidayCelebration(val enabled: Boolean): SettingsMutation
-	data class ForcedHolidayCelebration(val value: HolidayCelebration): SettingsMutation
+	data class WeatherProvider(val value: WeatherProviderType) : SettingsMutation
+	data class WeatherFallbackProvider(val value: WeatherProviderType) : SettingsMutation
+	data class UpdateIntervalMinutes(val value: Int) : SettingsMutation
+	data class RefreshOnUnlock(val enabled: Boolean) : SettingsMutation
+	data class HideStaleWeatherWarning(val enabled: Boolean) : SettingsMutation
+	data class UseDeviceLocation(val enabled: Boolean) : SettingsMutation
+	data class ManualLocation(val latitude: Double, val longitude: Double, val label: String?) : SettingsMutation
+	data object ClearManualLocation : SettingsMutation
+	data class Backdrop(val value: BackdropScene) : SettingsMutation
+	data class ShowWeatherLabel(val enabled: Boolean) : SettingsMutation
+	data class ShowLocationLabel(val enabled: Boolean) : SettingsMutation
+	data class TemperatureUnitValue(val value: TemperatureUnit) : SettingsMutation
+	data class FrameRate(val value: FrameRateCap) : SettingsMutation
+	data class AnimationIdleTimeoutValue(val value: AnimationIdleTimeout) : SettingsMutation
+	data class WallpaperScrolling(val enabled: Boolean) : SettingsMutation
+	data class PrecipitationIntensity(val value: Float) : SettingsMutation
+	data class GlassDropletsEnabled(val enabled: Boolean) : SettingsMutation
+	data class FrostOnGlassEnabled(val enabled: Boolean) : SettingsMutation
+	data class TreesEnabled(val enabled: Boolean) : SettingsMutation
+	data class TreeStyle(val value: xyz.attacktive.weatherd.domain.model.TreeStyle) : SettingsMutation
+	data class TreeSeason(val value: xyz.attacktive.weatherd.domain.model.TreeSeason) : SettingsMutation
+	data class WindIntensity(val value: Float) : SettingsMutation
+	data class CloudIntensity(val value: Float) : SettingsMutation
+	data class CloudSize(val value: Float) : SettingsMutation
+	data class CloudCount(val value: Float) : SettingsMutation
+	data class CloudContrast(val value: Float) : SettingsMutation
+	data class SkyBrightness(val value: Float) : SettingsMutation
+	data class NightBrightness(val value: Float) : SettingsMutation
+	data class SkySaturation(val value: Float) : SettingsMutation
+	data class SkyColor(val value: SkyColorPreset) : SettingsMutation
+	data class CustomSky(val value: CustomSkyGradient) : SettingsMutation
+	data class SunVisible(val visible: Boolean) : SettingsMutation
+	data class MoonVisible(val visible: Boolean) : SettingsMutation
+	data class SunSize(val value: Float) : SettingsMutation
+	data class SunHorizontalPosition(val value: Float) : SettingsMutation
+	data class CelestialArcEnabled(val enabled: Boolean) : SettingsMutation
+	data class MoonSize(val value: Float) : SettingsMutation
+	data class MoonOpacity(val value: Float) : SettingsMutation
+	data class SunColor(val value: SunColorPreset) : SettingsMutation
+	data class SunStyle(val value: xyz.attacktive.weatherd.domain.model.SunStyle) : SettingsMutation
+	data class SunbeamModeMutation(val value: xyz.attacktive.weatherd.domain.model.SunbeamMode) : SettingsMutation
+	data class LensFlareEnabled(val enabled: Boolean) : SettingsMutation
+	data class RainbowSize(val value: Float) : SettingsMutation
+	data class LensFlareMotionEnabled(val enabled: Boolean) : SettingsMutation
+	data class DistantAircraftEnabled(val enabled: Boolean) : SettingsMutation
+	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize) : SettingsMutation
+	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval) : SettingsMutation
+	data class SceneSimulatorEnabled(val enabled: Boolean) : SettingsMutation
+	data class SceneModeSelection(val mode: SceneMode) : SettingsMutation
+	data class SetWeatherOverride(val index: Int, val durationMinutes: Int?) : SettingsMutation
+	data object ExpireWeatherOverride : SettingsMutation
+	data class SceneSimulatorPresetIndex(val index: Int) : SettingsMutation
+	data class SceneSimulatorDayPhase(val dayPhase: DayPhase) : SettingsMutation
+	data class SceneSimulatorCelestialProgress(val progress: Float) : SettingsMutation
+	data class LabelVerticalPosition(val value: Float) : SettingsMutation
+	data class WallpaperDimmingStrength(val value: Float) : SettingsMutation
+	data class StatusBarShadeStrength(val value: Float) : SettingsMutation
+	data class BirthdayCelebrationEnabled(val enabled: Boolean) : SettingsMutation
+	data class BirthdayDate(val value: MonthDay?) : SettingsMutation
+	data class BirthdayEveryDay(val enabled: Boolean) : SettingsMutation
+	data class SeasonalCelebrationsEnabled(val enabled: Boolean) : SettingsMutation
+	data class ForceHolidayCelebration(val enabled: Boolean) : SettingsMutation
+	data class ForcedHolidayCelebration(val value: HolidayCelebration) : SettingsMutation
 }
 
 
@@ -199,6 +199,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 	val replayed = mutations.fold(previous) { settings, mutation ->
 		mutation.appliedTo(settings)
 	}
+
 	check(replayed == updated.copy(cloudSizeScale = normalizeCloudSizeScale(updated.cloudSizeScale))) { "Settings mutation mapping is incomplete" }
 
 	return mutations
@@ -281,7 +282,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.BirdAppearanceInterval -> settings.copy(birdAppearanceInterval = value)
 	is SettingsMutation.SceneSimulatorEnabled -> settings.copy(
 		sceneSimulatorEnabled = enabled,
-		sceneMode = if (!enabled && settings.sceneMode == SceneMode.FULL_SIMULATION) SceneMode.LIVE else settings.sceneMode
+		sceneMode = if (!enabled && settings.sceneMode == SceneMode.FULL_SIMULATION) { SceneMode.LIVE } else { settings.sceneMode }
 	)
 	is SettingsMutation.SceneModeSelection -> settings.copy(sceneMode = mode, weatherOverrideTiming = null)
 	is SettingsMutation.SetWeatherOverride -> settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE, sceneSimulatorPresetIndex = index.coerceAtLeast(0))
@@ -307,7 +308,7 @@ class SettingsRepository internal constructor(
 	private val debugToolsAvailable: Boolean = debugToolsEnabled,
 	private val clock: () -> OverrideClockReading = { OverrideClockReading(System.currentTimeMillis(), SystemClock.elapsedRealtime(), null) }
 ) {
-	@Inject constructor(dataStore: DataStore<Preferences>, @ApplicationContext context: Context): this(dataStore, debugToolsEnabled, { overrideClockReading(context) })
+	@Inject constructor(dataStore: DataStore<Preferences>, @ApplicationContext context: Context) : this(dataStore, debugToolsEnabled, { overrideClockReading(context) })
 	val defaults = defaultAppSettings()
 	private val json = Json { ignoreUnknownKeys = true }
 
@@ -498,6 +499,7 @@ class SettingsRepository internal constructor(
 			mutations.forEach { mutation ->
 				preferences.applyMutation(mutation)
 			}
+
 			val newDevice = (preferences[Keys.USE_DEVICE_LOCATION] ?: defaults.useDeviceLocation) || preferences[Keys.MANUAL_LATITUDE] == null || preferences[Keys.MANUAL_LONGITUDE] == null
 			val locationChanged = oldDevice != newDevice || (!oldDevice && !newDevice && (oldLatitude != preferences[Keys.MANUAL_LATITUDE] || oldLongitude != preferences[Keys.MANUAL_LONGITUDE]))
 			if (locationChanged && storedSceneMode(preferences) == SceneMode.WEATHER_OVERRIDE) {
@@ -662,10 +664,12 @@ class SettingsRepository internal constructor(
 					require(it > 0)
 					it.toLong() * 60_000L
 				}
+
 				val timing = duration?.let {
 					val now = clock()
 					WeatherOverrideTiming(it, now.wallTimeMillis + it, now.elapsedRealtimeMillis + it, now.bootCount, now.processToken)
 				}
+
 				this[Keys.SCENE_SIMULATOR_PRESET_INDEX] = mutation.index.coerceAtLeast(0)
 				this[Keys.SCENE_MODE] = SceneMode.WEATHER_OVERRIDE.name
 				writeOverrideTiming(timing)
@@ -697,7 +701,7 @@ class SettingsRepository internal constructor(
 			return enumOrDefault(stored, SceneMode.entries, SceneMode.LIVE)
 		}
 
-		return if (preferences[Keys.SCENE_SIMULATOR_ACTIVE] == true && (preferences[Keys.SCENE_SIMULATOR_ENABLED] == true || debugToolsAvailable)) SceneMode.FULL_SIMULATION else SceneMode.LIVE
+		return if (preferences[Keys.SCENE_SIMULATOR_ACTIVE] == true && (preferences[Keys.SCENE_SIMULATOR_ENABLED] == true || debugToolsAvailable)) { SceneMode.FULL_SIMULATION } else { SceneMode.LIVE }
 	}
 
 	private fun needsNormalization(preferences: Preferences): Boolean {
@@ -813,7 +817,8 @@ private fun storedBirthdayDate(value: String?): MonthDay? = try {
 
 private fun globalWeatherProviderOrDefault(name: String?, default: WeatherProviderType): WeatherProviderType {
 	val provider = enumOrDefault(name, WeatherProviderType.entries, default)
-	return if (provider.definition.isGlobal) provider else default
+
+	return if (provider.definition.isGlobal) { provider } else { default }
 }
 
 private fun <T : Enum<T>> enumOrDefault(name: String?, values: Iterable<T>, default: T) = values.firstOrNull { it.name == name } ?: default

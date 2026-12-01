@@ -1,8 +1,5 @@
 package xyz.attacktive.weatherd.diagnostics
 
-import android.content.Context
-import android.os.Build
-import android.os.SystemClock
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -19,6 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import android.content.Context
+import android.os.Build
+import android.os.SystemClock
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.platform.currentHomeLauncher
 
@@ -80,6 +80,7 @@ class Diagnostics internal constructor(
 			try {
 				val initialEnabled = journal.isEnabled()
 				_state.update { it.copy(enabled = initialEnabled) }
+
 				val initialDropped = journal.droppedCount()
 				val initialStorageFailed = journal.hasStorageFailed()
 				droppedEventsCount.addAndGet(initialDropped)
@@ -113,18 +114,21 @@ class Diagnostics internal constructor(
 	suspend fun setEnabled(enabled: Boolean): Result<Unit> {
 		val deferred = CompletableDeferred<Result<Unit>>()
 		channel.send(Command.SetEnabled(enabled, deferred))
+
 		return deferred.await()
 	}
 
 	suspend fun clear(): Result<Unit> {
 		val deferred = CompletableDeferred<Result<Unit>>()
 		channel.send(Command.Clear(deferred))
+
 		return deferred.await()
 	}
 
 	suspend fun report(): Result<String> {
 		val deferred = CompletableDeferred<Result<String>>()
 		channel.send(Command.Report(deferred))
+
 		return deferred.await()
 	}
 
@@ -184,6 +188,7 @@ class Diagnostics internal constructor(
 			}
 
 			_state.update { it.copy(storageFailed = true, droppedEvents = droppedEventsCount.get()) }
+
 			try {
 				journal.recordStorageFailed(true)
 			} catch (storageEx: Exception) {
@@ -198,6 +203,7 @@ class Diagnostics internal constructor(
 		try {
 			journal.setEnabled(enabled)
 			_state.update { it.copy(enabled = enabled) }
+
 			deferred.complete(Result.success(Unit))
 		} catch (e: Exception) {
 			if (e is CancellationException) {
@@ -205,6 +211,7 @@ class Diagnostics internal constructor(
 			}
 
 			_state.update { it.copy(storageFailed = true) }
+
 			try {
 				journal.recordStorageFailed(true)
 			} catch (storageEx: Exception) {
@@ -222,6 +229,7 @@ class Diagnostics internal constructor(
 			journal.clear()
 			droppedEventsCount.set(0L)
 			_state.update { it.copy(storageFailed = false, droppedEvents = 0L) }
+
 			deferred.complete(Result.success(Unit))
 		} catch (e: Exception) {
 			if (e is CancellationException) {
@@ -229,6 +237,7 @@ class Diagnostics internal constructor(
 			}
 
 			_state.update { it.copy(storageFailed = true) }
+
 			try {
 				journal.recordStorageFailed(true)
 			} catch (storageEx: Exception) {
@@ -252,6 +261,7 @@ class Diagnostics internal constructor(
 			}
 
 			_state.update { it.copy(storageFailed = true) }
+
 			try {
 				journal.recordStorageFailed(true)
 			} catch (storageEx: Exception) {
@@ -309,6 +319,7 @@ class Diagnostics internal constructor(
 
 	private fun readEvictedEventsText(): String {
 		val evictedCount = runCatching { journal.evictedCount() }.getOrNull()
+
 		return if (evictedCount != null) {
 			evictedCount.toString()
 		} else {
@@ -328,6 +339,7 @@ class Diagnostics internal constructor(
 			val firstSeq = firstLine.substringAfter("seq=").substringBefore(" ")
 			val lastTime = lastLine.substringAfter("time=").substringBefore(" ")
 			val lastSeq = lastLine.substringAfter("seq=").substringBefore(" ")
+
 			return "from $firstTime (seq $firstSeq) to $lastTime (seq $lastSeq) (${lines.size} records retained)"
 		}
 
@@ -341,6 +353,7 @@ class Diagnostics internal constructor(
 		val currentState = _state.value
 		val evictedText = readEvictedEventsText()
 		val lines = journalReport.lines().filter { it.isNotBlank() }
+
 		val retainedWindow = describeRetainedWindow(lines)
 
 		return buildString {

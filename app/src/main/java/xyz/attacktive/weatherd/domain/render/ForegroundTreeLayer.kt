@@ -42,6 +42,7 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 			val originals = checkNotNull(variants[TreeSeason.SPRING])
 			if (!params.treeSeason.usesSpringArtwork) {
 				val tinted = Array(originals.size) { index -> recolor(originals[index], params.treeSeason) }
+
 				variants = variants + (params.treeSeason to tinted)
 			}
 
@@ -89,6 +90,7 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 		val sources = spritesFor(style, params.treeSeason)
 			?: spritesFor(style, TreeSeason.SPRING)
 			?: return
+
 		val placements = placementsFor(style)
 		updateDestinations(width, height, style, sources)
 
@@ -134,7 +136,7 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 	}
 
 	private fun spritesFor(style: TreeStyle, season: TreeSeason) = prepared[style]?.get(
-		if (season.usesSpringArtwork) TreeSeason.SPRING else season
+		if (season.usesSpringArtwork) { TreeSeason.SPRING } else { season }
 	)
 
 	private fun shouldDraw(params: SceneParams) = params.treesEnabled && params.backdropScene != BackdropScene.TREESCAPE

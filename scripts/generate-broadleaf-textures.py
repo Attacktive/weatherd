@@ -43,6 +43,7 @@ def orthonormal_basis(axis: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 	u_vec = normalize(np.cross(axis_n, ref))
 	v_vec = normalize(np.cross(axis_n, u_vec))
+
 	return u_vec, v_vec
 
 
@@ -130,6 +131,7 @@ class RingFrame:
 	@classmethod
 	def create(cls, k_rings: int) -> 'RingFrame':
 		angles = np.linspace(0.0, 2.0 * np.pi, k_rings, endpoint=False)
+
 		return cls(
 			k_rings=k_rings,
 			angles=angles,
@@ -180,6 +182,7 @@ def define_canopy_lobes() -> list[CanopyLobe]:
 
 def define_companion_canopy_lobes() -> list[CanopyLobe]:
 	"""A narrower, uneven crown with a high left leader and a low right shoulder."""
+
 	return [
 		CanopyLobe((-0.38, 0.04, 4.22), (0.68, 0.66, 0.52), 1.25, 'dome'),
 		CanopyLobe((0.30, -0.08, 3.96), (0.74, 0.68, 0.48), 1.15, 'dome'),
@@ -605,6 +608,7 @@ def compute_colonization_dir(
 
 	u_vec, v_vec = orthonormal_basis(combined)
 	kink = u_vec * float(rng.normal(0.0, 0.15)) + v_vec * float(rng.normal(0.0, 0.11))
+
 	return normalize(combined + kink)
 
 
@@ -613,6 +617,7 @@ def can_grow_in_dir(nodes: list[TreeNode], parent_node: TreeNode, grow_dir: np.n
 		return True
 
 	parent_dir = normalize(parent_node.pos - nodes[parent_node.parent_idx].pos)
+
 	return float(np.dot(grow_dir, parent_dir)) >= -0.15
 
 
@@ -666,6 +671,7 @@ def prune_killed_attractors(
 
 	keep_mask = [i not in kill_set for i in range(len(active_attractors))]
 	kept_tiers = [tier for i, tier in enumerate(active_tiers) if keep_mask[i]]
+
 	return active_attractors[keep_mask], kept_tiers
 
 
@@ -732,6 +738,7 @@ def update_single_node_murray(
 	if not node.children:
 		node.radius = leaf_r
 		node.dist_to_tip = 0.0
+
 		return
 
 	child_radii = [nodes[ch].radius for ch in node.children]
@@ -850,6 +857,7 @@ def leaf_count_for_node(
 	}
 
 	low, high = bounds_map[(node.lobe_tier, is_terminal)]
+
 	return int(rng.integers(low, high))
 
 
@@ -860,6 +868,7 @@ def is_in_subcanopy_pocket(leaf_center: np.ndarray) -> bool:
 		return False
 
 	pocket_val = math.sin(leaf_center[0] * 3.7 + leaf_center[1] * 2.5 + 0.4) * math.cos(leaf_center[2] * 12.0)
+
 	return pocket_val > 0.72
 
 
@@ -869,6 +878,7 @@ def classify_leaf_tone(leaf_center: np.ndarray, rng: np.random.Generator) -> int
 	sun_dot = (-0.36 * leaf_center[0] - 0.32 * leaf_center[1] + 0.88 * (leaf_center[2] - 2.85)) / 3.2
 	score = 0.44 * rel_h + 0.34 * sun_dot + 0.22 * front_exposure + float(rng.uniform(-0.12, 0.14))
 	thresholds = (0.18, 0.36, 0.55, 0.74)
+
 	return sum(1 for thresh in thresholds if score >= thresh)
 
 
@@ -1028,6 +1038,7 @@ def resample_branch(pts: np.ndarray, max_step: float = 0.11) -> np.ndarray:
 
 	new_coords.append(coords[-1])
 	new_radii.append(radii[-1])
+
 	return np.hstack([np.array(new_coords), np.array(new_radii)])
 
 
@@ -1250,6 +1261,7 @@ def build_leaf_mesh(leaves: list[dict]) -> tuple[bpy.types.Object, list[int]]:
 
 	obj = bpy.data.objects.new('Leaves', mesh)
 	bpy.context.scene.collection.objects.link(obj)
+
 	return obj, leaf_tones
 
 

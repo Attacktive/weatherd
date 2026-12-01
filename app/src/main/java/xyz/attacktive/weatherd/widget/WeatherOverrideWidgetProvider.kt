@@ -10,7 +10,7 @@ import android.widget.RemoteViews
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 
-class WeatherOverrideWidgetProvider: AppWidgetProvider() {
+class WeatherOverrideWidgetProvider : AppWidgetProvider() {
 	override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
 		val intent = Intent(context, WeatherOverrideActivity::class.java)
 		val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

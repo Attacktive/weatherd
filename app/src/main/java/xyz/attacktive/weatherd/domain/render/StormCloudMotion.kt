@@ -37,7 +37,8 @@ internal class StormCloudGeometry {
 		val depth = min(viewportHeight * 0.62f, max(viewportHeight * 0.48f, viewportWidth * 0.70f))
 		height = max(viewportWidth * plane.widthScale / aspect, depth * plane.depthScale) * size
 		width = height * aspect
-		val time = if (timeSeconds.isFinite()) timeSeconds.toDouble() else lastTimeSeconds ?: 0.0
+		val time = if (timeSeconds.isFinite()) { timeSeconds.toDouble() } else { lastTimeSeconds ?: 0.0 }
+
 		val elapsed = lastTimeSeconds?.let { max(0.0, time - it) } ?: 0.0
 		lastTimeSeconds = time
 		val wind = finiteOr(windFactor, 0f).coerceIn(0f, 3f)
@@ -47,6 +48,7 @@ internal class StormCloudGeometry {
 		travel = (travel + elapsed * velocity) % width.toDouble()
 		left = (viewportWidth - width) / 2f + viewportWidth * 0.045f * sin(plane.phase).toFloat() + travel.toFloat()
 		top = depth * size * plane.bottom - height - viewportHeight * RAIN_CLOUD_LIFT_FRACTION
+
 		return true
 	}
 

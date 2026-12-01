@@ -85,6 +85,7 @@ class LensFlareOcclusionRenderingTest {
 	private fun render(renderer: SceneRenderer, params: SceneParams, time: Float): Bitmap {
 		val image = createBitmap(WIDTH, HEIGHT)
 		renderer.renderForeground(Canvas(image), WIDTH, HEIGHT, params, time)
+
 		return image
 	}
 

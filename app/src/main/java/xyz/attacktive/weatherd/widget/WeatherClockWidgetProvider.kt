@@ -9,7 +9,7 @@ import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class WeatherClockWidgetProvider: AppWidgetProvider() {
+class WeatherClockWidgetProvider : AppWidgetProvider() {
 	@Inject lateinit var updates: ClockWidgetUpdates
 
 	override fun onReceive(context: Context, intent: Intent) {
@@ -46,6 +46,7 @@ class WeatherClockWidgetProvider: AppWidgetProvider() {
 		editor.apply()
 		if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
 			val options = android.os.Bundle().apply { putBoolean(AppWidgetManager.OPTION_APPWIDGET_RESTORE_COMPLETED, true) }
+
 			for (id in newWidgetIds) {
 				AppWidgetManager.getInstance(context).updateAppWidgetOptions(id, options)
 			}

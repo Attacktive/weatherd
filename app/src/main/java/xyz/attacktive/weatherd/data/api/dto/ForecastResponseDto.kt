@@ -1,15 +1,15 @@
 package xyz.attacktive.weatherd.data.api.dto
 
-import android.annotation.SuppressLint
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import android.annotation.SuppressLint
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CloudLayers
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.weather.conditionForWmoCode
 

@@ -163,6 +163,7 @@ def cirrus_texture(start_index, end_index):
 
 def smoothstep(low, high, values):
 	amount = np.clip((values - low) / (high - low), 0, 1)
+
 	return amount * amount * (3 - 2 * amount)
 
 
@@ -170,6 +171,7 @@ def noise(x, y, columns, rows, seed):
 	"""Sample a smooth periodic field rather than stacking painted primitives."""
 	grid = np.random.default_rng(seed).uniform(0, 1, (rows, columns)).astype(np.float32)
 	coordinates = np.array([y * rows, x * columns], dtype=np.float32)
+
 	return map_coordinates(grid, coordinates, order=3, mode='grid-wrap')
 
 
@@ -193,6 +195,7 @@ def fbm(x, y, columns, rows, seed, octaves=4, billow=False):
 def unit_grid(size):
 	"""Texture coordinates normalized to the unit square, so every field below is written in size-independent terms."""
 	width, height = size
+
 	return np.meshgrid(
 		np.arange(width, dtype=np.float32) / width,
 		np.arange(height, dtype=np.float32) / height,
@@ -223,6 +226,7 @@ def cumulus_thickness(seed, coverage_cut, cells=(12, 4)):
 	# A higher cut leaves only the tips of the field standing, so the gain rises with it.
 	# Without that, a sparse sky is not a few solid clouds but the same clouds gone translucent, which is the failure this whole texture set exists to avoid.
 	gain = 5.0 / max(FIELD_PEAK - coverage_cut, 0.15)
+
 	return np.maximum(field - coverage_cut, 0) * envelope * gain
 
 
@@ -257,6 +261,7 @@ def cumulus_texture(seed, coverage_cut, cells=(12, 4), density=1.35, shadow_stre
 	pixels = np.empty((height, width, 4), dtype=np.uint8)
 	pixels[:, :, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
 	pixels[:, :, 3] = np.clip(alpha * 255, 0, 255).astype(np.uint8)
+
 	return Image.fromarray(pixels, 'RGBA')
 
 

@@ -116,12 +116,15 @@ class CiMetricsTest(unittest.TestCase):
 			report = android_tests(results)
 
 		self.assertEqual(report["counts"], {"passed": 2, "failed": 1, "skipped": 1})
-		self.assertEqual(report["tests"], [
-			{"class": "Suite", "name": "fast", "seconds": 0.25, "outcome": "passed"},
-			{"class": "Suite", "name": "slow", "seconds": 10.5, "outcome": "failed"},
-			{"class": "Suite", "name": "skipped", "seconds": 0.0, "outcome": "skipped"},
-			{"class": "Suite", "name": "unknown", "seconds": None, "outcome": "passed"},
-		])
+		self.assertEqual(
+			report["tests"],
+			[
+				{"class": "Suite", "name": "fast", "seconds": 0.25, "outcome": "passed"},
+				{"class": "Suite", "name": "slow", "seconds": 10.5, "outcome": "failed"},
+				{"class": "Suite", "name": "skipped", "seconds": 0.0, "outcome": "skipped"},
+				{"class": "Suite", "name": "unknown", "seconds": None, "outcome": "passed"},
+			]
+		)
 
 		self.assertEqual(report["xml_errors"], [])
 

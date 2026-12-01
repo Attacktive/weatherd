@@ -1,9 +1,9 @@
 package xyz.attacktive.weatherd.domain.model
 
+import java.util.UUID
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
-import java.util.UUID
 
 enum class SceneMode {
 	LIVE,
@@ -52,8 +52,9 @@ fun overrideClockReading(context: Context) = OverrideClockReading(
 fun AppSettings.weatherOverrideRemainingMillis(now: OverrideClockReading): Long? {
 	val timing = weatherOverrideTiming ?: return null
 	val useElapsed = timing.usesElapsedClock(now)
-	val deadline = if (useElapsed) timing.elapsedDeadlineMillis else timing.wallDeadlineMillis
-	val current = if (useElapsed) now.elapsedRealtimeMillis else now.wallTimeMillis
+	val deadline = if (useElapsed) { timing.elapsedDeadlineMillis } else { timing.wallDeadlineMillis }
+
+	val current = if (useElapsed) { now.elapsedRealtimeMillis } else { now.wallTimeMillis }
 	if (current >= deadline) {
 		return 0L
 	}

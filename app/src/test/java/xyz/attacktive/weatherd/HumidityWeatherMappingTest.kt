@@ -1,9 +1,9 @@
 package xyz.attacktive.weatherd
 
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -19,9 +19,9 @@ import xyz.attacktive.weatherd.data.api.dto.ForecastResponseDto
 import xyz.attacktive.weatherd.data.api.dto.MetNoForecastResponseDto
 import xyz.attacktive.weatherd.data.api.dto.toSnapshot
 import xyz.attacktive.weatherd.data.provider.OpenMeteoWeatherProvider
-import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
 import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
+import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.render.sceneParamsFor
 
 class HumidityWeatherMappingTest {
@@ -144,6 +144,7 @@ class HumidityWeatherMappingTest {
 			"\"cloud_cover_mid\": 20",
 			"\"cloud_cover_high\": 10"
 		)
+
 		if (relativeHumidityToken != null) {
 			currentMembers += "\"relative_humidity_2m\": $relativeHumidityToken"
 		}
@@ -170,6 +171,7 @@ class HumidityWeatherMappingTest {
 			"\"cloud_area_fraction_high\": 10.0",
 			"\"wind_speed\": 5.0"
 		)
+
 		if (relativeHumidityToken != null) {
 			details += "\"relative_humidity\": $relativeHumidityToken"
 		}

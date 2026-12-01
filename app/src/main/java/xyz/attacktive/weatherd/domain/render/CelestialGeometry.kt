@@ -11,7 +11,7 @@ internal fun nightArcYFraction(progress: Float) = 0.58f - 0.34f * (4f * progress
 
 internal fun celestialXFraction(params: SceneParams): Float {
 	if (!params.celestialArcEnabled) {
-		return if (params.dayPhase == DayPhase.NIGHT) 0.72f else params.sunHorizontalPosition
+		return if (params.dayPhase == DayPhase.NIGHT) { 0.72f } else { params.sunHorizontalPosition }
 	}
 
 	val progress = params.celestialProgress.coerceIn(0f, 1f)

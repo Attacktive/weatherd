@@ -113,6 +113,7 @@ class PhotoBackgroundRepository @Inject constructor(@ApplicationContext private 
 		}
 
 		val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
 		BitmapFactory.decodeFile(file.path, bounds)
 
 		val sampleSize = photoSampleSize(bounds.outWidth, bounds.outHeight, targetLongEdge)
@@ -281,6 +282,7 @@ class PhotoBackgroundRepository @Inject constructor(@ApplicationContext private 
 
 	private fun decodeBounds(source: Uri): BitmapFactory.Options {
 		val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
 		openStream(source).use {
 			BitmapFactory.decodeStream(it, null, options)
 		}
@@ -367,6 +369,7 @@ class PhotoBackgroundRepository @Inject constructor(@ApplicationContext private 
 		}
 
 		val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
 		BitmapFactory.decodeFile(file.path, bounds)
 
 		return bounds.outWidth > 0 && bounds.outHeight > 0

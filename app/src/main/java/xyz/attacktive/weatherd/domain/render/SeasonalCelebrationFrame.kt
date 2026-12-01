@@ -232,8 +232,10 @@ internal class SeasonalCelebrationFrame {
 			// Reserve more than the rendered 0.10f Moon disc for the edge glow and the full-width greeting.
 			val radius = minOf(width, height) * (0.145f * params.moonSizeScale.coerceIn(0.5f, 2f) + 0.015f)
 			// Reserve the entire arc so a pass has the same band even when a surface joins midway.
-			val moonTopFraction = if (params.celestialArcEnabled) nightArcYFraction(0.5f) else celestialYFraction(params)
-			val moonBottomFraction = if (params.celestialArcEnabled) nightArcYFraction(0f) else moonTopFraction
+			val moonTopFraction = if (params.celestialArcEnabled) { nightArcYFraction(0.5f) } else { celestialYFraction(params) }
+
+			val moonBottomFraction = if (params.celestialArcEnabled) { nightArcYFraction(0f) } else { moonTopFraction }
+
 			moonTop = (height * moonTopFraction - radius).coerceIn(skyTop, skyBottom)
 			moonBottom = (height * moonBottomFraction + radius).coerceIn(skyTop, skyBottom)
 		}
@@ -332,6 +334,7 @@ internal class SeasonalCelebrationFrame {
 		birthdayGreetingOpacity = minOf(1f, elapsed / 700f, (BIRTHDAY_DURATION_MILLIS - elapsed) / 700f) * params.nightBrightnessScale.coerceIn(0f, 1f)
 		safeSkyTop += birthdayGreetingHeight + bandHeight * 0.08f
 		sampleBirthdayFireworks(width, height, slot, elapsed, birthdayGreetingOpacity)
+
 		return true
 	}
 
@@ -389,6 +392,7 @@ internal class SeasonalCelebrationFrame {
 	private fun configureFireworkBurst(burst: FireworkBurst, elapsed: Long, hash: Long, width: Float, height: Float, leftBoundary: Float, rightBoundary: Float, nightDimming: Float) {
 		if (elapsed !in 0L until FIREWORK_BURST_DURATION_MILLIS) {
 			burst.clear()
+
 			return
 		}
 
@@ -405,9 +409,9 @@ internal class SeasonalCelebrationFrame {
 		val horizontalEnvelope = maxOf(burst.maximumRadius * 1.25f + 4f, width * 0.04f + 4f)
 		val left = leftBoundary + horizontalEnvelope
 		val right = rightBoundary - horizontalEnvelope
-
 		if (right < left) {
 			burst.clear()
+
 			return
 		}
 
@@ -453,7 +457,6 @@ internal class SeasonalCelebrationFrame {
 		burst.isAscent = false
 		val burstElapsed = elapsed - FIREWORK_ASCENT_MILLIS
 		val t = burstElapsed.toFloat() / (FIREWORK_BURST_DURATION_MILLIS - FIREWORK_ASCENT_MILLIS).toFloat()
-
 		if (t < 0.22f) {
 			val glowFraction = t / 0.22f
 			burst.glowRadius = burst.maximumRadius * 0.625f * glowFraction

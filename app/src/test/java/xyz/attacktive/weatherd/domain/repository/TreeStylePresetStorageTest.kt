@@ -19,8 +19,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
-import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.model.TreeSeason
+import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TreeStylePresetStorageTest {
@@ -66,6 +66,7 @@ class TreeStylePresetStorageTest {
 		val snapshot = JsonObject(preset.getValue("snapshot").jsonObject + ("treeStyle" to JsonPrimitive("BROADLEAF")))
 		val broadleafBank = JsonObject(bank + ("presets" to JsonArray(listOf(JsonObject(preset + ("snapshot" to snapshot))))))
 		store.edit { it[key] = broadleafBank.toString() }
+
 		val id = (repository.state.first() as AppearancePresetStorageState.Ready).presets.single().id
 
 		assertTrue(repository.rename(id, "Spreading trees").isSuccess)

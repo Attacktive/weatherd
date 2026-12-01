@@ -23,6 +23,7 @@ internal class MoonLayer(private val resources: Resources) {
 
 	fun isPhaseReady(moonPhase: Float): Boolean {
 		val phaseIndex = phaseIndexFor(moonPhase)
+
 		return phaseIndex == 0 || spriteFor(phaseIndex) != null
 	}
 
@@ -72,6 +73,7 @@ internal class MoonLayer(private val resources: Resources) {
 		}
 
 		val options = BitmapFactory.Options().apply { inScaled = false }
+
 		val bitmap = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.moon_surface, options)) {
 			"Failed to decode moon surface texture from R.drawable.moon_surface"
 		}
@@ -156,6 +158,7 @@ internal class MoonLayer(private val resources: Resources) {
 	private fun buildOcclusionAlpha(pixels: IntArray): ByteArray {
 		val size = MoonOcclusionLayer.MASK_SIZE
 		val step = MOON_SPRITE_SIZE / size
+
 		return ByteArray(size * size) { index ->
 			val x = index % size * step + step / 2 - 1
 			val y = index / size * step + step / 2 - 1
@@ -166,8 +169,8 @@ internal class MoonLayer(private val resources: Resources) {
 	}
 
 	/**
-	 * Stratifies the prepared phase into nine regions and chooses an actually illuminated pixel nearest each
-	 * region's alpha-weighted center. Clouds over the invisible side cannot darken the lit crescent.
+	 * Stratifies the prepared phase into nine regions and chooses an actually illuminated pixel nearest each region's alpha-weighted center.
+	 * Clouds over the invisible side cannot darken the lit crescent.
 	 * This full bitmap scan happens during phase preparation, never from a render callback.
 	 */
 	private fun buildCloudSamples(pixels: IntArray): FloatArray {
@@ -178,7 +181,9 @@ internal class MoonLayer(private val resources: Resources) {
 		accumulateCloudSampleCenters(pixels, alphaTotals, weightedX, weightedY)
 
 		val sampleX = IntArray(cells) { -1 }
+
 		val sampleY = IntArray(cells) { -1 }
+
 		locateIlluminatedSamples(pixels, alphaTotals, weightedX, weightedY, sampleX, sampleY)
 
 		val totalAlpha = alphaTotals.sum()
@@ -220,6 +225,7 @@ internal class MoonLayer(private val resources: Resources) {
 
 	private fun locateIlluminatedSamples(pixels: IntArray, alphaTotals: LongArray, weightedX: LongArray, weightedY: LongArray, sampleX: IntArray, sampleY: IntArray) {
 		val closestDistance = FloatArray(alphaTotals.size) { Float.POSITIVE_INFINITY }
+
 		for (y in 0 until MOON_SPRITE_SIZE) {
 			for (x in 0 until MOON_SPRITE_SIZE) {
 				val alpha = pixels[y * MOON_SPRITE_SIZE + x] ushr 24
@@ -270,6 +276,7 @@ internal class MoonLayer(private val resources: Resources) {
 		val red = (((sourcePixel ushr 16) and 0xFF) * shade).roundToInt().coerceIn(0, 255)
 		val green = (((sourcePixel ushr 8) and 0xFF) * shade).roundToInt().coerceIn(0, 255)
 		val blue = ((sourcePixel and 0xFF) * shade).roundToInt().coerceIn(0, 255)
+
 		return (alpha shl 24) or (red shl 16) or (green shl 8) or blue
 	}
 

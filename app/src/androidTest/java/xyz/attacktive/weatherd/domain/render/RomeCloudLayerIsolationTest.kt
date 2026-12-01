@@ -21,12 +21,10 @@ import xyz.attacktive.weatherd.domain.model.SunbeamMode
 /**
  * October 18, 2026 Rome comparison from #211.
  *
- * All four controlled cases retain DWD's total (65%) and middle-cloud (10%) values,
- * so the low- and high-cloud changes are independent. The fifth case uses the exact
- * ItaliaMeteo totals and vertical layers from the user's diagnostic.
+ * All four controlled cases retain DWD's total (65%) and middle-cloud (10%) values, so the low- and high-cloud changes are independent.
+ * The fifth case uses the exact ItaliaMeteo totals and vertical layers from the user's diagnostic.
  *
- * This measures what the renderer changes; it cannot establish which forecast
- * matched the real sky without an independent ground/sky observation.
+ * This measures what the renderer changes; it cannot establish which forecast matched the real sky without an independent ground/sky observation.
  */
 @RunWith(AndroidJUnit4::class)
 class RomeCloudLayerIsolationTest {
@@ -39,6 +37,7 @@ class RomeCloudLayerIsolationTest {
 		val renderer = SceneRenderer(resources, epochDay = FIXTURE_EPOCH_DAY)
 		renderer.prewarmCloudTextures()
 		val backdrops = cases.mapValues { (_, params) -> render(renderer, params, foreground = false) }
+
 		val frames = cases.mapValues { (_, params) -> render(renderer, params, foreground = true) }
 
 		try {
@@ -54,6 +53,7 @@ class RomeCloudLayerIsolationTest {
 	private fun romeCases(): Map<String, SceneParams> {
 		val dwd = romeScene(total = 0.65f, low = 0.58f, mid = 0.10f, high = 0.15f)
 		val layers = checkNotNull(dwd.cloudLayers)
+
 		return linkedMapOf(
 			"dwd" to dwd,
 			"highOnly" to dwd.copy(cloudLayers = layers.copy(high = 0.65f)),
@@ -77,10 +77,12 @@ class RomeCloudLayerIsolationTest {
 			"Raising only high clouds must not alter the cached sky gradient",
 			backdrops.getValue("dwd").sameAs(backdrops.getValue("highOnly"))
 		)
+
 		assertTrue(
 			"Low cover below 75% must preserve the blue backdrop while moving clouds change",
 			backdrops.getValue("dwd").sameAs(backdrops.getValue("lowOnly"))
 		)
+
 		assertFalse("High-cloud-only change must visibly change cirrus", frames.getValue("dwd").sameAs(frames.getValue("highOnly")))
 		assertFalse("Low-cloud-only change must visibly affect the scene", frames.getValue("dwd").sameAs(frames.getValue("lowOnly")))
 	}
@@ -103,6 +105,7 @@ class RomeCloudLayerIsolationTest {
 			"high-only upper=$highUpperDelta lower=$highLowerDelta, " +
 			"low-only upper=$lowUpperDelta lower=$lowLowerDelta, " +
 			"combined upper=$combinedUpperDelta lower=$combinedLowerDelta"
+
 		Log.i(LOG_TAG, result)
 		println(result)
 	}
@@ -117,6 +120,7 @@ class RomeCloudLayerIsolationTest {
 			"Actual ItaliaMeteo values should match combined low/high control",
 			frames.getValue("both").sameAs(frames.getValue("italia"))
 		)
+
 		assertTrue(
 			"Source total and sub-threshold mid cover must not change the backdrop",
 			backdrops.getValue("both").sameAs(backdrops.getValue("italia"))
@@ -148,6 +152,7 @@ class RomeCloudLayerIsolationTest {
 		if (foreground) {
 			renderer.renderForeground(canvas, WIDTH, HEIGHT, params, TIME_SECONDS, includeOverlayLabels = false)
 		}
+
 		return image
 	}
 
@@ -166,6 +171,7 @@ class RomeCloudLayerIsolationTest {
 				total += abs(Color.blue(a[index]) - Color.blue(b[index]))
 			}
 		}
+
 		return total.toDouble() / ((endY - startY) * WIDTH * 3)
 	}
 

@@ -346,6 +346,7 @@ class SettingsViewModelTest {
 		val osakaPlaces = listOf(GeoPlace(name = "Osaka", latitude = 34.6937, longitude = 135.5023))
 
 		coEvery { geocodingRepository.search("Tokyo") } coAnswers { slowDeferred.await() }
+
 		coEvery { geocodingRepository.search("Osaka") } returns Result.success(osakaPlaces)
 
 		viewModel.onCityQueryChange("Tokyo")
@@ -393,6 +394,7 @@ class SettingsViewModelTest {
 		val tokyoPlaces = listOf(GeoPlace(name = "Tokyo", latitude = 35.6895, longitude = 139.69171))
 		val tokyooPlaces = listOf(GeoPlace(name = "Tokyoo", latitude = 35.0, longitude = 139.0))
 		coEvery { geocodingRepository.search("Tokyo") } coAnswers { tokyoDeferred.await() }
+
 		coEvery { geocodingRepository.search("Tokyoo") } returns Result.success(tokyooPlaces)
 
 		viewModel.searchCityImmediately("Tokyo")

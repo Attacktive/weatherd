@@ -113,6 +113,7 @@ class SunSpriteCoverageTest {
 		canvas.drawLine(7.5f, 2.5f, 54.5f, 64.5f, brush)
 		bitmap.setPixel(0, 0, Color.WHITE)
 		bitmap.setPixel(64, 66, Color.WHITE)
+
 		return bitmap
 	}
 

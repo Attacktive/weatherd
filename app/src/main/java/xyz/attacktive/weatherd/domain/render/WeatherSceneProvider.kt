@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -25,21 +25,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
-import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.BuildConfig
+import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.debugToolsEnabled
 import xyz.attacktive.weatherd.di.ApplicationScope
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
-import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.OverrideClockReading
 import xyz.attacktive.weatherd.domain.model.SceneMode
-import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
-import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
@@ -48,16 +46,18 @@ import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
+import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.repository.CachedWeather
-import xyz.attacktive.weatherd.domain.repository.WeatherCacheRepository
 import xyz.attacktive.weatherd.domain.repository.LocationRepository
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.ReverseGeocodingRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
-import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
+import xyz.attacktive.weatherd.domain.repository.WeatherCacheRepository
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
-import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
+import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
+import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
 import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
 import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
@@ -144,7 +144,8 @@ internal fun sceneSimulatorOverridesWeather(
 ) = sceneMode == SceneMode.FULL_SIMULATION && (sceneSimulatorEnabled || debugToolsEnabled)
 
 /**
- * Shared source of truth for the current [SceneParams], so the live wallpaper and the in-app preview never disagree about what to draw. Live weather is fetched lazily and cached, including while a weather-only override is displayed.
+ * Shared source of truth for the current [SceneParams], so the live wallpaper and the in-app preview never disagree about what to draw.
+ * Live weather is fetched lazily and cached, including while a weather-only override is displayed.
  * Settings and weather publish independently into one immutable input snapshot, shared by both rendering surfaces.
  */
 @Singleton
@@ -207,6 +208,7 @@ class WeatherSceneProvider @Inject constructor(
 				settings to photoRevision
 			}.collect { (settings, revision) ->
 				_sceneState.update { it.copy(settings = settings, photoRevision = revision) }
+
 				publishStatus()
 			}
 		}
@@ -247,6 +249,7 @@ class WeatherSceneProvider @Inject constructor(
 		} else {
 			manualLatitude
 		}
+
 		val effectiveTreeSeason = resolvedTreeSeason(treeSeason, nowEpochSeconds, latitude)
 
 		val holiday = resolvedHolidayCelebration(
@@ -323,6 +326,7 @@ class WeatherSceneProvider @Inject constructor(
 	suspend fun refresh(nowEpochSeconds: Long, force: Boolean = false, resolveLocationName: Boolean = false) {
 		if (force) {
 			refreshWithResult(nowEpochSeconds, force = true, resolveLocationName = resolveLocationName)
+
 			return
 		}
 
@@ -369,6 +373,7 @@ class WeatherSceneProvider @Inject constructor(
 		val settings = settingsRepository.settings.first()
 		if (sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsAvailable)) {
 			refreshSimulatorStatus(settings, resolveLocationName)
+
 			return Result.success(WeatherRefreshOutcome.SKIPPED)
 		}
 
@@ -380,23 +385,27 @@ class WeatherSceneProvider @Inject constructor(
 		}
 
 		val publishedBeforeLocation = synchronized(weatherRequestLock) { lastPublishedWeatherRequestSequence }
+
 		val location = resolveLocation(settings)
 		if (location == null) {
 			if (weatherRequestIsCurrent(settings)) {
 				synchronized(weatherRequestLock) {
 					if (lastPublishedWeatherRequestSequence == publishedBeforeLocation) {
 						_sceneState.update { it.copy(failedRefreshTarget = WeatherSceneTarget.from(settings, it.deviceLocation)) }
+
 						publishStatus()
 					}
 				}
 			}
 
 			logger.debug(TAG, "no location fix; keeping ${weatherFallbackDescription()}")
+
 			return Result.success(WeatherRefreshOutcome.SKIPPED)
 		}
 
 		if (!weatherRequestIsCurrent(settings)) {
 			logger.debug(TAG, "discarding obsolete weather request before location update")
+
 			return Result.success(WeatherRefreshOutcome.SKIPPED)
 		}
 
@@ -406,6 +415,7 @@ class WeatherSceneProvider @Inject constructor(
 
 		if (!weatherRequestIsCurrent(settings)) {
 			logger.debug(TAG, "discarding obsolete weather request before fetch")
+
 			return Result.success(WeatherRefreshOutcome.SKIPPED)
 		}
 
@@ -426,6 +436,7 @@ class WeatherSceneProvider @Inject constructor(
 		val weatherResult = weatherRepository.current(location.latitude, location.longitude)
 		if (weatherResult.isFailure) {
 			publishWeatherFailure(request, settings, location, nowEpochSeconds)
+
 			return weatherResult.map { WeatherRefreshOutcome.REFRESHED }
 		}
 
@@ -434,6 +445,7 @@ class WeatherSceneProvider @Inject constructor(
 		return weatherResult.map { weather ->
 			if (!publishWeatherResponse(request, settings, latestSettings, weather, nowEpochSeconds, locationKey, location, requestLocationLabel)) {
 				logger.debug(TAG, "discarding obsolete weather response")
+
 				return@map WeatherRefreshOutcome.SKIPPED
 			}
 
@@ -480,8 +492,10 @@ class WeatherSceneProvider @Inject constructor(
 			} else {
 				INITIAL_RETRY_SECONDS
 			}
+
 			refreshFailure = WeatherRefreshFailure(request, target, nowEpochSeconds, delay)
 			_sceneState.update { it.copy(failedRefreshTarget = target) }
+
 			publishStatus()
 		}
 	}
@@ -505,6 +519,7 @@ class WeatherSceneProvider @Inject constructor(
 			provider = settings.weatherProvider,
 			fallbackProvider = settings.weatherFallbackProvider
 		)
+
 		if (key != activeWeatherRequestKey) {
 			activeWeatherRequestKey = key
 			weatherRequestGeneration += 1
@@ -542,9 +557,11 @@ class WeatherSceneProvider @Inject constructor(
 				if (request.sequence > (refreshFailure?.request?.sequence ?: 0L)) {
 					refreshFailure = null
 				}
+
 				val target = WeatherSceneTarget.from(requestSettings, location)
 				val state = sceneState.value
 				val label = requestLocationLabel ?: state.locationLabel.takeIf { state.locationLabelTarget?.matchesLocation(requestSettings, location) == true }
+
 				val cached = CachedWeather(weather, target, nowEpochSeconds, label)
 				_sceneState.update {
 					it.copy(
@@ -555,6 +572,7 @@ class WeatherSceneProvider @Inject constructor(
 						restoredSnapshot = false
 					)
 				}
+
 				cacheWrites.value = cached
 
 				lastRefreshEpochSeconds = nowEpochSeconds
@@ -575,6 +593,7 @@ class WeatherSceneProvider @Inject constructor(
 				val remaining = settings.weatherOverrideRemainingMillis(clock()) ?: return@collectLatest
 				if (remaining <= 0L) {
 					settingsRepository.expireWeatherOverride()
+
 					return@collectLatest
 				}
 
@@ -602,6 +621,7 @@ class WeatherSceneProvider @Inject constructor(
 			snapshot.locationLongitude,
 			snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
 		)
+
 		val completeSolarTimes = snapshot.sunriseEpochSeconds != null && snapshot.sunsetEpochSeconds != null
 		val progress = dayPhaseProgressFor(
 			nowEpochSeconds,
@@ -618,9 +638,12 @@ class WeatherSceneProvider @Inject constructor(
 	private fun localTiming(nowEpochSeconds: Long, state: WeatherSceneState): SceneTiming {
 		val settings = state.settings
 		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(settings)
-		val latitude = if (usesDeviceLocation) state.deviceLocation?.latitude else settings.manualLatitude
-		val longitude = if (usesDeviceLocation) state.deviceLocation?.longitude else settings.manualLongitude
-		val solarTimes = if (latitude != null && longitude != null) localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude) else null
+		val latitude = if (usesDeviceLocation) { state.deviceLocation?.latitude } else { settings.manualLatitude }
+
+		val longitude = if (usesDeviceLocation) { state.deviceLocation?.longitude } else { settings.manualLongitude }
+
+		val solarTimes = if (latitude != null && longitude != null) { localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude) } else { null }
+
 		val phase = fallbackDayPhase(nowEpochSeconds, solarTimes)
 		val progress = dayPhaseProgressFor(
 			nowEpochSeconds,
@@ -733,13 +756,15 @@ class WeatherSceneProvider @Inject constructor(
 
 	/**
 	 * Keeps [locationLabel] current: the user's own words in manual mode, a reverse-geocoded place name in device mode.
-	 * Device geocoding is cached per fix. It normally runs only for the wallpaper label, while Settings can explicitly request the same place name for its status row.
+	 * Device geocoding is cached per fix.
+	 * It normally runs only for the wallpaper label, while Settings can explicitly request the same place name for its status row.
 	 */
 	private fun refreshLocationLabel(settings: AppSettings, resolveForStatus: Boolean) {
 		if (selectedManualLocation(settings) != null) {
 			publishLocationLabel(settings, settings.manualLocationLabel)
 			geocodedKey = null
 			publishStatus()
+
 			return
 		}
 
@@ -752,12 +777,14 @@ class WeatherSceneProvider @Inject constructor(
 			publishLocationLabel(settings, null)
 			geocodedKey = null
 			publishStatus()
+
 			return
 		}
 
 		val fixKey = locationFixKey(fix)
 		if (fixKey == geocodedKey && locationLabel != null) {
 			publishStatus()
+
 			return
 		}
 
@@ -824,6 +851,7 @@ class WeatherSceneProvider @Inject constructor(
 		if (state.snapshotNotice.locationLabel == null && target.matchesLocation(settings, fix)) {
 			val updated = CachedWeather(weather, target, refreshedAt, label)
 			_sceneState.update { it.copy(snapshotNotice = updated.notice) }
+
 			cacheWrites.value = updated
 		}
 	}
@@ -868,6 +896,7 @@ class WeatherSceneProvider @Inject constructor(
 			labelLookup?.cancel()
 			labelLookup = null
 			_sceneState.update { it.copy(deviceLocation = location, locationLabel = null, locationLabelTarget = null) }
+
 			publishStatus()
 
 			geocodedKey = null

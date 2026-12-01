@@ -1,11 +1,11 @@
 package xyz.attacktive.weatherd.domain.repository
 
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.mockk.mockk
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -28,6 +28,7 @@ class WeatherCacheRepositoryTest {
 	@Test
 	fun `new repository restores complete weather with original target and successful refresh time`() = runTest {
 		val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { temporaryFolder.newFile("cache.preferences_pb") }
+
 		val logger = mockk<AppLogger>(relaxed = true)
 		val cache = WeatherCacheRepository(store, Json, logger)
 		assertNull(cache.load())
@@ -42,6 +43,7 @@ class WeatherCacheRepositoryTest {
 			refreshedAtEpochSeconds = 1_000_060L,
 			locationLabel = "Berlin"
 		)
+
 		cache.save(record)
 		val restored = WeatherCacheRepository(store, Json, logger).load()
 		assertEquals(record, restored)
@@ -50,9 +52,11 @@ class WeatherCacheRepositoryTest {
 	@Test
 	fun `malformed and unsupported cached records are unavailable rather than crashing startup`() = runTest {
 		val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { temporaryFolder.newFile("invalid.preferences_pb") }
+
 		val cache = WeatherCacheRepository(store, Json, mockk(relaxed = true))
 		for (value in listOf("not json", "{\"version\":999}")) {
 			store.edit { it[stringPreferencesKey("last_successful_weather")] = value }
+
 			assertNull(cache.load())
 		}
 	}

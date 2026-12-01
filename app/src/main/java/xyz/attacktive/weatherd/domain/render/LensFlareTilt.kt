@@ -39,6 +39,7 @@ internal class LensFlareTilt {
 			targetY = 0f
 			offsetX = 0f
 			offsetY = 0f
+
 			return
 		}
 
@@ -54,6 +55,7 @@ internal class LensFlareTilt {
 
 		if (previousFrameTimestampNanos == 0L) {
 			previousFrameTimestampNanos = timestampNanos
+
 			return
 		}
 

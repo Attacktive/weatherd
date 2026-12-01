@@ -4,6 +4,7 @@
 Requires Pillow, NumPy, and SciPy. Fetching is explicit, hash-pinned, and never runs
 at application startup. Originals are retained outside the Android source sets.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -55,6 +56,7 @@ def validate_asset_url(url: str) -> None:
 class SecureAssetRedirectHandler(HTTPRedirectHandler):
 	def redirect_request(self, req, fp, code, msg, headers, newurl):
 		validate_asset_url(newurl)
+
 		return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -76,6 +78,7 @@ def read_rgba(path: Path) -> np.ndarray:
 	with Image.open(path) as image:
 		if image.mode != "RGBA":
 			raise ValueError(f"Expected original RGBA artwork: {path}")
+
 		return np.array(image)
 
 
@@ -124,6 +127,7 @@ def soften_lower_cloud_edge(pixels: np.ndarray, fade_start: float) -> np.ndarray
 	alpha_weight = 1.0 - progress * progress * (3.0 - 2.0 * progress)
 	result[:, :, 3] = np.rint(pixels[:, :, 3] * alpha_weight[:, None]).astype(np.uint8)
 	result[result[:, :, 3] == 0] = 0
+
 	return result
 
 
@@ -140,6 +144,7 @@ def atmospheric_veil(hero: np.ndarray) -> np.ndarray:
 	result[:, :, :3] = np.rint(np.clip(blurred_color / np.maximum(blurred_alpha[:, :, None], 0.001), 0, 255)).astype(np.uint8)
 	result[:, :, 3] = np.rint(np.clip(blurred_alpha * 0.77 * 255, 0, 255)).astype(np.uint8)
 	result[result[:, :, 3] == 0] = 0
+
 	return result
 
 
@@ -153,6 +158,7 @@ def composite_cloud_patch(base: np.ndarray, donor: np.ndarray, weight: np.ndarra
 	result[:, :, :3] = np.rint(np.clip(premultiplied / np.maximum(alpha, 0.00001), 0, 255)).astype(np.uint8)
 	result[:, :, 3] = np.rint(np.clip(alpha[:, :, 0] * 255, 0, 255)).astype(np.uint8)
 	result[result[:, :, 3] == 0] = 0
+
 	return result
 
 
@@ -166,6 +172,7 @@ def seamless_repeat(pixels: np.ndarray) -> np.ndarray:
 	feather = (feather * feather * (3.0 - 2.0 * feather))[None, :, None]
 	coverage = pixels[:, :, 3:4].astype(np.float32) / 255.0
 	weight = feather * (1.0 - coverage * 0.75)
+
 	return composite_cloud_patch(pixels, np.roll(pixels, width // 2, axis=1), weight)
 
 def prepare(source_directory: Path, output_directory: Path, evaluation_only: bool = True) -> dict:
@@ -188,6 +195,7 @@ def prepare(source_directory: Path, output_directory: Path, evaluation_only: boo
 		manifest["layers"][name] = {"width": pixels.shape[1], "height": pixels.shape[0], "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 	(output_directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
 	return manifest
 
 

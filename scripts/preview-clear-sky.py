@@ -64,6 +64,7 @@ MATERIAL_GRADE = (np.array([89, 121, 153], dtype=np.float32), np.array([255, 246
 
 def smoothstep(start, end, val):
 	raw = np.clip((val - start) / (end - start), 0.0, 1.0)
+
 	return raw * raw * (3.0 - 2.0 * raw)
 
 
@@ -74,12 +75,15 @@ def cloud_grade(phase, progress):
 		sunrise = smoothstep(0, 0.5, progress)
 		daylight = smoothstep(0.5, 0.85, progress)
 		strength = sunrise * (1 - daylight)
+
 		return warm_shadow, warm_highlight, float(max(strength, 0.0))
 	if phase == 'dusk':
 		sunset_warmth = smoothstep(0.15, 0.5, progress)
 		nightfall = smoothstep(0.65, 1.0, progress)
 		strength = sunset_warmth * (1 - nightfall)
+
 		return warm_shadow, warm_highlight, float(max(strength, 0.0))
+
 	return warm_shadow, warm_highlight, 0.0
 
 
@@ -90,10 +94,13 @@ def phase_cumulus_tint(phase, progress):
 		return np.array([86, 96, 120], dtype=np.float32)
 	if phase == 'dawn':
 		sunrise = smoothstep(0.0, 0.5, progress)
+
 		return lerp(np.array([86, 96, 120], dtype=np.float32), np.array([255, 255, 255], dtype=np.float32), sunrise)
 	if phase == 'dusk':
 		nightfall = smoothstep(0.65, 1.0, progress)
+
 		return lerp(np.array([255, 255, 255], dtype=np.float32), np.array([86, 96, 120], dtype=np.float32), nightfall)
+
 	return np.array([255, 255, 255], dtype=np.float32)
 
 
@@ -104,6 +111,7 @@ def phase_sky(phase, progress):
 		'dusk': ((38, 49, 79), (232, 130, 91)),
 		'night': ((11, 16, 38), (27, 36, 80)),
 	}
+
 	grays = {'day': (150, 160, 170), 'dawn': (120, 120, 140), 'dusk': (110, 110, 130), 'night': (28, 32, 42)}
 	top, bottom = (np.array(color, dtype=np.float32) for color in gradients[phase])
 	day_top, day_bottom = (np.array(color, dtype=np.float32) for color in gradients['day'])
@@ -116,6 +124,7 @@ def phase_sky(phase, progress):
 		night_top, night_bottom = (np.array(color, dtype=np.float32) for color in gradients['night'])
 		top = lerp(lerp(day_top, top, warmth), night_top, nightfall)
 		bottom = lerp(lerp(day_bottom, bottom, warmth), night_bottom, nightfall)
+
 	return top, bottom, np.array(grays[phase], dtype=np.float32)
 
 def phase_sky_middle(phase, progress):
@@ -131,6 +140,7 @@ def phase_sky_middle(phase, progress):
 	day_bottom = np.array([169, 214, 245], dtype=np.float32)
 	day_middle = lerp(day_top, day_bottom, position)
 	middle = lerp(np.array([132, 147, 179], dtype=np.float32), day_middle, daylight)
+
 	return middle, position, 0.88 + 0.12 * daylight
 
 
@@ -140,6 +150,7 @@ NEAR_SPRITES = (
 	'cloud_cumulus_hero_soft_broad.webp',
 	'cloud_cumulus_hero_soft_broad_alt.webp',
 )
+
 FAR_SPRITES = ('cloud_cumulus_far_veil_broad.png', 'cloud_cumulus_far_veil_layered.png')
 PARTLY_BANK_SPRITE = 'cloud_overcast_hero.webp'
 # These thresholds use effective low-cloud cover, not the normalized scattered-cumulus population weight.
@@ -173,6 +184,7 @@ SPARSE_ANCHORS = (
 	(0.18, 0.34, 1.00, 1.00),
 	(0.72, 0.45, 0.82, 0.96),
 )
+
 SCATTERED_ANCHORS = (
 	(0.03, 0.31, 0.78, 0.94),
 	(0.14, 0.50, 0.88, 1.00),
@@ -185,6 +197,7 @@ SCATTERED_ANCHORS = (
 	(0.91, 0.47, 0.82, 0.92),
 	(0.99, 0.27, 0.68, 0.90),
 )
+
 PARTLY_ANCHORS = (
 	(0.03, 0.29, 0.88, 0.94),
 	(0.085, 0.65, 0.74, 0.90),
@@ -205,6 +218,7 @@ PARTLY_ANCHORS = (
 	(0.955, 0.55, 0.73, 0.89),
 	(0.985, 0.70, 0.80, 0.88),
 )
+
 BROKEN_ANCHORS = (
 	(0.02, 0.42, 0.86, 1.00),
 	(0.08, 0.23, 0.68, 0.96),
@@ -227,6 +241,7 @@ BROKEN_ANCHORS = (
 	(0.96, 0.59, 0.73, 0.90),
 	(0.995, 0.38, 0.77, 0.92),
 )
+
 FAR_ANCHORS = (
 	(0.06, 0.38, 0.92, 0.94),
 	(0.14, 0.51, 0.72, 0.78),
@@ -321,6 +336,7 @@ def lift_toward_white(color, amount):
 
 def effective_cloudiness(cloudiness, cloud_count_scale):
 	clamped_scale = float(np.clip(cloud_count_scale, CLOUD_COUNT_SCALE_MIN, CLOUD_COUNT_SCALE_MAX))
+
 	return float(np.clip(cloudiness * clamped_scale, 0, 1))
 
 
@@ -356,10 +372,13 @@ def sky(cloudiness):
 		column = top[None, :] * (1 - ramp[:, None]) + bottom[None, :] * ramp[:, None]
 	else:
 		stops = (0.0, SKY_MIDDLE_POSITION, SKY_END_POSITION)
-		column = np.stack([
-			np.interp(ramp, stops, (top[channel], middle[channel], bottom[channel]))
-			for channel in range(3)
-		], axis=1).astype(np.float32)
+		column = np.stack(
+			[
+				np.interp(ramp, stops, (top[channel], middle[channel], bottom[channel]))
+				for channel in range(3)
+			],
+			axis=1
+		).astype(np.float32)
 
 	return np.repeat(column[:, None, :], WIDTH, axis=1), top, bottom
 
@@ -383,6 +402,7 @@ def apply_sprite_lighting(patch_rgb, multiply, grade):
 		rgb = np.empty_like(patch_rgb)
 		for c in range(3):
 			rgb[:, :, c] = (slope[c] * luma + (1.0 - strength) * patch_rgb[:, :, c] + (strength * shadow[c] - 128.0 * slope[c])) * mult[c]
+
 		return np.clip(rgb, 0, 255)
 
 	return np.clip(patch_rgb * (multiply[None, None, :] / 255.0), 0, 255)
@@ -471,9 +491,11 @@ def draw_cirrus(destination, high_cloudiness, cloud_scale):
 def cumulus_style(profile, geometry, multiply, alpha):
 	if profile.kind == 'far':
 		base_height = min(WIDTH * FAR_BASE_HEIGHT_TO_WIDTH, geometry.deck_height * FAR_BASE_HEIGHT_TO_DECK) * geometry.size_scale
+
 		return base_height, geometry.deck_height * FAR_RISE, FAR_WIDTH_SCALE, FAR_HEIGHT_SCALE, FAR_ALPHA_SCALE, lift_toward_white(multiply, FAR_TINT_LIFT), alpha
 
 	base_height = min(WIDTH * NEAR_BASE_HEIGHT_TO_WIDTH, geometry.deck_height * NEAR_BASE_HEIGHT_TO_DECK) * geometry.size_scale
+
 	return base_height, 0, 1.0, 1.0, NEAR_ALPHA_SCALE, multiply, near_composition_alpha(profile.kind, alpha)
 
 
@@ -482,6 +504,7 @@ def cumulus_variant_parts(profile, index, sprite_count):
 		return (HeroPart(index % sprite_count),)
 
 	variant_index = index % sprite_count if profile.variant_indices is None else profile.variant_indices[index]
+
 	return HERO_VARIANTS[variant_index].parts
 
 
@@ -597,6 +620,7 @@ def clear_sky(cloudiness, cloud_scale=1.0, cloud_size_scale=1.0, cloud_count_sca
 	luma = 0.2126 * canvas[:, :, 0] + 0.7152 * canvas[:, :, 1] + 0.0722 * canvas[:, :, 2]
 	print(f'cloudiness={cloudiness:.2f} effective={effective:.2f} low={low:.2f} mid={mid:.2f} high={high:.2f} coverage={coverage:.2f} size={size_scale:.2f} count={cloud_count_scale:.2f} step={COVERAGE_STEPS[lower].kind}+{blend:.2f}', end=' ')
 	print(f'luma p5={np.percentile(luma, 5):5.1f} p99={np.percentile(luma, 99):5.1f} above200={(luma > 200).mean() * 100:5.2f}%')
+
 	return canvas
 
 def main():
@@ -621,6 +645,7 @@ def main():
 		image = Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8))
 		image.save(args.out)
 		print(f'{args.out}: {image.width}x{image.height}')
+
 		return
 
 	legacy = [
@@ -637,6 +662,7 @@ def main():
 		)
 		for layers in ((0.7, 0.05, 0.05), (0.05, 0.7, 0.05), (0.05, 0.05, 0.8))
 	]
+
 	strip = np.concatenate(legacy + layered, axis=1)
 	image = Image.fromarray(np.clip(strip, 0, 255).astype(np.uint8))
 	image = image.resize((image.width // 8, image.height // 5), Image.Resampling.LANCZOS)

@@ -22,7 +22,7 @@ jobs:
       contents: 'write'
     steps:
       - name: 'Validate broker dispatch'
-        if: github.event_name == 'repository_dispatch'
+        if: 'github.event_name == ''repository_dispatch'''
         env:
           BROKER_REF: ${{ github.event.client_payload.ref }}
           BROKER_WORKFLOW: ${{ github.event.client_payload.workflow }}

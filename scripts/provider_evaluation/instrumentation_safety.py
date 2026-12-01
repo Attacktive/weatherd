@@ -58,9 +58,11 @@ def main():
 		serial = select_ordinary_device(read_devices(), arguments.serial)
 	except (ValueError, OSError, subprocess.SubprocessError) as error:
 		print(f'Instrumentation preflight: {error}', file=sys.stderr)
+
 		return 1
 
 	print(f'Ordinary instrumentation device: {serial}')
+
 	return 0
 
 

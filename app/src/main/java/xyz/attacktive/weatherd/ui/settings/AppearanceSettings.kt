@@ -95,7 +95,7 @@ private fun appearanceSummary(category: AppearanceCategory, settings: AppSetting
 		if (settings.backdropScene == BackdropScene.TREESCAPE) {
 			formatTreeSeason(settings.treeSeason)
 		} else {
-			stringResource(if (settings.treesEnabled) R.string.appearance_summary_trees_on else R.string.appearance_summary_trees_off)
+			stringResource(if (settings.treesEnabled) { R.string.appearance_summary_trees_on } else { R.string.appearance_summary_trees_off })
 		}
 	)
 
@@ -114,7 +114,7 @@ private fun appearanceSummary(category: AppearanceCategory, settings: AppSetting
 	AppearanceCategory.SUN -> stringResource(
 		R.string.appearance_summary_sun,
 		formatSunStyle(settings.sunStyle),
-		stringResource(if (settings.sunVisible) R.string.appearance_summary_sun_shown else R.string.appearance_summary_sun_hidden)
+		stringResource(if (settings.sunVisible) { R.string.appearance_summary_sun_shown } else { R.string.appearance_summary_sun_hidden })
 	)
 
 	AppearanceCategory.WEATHER_EFFECTS -> stringResource(

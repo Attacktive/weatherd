@@ -7,21 +7,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.data.api.dto.ForecastResponseDto
+import xyz.attacktive.weatherd.data.api.dto.toSnapshot
 import xyz.attacktive.weatherd.data.provider.ObservedSky
 import xyz.attacktive.weatherd.data.provider.WeatherComparisonCapture
 import xyz.attacktive.weatherd.data.provider.WeatherComparisonSample
 import xyz.attacktive.weatherd.data.provider.WeatherSampleStatus
-import xyz.attacktive.weatherd.data.api.dto.ForecastResponseDto
-import xyz.attacktive.weatherd.data.api.dto.toSnapshot
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CloudLayers
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.WeatherCondition
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 
 class WeatherComparisonReportTest {
 	@Test
@@ -40,6 +40,7 @@ class WeatherComparisonReportTest {
 			sunsetEpochSeconds = null,
 			locationLongitude = 12.4964
 		)
+
 		val sample = WeatherComparisonSample.fromSnapshot(WeatherProviderType.ITALIA_METEO, snapshot)
 		val report = WeatherComparisonCapture(1_700_000_100L, listOf(sample)).toReport(ObservedSky.CLEAR, "3.8.28")
 
@@ -59,6 +60,7 @@ class WeatherComparisonReportTest {
 		val dto = Json { ignoreUnknownKeys = true }.decodeFromString<ForecastResponseDto>(
 			"""{"latitude":41.9028,"longitude":12.4964,"current":{"time":1700000000,"interval":900,"weather_code":1,"is_day":1,"temperature_2m":23.5,"precipitation":1.5,"wind_speed_10m":5.0,"cloud_cover":18}}"""
 		)
+
 		val snapshot = dto.toSnapshot()
 		val sample = WeatherComparisonSample.fromSnapshot(WeatherProviderType.ITALIA_METEO, snapshot)
 		val report = WeatherComparisonCapture(1_700_000_100L, listOf(sample)).toReport(ObservedSky.RAIN, "test")
@@ -79,6 +81,7 @@ class WeatherComparisonReportTest {
 			precipitationMillimeters = 3.0,
 			precipitationWindow = PrecipitationWindow(3600, PrecipitationWindowDirection.FOLLOWING)
 		)
+
 		val report = WeatherComparisonCapture(valid, listOf(sample)).toReport(ObservedSky.RAIN, "test")
 
 		assertTrue(report.contains("Precipitation window: following 60 min"))

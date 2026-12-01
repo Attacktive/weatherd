@@ -142,6 +142,7 @@ class RunnerTest(unittest.TestCase):
 			'collection': collection,
 			'scheduled_at_epoch_seconds': captured_at
 		}
+
 		(directory / 'run.json').write_text(json.dumps(run_payload))
 
 		station_payload = {
@@ -154,6 +155,7 @@ class RunnerTest(unittest.TestCase):
 				}
 			]
 		}
+
 		(directory / 'station.json').write_text(json.dumps(station_payload))
 
 		capture_payload = {
@@ -175,6 +177,7 @@ class RunnerTest(unittest.TestCase):
 				}
 			]
 		}
+
 		(directory / 'capture.json').write_text(json.dumps(capture_payload))
 		(directory / 'report.txt').write_text('Tester observed: UNSURE\n')
 
@@ -185,6 +188,7 @@ class RunnerTest(unittest.TestCase):
 			'match': {'status': status, 'reason': reason, 'samples': []},
 			'matched_at_utc': '2026-10-21T00:00:00Z'
 		}
+
 		if attempts is not None:
 			payload['match']['attempts'] = attempts
 
@@ -292,6 +296,7 @@ class RunnerTest(unittest.TestCase):
 				'rawOb': 'METAR LIRF 210420Z 00000KT CAVOK 21/10 Q1013',
 				'metarType': 'METAR'
 			}]
+
 			with patch('time.time', return_value=1792560000), patch('provider_evaluation.observations.fetch_observations', return_value={'records': updated_records}):
 				result = match_run(run)
 
@@ -376,8 +381,10 @@ class RunnerTest(unittest.TestCase):
 			'match': match_capture(capture, station, [sample_observation()]),
 			'matched_at_utc': '2026-10-21T04:21:00Z'
 		}
+
 		result['match']['attempts'] = attempts
 		(run / 'match-0001.json').write_text(json.dumps(result))
+
 		return result
 
 	def _assert_retained_accuracy(self, root):

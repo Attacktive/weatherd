@@ -8,8 +8,8 @@ import kotlinx.coroutines.test.runTest
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
@@ -27,7 +27,6 @@ import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.OverrideClockReading
 import xyz.attacktive.weatherd.domain.model.SceneMode
-import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -37,6 +36,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.appliedTo
 import xyz.attacktive.weatherd.domain.model.defaultAppSettings
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
+import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsRepositoryTest {
@@ -275,6 +275,7 @@ class SettingsRepositoryTest {
 			sceneSimulatorDayPhase = DayPhase.NIGHT,
 			sceneSimulatorCelestialProgress = 0.8f
 		)
+
 		val preset = AppearancePresetSnapshot(
 			backdropScene = BackdropScene.BEACH,
 			showWeatherLabel = true,
@@ -340,6 +341,7 @@ class SettingsRepositoryTest {
 			lensFlareMotionEnabled = true,
 			labelVerticalPosition = 0.5f
 		)
+
 		val excludedMutation = SettingsMutation.FrameRate(FrameRateCap.FPS_10)
 		val expected = preset.appliedTo(original).copy(frameRateCap = FrameRateCap.FPS_10)
 
@@ -358,6 +360,7 @@ class SettingsRepositoryTest {
 	fun `legacy settings keep classic sun and default appearance restores it`() = runTest {
 		val store = dataStore()
 		store.edit { it[stringPreferencesKey("sun_color_preset")] = SunColorPreset.GOLDEN.name }
+
 		val repository = SettingsRepository(store)
 		assertEquals(SunStyle.CLASSIC, repository.settings.first().sunStyle)
 		assertEquals(SunColorPreset.GOLDEN, repository.settings.first().sunColorPreset)
@@ -391,6 +394,7 @@ class SettingsRepositoryTest {
 	fun `legacy settings keep default through clouds sunbeams and default appearance restores it`() = runTest {
 		val store = dataStore()
 		store.edit { it[stringPreferencesKey("sun_color_preset")] = SunColorPreset.GOLDEN.name }
+
 		val repository = SettingsRepository(store)
 		assertEquals(SunbeamMode.THROUGH_CLOUDS, repository.settings.first().sunbeamMode)
 
@@ -428,6 +432,7 @@ class SettingsRepositoryTest {
 			sceneSimulatorEnabled = true,
 			sceneMode = SceneMode.FULL_SIMULATION
 		)
+
 		val after = before.copy(
 			frameRateCap = FrameRateCap.FPS_10,
 			sceneSimulatorEnabled = false,
@@ -452,6 +457,7 @@ class SettingsRepositoryTest {
 	fun `restore clears timed correction even when devices have equal boot counts`() = runTest {
 		val store = dataStore()
 		val source = SettingsRepository(store) { OverrideClockReading(1_000_000L, 10_000L, 4, "source") }
+
 		source.update(listOf(SettingsMutation.ShowLocationLabel(true), SettingsMutation.SetWeatherOverride(7, 60)))
 		val destination = SettingsRepository(store) { OverrideClockReading(1_100_000L, 20_000L, 4, "destination") }
 
@@ -500,6 +506,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(1_000_000L, 10_000L, 4)
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
 		now = OverrideClockReading(500_000L, 1_210_000L, 4)
 		val restored = SettingsRepository(store) { now }.settings.first()
@@ -517,6 +524,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(10_000_000L, 10_000L, null, "process-one")
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
 		now = OverrideClockReading(1_000_000L, 1_810_000L, null, "process-one")
 		assertEquals(1_800_000L, SettingsRepository(store) { now }.settings.first().weatherOverrideRemainingMillis(now))
@@ -530,6 +538,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(10_000_000L, 10_000L, null, "process-one")
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
 		now = OverrideClockReading(10_600_000L, 20L, null, "process-two")
 		assertEquals(3_000_000L, SettingsRepository(store) { now }.settings.first().weatherOverrideRemainingMillis(now))
@@ -543,6 +552,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(10_000_000L, 10_000L, null, "process-one")
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(7, 60)))
 		now = OverrideClockReading(13_600_000L, 20L, null, "process-two")
 		assertEquals(SceneMode.LIVE, SettingsRepository(store) { now }.settings.first().sceneMode)
@@ -555,6 +565,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(10_000_000L, 100L, 1)
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(2, 30)))
 		now = OverrideClockReading(9_000_000L, 50L, 2)
 		assertEquals(1_800_000L, repository.settings.first().weatherOverrideRemainingMillis(now))
@@ -571,6 +582,7 @@ class SettingsRepositoryTest {
 	fun `only selected location changes cancel weather override`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(1, null)))
 		repository.update(listOf(SettingsMutation.WeatherProvider(WeatherProviderType.MET_NORWAY), SettingsMutation.UseDeviceLocation(true)))
 		assertEquals(SceneMode.WEATHER_OVERRIDE, repository.settings.first().sceneMode)
@@ -586,6 +598,7 @@ class SettingsRepositoryTest {
 	fun `clearing inactive manual location and changing only its label do not cancel device override`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }
+
 		repository.update(listOf(SettingsMutation.ManualLocation(1.0, 2.0, "one"), SettingsMutation.UseDeviceLocation(true)))
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(5, null), SettingsMutation.ClearManualLocation))
 		assertEquals(SceneMode.WEATHER_OVERRIDE, repository.settings.first().sceneMode)
@@ -598,6 +611,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(1_000_000L, 100L, 1)
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(5, 30)))
 		now = OverrideClockReading(2_800_000L, 10L, 2)
 		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
@@ -610,6 +624,7 @@ class SettingsRepositoryTest {
 	fun `weather override remains active when advanced simulator is disabled`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(4, null), SettingsMutation.SceneSimulatorEnabled(false)))
 		assertEquals(SceneMode.WEATHER_OVERRIDE, repository.settings.first().sceneMode)
 	}
@@ -618,6 +633,7 @@ class SettingsRepositoryTest {
 	fun `disabling full simulation clears selection and reenabling does not restore it`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }
+
 		repository.update(listOf(SettingsMutation.SceneSimulatorEnabled(true), SettingsMutation.SceneModeSelection(SceneMode.FULL_SIMULATION)))
 		repository.update(listOf(SettingsMutation.SceneSimulatorEnabled(false), SettingsMutation.SceneSimulatorEnabled(true)))
 		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
@@ -630,7 +646,9 @@ class SettingsRepositoryTest {
 			it[booleanPreferencesKey("scene_simulator_enabled")] = false
 			it[booleanPreferencesKey("scene_simulator_active")] = true
 		}
+
 		val repository = SettingsRepository(store, true) { OverrideClockReading(1_000L, 100L, 1) }
+
 		assertEquals(SceneMode.FULL_SIMULATION, repository.settings.first().sceneMode)
 	}
 
@@ -642,7 +660,9 @@ class SettingsRepositoryTest {
 			it[booleanPreferencesKey("scene_simulator_active")] = true
 			it[intPreferencesKey("scene_simulator_preset_index")] = 8
 		}
+
 		val repository = SettingsRepository(store, false) { OverrideClockReading(1_000L, 100L, 1) }
+
 		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
 		repository.update(listOf(SettingsMutation.SceneSimulatorEnabled(true)))
 		assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
@@ -654,6 +674,7 @@ class SettingsRepositoryTest {
 		val store = dataStore()
 		var now = OverrideClockReading(10_000_000L, 100L, 1)
 		val repository = SettingsRepository(store) { now }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(2, 30)))
 		now = OverrideClockReading(10_600_000L, 20L, 2)
 		assertEquals(1_200_000L, SettingsRepository(store) { now }.settings.first().weatherOverrideRemainingMillis(now))
@@ -668,6 +689,7 @@ class SettingsRepositoryTest {
 	fun `incomplete manual location still selects device and only changing effective target cancels`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }
+
 		repository.update(listOf(SettingsMutation.SetWeatherOverride(1, null), SettingsMutation.UseDeviceLocation(false)))
 		assertEquals(SceneMode.WEATHER_OVERRIDE, repository.settings.first().sceneMode)
 		repository.update(listOf(SettingsMutation.ManualLocation(1.0, 2.0, "one")))
@@ -695,7 +717,9 @@ class SettingsRepositoryTest {
 			it[booleanPreferencesKey("scene_simulator_active")] = true
 			it[intPreferencesKey("scene_simulator_preset_index")] = 9
 		}
+
 		val repository = SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }
+
 		assertEquals(SceneMode.FULL_SIMULATION, repository.settings.first().sceneMode)
 		assertEquals(9, repository.settings.first().sceneSimulatorPresetIndex)
 		repository.update(listOf(SettingsMutation.SceneModeSelection(SceneMode.LIVE)))

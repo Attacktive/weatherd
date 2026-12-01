@@ -25,7 +25,7 @@ internal fun storedTreeSeason(preferences: Preferences): TreeSeason {
 }
 
 /** Pin the initial season before any DataStore writer can change the clean/legacy distinction. */
-internal class TreeSeasonDefaultsMigration: DataMigration<Preferences> {
+internal class TreeSeasonDefaultsMigration : DataMigration<Preferences> {
 	override suspend fun shouldMigrate(currentData: Preferences) =
 		currentData[TREE_SEASON_PREFERENCE_KEY] == null || currentData[TREE_SEASON_PREFERENCE_KEY] == "ORIGINAL"
 

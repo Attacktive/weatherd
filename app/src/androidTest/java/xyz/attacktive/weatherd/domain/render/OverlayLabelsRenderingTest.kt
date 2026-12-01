@@ -107,7 +107,7 @@ class OverlayLabelsRenderingTest {
 
 	private fun render(width: Int, height: Int, position: Float, labels: OverlayLabels = OverlayLabels("Rain · 10°", "Rome"), baselines: MutableList<Float>? = null): Bitmap {
 		val bitmap = createBitmap(width, height)
-		val canvas = object: Canvas(bitmap) {
+		val canvas = object : Canvas(bitmap) {
 			override fun drawText(text: String, x: Float, y: Float, paint: Paint) {
 				baselines?.add(y)
 				super.drawText(text, x, y, paint)
@@ -126,6 +126,7 @@ class OverlayLabelsRenderingTest {
 		)
 
 		renderer.renderOverlayLabels(canvas, width, height, params)
+
 		return bitmap
 	}
 
@@ -169,6 +170,7 @@ class OverlayLabelsRenderingTest {
 
 		bitmap.recycle()
 		assertTrue("The enabled line must produce visible text", bounds.width() > 0 && bounds.height() > 0)
+
 		return bounds
 	}
 }

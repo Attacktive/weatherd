@@ -66,6 +66,7 @@ class TreeSeasonDefaultsMigrationTest {
 		val legacy = emptyPreferences().toMutablePreferences().apply {
 			this[booleanPreferencesKey("trees_enabled")] = true
 		}
+
 		assertTrue(migration.shouldMigrate(legacy))
 
 		val upgraded = migration.migrate(legacy)
@@ -76,6 +77,7 @@ class TreeSeasonDefaultsMigrationTest {
 		val explicit = emptyPreferences().toMutablePreferences().apply {
 			this[TREE_SEASON_PREFERENCE_KEY] = TreeSeason.WINTER.name
 		}
+
 		assertFalse(migration.shouldMigrate(explicit))
 	}
 
@@ -85,6 +87,7 @@ class TreeSeasonDefaultsMigrationTest {
 		val original = emptyPreferences().toMutablePreferences().apply {
 			this[TREE_SEASON_PREFERENCE_KEY] = "ORIGINAL"
 		}
+
 		assertTrue(migration.shouldMigrate(original))
 		assertEquals(TreeSeason.SPRING.name, migration.migrate(original)[TREE_SEASON_PREFERENCE_KEY])
 

@@ -7,18 +7,21 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
+import xyz.attacktive.weatherd.di.ComparisonMetNo
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
+import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindow
-import xyz.attacktive.weatherd.domain.model.PrecipitationWindowDirection
 import xyz.attacktive.weatherd.domain.model.definition
 import xyz.attacktive.weatherd.domain.repository.LocationRepository
-import xyz.attacktive.weatherd.di.ComparisonMetNo
 
-/** One explicitly requested comparison. No location, forecast, or diagnostic report is persisted. */
+/**
+ * One explicitly requested comparison.
+ * No location, forecast, or diagnostic report is persisted.
+ */
 class WeatherComparisonService @Inject constructor(
 	private val locationRepository: LocationRepository,
 	private val openMeteoWeatherProvider: OpenMeteoWeatherProvider,
@@ -138,7 +141,10 @@ data class WeatherComparisonSample(
 	}
 }
 
-/** Shareable by explicit tester action only. Report contains no coordinates or location labels. */
+/**
+ * Shareable by explicit tester action only.
+ * Report contains no coordinates or location labels.
+ */
 data class WeatherComparisonCapture(
 	val capturedAtEpochSeconds: Long,
 	val samples: List<WeatherComparisonSample>
@@ -173,8 +179,10 @@ private fun PrecipitationWindow?.descriptionAt(validAtEpochSeconds: Long?): Stri
 		return "unknown (provider interval unavailable)"
 	}
 
-	val start = if (direction == PrecipitationWindowDirection.PRECEDING) validAtEpochSeconds - durationSeconds else validAtEpochSeconds
-	val end = if (direction == PrecipitationWindowDirection.FOLLOWING) validAtEpochSeconds + durationSeconds else validAtEpochSeconds
+	val start = if (direction == PrecipitationWindowDirection.PRECEDING) { validAtEpochSeconds - durationSeconds } else { validAtEpochSeconds }
+
+	val end = if (direction == PrecipitationWindowDirection.FOLLOWING) { validAtEpochSeconds + durationSeconds } else { validAtEpochSeconds }
+
 	val duration = if (durationSeconds % 60 == 0) {
 		"${durationSeconds / 60} min"
 	} else {

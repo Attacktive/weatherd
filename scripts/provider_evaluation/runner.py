@@ -79,6 +79,7 @@ def clone_config(source, name):
 		'fastboot.forceColdBoot': 'yes',
 		'fastboot.forceFastBoot': 'no',
 	})
+
 	return ''.join(f'{key}={value}\n' for key, value in values.items())
 
 
@@ -98,18 +99,22 @@ def _record_clone_ledger(output, name, source_path, source, generated, target, r
 	ledger.mkdir(parents=True, exist_ok=False)
 	write_once(ledger / 'source-config.ini', source)
 	write_once(ledger / 'generated-config.ini', generated)
-	write_json(ledger / 'creation.json', {
-		'created_at_utc': utc_now(),
-		'source_config': str(source_path),
-		'source_sha256': hashlib.sha256(source).hexdigest(),
-		'generated_sha256': hashlib.sha256(generated.encode()).hexdigest(),
-		'output_avd': str(target),
-		'output_registry': str(registry),
-		'baseline': 'source-config.ini',
-		'build_input': 'generated-config.ini',
-		'changes': ['New AVD identity', 'Cold boot', 'No disk images, snapshots, accounts, or photos copied'],
-		'rebuild': 'With the clone stopped and absent, recreate output_avd/config.ini from build_input and output_registry from registry.ini. Never restore over the source AVD.',
-	})
+	write_json(
+		ledger / 'creation.json',
+		{
+			'created_at_utc': utc_now(),
+			'source_config': str(source_path),
+			'source_sha256': hashlib.sha256(source).hexdigest(),
+			'generated_sha256': hashlib.sha256(generated.encode()).hexdigest(),
+			'output_avd': str(target),
+			'output_registry': str(registry),
+			'baseline': 'source-config.ini',
+			'build_input': 'generated-config.ini',
+			'changes': ['New AVD identity', 'Cold boot', 'No disk images, snapshots, accounts, or photos copied'],
+			'rebuild': 'With the clone stopped and absent, recreate output_avd/config.ini from build_input and output_registry from registry.ini. Never restore over the source AVD.',
+		}
+	)
+
 	return ledger
 
 
@@ -134,6 +139,7 @@ def clone_avd(source_name, name, output, avd_root, sdk):
 	target.mkdir()
 	write_once(target / 'config.ini', generated)
 	write_once(registry, registry_text)
+
 	return target
 
 
@@ -182,6 +188,7 @@ def _sdk_tool(tool_name):
 		raise ValueError(f'Untrusted SDK tool: {tool_name}')
 
 	tool_path = sdk_path() / relative_path
+
 	return str(tool_path)
 
 
@@ -202,6 +209,7 @@ def _spawn_sdk_tool(tool_name, arguments, stdout=None, stderr=None, start_new_se
 def adb(serial, *arguments, timeout=30):
 	require_emulator_serial(serial)
 	result = _run_sdk_tool('adb', ['-s', serial, *arguments], timeout=timeout)
+
 	return result.stdout
 
 
@@ -297,6 +305,7 @@ def _wait_for_boot(serial, process, log_path, timeout=240):
 
 		if _is_boot_completed(serial):
 			require_clone(serial)
+
 			return serial
 
 		time.sleep(2)
@@ -309,6 +318,7 @@ def boot(port, output):
 	require_emulator_serial(serial)
 	if _is_device_attached(serial):
 		require_clone(serial)
+
 		return serial
 
 	ledger = Path(output) / 'emulator' / CLONE_NAME
@@ -316,12 +326,16 @@ def boot(port, output):
 		raise ValueError('Create the clone and its evidence ledger before booting')
 
 	process, stamp, log_path = _start_emulator_process(port, ledger)
-	write_json(ledger / f'boot-{stamp}.json', {
-		'started_at_utc': utc_now(),
-		'pid': process.pid,
-		'serial': serial,
-		'log': str(log_path),
-	})
+	write_json(
+		ledger / f'boot-{stamp}.json',
+		{
+			'started_at_utc': utc_now(),
+			'pid': process.pid,
+			'serial': serial,
+			'log': str(log_path),
+		}
+	)
+
 	return _wait_for_boot(serial, process, log_path)
 
 
@@ -336,11 +350,13 @@ def _check_pre_fetch_expiry(capture, matches, latest_match, previous_attempts):
 	if capture_age > AWC_RETENTION_SECONDS:
 		attempts = previous_attempts if previous_attempts >= MATCH_RETRY_BOUND_ATTEMPTS else previous_attempts + 1
 		original_reason = latest_match.get('reason') if matches else None
+
 		return ('retention_exceeded', 'Capture is outside AWC recent retention; an archived observation source is required', original_reason, attempts)
 
 	if capture_age > MATCH_RETRY_BOUND_SECONDS:
 		original_reason = latest_match.get('reason') if matches else 'Capture age exceeds 48 hours'
 		attempts = previous_attempts if previous_attempts >= MATCH_RETRY_BOUND_ATTEMPTS else previous_attempts + 1
+
 		return ('max_age_exceeded', original_reason, original_reason, attempts)
 
 	if previous_attempts >= MATCH_RETRY_BOUND_ATTEMPTS:
@@ -378,9 +394,11 @@ def _record_match_attempt(directory, stamp, result, latest):
 
 		result['retained_matched_at_utc'] = latest.get('matched_at_utc')
 		write_json(directory / f'rematch-{stamp}.json', result)
+
 		return latest
 
 	write_json(directory / f'match-{stamp}.json', result)
+
 	return result
 
 
@@ -417,7 +435,9 @@ def match_run(directory):
 			'reason': reason,
 			'original_reason': original_reason
 		}
+
 		result = _build_match_result(capture, station, match)
+
 		return _record_match_attempt(directory, stamp, result, latest)
 
 	current_attempt = previous_attempts + 1
@@ -431,6 +451,7 @@ def match_run(directory):
 
 	_apply_match_bounds(match, current_attempt, capture['captured_at_epoch_seconds'])
 	result = _build_match_result(capture, station, match)
+
 	return _record_match_attempt(directory, stamp, result, latest)
 
 
@@ -519,6 +540,7 @@ def _execute_capture(serial, station_id, directory, run_id):
 		'observation_status': matched['match'].get('status'),
 		'reason': matched['match'].get('reason'),
 	}
+
 	print(json.dumps(result_payload, indent=2), flush=True)
 
 
@@ -535,6 +557,7 @@ def capture_run(serial, station_id, output, collection, scheduled_at=None):
 		'collection': collection,
 		'scheduled_at_epoch_seconds': scheduled_at,
 	}
+
 	write_json(directory / 'run.json', run_metadata)
 	try:
 		_execute_capture(serial, station_id, directory, run_id)
@@ -581,6 +604,7 @@ def _evaluate_routine_runs(run_directories):
 	rate = 0.0
 	if attempts > 0:
 		rate = successes / attempts
+
 	return {
 		'attempt_count': attempts,
 		'success_count': successes,
@@ -612,6 +636,7 @@ def summary(output):
 	result['collection_failures'] = failures
 	result['routine_collection'] = _evaluate_routine_runs(run_directories)
 	result['provider_availability_denominator'] = 'Total obtained provider samples in routine runs with non-EXCLUDED match revisions (collection failures excluded, no observation deduplication)'
+
 	return result
 
 
@@ -641,11 +666,14 @@ def _rematch_pending(pending):
 def _record_missed_schedule(output, scheduled, next_scheduled):
 	ledger = output / 'schedule'
 	ledger.mkdir(parents=True, exist_ok=True)
-	write_json(ledger / f'missed-{time.time_ns()}.json', {
-		'last_scheduled_epoch_seconds': scheduled,
-		'next_scheduled_epoch_seconds': next_scheduled,
-		'reason': 'Collection exceeded a schedule boundary; no catch-up captures',
-	})
+	write_json(
+		ledger / f'missed-{time.time_ns()}.json',
+		{
+			'last_scheduled_epoch_seconds': scheduled,
+			'next_scheduled_epoch_seconds': next_scheduled,
+			'reason': 'Collection exceeded a schedule boundary; no catch-up captures',
+		}
+	)
 
 
 def collect(args):
@@ -705,6 +733,7 @@ def _build_parser():
 	matcher.add_argument('directory', type=Path)
 	summarizer = sub.add_parser('summarize')
 	summarizer.add_argument('--output', type=Path, default=Path('captures/provider-evaluation'))
+
 	return parser
 
 

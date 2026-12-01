@@ -139,6 +139,7 @@ class DiagnosticJournal(
 		}
 
 		var totalBytes = allLines.sumOf { it.toByteArray(Charsets.UTF_8).size + 1 }
+
 		while (totalBytes > maxBytes && allLines.isNotEmpty()) {
 			val removed = allLines.removeAt(0)
 			totalBytes -= (removed.toByteArray(Charsets.UTF_8).size + 1)
@@ -180,7 +181,7 @@ class DiagnosticJournal(
 
 	fun recordStorageFailed(failed: Boolean) {
 		synchronized(lock) {
-			updateHealthProperty("storageFailed", if (failed) 1L else 0L)
+			updateHealthProperty("storageFailed", if (failed) { 1L } else { 0L })
 		}
 	}
 
@@ -256,11 +257,12 @@ class DiagnosticJournal(
 			file.seek(offset)
 			file.readFully(tail)
 			val lastNewline = tail.lastIndexOf('\n'.code.toByte())
-			file.setLength(if (lastNewline < 0) 0L else offset + lastNewline + 1L)
+			file.setLength(if (lastNewline < 0) { 0L } else { offset + lastNewline + 1L })
 			file.fd.sync()
 		}
 
 		recordDroppedEvent()
+
 		return 1L
 	}
 
@@ -302,6 +304,7 @@ class DiagnosticJournal(
 		}
 
 		val newlineIndex = bytes.indexOf('\n'.code.toByte())
+
 		return if (newlineIndex == -1) {
 			bytes.size
 		} else {
@@ -315,6 +318,7 @@ class DiagnosticJournal(
 		}
 
 		val newlineIndex = bytes.lastIndexOf('\n'.code.toByte())
+
 		return if (newlineIndex == -1) {
 			0
 		} else {
@@ -344,6 +348,7 @@ class DiagnosticJournal(
 		}
 
 		val text = String(bytes, startIndex, endIndex - startIndex, Charsets.UTF_8)
+
 		return text.split('\n').filter { it.isNotEmpty() }
 	}
 
@@ -354,6 +359,7 @@ class DiagnosticJournal(
 				fos.write(text.toByteArray(Charsets.UTF_8))
 				fos.fd.sync()
 			}
+
 			atomicMove(tempFile, target)
 		} catch (e: Exception) {
 			tempFile.delete()

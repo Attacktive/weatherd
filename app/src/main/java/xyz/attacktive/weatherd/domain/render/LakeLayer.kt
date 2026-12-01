@@ -49,6 +49,7 @@ internal class LakeLayer(private val resources: Resources) {
 		synchronized(LakeLayer::class.java) {
 			if (banks == null || reflectedBanks == null) {
 				val options = BitmapFactory.Options().apply { inScaled = false }
+
 				val land = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.lake_banks, options))
 				val reflection = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.lake_banks_reflected, options))
 				reflectedBanks = reflection

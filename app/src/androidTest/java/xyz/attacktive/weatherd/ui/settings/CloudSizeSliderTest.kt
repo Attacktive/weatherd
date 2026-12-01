@@ -79,6 +79,7 @@ class CloudSizeSliderTest {
 
 		val description = instrumentation.targetContext.getString(R.string.content_description_reset_to_default, label(126))
 		val reset = waitForNode("reset button") { it.contentDescription?.toString() == description }
+
 		click(reset)
 		waitForLabel(100)
 		assertNoWarning()
@@ -101,6 +102,7 @@ class CloudSizeSliderTest {
 		showSlider(1f)
 		waitForLabel(100)
 		scenario.onActivity { value = 1.4f }
+
 		waitForLabel(140)
 		waitForWarning()
 		assertEquals(1.4f, checkNotNull(slider().rangeInfo).current, 0f)
@@ -112,6 +114,7 @@ class CloudSizeSliderTest {
 		showSlider(1f)
 		waitForLabel(100)
 		val bounds = Rect().also { slider().getBoundsInScreen(it) }
+
 		val downTime = SystemClock.uptimeMillis()
 		val startX = bounds.exactCenterX()
 		val targetX = bounds.left + bounds.width() * 0.9f

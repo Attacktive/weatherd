@@ -89,16 +89,19 @@ class MoonSizeSettingsRepositoryTest {
 		dataStore.edit { preferences ->
 			preferences[floatPreferencesKey("moon_size_scale")] = 0.25f
 		}
+
 		assertEquals(0.5f, SettingsRepository(dataStore).settings.first().moonSizeScale, 0.0001f)
 
 		dataStore.edit { preferences ->
 			preferences[floatPreferencesKey("moon_size_scale")] = 2.85f
 		}
+
 		assertEquals(2.0f, SettingsRepository(dataStore).settings.first().moonSizeScale, 0.0001f)
 
 		dataStore.edit { preferences ->
 			preferences[floatPreferencesKey("moon_size_scale")] = Float.NaN
 		}
+
 		assertEquals(1.0f, SettingsRepository(dataStore).settings.first().moonSizeScale, 0.0001f)
 	}
 

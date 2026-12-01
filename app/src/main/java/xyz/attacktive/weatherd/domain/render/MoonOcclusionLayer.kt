@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.domain.render
 
+import kotlin.math.roundToInt
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -7,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
-import kotlin.math.roundToInt
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 
 /** Separates lunar light transmission from star blocking without changing cloud artwork or painting a black disc. */
@@ -54,7 +54,7 @@ internal class MoonOcclusionLayer {
 			return null
 		}
 
-		val motionTime = if (params.windScale == 0f) 0f else timeSeconds
+		val motionTime = if (params.windScale == 0f) { 0f } else { timeSeconds }
 		if (matchesCloudInputs(width, height, params, motionTime, layoutDay)) {
 			return null
 		}
@@ -65,10 +65,12 @@ internal class MoonOcclusionLayer {
 		cachedTime = motionTime
 		cachedLayoutDay = layoutDay
 		val mask = cloudMask ?: CloudMask().also { cloudMask = it }
+
 		mask.bitmap.eraseColor(Color.TRANSPARENT)
 		mask.canvas.save()
 		mask.canvas.scale(MASK_SIZE / bounds.width(), MASK_SIZE / bounds.height())
 		mask.canvas.translate(-bounds.left, -bounds.top)
+
 		return mask.canvas
 	}
 
@@ -123,6 +125,7 @@ internal class MoonOcclusionLayer {
 		val currentSprite = phase?.sprite ?: return
 		if (!hasOcclusion) {
 			canvas.drawBitmap(currentSprite, null, bounds, paint)
+
 			return
 		}
 
@@ -146,7 +149,8 @@ internal class MoonOcclusionLayer {
 			val missingOpacity = lunarAlpha * cloudAlpha
 			val visibleDiscOpacity = (lunarAlpha * (255 - cloudAlpha) * opacity).roundToInt()
 			val denominator = 255 * 255 - visibleDiscOpacity
-			val alpha = if (missingOpacity == 0) 0 else (255 * missingOpacity + denominator / 2) / denominator
+			val alpha = if (missingOpacity == 0) { 0 } else { (255 * missingOpacity + denominator / 2) / denominator }
+
 			mask.pixels[index] = alpha shl 24
 		}
 

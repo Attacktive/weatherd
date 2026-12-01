@@ -1,5 +1,7 @@
 package xyz.attacktive.weatherd.domain.render
 
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -8,12 +10,10 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import androidx.core.graphics.withTranslation
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
-import androidx.core.graphics.withTranslation
 
 /**
  * The submitted cloud-mountain artwork anchors the horizon under the live sky and weather.
@@ -158,12 +158,18 @@ internal class CloudMountainLayer(private val resources: Resources) {
 	private companion object {
 		// Two tiny foothill groups and one farther valley light, normalized to the unchanged artwork.
 		val LIGHT_ANCHORS = floatArrayOf(
-			0.356f, 0.511f,
-			0.364f, 0.507f,
-			0.371f, 0.512f,
-			0.681f, 0.470f,
-			0.688f, 0.474f,
-			0.537f, 0.405f
+			0.356f,
+			0.511f,
+			0.364f,
+			0.507f,
+			0.371f,
+			0.512f,
+			0.681f,
+			0.470f,
+			0.688f,
+			0.474f,
+			0.537f,
+			0.405f
 		)
 
 		@Volatile

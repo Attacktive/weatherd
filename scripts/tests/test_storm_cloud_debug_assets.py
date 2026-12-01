@@ -66,6 +66,7 @@ class DebugCloudAssetsTest(unittest.TestCase):
 			("pillow==11.3.0", "numpy==2.0.2", "scipy==1.13.1"),
 			assets.packages_for_version((3, 9)),
 		)
+
 		self.assertEqual(assets.LEGACY_PACKAGES, assets.packages_for_version((3, 11)))
 
 	def test_modern_python_uses_current_dependencies(self):
@@ -73,6 +74,7 @@ class DebugCloudAssetsTest(unittest.TestCase):
 			("pillow==13.0.0", "numpy==2.5.4", "scipy==1.18.1"),
 			assets.packages_for_version((3, 12)),
 		)
+
 		self.assertEqual(assets.MODERN_PACKAGES, assets.packages_for_version((3, 13)))
 
 	def test_rejects_unsupported_python(self):

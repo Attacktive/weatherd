@@ -143,6 +143,7 @@ def phase_plan(include_instrumentation):
 		"Dependency/cache setup": ("setup-start", "setup-end"),
 		"Gradle static/build gate": ("static-start", "static-end"),
 	}
+
 	gates = ("static",)
 
 	if include_instrumentation:
@@ -151,6 +152,7 @@ def phase_plan(include_instrumentation):
 			"Wait for static/build after boot": ("emulator-ready", "instrumentation-start"),
 			"Connected Gradle invocation": ("instrumentation-start", "instrumentation-end"),
 		})
+
 		gates = ("static", "instrumentation")
 
 	return phases, gates

@@ -31,6 +31,7 @@ class InstrumentationTimeoutTest(unittest.TestCase):
 				"import sys\n"
 				"print('adb-probe ' + ' '.join(sys.argv[1:]), flush=True)\n"
 			)
+
 			adb.chmod(0o755)
 
 			gradle = root / "gradlew"
@@ -44,6 +45,7 @@ class InstrumentationTimeoutTest(unittest.TestCase):
 				"else:\n"
 				"    sys.exit(int(os.environ['GRADLE_TEST_STATUS']))\n"
 			)
+
 			gradle.chmod(0o755)
 
 			environment = dict(
@@ -54,6 +56,7 @@ class InstrumentationTimeoutTest(unittest.TestCase):
 				WEATHERD_INSTRUMENTATION_TIMEOUT_SECONDS=str(timeout_seconds),
 				ANDROID_SERIAL="emulator-5554"
 			)
+
 			result = subprocess.run(
 				["bash", "scripts/ci/overlap-test-gate.sh", "instrumentation"],
 				cwd=root,

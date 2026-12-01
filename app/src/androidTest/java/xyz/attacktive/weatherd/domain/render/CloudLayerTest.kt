@@ -396,7 +396,6 @@ class CloudLayerTest {
 			val g = Color.green(pixel)
 			val b = Color.blue(pixel)
 			val luminance = (0.2126f * r + 0.7152f * g + 0.0722f * b).toInt()
-
 			if (luminance >= 220) {
 				assertTrue("Highlights should be warm (R >= B): r=$r, b=$b", r >= b)
 				highlightChecked = true
@@ -440,6 +439,7 @@ class CloudLayerTest {
 	private fun opaqueArea(bitmap: Bitmap): Int {
 		val pixels = IntArray(bitmap.width * bitmap.height)
 		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+
 		return pixels.count { Color.alpha(it) > 0 }
 	}
 
@@ -452,6 +452,7 @@ class CloudLayerTest {
 
 		val pixels = IntArray(bitmap.width * height)
 		bitmap.getPixels(pixels, 0, bitmap.width, 0, top, bitmap.width, height)
+
 		return pixels.count { Color.alpha(it) > 0 }
 	}
 

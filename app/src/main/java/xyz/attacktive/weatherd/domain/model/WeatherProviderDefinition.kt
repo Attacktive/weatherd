@@ -46,7 +46,7 @@ internal fun interface WeatherCoverage {
 	fun contains(latitude: Double, longitude: Double): Boolean
 }
 
-private object GlobalCoverage: WeatherCoverage {
+private object GlobalCoverage : WeatherCoverage {
 	override fun contains(latitude: Double, longitude: Double) = latitude in -90.0..90.0 && longitude in -180.0..180.0
 }
 
@@ -55,7 +55,7 @@ private data class RectangularCoverage(
 	val latitudeMax: Double,
 	val longitudeMin: Double,
 	val longitudeMax: Double
-): WeatherCoverage {
+) : WeatherCoverage {
 	override fun contains(latitude: Double, longitude: Double) = latitude in latitudeMin..latitudeMax && longitude in longitudeMin..longitudeMax
 }
 
@@ -63,7 +63,7 @@ private data class RectangularCoverage(
  * DWD publishes ICON-D2 on a rotated latitude/longitude grid whose pole is 170°W, 40°N.
  * Checking the native rotated bounds avoids treating empty corners of Open-Meteo's remapped storage rectangle as forecast coverage.
  */
-private object DwdIconD2Coverage: WeatherCoverage {
+private object DwdIconD2Coverage : WeatherCoverage {
 	override fun contains(latitude: Double, longitude: Double): Boolean {
 		val geographicLongitude = Math.toRadians(longitude)
 		val geographicLatitude = Math.toRadians(latitude)
@@ -83,7 +83,7 @@ private object DwdIconD2Coverage: WeatherCoverage {
  * MeteoSwiss ICON uses a rotated latitude/longitude grid.
  * These projected bounds mirror the trimmed CH1/CH2 grids Open-Meteo currently publishes, so Weatherd does not probe a regional model outside its usable domain.
  */
-private object MeteoSwissCoverage: WeatherCoverage {
+private object MeteoSwissCoverage : WeatherCoverage {
 	override fun contains(latitude: Double, longitude: Double): Boolean {
 		val longitudeRadians = Math.toRadians(longitude)
 		val latitudeRadians = Math.toRadians(latitude)

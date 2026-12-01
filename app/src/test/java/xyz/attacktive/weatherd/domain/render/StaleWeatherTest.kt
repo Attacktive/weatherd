@@ -1,10 +1,5 @@
 package xyz.attacktive.weatherd.domain.render
 
-import android.content.Context
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +7,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,10 +20,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
-import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.GeoLocation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
@@ -93,6 +93,7 @@ class StaleWeatherTest {
 
 		val name = CompletableDeferred<String?>()
 		coEvery { fixture.geocoder.placeName(52.52, 13.40) } coAnswers { name.await() }
+
 		fixture.settings.value = fixture.settings.value.copy(showLocationLabel = true)
 		fixture.offline()
 		val restored = fixture.provider()
@@ -187,6 +188,7 @@ class StaleWeatherTest {
 			sceneMode = SceneMode.WEATHER_OVERRIDE,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "SNOW" }
 		)
+
 		runCurrent()
 		fixture.offline()
 		provider.refresh(1_000_060L, force = true)
@@ -221,13 +223,16 @@ class StaleWeatherTest {
 		private val locations = mockk<LocationRepository> {
 			coEvery { currentLocation() } returns GeoLocation(52.52, 13.40)
 		}
+
 		private val preferences = mockk<SettingsRepository> {
 			every { defaults } returns AppSettings()
 			every { this@mockk.settings } returns this@Fixture.settings
 		}
+
 		private val photos = mockk<PhotoBackgroundRepository> {
 			every { state } returns MutableStateFlow(PhotoBackgroundState(emptySet()))
 		}
+
 		private val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { temporaryFolder.newFile("weather.preferences_pb") }
 		private val logger = mockk<AppLogger>(relaxed = true)
 		private val cache = WeatherCacheRepository(store, Json, logger)

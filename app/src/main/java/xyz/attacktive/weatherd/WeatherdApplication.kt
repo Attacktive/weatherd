@@ -10,7 +10,7 @@ import xyz.attacktive.weatherd.platform.UnlockWeatherRefreshMonitor
 import xyz.attacktive.weatherd.widget.ClockWidgetUpdates
 
 @HiltAndroidApp
-class WeatherdApplication: Application(), Configuration.Provider {
+class WeatherdApplication : Application(), Configuration.Provider {
 	@Inject lateinit var unlockWeatherRefreshMonitor: UnlockWeatherRefreshMonitor
 	@Inject lateinit var clockWidgetUpdates: ClockWidgetUpdates
 

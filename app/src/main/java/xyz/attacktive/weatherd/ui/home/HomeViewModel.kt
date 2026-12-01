@@ -28,7 +28,7 @@ class HomeViewModel @Inject constructor(
 	private val photoBackgroundRepository: PhotoBackgroundRepository,
 	private val settingsRepository: SettingsRepository,
 	val lensFlareMotionSensor: LensFlareMotionSensor
-): ViewModel() {
+) : ViewModel() {
 	private val simulatorSettingsMutex = Mutex()
 
 	/** One immutable selection and weather snapshot shared with the live wallpaper. */
@@ -38,11 +38,11 @@ class HomeViewModel @Inject constructor(
 	suspend fun refreshWhileVisible() = sceneProvider.refreshWhileVisible()
 
 	fun setSceneSimulatorActive(active: Boolean) {
-		updateSceneSimulator { SettingsMutation.SceneModeSelection(if (active) SceneMode.FULL_SIMULATION else SceneMode.LIVE) }
+		updateSceneSimulator { SettingsMutation.SceneModeSelection(if (active) { SceneMode.FULL_SIMULATION } else { SceneMode.LIVE }) }
 	}
 
 	fun toggleSceneSimulator() {
-		updateSceneSimulator { SettingsMutation.SceneModeSelection(if (it.sceneMode == SceneMode.FULL_SIMULATION) SceneMode.LIVE else SceneMode.FULL_SIMULATION) }
+		updateSceneSimulator { SettingsMutation.SceneModeSelection(if (it.sceneMode == SceneMode.FULL_SIMULATION) { SceneMode.LIVE } else { SceneMode.FULL_SIMULATION }) }
 	}
 
 	fun changeSceneSimulatorPreset(step: Int) {

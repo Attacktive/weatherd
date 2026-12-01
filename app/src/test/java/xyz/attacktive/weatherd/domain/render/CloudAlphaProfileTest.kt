@@ -20,6 +20,7 @@ class CloudAlphaProfileTest {
 	@Test
 	fun bottomEdgeUsesAlphaRatherThanRgbOrImageRectangle() {
 		val pixels = IntArray(16) { 0x00ffffff }
+
 		pixels[4] = 0xff123456.toInt()
 		pixels[9] = 0xff123456.toInt()
 		pixels[14] = 0xff123456.toInt()
@@ -74,6 +75,7 @@ class CloudAlphaProfileTest {
 	@Test
 	fun aTransparentColumnPreventsFalseFullWidthCoverage() {
 		val pixels = IntArray(4 * 8) { -1 }
+
 		for (y in 0 until 8) {
 			pixels[y * 4 + 2] = 0
 		}
@@ -97,6 +99,7 @@ class CloudAlphaProfileTest {
 	@Test
 	fun profilesDoNotRetainTheMutablePixelBuffer() {
 		val pixels = IntArray(16) { -1 }
+
 		val profile = CloudAlphaProfile.fromPixels(4, 4, pixels)
 		pixels.fill(0)
 		assertEquals(1f, profile.lowerEdgeAt(0.5f), 0f)

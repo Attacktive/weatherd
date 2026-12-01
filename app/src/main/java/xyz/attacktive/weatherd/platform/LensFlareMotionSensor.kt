@@ -16,7 +16,7 @@ import xyz.attacktive.weatherd.domain.render.LensFlareTilt
 
 /** One non-wake-up motion subscription and neutral pose for the preview and visible wallpaper engines. */
 @Singleton
-class LensFlareMotionSensor @Inject constructor(@ApplicationContext context: Context): SensorEventListener {
+class LensFlareMotionSensor @Inject constructor(@ApplicationContext context: Context) : SensorEventListener {
 	private val sensorManager = context.getSystemService(SensorManager::class.java)
 	private val sensor = findLensFlareMotionSensor(sensorManager)
 	private val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)

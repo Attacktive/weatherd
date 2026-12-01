@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.widget
 
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -34,11 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
-import kotlin.math.roundToInt
 import xyz.attacktive.weatherd.R
 
 @AndroidEntryPoint
-class ClockWidgetConfigurationActivity: ComponentActivity() {
+class ClockWidgetConfigurationActivity : ComponentActivity() {
 	@Inject lateinit var updates: ClockWidgetUpdates
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +54,7 @@ class ClockWidgetConfigurationActivity: ComponentActivity() {
 
 		setContent {
 			var opacity by rememberSaveable { mutableIntStateOf(clockOpacity(this, id)) }
+
 			val now = System.currentTimeMillis()
 			val locale = resources.configuration.locales[0]
 			val pattern = clockPattern(locale, DateFormat.is24HourFormat(this@ClockWidgetConfigurationActivity))
@@ -98,6 +99,7 @@ internal fun ClockWidgetConfigurationContent(opacity: Int, onOpacityChange: (Int
 		Slider(value = opacity.toFloat(), onValueChange = { onOpacityChange(it.roundToInt()) }, valueRange = 0f..100f)
 		Row {
 			TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+
 			Button(onClick = onSave) { Text(stringResource(R.string.save)) }
 		}
 	}

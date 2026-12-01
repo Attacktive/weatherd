@@ -57,7 +57,12 @@ class WeatherClockWidgetLayoutTest {
 				weather = root.findViewById(R.id.clock_weather)
 				date.text = "Wed, Sep 30"
 				weather.text = "☀ −18°"
-				weather.visibility = if (showWeather) View.VISIBLE else View.GONE
+				weather.visibility = if (showWeather) {
+					View.VISIBLE
+				} else {
+					View.GONE
+				}
+
 				val w = (width * metrics.density).toInt()
 				val h = (height * metrics.density).toInt()
 				root.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
@@ -157,6 +162,7 @@ class WeatherClockWidgetLayoutTest {
 					setTextViewText(R.id.clock_weather, "☀︎ -18°")
 					setViewVisibility(R.id.clock_weather, View.VISIBLE)
 				}
+
 				assertNarrowHeader(views, context)
 			}
 		}
@@ -174,6 +180,7 @@ class WeatherClockWidgetLayoutTest {
 				setTextViewText(R.id.clock_weather, "☀︎ -18°")
 				setViewVisibility(R.id.clock_weather, View.VISIBLE)
 			}
+
 			assertNarrowHeader(views, publisher, 260, 64)
 			assertNarrowHeader(views, host, 260, 64)
 		}
@@ -201,7 +208,12 @@ class WeatherClockWidgetLayoutTest {
 		assertTrue("Date line clipped vertically", date.layout.height <= date.height + 1)
 		assertTrue("Time line clipped vertically", time.layout.height <= time.height + 1)
 		assertTrue("Time text clipped horizontally", time.paint.measureText(time.text.toString()) <= time.width + 1)
-		val visibleEnd = if (date.layout.getEllipsisCount(0) > 0) date.layout.getEllipsisStart(0) else date.layout.getLineVisibleEnd(0)
+		val visibleEnd = if (date.layout.getEllipsisCount(0) > 0) {
+			date.layout.getEllipsisStart(0)
+		} else {
+			date.layout.getLineVisibleEnd(0)
+		}
+
 		assertTrue("Date has no recognizable visible characters", date.text.take(visibleEnd).any { it.isLetterOrDigit() })
 	}
 }

@@ -1,13 +1,13 @@
 package xyz.attacktive.weatherd.diagnostics
 
-import android.content.Context
-import io.mockk.mockk
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import android.content.Context
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,12 +52,14 @@ class DiagnosticsTest {
 		val diagnostics = Diagnostics(mockk<Context>(), { journal }, backgroundScope, StandardTestDispatcher(testScheduler))
 		runCurrent()
 		val enabling = async { diagnostics.setEnabled(true) }
+
 		runCurrent()
 
 		assertTrue(enabling.await().isSuccess)
 		assertTrue(diagnostics.state.value.storageFailed)
 		assertTrue(journal.hasStorageFailed())
 		val clearing = async { diagnostics.clear() }
+
 		runCurrent()
 
 		assertTrue(clearing.await().isSuccess)
@@ -76,6 +78,7 @@ class DiagnosticsTest {
 		assertTrue(diagnostics.state.value.enabled)
 		assertTrue(diagnostics.state.value.storageFailed)
 		val clearing = async { diagnostics.clear() }
+
 		runCurrent()
 		assertTrue(clearing.await().isSuccess)
 		diagnostics.record("after_repair")
@@ -95,6 +98,7 @@ class DiagnosticsTest {
 		val diagnostics = Diagnostics(mockk<Context>(), { reopened }, backgroundScope, StandardTestDispatcher(testScheduler))
 		runCurrent()
 		repeat(1000) { diagnostics.record("queued_after_restart") }
+
 		val queueLosses = diagnostics.state.value.droppedEvents
 		runCurrent()
 

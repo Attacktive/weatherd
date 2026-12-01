@@ -97,6 +97,7 @@ class SeasonalCelebrationSettingsRepositoryTest {
 				forcedHolidayCelebration = HolidayCelebration.CHRISTMAS
 			)
 		)
+
 		val preset = AppSettings(seasonalCelebrationsEnabled = false).toAppearancePresetSnapshot()
 
 		repository.applyAppearancePreset(preset)

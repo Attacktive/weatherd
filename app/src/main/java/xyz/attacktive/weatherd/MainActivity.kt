@@ -29,7 +29,7 @@ import xyz.attacktive.weatherd.ui.settings.SettingsScreen
 import xyz.attacktive.weatherd.ui.theme.WeatherdTheme
 
 @AndroidEntryPoint
-class MainActivity: ComponentActivity() {
+class MainActivity : ComponentActivity() {
 	private val requestLocationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
 		// The wallpaper reads the granted permission on its next refresh, so there's nothing to do here.
 	}
@@ -105,6 +105,7 @@ class MainActivity: ComponentActivity() {
 			"flags" to (launchIntent?.flags ?: 0).toString(16),
 			"restored" to (restored?.toString() ?: "not_applicable")
 		)
+
 		when (event) {
 			"activity_created" -> {
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

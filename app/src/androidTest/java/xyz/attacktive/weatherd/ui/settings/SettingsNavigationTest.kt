@@ -6,8 +6,8 @@ import kotlinx.coroutines.runBlocking
 import android.Manifest
 import android.app.UiAutomation
 import android.content.res.Configuration
-import android.graphics.Rect
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -29,8 +29,8 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import dagger.hilt.android.EntryPointAccessors
 import org.junit.After
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -38,13 +38,13 @@ import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.MainActivity
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.data.provider.ProviderEvaluationEntryPoint
-import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.model.BackdropScene
-import xyz.attacktive.weatherd.domain.model.TreeSeason
-import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.SceneMode
+import xyz.attacktive.weatherd.domain.model.TreeSeason
+import xyz.attacktive.weatherd.domain.model.TreeStyle
+import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 
 @RunWith(AndroidJUnit4::class)
 class SettingsNavigationTest {
@@ -117,7 +117,9 @@ class SettingsNavigationTest {
 
 			clickText(R.string.backdrop_metropolis)
 			waitUntil("Metropolis selection persisted") { runBlocking { repository.settings.first().backdropScene == BackdropScene.METROPOLIS } }
+
 			waitUntil("Backdrop menu dismissed") { !isVisible(R.string.backdrop_classic_scenes) && !isVisible(R.string.backdrop_beach) }
+
 			clickText(R.string.backdrop_metropolis)
 			scrollTo(R.string.backdrop_metropolis)
 			waitForNode("Metropolis marked as selected") {
@@ -147,6 +149,7 @@ class SettingsNavigationTest {
 			instrumentation.targetContext.applicationContext,
 			ProviderEvaluationEntryPoint::class.java
 		).settingsRepository()
+
 		val original = repository.settings.first()
 
 		try {
@@ -168,7 +171,12 @@ class SettingsNavigationTest {
 						return 0
 					}
 
-					var count = if (node.isVisibleToUser && matchesText(node, text(R.string.section_tree_season))) 1 else 0
+					var count = if (node.isVisibleToUser && matchesText(node, text(R.string.section_tree_season))) {
+						1
+					} else {
+						0
+					}
+
 					for (index in 0 until node.childCount) {
 						count += countSeasonLabels(node.getChild(index))
 					}
@@ -189,6 +197,7 @@ class SettingsNavigationTest {
 			instrumentation.targetContext.applicationContext,
 			ProviderEvaluationEntryPoint::class.java
 		).settingsRepository()
+
 		val original = repository.settings.first()
 
 		fun treeToggle() = waitForNode("Trees switch") { it.isCheckable }
@@ -197,6 +206,7 @@ class SettingsNavigationTest {
 			repository.save(original.copy(backdropScene = BackdropScene.TREESCAPE, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN))
 			val summary = instrumentation.targetContext.getString(R.string.appearance_summary_scenery, text(R.string.backdrop_treescape), text(R.string.tree_season_autumn))
 			waitForNode("Treescape summary shows Season instead of the suppressed overlay preference") { matchesText(it, summary) }
+
 			clickText(R.string.appearance_category_scenery)
 			scrollTo(R.string.label_trees)
 			assertFalse("Treescape must disable the extra Trees switch", treeToggle().isEnabled)
@@ -210,6 +220,7 @@ class SettingsNavigationTest {
 			clickText(R.string.tree_season_autumn)
 			clickText(R.string.tree_season_winter)
 			waitUntil("Treescape Season remains editable") { runBlocking { repository.settings.first().treeSeason == TreeSeason.WINTER } }
+
 			scenario.recreate()
 			assertVisible(R.string.tree_season_winter)
 			assertTrue("Changing Treescape season must retain the saved Trees choice", repository.settings.first().treesEnabled)
@@ -228,11 +239,14 @@ class SettingsNavigationTest {
 			repository.save(repository.settings.first().copy(backdropScene = BackdropScene.NONE))
 			waitUntil("Saved Trees choice restored outside Treescape") {
 				val toggle = findNode(automation.rootInActiveWindow) { it.isVisibleToUser && it.isCheckable }
+
 				toggle?.isEnabled == true && AccessibilityNodeInfoCompat.wrap(toggle).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE
 			}
+
 			assertTrue("Saved shape becomes editable again", waitForNode(text(R.string.tree_style_broadleaf)) { matchesText(it, text(R.string.tree_style_broadleaf)) }.isEnabled)
 			clickSettingSwitch(R.string.label_trees)
 			waitUntil("Trees remain independently switchable elsewhere") { runBlocking { !repository.settings.first().treesEnabled } }
+
 			repository.save(repository.settings.first().copy(backdropScene = BackdropScene.TREESCAPE))
 			scrollTo(R.string.section_tree_season)
 			assertVisible(R.string.tree_season_winter)
@@ -250,6 +264,7 @@ class SettingsNavigationTest {
 			instrumentation.targetContext.applicationContext,
 			ProviderEvaluationEntryPoint::class.java
 		).settingsRepository()
+
 		val original = repository.settings.first()
 		val position = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, 25)
 
@@ -260,6 +275,7 @@ class SettingsNavigationTest {
 			clickText(R.string.celestial_path_fixed)
 			clickText(R.string.celestial_path_arc)
 			waitUntil("Celestial arc selected") { runBlocking { repository.settings.first().celestialArcEnabled } }
+
 			scenario.recreate()
 			scrollTo(R.string.celestial_path_arc)
 			assertTrue(findNode(automation.rootInActiveWindow) { matchesText(it, position) } == null)
@@ -267,6 +283,7 @@ class SettingsNavigationTest {
 			clickText(R.string.celestial_path_arc)
 			clickText(R.string.celestial_path_fixed)
 			waitUntil("Fixed celestial path selected") { runBlocking { !repository.settings.first().celestialArcEnabled } }
+
 			scrollToSlider(position)
 		} finally {
 			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.CelestialArcEnabled(original.celestialArcEnabled)))
@@ -318,6 +335,7 @@ class SettingsNavigationTest {
 
 			clickSettingSwitch(R.string.label_show_sun)
 			waitUntil("Sun disabled") { runBlocking { !repository.settings.first().sunVisible } }
+
 			waitUntil("Sun position control hidden") { findNode(automation.rootInActiveWindow) { matchesText(it, positionText(25)) } == null }
 
 			assertEquals(0.25f, repository.settings.first().sunHorizontalPosition, 0.0001f)
@@ -358,10 +376,13 @@ class SettingsNavigationTest {
 			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.LensFlareEnabled(true), SettingsMutation.RainbowSize(1f)))
 			clickText(R.string.appearance_category_sun)
 			waitUntil("Sun detail") { !isVisible(R.string.settings_tab_weather) }
+
 			scrollToRainbowSize(100)
 			setRainbowProgress(1.4f, 100)
 			waitUntil("rainbow size persisted at 140%") { runBlocking { repository.settings.first().rainbowSizeScale == 1.4f } }
+
 			waitForNode("140% size label") { matchesText(it, rainbowSizeText(140)) }
+
 			if (InstrumentationRegistry.getArguments().getString("rainbowEvidence") == "true") {
 				automation.takeScreenshot()?.let { screenshot ->
 					File(instrumentation.targetContext.getExternalFilesDir(null), "rainbow-size-settings.png").outputStream().use {
@@ -375,7 +396,9 @@ class SettingsNavigationTest {
 			scrollTo(R.string.label_lens_flare)
 			clickLensFlareSwitch()
 			waitUntil("Lens flare disabled") { runBlocking { !repository.settings.first().lensFlareEnabled } }
+
 			waitUntil("Rainbow size hidden") { findNode(automation.rootInActiveWindow) { matchesText(it, rainbowSizeText(140)) } == null }
+
 			assertEquals(1.4f, repository.settings.first().rainbowSizeScale, 0.0001f)
 			clickLensFlareSwitch()
 			scrollToRainbowSize(140)
@@ -384,9 +407,11 @@ class SettingsNavigationTest {
 			val reset = instrumentation.targetContext.getString(R.string.content_description_reset_to_default, rainbowSizeText(140))
 			click(waitForNode("Rainbow size reset") { it.contentDescription?.toString() == reset })
 			waitUntil("rainbow size reset persisted") { runBlocking { repository.settings.first().rainbowSizeScale == 1f } }
+
 			scrollToRainbowSize(100)
 			setRainbowProgress(0.6f, 100)
 			waitUntil("rainbow size persisted at 60%") { runBlocking { repository.settings.first().rainbowSizeScale == 0.6f } }
+
 			scrollToRainbowSize(60)
 		} finally {
 			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.LensFlareEnabled(original.lensFlareEnabled), SettingsMutation.RainbowSize(original.rainbowSizeScale)))
@@ -407,10 +432,12 @@ class SettingsNavigationTest {
 		waitUntil("$labelText slider") {
 			val root = automation.rootInActiveWindow
 			val label = findNode(root) { it.isVisibleToUser && matchesText(it, labelText) }
+
 			val labelBounds = Rect()
 			label?.getBoundsInScreen(labelBounds)
 			val sliderVisible = label != null && findNode(root) {
 				val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+
 				it.isVisibleToUser && it.rangeInfo != null && bounds.top >= labelBounds.bottom && it.actionList.any { action -> action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
 			} != null
 
@@ -429,6 +456,7 @@ class SettingsNavigationTest {
 		waitUntil("$labelText slider") {
 			val root = automation.rootInActiveWindow
 			val label = findNode(root) { it.isVisibleToUser && matchesText(it, labelText) }
+
 			val labelBounds = Rect()
 			label?.getBoundsInScreen(labelBounds)
 			slider = if (label == null) {
@@ -436,6 +464,7 @@ class SettingsNavigationTest {
 			} else {
 				findNode(root) {
 					val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+
 					it.isVisibleToUser && it.rangeInfo != null && bounds.top >= labelBounds.bottom
 				}
 			}
@@ -454,9 +483,12 @@ class SettingsNavigationTest {
 
 	private fun clickSettingSwitch(@StringRes label: Int) {
 		val labelNode = waitForNode(text(label)) { matchesText(it, text(label)) }
+
 		val labelBounds = Rect().also { labelNode.getBoundsInScreen(it) }
+
 		val toggle = waitForNode("${text(label)} switch") {
 			val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+
 			it.isCheckable && bounds.centerY() in labelBounds.top..(labelBounds.bottom + labelBounds.height() * 2)
 		}
 
@@ -485,6 +517,7 @@ class SettingsNavigationTest {
 			scrollTo(category)
 			clickText(category)
 			waitUntil("category tabs hidden") { !isVisible(R.string.settings_tab_weather) }
+
 			assertVisible(category)
 			clickDescription(R.string.content_description_back)
 			assertVisible(R.string.settings_title)
@@ -548,6 +581,7 @@ class SettingsNavigationTest {
 		scrollAwayFromTop(R.string.appearance_category_scenery, R.string.appearance_category_presets)
 		clickText(R.string.appearance_category_presets)
 		waitUntil("preset category open") { !isVisible(R.string.settings_tab_weather) }
+
 		clickDescription(R.string.content_description_back)
 		assertVisible(R.string.settings_title)
 		assertScrolledTo(R.string.appearance_category_scenery, R.string.appearance_category_presets)
@@ -596,6 +630,7 @@ class SettingsNavigationTest {
 				assertVisible(R.string.settings_title)
 				clickDescription(R.string.content_description_back)
 				waitForNode("Home Settings button") { it.contentDescription == text(R.string.content_description_settings) }
+
 				assertSystemBars(light, scenePreview = true)
 				clickDescription(R.string.content_description_settings)
 				openClouds()
@@ -617,6 +652,7 @@ class SettingsNavigationTest {
 	fun homeControlsAvoidSystemBarsAndDisplayCutouts() {
 		clickDescription(R.string.content_description_back)
 		waitForNode("Home Settings button") { it.contentDescription == text(R.string.content_description_settings) }
+
 		val resolver = instrumentation.targetContext.contentResolver
 		val originalAutoRotation = Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0)
 		val originalUserRotation = Settings.System.getInt(resolver, Settings.System.USER_ROTATION, 0)
@@ -647,12 +683,15 @@ class SettingsNavigationTest {
 	private fun waitForDisplayRotation(rotation: Int) = waitUntil("display rotation $rotation") {
 		var currentRotation = -1
 		scenario.onActivity { currentRotation = it.window.decorView.display.rotation }
+
 		currentRotation == rotation
 	}
 
 	private fun assertHomeControlsWithinSafeBounds() {
 		val settingsButton = waitForNode("Home Settings button") { it.contentDescription == text(R.string.content_description_settings) }
+
 		val wallpaperButton = waitForNode("Set as live wallpaper button") { matchesText(it, text(R.string.set_as_live_wallpaper)) }
+
 		val controlBounds = listOf(settingsButton, wallpaperButton).map { node ->
 			var target = node
 			while (!target.isClickable && target.parent != null) {
@@ -707,6 +746,7 @@ class SettingsNavigationTest {
 				false
 			}
 		}
+
 		clickText(R.string.settings_tab_advanced)
 		waitUntil("Advanced tab selected") { isVisible(R.string.section_preview_tools) }
 	}
@@ -778,7 +818,12 @@ class SettingsNavigationTest {
 	}
 
 	private fun scrollTabStrip(forward: Boolean) {
-		val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+		val action = if (forward) {
+			AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+		} else {
+			AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+		}
+
 		val scroller = findNode(automation.rootInActiveWindow) { node ->
 			node.isVisibleToUser && node.className != "android.widget.ScrollView" && node.actionList.any { it.id == action }
 		}
@@ -815,6 +860,7 @@ class SettingsNavigationTest {
 
 	private fun isVisible(@StringRes label: Int, prefix: Boolean = false): Boolean {
 		val expected = text(label, prefix)
+
 		return findNode(automation.rootInActiveWindow) {
 			it.isVisibleToUser && matchesText(it, expected, prefix)
 		} != null
@@ -822,6 +868,7 @@ class SettingsNavigationTest {
 
 	private fun text(@StringRes label: Int, prefix: Boolean = false): String {
 		val value = instrumentation.targetContext.getString(label)
+
 		return if (prefix) {
 			value.substringBefore('%').trimEnd()
 		} else {
@@ -831,6 +878,7 @@ class SettingsNavigationTest {
 
 	private fun matchesText(node: AccessibilityNodeInfo, label: String, prefix: Boolean = false): Boolean {
 		val value = node.text?.toString() ?: return false
+
 		return value == label || (value.startsWith(label) && (prefix || value.getOrNull(label.length) == '\n'))
 	}
 
@@ -882,10 +930,12 @@ class SettingsNavigationTest {
 	private fun StringBuilder.appendTree(node: AccessibilityNodeInfo?, depth: Int) {
 		if (node == null) {
 			appendLine("  ".repeat(depth) + "<no root>")
+
 			return
 		}
 
 		val bounds = Rect().also { node.getBoundsInScreen(it) }
+
 		appendLine("${"  ".repeat(depth)}${node.packageName}/${node.className} text=${node.text} description=${node.contentDescription} visible=${node.isVisibleToUser} bounds=$bounds")
 		for (index in 0 until node.childCount) {
 			appendTree(node.getChild(index), depth + 1)
@@ -913,6 +963,7 @@ class SettingsNavigationTest {
 			instrumentation.targetContext.applicationContext,
 			ProviderEvaluationEntryPoint::class.java
 		).settingsRepository()
+
 		val original = repository.settings.first()
 
 		try {
@@ -931,9 +982,12 @@ class SettingsNavigationTest {
 			pressSystemBack()
 
 			val label = waitForNode("mid-level clouds") { matchesText(it, text(R.string.simulator_mid_clouds), prefix = true) }
+
 			val labelBounds = Rect().also { label.getBoundsInScreen(it) }
+
 			val next = waitForNode("next simulator condition") {
 				val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+
 				matchesText(it, ">") && bounds.centerY() in labelBounds.top..labelBounds.bottom && bounds.width() > 0
 			}
 
@@ -954,13 +1008,19 @@ class SettingsNavigationTest {
 			}
 
 			val hint = waitForNode("birthday hint at ${width}dp") { matchesText(it, text(R.string.birthday_hint)) }
+
 			val label = waitForNode("birthday label at ${width}dp") { matchesText(it, text(R.string.birthday_enable)) }
+
 			val labelBounds = Rect().also { label.getBoundsInScreen(it) }
+
 			val hintBounds = Rect().also { hint.getBoundsInScreen(it) }
+
 			val toggle = waitForNode("birthday switch at ${width}dp") {
 				val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+
 				it.isCheckable && bounds.centerY() in labelBounds.top..(labelBounds.bottom + labelBounds.height())
 			}
+
 			val toggleBounds = Rect().also { toggle.getBoundsInScreen(it) }
 
 			assertTrue("Birthday description intersects its switch at ${width}dp: $hintBounds / $toggleBounds", hintBounds.top >= toggleBounds.bottom)
@@ -1014,6 +1074,7 @@ class SettingsNavigationTest {
 			waitUntil("Force celebration enabled") { runBlocking { repository.settings.first().forceHolidayCelebration } }
 
 			waitUntil("Halloween option visible") { isVisible(R.string.holiday_celebration_halloween) }
+
 			assertVisible(R.string.holiday_celebration_christmas)
 			assertVisible(R.string.holiday_celebration_new_year)
 

@@ -15,6 +15,7 @@ SOURCES = {
 	"sheet": "9d359d853dfffd5e5d361091444a98666ae740feb692f920b9c0c38d94405e00",
 	"hero": "517e689b9bcd882deeb77c42fa152c6f43f59a7e4650235fcdc51cd58581eff3",
 }
+
 LAYERS = ("upper", "hero", "distant", "veil")
 PROCESSING_VERSION = 4
 MODERN_PACKAGES = ("pillow==13.0.0", "numpy==2.5.4", "scipy==1.18.1")
@@ -51,6 +52,7 @@ def verified_layer(output: Path, name: str, details: dict) -> bool:
 def prepared(output: Path = OUTPUT) -> bool:
 	try:
 		manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+
 		return (
 			manifest["evaluation_only"] is True
 			and manifest["processing_version"] == PROCESSING_VERSION

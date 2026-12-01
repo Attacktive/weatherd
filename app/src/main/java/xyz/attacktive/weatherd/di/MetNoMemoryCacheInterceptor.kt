@@ -57,6 +57,7 @@ internal class MetNoMemoryCacheInterceptor : Interceptor {
 		}
 
 		synchronized(lock) { entries.remove(key) }
+
 		return cacheResponse(key, network, now)
 	}
 
@@ -71,8 +72,10 @@ internal class MetNoMemoryCacheInterceptor : Interceptor {
 			expiresAtMillis = expiryFor(network, now) ?: (now + REVALIDATION_RETRY_MILLIS),
 			lastModified = network.header("Last-Modified") ?: previous.lastModified
 		)
+
 		network.body.close()
 		store(key, updated)
+
 		return updated.responseFor(request)
 	}
 
@@ -97,6 +100,7 @@ internal class MetNoMemoryCacheInterceptor : Interceptor {
 				expiresAtMillis = expiry,
 				lastModified = network.header("Last-Modified")
 			)
+
 			store(key, cached)
 		}
 

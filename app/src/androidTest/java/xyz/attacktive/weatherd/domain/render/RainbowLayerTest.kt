@@ -34,9 +34,13 @@ class RainbowLayerTest {
 		val image = render()
 		try {
 			val column = (image.height / 2 until image.height).map { y -> image.getPixel(image.width / 2, y) }
+
 			val visible = column.withIndex().filter { Color.alpha(it.value) >= 5 }
+
 			val cool = visible.minBy { Color.red(it.value) - Color.blue(it.value) }
+
 			val warm = visible.maxBy { Color.red(it.value) - Color.blue(it.value) }
+
 			assertTrue("The arc must separate cool inner and warm outer spectral bands", cool.index < warm.index)
 			assertTrue("Inner spectral light must contain more blue than red", Color.blue(cool.value) > Color.red(cool.value))
 			assertTrue("Outer spectral light must contain more red than blue", Color.red(warm.value) > Color.blue(warm.value))
@@ -53,8 +57,11 @@ class RainbowLayerTest {
 			image.eraseColor(sky)
 			RainbowLayer().draw(Canvas(image), image.width / 2f, image.height / 2f, DayPhase.DAY)
 			val column = (image.height / 2 until image.height).map { y -> image.getPixel(image.width / 2, y) }
+
 			val cool = column.withIndex().minBy { Color.red(it.value) - Color.blue(it.value) }
+
 			val warm = column.withIndex().maxBy { Color.red(it.value) - Color.blue(it.value) }
+
 			assertTrue("The cool edge must precede the warm edge against opaque sky", cool.index < warm.index)
 			assertTrue("The inner edge must contribute blue", Color.blue(cool.value) > Color.blue(sky))
 			assertTrue("The outer edge must contribute red", Color.red(warm.value) > Color.red(sky))

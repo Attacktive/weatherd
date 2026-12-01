@@ -19,6 +19,7 @@ class HumidityScenePaletteTest {
 					windFactor = 0.3f,
 					skyColorPreset = preset
 				)
+
 				val humid = clear.copy(humidityHazeDensity = 0.25f)
 
 				assertEquals("$phase $preset", skyGradientFor(clear), skyGradientFor(humid))

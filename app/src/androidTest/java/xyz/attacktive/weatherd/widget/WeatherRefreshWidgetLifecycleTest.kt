@@ -33,6 +33,7 @@ class WeatherRefreshWidgetLifecycleTest {
 			scenario.onActivity { activity ->
 				val provider = ComponentName(activity, WeatherRefreshWidgetProvider::class.java)
 				val info = AppWidgetManager.getInstance(activity).installedProviders.first { it.provider == provider }
+
 				val size = (96 * activity.resources.displayMetrics.density).toInt()
 				host = DefaultWidgetHostView(activity)
 				host.setAppWidget(AppWidgetManager.INVALID_APPWIDGET_ID, info)
@@ -102,7 +103,7 @@ class WeatherRefreshWidgetLifecycleTest {
 		assertEquals("unexpected", provider.refreshBindingStatus(malformed, 101))
 	}
 
-	private class DefaultWidgetHostView(context: Context): AppWidgetHostView(context) {
+	private class DefaultWidgetHostView(context: Context) : AppWidgetHostView(context) {
 		var defaultLaunches = 0
 
 		override fun getDefaultView(): View = super.getDefaultView().apply {

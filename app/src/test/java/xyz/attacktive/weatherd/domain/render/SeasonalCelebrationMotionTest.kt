@@ -150,24 +150,48 @@ class SeasonalCelebrationMotionTest {
 				for (labelPosition in listOf<Float?>(null, 0.09f, 0.75f)) {
 					val params = testParams(holidayCelebration = celebration).copy(
 						celestialArcEnabled = true,
-						overlayLabels = if (labelPosition == null) null else OverlayLabels("Clear", "Rome"),
+						overlayLabels = if (labelPosition == null) {
+							null
+						} else {
+							OverlayLabels("Clear", "Rome")
+						},
 						labelVerticalPosition = labelPosition ?: 0.09f
 					)
+
 					val frame = SeasonalCelebrationFrame()
 					var previousY = 0f
 					for (step in 0..32) {
 						val current = params.copy(celestialProgress = step / 32f)
 						val timestamp = start + 4000L
 						assertTrue("$celebration must fit at step $step in $width x $height with labels $labelPosition", frame.sample(width, height, current, timestamp))
-						val y = if (celebration == HolidayCelebration.BIRTHDAY) frame.birthdayGreetingY else frame.flybyY
-						val extent = if (celebration == HolidayCelebration.BIRTHDAY) frame.birthdayGreetingHeight * 0.5f else frame.flybyScale * 165f
+						val y = if (celebration == HolidayCelebration.BIRTHDAY) {
+							frame.birthdayGreetingY
+						} else {
+							frame.flybyY
+						}
+
+						val extent = if (celebration == HolidayCelebration.BIRTHDAY) {
+							frame.birthdayGreetingHeight * 0.5f
+						} else {
+							frame.flybyScale * 165f
+						}
+
 						if (step > 0) {
 							assertEquals("Band must not jump", previousY, y, 0.001f)
 						}
 
 						val rejoined = SeasonalCelebrationFrame()
 						assertTrue(rejoined.sample(width, height, current, timestamp))
-						assertEquals(y, if (celebration == HolidayCelebration.BIRTHDAY) rejoined.birthdayGreetingY else rejoined.flybyY, 0f)
+						assertEquals(
+							y,
+							if (celebration == HolidayCelebration.BIRTHDAY) {
+								rejoined.birthdayGreetingY
+							} else {
+								rejoined.flybyY
+							},
+							0f
+						)
+
 						val moonY = height * celestialYFraction(current)
 						val moonRadius = minOf(width, height) * 0.16f
 						assertTrue("Celebration must clear the Moon", y + extent <= moonY - moonRadius || y - extent >= moonY + moonRadius)
@@ -367,6 +391,7 @@ class SeasonalCelebrationMotionTest {
 			moonSizeScale = 2f,
 			overlayLabels = OverlayLabels("Clear", "Rome")
 		)
+
 		val start = findFireworkStartMillis()
 
 		for ((width, height) in listOf(2000f to 1000f, 1000f to 1000f)) {
@@ -414,6 +439,7 @@ class SeasonalCelebrationMotionTest {
 			frameLandscape.flybyProgress,
 			0.0001f
 		)
+
 		assertEquals(framePortrait.flybyFliesRight, frameLandscape.flybyFliesRight)
 	}
 
@@ -556,16 +582,19 @@ class SeasonalCelebrationMotionTest {
 		}
 
 		val baseSlot = 1761800000000L / slotMillis
+
 		return SeasonalCelebrationFrame.passStartMillis(baseSlot, slotMillis, durationMillis, salt)
 	}
 
 	private fun findActiveFlybyEpochMillis(celebration: HolidayCelebration): Long {
 		val start = findPassStartMillis(celebration)
+
 		return start + 4000L
 	}
 
 	private fun findFireworkStartMillis(): Long {
 		val baseSlot = 1761800000000L / SeasonalCelebrationFrame.FIREWORK_SLOT_MILLIS
+
 		return SeasonalCelebrationFrame.fireworkStartMillis(baseSlot)
 	}
 }

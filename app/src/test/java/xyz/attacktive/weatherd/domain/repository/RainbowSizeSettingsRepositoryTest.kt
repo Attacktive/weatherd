@@ -93,16 +93,19 @@ class RainbowSizeSettingsRepositoryTest {
 		dataStore.edit { preferences ->
 			preferences[floatPreferencesKey("rainbow_size_scale")] = 0.25f
 		}
+
 		assertEquals(0.6f, SettingsRepository(dataStore).settings.first().rainbowSizeScale, 0.0001f)
 
 		dataStore.edit { preferences ->
 			preferences[floatPreferencesKey("rainbow_size_scale")] = 2.85f
 		}
+
 		assertEquals(1.4f, SettingsRepository(dataStore).settings.first().rainbowSizeScale, 0.0001f)
 
 		dataStore.edit { preferences ->
 			preferences[floatPreferencesKey("rainbow_size_scale")] = Float.NaN
 		}
+
 		assertEquals(1.0f, SettingsRepository(dataStore).settings.first().rainbowSizeScale, 0.0001f)
 	}
 

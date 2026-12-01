@@ -25,6 +25,7 @@ class DistantAircraftSceneParamsTest {
 				clear.copy(precipitation = Precipitation(PrecipitationKind.RAIN, severity = 0.5f, observed = 0.5f))
 			)
 		)
+
 		assertFalse(showsDistantAircraft(clear.copy(cloudiness = 0.55f)))
 		assertTrue(showsDistantAircraft(clear.copy(cloudiness = 0.549f)))
 		assertTrue(showsDistantAircraft(clear.copy(humidityHazeDensity = 0.25f)))
@@ -38,6 +39,7 @@ class DistantAircraftSceneParamsTest {
 				)
 			)
 		)
+
 		assertFalse(
 			showsDistantAircraft(
 				clear.copy(
@@ -46,6 +48,7 @@ class DistantAircraftSceneParamsTest {
 				)
 			)
 		)
+
 		assertFalse(showsDistantAircraft(clear.copy(cloudiness = 0.3f, cloudCountScale = 2f)))
 	}
 

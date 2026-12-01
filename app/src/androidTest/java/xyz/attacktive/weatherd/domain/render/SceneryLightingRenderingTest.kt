@@ -37,6 +37,7 @@ class SceneryLightingRenderingTest {
 		layer.prewarm()
 
 		val day = render { layer.draw(it, WIDTH.toFloat(), HEIGHT.toFloat(), clear, 0f) }
+
 		val overcast = render { layer.draw(it, WIDTH.toFloat(), HEIGHT.toFloat(), clear.copy(cloudiness = 1f), 0f) }
 
 		try {
@@ -102,7 +103,9 @@ class SceneryLightingRenderingTest {
 
 			val night = clear.copy(dayPhase = DayPhase.NIGHT, treeStyle = style)
 			val normal = render { layer.draw(it, WIDTH.toFloat(), HEIGHT.toFloat(), night) }
+
 			val dimmed = render { layer.draw(it, WIDTH.toFloat(), HEIGHT.toFloat(), night.copy(nightBrightnessScale = 0.2f)) }
+
 			val black = render { layer.draw(it, WIDTH.toFloat(), HEIGHT.toFloat(), night.copy(nightBrightnessScale = 0f)) }
 
 			try {
@@ -149,6 +152,7 @@ class SceneryLightingRenderingTest {
 			try {
 				for (scene in scenes) {
 					val changed = render { draw(it, scene) }
+
 					try {
 						assertSameAlpha(original, changed)
 					} finally {

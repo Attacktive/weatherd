@@ -191,6 +191,7 @@ class CustomSkyGradientSettingsRepositoryTest {
 			AppearancePresetStorageState.Unreadable(AppearancePresetUnreadableReason.Malformed),
 			repository.state.first()
 		)
+
 		assertTrue(repository.create("Ignored", AppSettings().toAppearancePresetSnapshot()).isFailure)
 		assertEquals(raw, store.data.first()[key])
 	}

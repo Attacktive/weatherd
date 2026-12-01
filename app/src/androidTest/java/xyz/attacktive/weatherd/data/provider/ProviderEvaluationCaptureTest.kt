@@ -53,6 +53,7 @@ class ProviderEvaluationCaptureTest {
 			context.applicationContext,
 			ProviderEvaluationEntryPoint::class.java
 		)
+
 		val settingsRepository = entryPoint.settingsRepository()
 		val weatherComparisonService = entryPoint.weatherComparisonService()
 
@@ -162,6 +163,7 @@ class ProviderEvaluationCaptureTest {
 		val persistedLatitude = checkNotNull(settings.manualLatitude) {
 			"Settings manualLatitude must not be null"
 		}
+
 		val persistedLongitude = checkNotNull(settings.manualLongitude) {
 			"Settings manualLongitude must not be null"
 		}
@@ -170,10 +172,12 @@ class ProviderEvaluationCaptureTest {
 			"Persisted latitude ($persistedLatitude) differs from station latitude (${parsedArguments.stationLatitude})",
 			abs(persistedLatitude - parsedArguments.stationLatitude) <= MAX_COORDINATE_ERROR_DEGREES
 		)
+
 		assertTrue(
 			"Persisted longitude ($persistedLongitude) differs from station longitude (${parsedArguments.stationLongitude})",
 			abs(persistedLongitude - parsedArguments.stationLongitude) <= MAX_COORDINATE_ERROR_DEGREES
 		)
+
 		assertEquals(parsedArguments.stationId, settings.manualLocationLabel)
 
 		return settings

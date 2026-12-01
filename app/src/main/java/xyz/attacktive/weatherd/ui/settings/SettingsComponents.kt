@@ -36,7 +36,7 @@ internal fun SettingsTabContent(scrollState: ScrollState, content: @Composable C
 internal fun ToggleSetting(label: String, subtitle: String, checked: Boolean, onToggle: (Boolean) -> Unit, enabled: Boolean = true) = Column(
 	modifier = Modifier
 		.fillMaxWidth()
-		.alpha(if (enabled) 1f else 0.5f)
+		.alpha(if (enabled) { 1f } else { 0.5f })
 ) {
 	Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 		Text(label, modifier = Modifier.weight(1f).padding(end = 12.dp))

@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.widget
 
+import java.util.concurrent.FutureTask
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -11,7 +12,6 @@ import android.widget.TextView
 import android.widget.ViewFlipper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.util.concurrent.FutureTask
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -153,6 +153,7 @@ class WeatherRefreshWidgetProviderTest {
 
 	private fun <T> onMain(block: () -> T): T {
 		val task = FutureTask { block() }
+
 		InstrumentationRegistry.getInstrumentation().runOnMainSync(task)
 
 		return task.get()

@@ -69,23 +69,23 @@ import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.INTENSITY_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
+import xyz.attacktive.weatherd.domain.model.MOON_OPACITY_RANGE
+import xyz.attacktive.weatherd.domain.model.MOON_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.NIGHT_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.PhotoBucket
-import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.RAINBOW_SIZE_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
-import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_HORIZONTAL_POSITION_RANGE
-import xyz.attacktive.weatherd.domain.model.MOON_SIZE_SCALE_RANGE
-import xyz.attacktive.weatherd.domain.model.MOON_OPACITY_RANGE
+import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
-import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
+import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.drawsScenery
 import xyz.attacktive.weatherd.platform.lensFlareMotionSupported
 import xyz.attacktive.weatherd.ui.rememberControlledSliderState
@@ -200,6 +200,7 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 @Composable
 private fun SkyColorPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
+
 	var editorOpen by rememberSaveable { mutableStateOf(false) }
 
 	ResettableSectionLabel(
@@ -257,6 +258,7 @@ private fun SkyColorPicker(settings: AppSettings, defaults: AppSettings, onSave:
 						skyColorPreset = SkyColorPreset.CUSTOM
 					)
 				)
+
 				editorOpen = false
 			},
 			onCancel = { editorOpen = false }
@@ -309,6 +311,7 @@ internal fun CloudAppearanceSection(settings: AppSettings, defaults: AppSettings
 @Composable
 private fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valueRange: ClosedFloatingPointRange<Float>, lowLabel: Int, highLabel: Int, onCommit: (Float) -> Unit) {
 	var position by remember(value) { mutableFloatStateOf(value) }
+
 	val labelText = stringResource(label, (position * 100f).roundToInt())
 
 	ResettableSectionLabel(
@@ -339,6 +342,7 @@ private fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valu
 @Composable
 private fun IntensitySlider(label: String, value: Float, defaultValue: Float, onCommit: (Float) -> Unit) {
 	var position by remember(value) { mutableFloatStateOf(value) }
+
 	val labelText = stringResource(R.string.setting_with_percentage, label, (position * 100f).roundToInt())
 
 	ResettableSectionLabel(
@@ -366,6 +370,7 @@ private fun IntensitySlider(label: String, value: Float, defaultValue: Float, on
 internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	val context = LocalContext.current
 	val motionSupported = remember(context) { lensFlareMotionSupported(context) }
+
 	val motionSubtitle = if (motionSupported) {
 		stringResource(R.string.subtitle_lens_flare_motion)
 	} else {
@@ -378,14 +383,14 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 		label = stringResource(R.string.label_show_sun),
 		subtitle = stringResource(R.string.subtitle_show_sun),
 		checked = settings.sunVisible,
-		onToggle = { onSave(settings.copy(sunVisible = it)) },
+		onToggle = { onSave(settings.copy(sunVisible = it)) }
 	)
 
 	ToggleSetting(
 		label = stringResource(R.string.label_show_moon),
 		subtitle = stringResource(R.string.subtitle_show_moon),
 		checked = settings.moonVisible,
-		onToggle = { onSave(settings.copy(moonVisible = it)) },
+		onToggle = { onSave(settings.copy(moonVisible = it)) }
 	)
 
 	Spacer(modifier = Modifier.height(12.dp))
@@ -421,7 +426,7 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 				label = stringResource(R.string.label_lens_flare),
 				subtitle = stringResource(R.string.subtitle_lens_flare),
 				checked = settings.lensFlareEnabled,
-				onToggle = { onSave(settings.copy(lensFlareEnabled = it)) },
+				onToggle = { onSave(settings.copy(lensFlareEnabled = it)) }
 			)
 
 			AnimatedVisibility(visible = settings.lensFlareEnabled) {
@@ -445,7 +450,7 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 				subtitle = motionSubtitle,
 				checked = settings.lensFlareMotionEnabled,
 				onToggle = { onSave(settings.copy(lensFlareMotionEnabled = it)) },
-				enabled = motionSupported && settings.lensFlareEnabled,
+				enabled = motionSupported && settings.lensFlareEnabled
 			)
 		}
 	}
@@ -455,7 +460,8 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 @Composable
 private fun CelestialPathPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
-	val selectedLabel = if (settings.celestialArcEnabled) R.string.celestial_path_arc else R.string.celestial_path_fixed
+
+	val selectedLabel = if (settings.celestialArcEnabled) { R.string.celestial_path_arc } else { R.string.celestial_path_fixed }
 
 	ResettableSectionLabel(
 		text = stringResource(R.string.label_celestial_path),
@@ -477,7 +483,7 @@ private fun CelestialPathPicker(settings: AppSettings, defaults: AppSettings, on
 		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
 			listOf(false, true).forEach { arcEnabled ->
 				DropdownMenuItem(
-					text = { Text(stringResource(if (arcEnabled) R.string.celestial_path_arc else R.string.celestial_path_fixed)) },
+					text = { Text(stringResource(if (arcEnabled) { R.string.celestial_path_arc } else { R.string.celestial_path_fixed })) },
 					onClick = {
 						if (arcEnabled != settings.celestialArcEnabled) {
 							onSave(settings.copy(celestialArcEnabled = arcEnabled))
@@ -660,6 +666,7 @@ private fun SunColorPicker(settings: AppSettings, defaults: AppSettings, onSave:
 @Composable
 internal fun BackdropSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
+
 	var classicsExpanded by remember { mutableStateOf(false) }
 
 	ResettableSectionLabel(
@@ -701,7 +708,7 @@ internal fun BackdropSection(settings: AppSettings, defaults: AppSettings, onSav
 				BackdropMenuItem(scene, settings.backdropScene, selectScene)
 			}
 
-			val groupState = stringResource(if (classicsExpanded) R.string.group_expanded else R.string.group_collapsed)
+			val groupState = stringResource(if (classicsExpanded) { R.string.group_expanded } else { R.string.group_collapsed })
 			DropdownMenuItem(
 				text = { Text(stringResource(R.string.backdrop_classic_scenes)) },
 				onClick = { classicsExpanded = !classicsExpanded },
@@ -722,7 +729,7 @@ internal fun BackdropSection(settings: AppSettings, defaults: AppSettings, onSav
 private fun BackdropMenuItem(scene: BackdropScene, currentScene: BackdropScene, onSelect: (BackdropScene) -> Unit) {
 	val isSelected = scene == currentScene
 	DropdownMenuItem(
-		text = { Text(formatBackdrop(scene), Modifier.padding(start = if (scene.drawsScenery) 16.dp else 0.dp)) },
+		text = { Text(formatBackdrop(scene), Modifier.padding(start = if (scene.drawsScenery) { 16.dp } else { 0.dp })) },
 		onClick = { onSelect(scene) },
 		modifier = Modifier.semantics { selected = isSelected },
 		trailingIcon = {
@@ -777,6 +784,7 @@ internal fun PhotoBackgroundSection(
 @Composable
 private fun PhotoBucketRow(bucket: PhotoBucket, isSet: Boolean, thumbnail: Bitmap?, onChoose: (Uri) -> Unit, onClear: () -> Unit) {
 	val contract = remember { ChoosableGetContent() }
+
 	val picker = rememberLauncherForActivityResult(contract) { picked ->
 		if (picked != null) {
 			onChoose(picked)
@@ -852,7 +860,7 @@ internal fun TreesSection(
 	val isTreescape = settings.backdropScene == BackdropScene.TREESCAPE
 	ToggleSetting(
 		label = stringResource(R.string.label_trees),
-		subtitle = stringResource(if (isTreescape) R.string.subtitle_trees_treescape else R.string.subtitle_trees),
+		subtitle = stringResource(if (isTreescape) { R.string.subtitle_trees_treescape } else { R.string.subtitle_trees }),
 		checked = settings.treesEnabled && !isTreescape,
 		onToggle = { onSave(settings.copy(treesEnabled = it)) },
 		enabled = !isTreescape
@@ -881,6 +889,7 @@ internal fun TreesSection(
 @Composable
 private fun TreeStylePicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit, enabled: Boolean) {
 	var expanded by remember { mutableStateOf(false) }
+
 	val menuExpanded = expanded && enabled
 
 	ResettableSectionLabel(
@@ -995,7 +1004,7 @@ internal fun LabelsSection(settings: AppSettings, defaults: AppSettings, onSave:
 		label = stringResource(R.string.label_show_weather),
 		subtitle = stringResource(R.string.subtitle_show_weather),
 		checked = settings.showWeatherLabel,
-		onToggle = { onSave(settings.copy(showWeatherLabel = it)) },
+		onToggle = { onSave(settings.copy(showWeatherLabel = it)) }
 	)
 
 	AnimatedVisibility(visible = settings.showWeatherLabel) {
@@ -1032,7 +1041,7 @@ internal fun LabelsSection(settings: AppSettings, defaults: AppSettings, onSave:
 		label = stringResource(R.string.label_show_location),
 		subtitle = stringResource(R.string.subtitle_show_location),
 		checked = settings.showLocationLabel,
-		onToggle = { onSave(settings.copy(showLocationLabel = it)) },
+		onToggle = { onSave(settings.copy(showLocationLabel = it)) }
 	)
 
 	AnimatedVisibility(visible = settings.showWeatherLabel || settings.showLocationLabel) {
@@ -1145,7 +1154,7 @@ private fun formatUnit(unit: TemperatureUnit) = when (unit) {
 	TemperatureUnit.FAHRENHEIT -> stringResource(R.string.unit_fahrenheit)
 }
 
-private class ChoosableGetContent: ActivityResultContract<String, Uri?>() {
+private class ChoosableGetContent : ActivityResultContract<String, Uri?>() {
 	override fun createIntent(context: Context, input: String): Intent {
 		val content = Intent(Intent.ACTION_GET_CONTENT).apply {
 			type = input

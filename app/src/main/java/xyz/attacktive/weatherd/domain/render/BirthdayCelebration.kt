@@ -15,6 +15,7 @@ internal fun birthdayCelebrationAt(now: Instant, enabled: Boolean, date: MonthDa
 	}
 
 	val today = now.atZone(zone).toLocalDate()
+
 	return date?.atYear(today.year) == today
 }
 

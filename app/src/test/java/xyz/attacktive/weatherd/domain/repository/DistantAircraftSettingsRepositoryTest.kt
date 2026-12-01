@@ -66,6 +66,7 @@ class DistantAircraftSettingsRepositoryTest {
 				distantAircraftEnabled = true
 			)
 		)
+
 		val preset = AppSettings(distantAircraftEnabled = false).toAppearancePresetSnapshot()
 
 		repository.applyAppearancePreset(preset)

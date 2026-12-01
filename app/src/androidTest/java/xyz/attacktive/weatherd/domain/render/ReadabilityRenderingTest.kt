@@ -69,8 +69,10 @@ class ReadabilityRenderingTest {
 		val portrait = background()
 		effects.render(Canvas(portrait), WIDTH, HEIGHT, shaded, 0f)
 		val landscape = createBitmap(HEIGHT, WIDTH).also { it.eraseColor(BACKGROUND) }
+
 		effects.render(Canvas(landscape), HEIGHT, WIDTH, shaded, 0f)
 		val fresh = createBitmap(HEIGHT, WIDTH).also { it.eraseColor(BACKGROUND) }
+
 		SceneScreenEffects(SceneRenderer(resources)).render(Canvas(fresh), HEIGHT, WIDTH, shaded, 0f)
 
 		assertTrue("A reused gradient must match a fresh renderer at the new viewport size", landscape.sameAs(fresh))

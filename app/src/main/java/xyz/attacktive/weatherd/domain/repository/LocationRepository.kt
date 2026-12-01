@@ -36,6 +36,7 @@ class LocationRepository @Inject constructor(@ApplicationContext private val con
 	suspend fun currentLocation(force: Boolean): GeoLocation? {
 		if (!hasLocationPermission()) {
 			logger.debug(TAG, "location permission not granted")
+
 			return null
 		}
 
@@ -64,6 +65,7 @@ class LocationRepository @Inject constructor(@ApplicationContext private val con
 		val provider = activeProvider()
 		if (provider == null) {
 			logger.debug(TAG, "no location provider enabled")
+
 			return null
 		}
 
@@ -71,6 +73,7 @@ class LocationRepository @Inject constructor(@ApplicationContext private val con
 			suspendCancellableCoroutine { continuation ->
 				val cancellationSignal = CancellationSignal()
 				continuation.invokeOnCancellation { cancellationSignal.cancel() }
+
 				LocationManagerCompat.getCurrentLocation(locationManager, provider, cancellationSignal, ContextCompat.getMainExecutor(context)) { location ->
 					continuation.resume(location)
 				}
@@ -81,6 +84,7 @@ class LocationRepository @Inject constructor(@ApplicationContext private val con
 	/** Prefer the low-power network provider (coarse is all weather needs), then GPS, then anything enabled. */
 	private fun activeProvider(): String? {
 		val enabled = locationManager.getProviders(true)
+
 		return PROVIDER_PREFERENCE.firstOrNull { it in enabled } ?: enabled.firstOrNull()
 	}
 

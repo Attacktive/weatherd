@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.widget
 
+import java.util.concurrent.TimeUnit
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -17,7 +18,6 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import java.util.concurrent.TimeUnit
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.diagnostics.Diagnostics
@@ -31,7 +31,7 @@ internal enum class WeatherRefreshWidgetState {
 }
 
 /** A one-tap home-screen control that queues a forced refresh of the same weather source used by the app and live wallpaper. */
-class WeatherRefreshWidgetProvider: AppWidgetProvider() {
+class WeatherRefreshWidgetProvider : AppWidgetProvider() {
 	override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
 		val state = readState(context)
 		recordUpdate(context, appWidgetIds, state, "requested")
@@ -78,7 +78,8 @@ class WeatherRefreshWidgetProvider: AppWidgetProvider() {
 		val action = DIAGNOSTIC_ACTION_LABELS[intent.action] ?: "other"
 
 		val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-		val widgetIdLabel = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) "unknown" else widgetId.toString()
+		val widgetIdLabel = if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { "unknown" } else { widgetId.toString() }
+
 		val eventFields = mutableListOf("action" to action, "receipt" to receipt, "widget_id" to widgetIdLabel)
 		if (intent.action == ACTION_REFRESH) {
 			eventFields += "click_binding" to refreshBindingStatus(intent, widgetId)
@@ -143,6 +144,7 @@ class WeatherRefreshWidgetProvider: AppWidgetProvider() {
 		} else {
 			R.layout.widget_weather_refresh
 		}
+
 		val views = RemoteViews(context.packageName, layout)
 
 		views.setOnClickPendingIntent(R.id.weather_refresh_widget_container, refreshPendingIntent(context, appWidgetId))
@@ -154,7 +156,7 @@ class WeatherRefreshWidgetProvider: AppWidgetProvider() {
 				views.setViewVisibility(R.id.weather_refresh_widget_status, View.GONE)
 			}
 			WeatherRefreshWidgetState.SUCCESS, WeatherRefreshWidgetState.SKIPPED, WeatherRefreshWidgetState.ERROR -> {
-				val resultSymbol = if (state == WeatherRefreshWidgetState.SUCCESS) "✓" else "!"
+				val resultSymbol = if (state == WeatherRefreshWidgetState.SUCCESS) { "✓" } else { "!" }
 
 				views.setViewVisibility(R.id.weather_refresh_widget, View.GONE)
 				views.setViewVisibility(R.id.weather_refresh_widget_status, View.VISIBLE)
@@ -293,7 +295,8 @@ class WeatherRefreshWidgetProvider: AppWidgetProvider() {
 		}
 
 		private fun recordUpdate(context: Context, appWidgetIds: IntArray, state: WeatherRefreshWidgetState, stage: String) {
-			val layout = if (state == WeatherRefreshWidgetState.LOADING) "loading" else "normal"
+			val layout = if (state == WeatherRefreshWidgetState.LOADING) { "loading" } else { "normal" }
+
 			Diagnostics.get(context).record(
 				"widget_update_$stage",
 				"widget_ids" to appWidgetIds.joinToString(","),

@@ -18,8 +18,8 @@ import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ComposeShader
-import android.graphics.LinearGradient
 import android.graphics.LightingColorFilter
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -261,6 +261,7 @@ class SceneRenderer private constructor(
 		supportOvercastBankDelegate.value
 		heroOvercastBankDelegate.value
 		cirrusLayerDelegates.forEach { it.value }
+
 		stormCloudPrototype.prewarm()
 	}
 
@@ -306,7 +307,10 @@ class SceneRenderer private constructor(
 		}
 	}
 
-	/** The static layers (sky, overcast ceiling, fog base, haze, vignette). Cache these — they don't animate frame-to-frame. */
+	/**
+	 * The static layers (sky, overcast ceiling, fog base, haze, vignette).
+	 * Cache these — they don't animate frame-to-frame.
+	 */
 	fun renderBackdrop(canvas: Canvas, width: Int, height: Int, params: SceneParams) {
 		// Foreground drawing reuses this paint with translucent colors, so a phase-triggered backdrop rebuild must not inherit that alpha.
 		paint.alpha = 255
@@ -558,6 +562,7 @@ class SceneRenderer private constructor(
 			// The photo supplies the whole sky, so everything renderBackdrop draws after this — overcast ceiling, fog base, haze, vignette — composites onto it with no tinting pass of its own.
 			photoDest.set(0f, 0f, width, height)
 			canvas.drawBitmap(photo, photoSourceRect(photo.width, photo.height, width, height), photoDest, photoPaint)
+
 			return
 		}
 
@@ -716,12 +721,14 @@ class SceneRenderer private constructor(
 			SkyGradientDirection.VERTICAL -> 0f
 			SkyGradientDirection.HORIZONTAL, SkyGradientDirection.DIAGONAL -> width
 		}
+
 		val y1 = when (gradient.direction) {
 			SkyGradientDirection.HORIZONTAL -> 0f
 			SkyGradientDirection.VERTICAL, SkyGradientDirection.DIAGONAL -> height
 		}
 
 		val middleColor = gradient.middleColor
+
 		return if (middleColor != null) {
 			val colors = intArrayOf(gradient.topColor, middleColor, gradient.bottomColor)
 			val positions = floatArrayOf(gradient.startPosition, gradient.middlePosition, gradient.endPosition)
@@ -743,6 +750,7 @@ class SceneRenderer private constructor(
 		val fresh = skyGradientFor(params)
 		cachedPaletteParams = params
 		cachedSkyGradient = fresh
+
 		return fresh
 	}
 
@@ -1403,6 +1411,7 @@ class SceneRenderer private constructor(
 		moonOcclusion.configure(frameMoon, centerX, centerY, radius, params.moonOpacity)
 		if (frameMoon == null || params.cloudScale <= 0f || effectiveOpaqueCloudiness(params) <= SCATTERED_CLOUD_FLOOR) {
 			moonOcclusion.clearCloudMask()
+
 			return
 		}
 
@@ -1434,9 +1443,10 @@ class SceneRenderer private constructor(
 			val phase = random.nextFloat(0f, TAU)
 			val bright = random.nextFloat() < 0.14f
 
-			// Every star used to twinkle at one shared 2.2 rad/s — synchronized twinkle reads as a screensaver. Each now has its own rate, and the bright ones breathe slowly instead of flickering.
+			// Every star used to twinkle at one shared 2.2 rad/s — synchronized twinkle reads as a screensaver.
+			// Each now has its own rate, and the bright ones breathe slowly instead of flickering.
 			val frequency = random.nextFloat(1.4f, 3.1f)
-			val visibility = if (bright) strength else faintStrength
+			val visibility = if (bright) { strength } else { faintStrength }
 			if (visibility == 0f) {
 				return@repeat
 			}
@@ -1449,7 +1459,8 @@ class SceneRenderer private constructor(
 
 			val twinkle = 0.55f + 0.45f * sin(timeSeconds * rate + phase)
 			val alpha = (baseAlpha * twinkle * visibility).roundToInt().coerceIn(0, 255)
-			val reach = if (bright) radius * 3.2f else radius
+			val reach = if (bright) { radius * 3.2f } else { radius }
+
 			val starLayer = moonOcclusion.beginStar(canvas, x - reach, y - reach, x + reach, y + reach)
 
 			// A handful of standout stars get a cool-blue glint halo so the sky isn't uniform pinpricks.
@@ -1570,6 +1581,7 @@ class SceneRenderer private constructor(
 
 		// Two blits of one pre-rendered radial sprite deepen the bloom — building RadialGradients here churned two shader allocations every frame.
 		val halo = tile("moonHalo", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, core) }
+
 		val haloOpacity = normalizeMoonOpacity(params.moonOpacity)
 		blitSprite(canvas, halo, centerX, centerY, radius * (2.2f + 1.1f * pulse), ((80f + 130f * pulse) * litScale * transmittance * haloOpacity).roundToInt())
 
@@ -1602,6 +1614,7 @@ class SceneRenderer private constructor(
 		val lowerSampler = nearState?.let {
 			cumulusSteps[it.lower].value.opacitySampler(width, it.deckHeight, it.offset, cloudTop, it.alpha, sizeScale)
 		}
+
 		val upperSampler = nearState?.let {
 			if (it.upper < cumulusSteps.size && it.growth > 0) {
 				cumulusSteps[it.upper].value.opacitySampler(width, it.deckHeight, it.offset, cloudTop, it.growth, sizeScale)
@@ -1612,8 +1625,10 @@ class SceneRenderer private constructor(
 
 		val farSampler = if (midCloudiness > SCATTERED_CLOUD_FLOOR) {
 			val midCoverage = scatteredCloudCoverage(midCloudiness)
-			val deckHeight = if (width < height) height * 0.34f else height * 0.30f
-			val drop = if (width < height) height * 0.22f else height * 0.18f
+			val deckHeight = if (width < height) { height * 0.34f } else { height * 0.30f }
+
+			val drop = if (width < height) { height * 0.22f } else { height * 0.18f }
+
 			val offset = cumulusOffset(width, params, timeSeconds, 0.004f + params.windFactor * 0.008f, 1f, 0.34f, CUMULUS_FAR_VIEWPORTS)
 			val alpha = ((CUMULUS_FAR_MIN_ALPHA + CUMULUS_FAR_ALPHA_RANGE * midCoverage * midCoverage) * params.cloudScale).roundToInt().coerceIn(0, 255)
 
@@ -1646,7 +1661,8 @@ class SceneRenderer private constructor(
 			val weight = cloudSamples[index + 2]
 			val nearOpacity = 1f - (1f - (lowerSampler?.opacityAt(sampleX, sampleY) ?: 0f)) * (1f - (upperSampler?.opacityAt(sampleX, sampleY) ?: 0f))
 			val farOpacity = farSampler?.opacityAt(sampleX, sampleY) ?: 0f
-			val bankOpacity = if (bankGeometry != null) heroOvercastBank.textureOpacityAt(sampleX, sampleY, bankGeometry, bankAlpha) else 0f
+			val bankOpacity = if (bankGeometry != null) { heroOvercastBank.textureOpacityAt(sampleX, sampleY, bankGeometry, bankAlpha) } else { 0f }
+
 			val combinedOpacity = 1f - (1f - nearOpacity) * (1f - farOpacity) * (1f - bankOpacity)
 			opacitySum += combinedOpacity * weight
 		}
@@ -1668,7 +1684,8 @@ class SceneRenderer private constructor(
 			params.sunbeamMode != previous.sunbeamMode || params.sunSizeScale != previous.sunSizeScale ||
 			params.sunColorPreset != previous.sunColorPreset || params.sunStyle != previous.sunStyle
 
-		previousSunShaftParams = if (canDrawSunLightShafts(params) && showsCelestialBody(params) && sunVisibility(params.dayPhase, params.celestialProgress) > 0f) params else null
+		previousSunShaftParams = if (canDrawSunLightShafts(params) && showsCelestialBody(params) && sunVisibility(params.dayPhase, params.celestialProgress) > 0f) { params } else { null }
+
 		previousSunShaftWidth = width
 		previousSunShaftHeight = height
 		previousSunShaftTime = timeSeconds
@@ -1683,7 +1700,9 @@ class SceneRenderer private constructor(
 		val radius = sun.span * SUN_RADIUS_FRACTION * sun.params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 		val core = sunColor(sun.params.dayPhase, sun.params.sunColorPreset)
 		val halo = tile("sunHalo", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, core) }
+
 		val atmosphere = tile("sunAtmosphere", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildSunAtmosphereSprite(it, core) }
+
 		val drawsShafts = canDrawSunLightShafts(sun.params)
 		val moteStrength = sunlitMoteStrength(sun.params)
 		val cloudSampled = if (drawsShafts || showsRainbow(sun.params) || moteStrength > 0f) {
@@ -1710,6 +1729,7 @@ class SceneRenderer private constructor(
 		if (sun.params.sunStyle == SunStyle.RADIANT && !sun.params.thunder) {
 			// The submitted image already contains its bloom, rays, and fixed lens ghosts; only the independent procedural flare above remains optional.
 			radiantSun.draw(canvas, sun.centerX, sun.centerY, directRadius * SUN_DIRECT_DISC_SCALE, sun.params, sun.visibility)
+
 			return
 		}
 
@@ -1721,12 +1741,14 @@ class SceneRenderer private constructor(
 			}
 
 			starburstSun.draw(canvas, sun.centerX, sun.centerY, directRadius * SUN_DIRECT_DISC_SCALE, tint, sunAlpha(255f, sun.visibility))
+
 			return
 		}
 
 		drawDirectSunGlow(canvas, sun, directRadius, core, halo, atmosphere)
 
 		val disc = tile("sunDisc", SUN_SPRITE_SIZE, SUN_SPRITE_SIZE) { buildSunSprite(it, core, sun.params.sunColorPreset) }
+
 		blitSprite(canvas, disc, sun.centerX, sun.centerY, directRadius / SUN_DISC_MARGIN * SUN_DIRECT_DISC_SCALE, sunAlpha(255f, sun.visibility))
 	}
 
@@ -1737,6 +1759,7 @@ class SceneRenderer private constructor(
 
 		val strength = min(veiledCloudStrength(effectiveOpaqueCloudiness(sun.params)), veiledFogStrength(sun.params.fogDensity))
 		blitGlow(canvas, atmosphere, sun.centerX, sun.centerY, radius * (SUN_VEILED_BLOOM_REACH + 0.25f * sun.pulse), sunAlpha(SUN_VEILED_BLOOM_ALPHA * strength, sun.visibility))
+
 		return true
 	}
 
@@ -1761,7 +1784,9 @@ class SceneRenderer private constructor(
 		val radius = span * SUN_RADIUS_FRACTION * params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 		val core = sunColor(params.dayPhase, params.sunColorPreset)
 		val atmosphere = tile("sunAtmosphere", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildSunAtmosphereSprite(it, core) }
+
 		val halo = tile("sunHalo", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, core) }
+
 		val cover = unlerp(CLOUD_DECK_THRESHOLD, 1f, effectiveOpaqueCloudiness(params))
 		val visibility = sunVisibility(params.dayPhase, params.celestialProgress)
 		val pulse = 0.97f + 0.03f * sin(timeSeconds * 0.8f)
@@ -1785,7 +1810,9 @@ class SceneRenderer private constructor(
 
 		val warmth = sunCoronaWarmth(sun.params.dayPhase)
 		val beams = tile("sunCoronaBeams-${sun.params.dayPhase}", SUN_CORONA_SPRITE_SIZE, SUN_CORONA_SPRITE_SIZE) { buildSunCoronaBeamSprite(it, core, warmth) }
+
 		val corona = tile("sunCorona-${sun.params.dayPhase}", SUN_CORONA_SPRITE_SIZE, SUN_CORONA_SPRITE_SIZE) { buildSunCoronaSprite(it, core, warmth) }
+
 		val scale = sunCoronaScale(sun.params.dayPhase, sun.params.celestialProgress)
 		val alpha = sunCoronaAlpha(sun.params.dayPhase, sun.params.celestialProgress)
 		val cloudStrength = sunCoronaCloudStrength(effectiveOpaqueCloudiness(sun.params))
@@ -1852,6 +1879,7 @@ class SceneRenderer private constructor(
 
 		val haloPhaseStrength = lensHaloPhaseStrength(sun.params.dayPhase, sun.params.celestialProgress) * haloAlphaScale
 		val lensHalo = tile("sunLensHalo-reference", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildLensHaloSprite(it) }
+
 		val lensHaloAlpha = SUN_LENS_HALO_ALPHA * haloPhaseStrength
 		blitCoveredSunSprite(canvas, lensHalo, haloCenterX, haloCenterY, radius * SUN_LENS_HALO_REACH, sunAlpha(lensHaloAlpha, visibility), glowPaint)
 
@@ -1860,6 +1888,7 @@ class SceneRenderer private constructor(
 		rainbow.draw(canvas, rainbowCenterX, rainbowCenterY, sun.params.dayPhase, visibility, sun.params.rainbowSizeScale)
 
 		val streak = tile("sunStreak", SUN_STREAK_SPRITE_WIDTH, SUN_STREAK_SPRITE_HEIGHT) { buildSunStreakSprite(it, core) }
+
 		val streakHalfWidth = radius * SUN_STREAK_REACH
 		blitGlowRect(canvas, streak, sun.centerX, sun.centerY, streakHalfWidth, streakHalfWidth * SUN_STREAK_ASPECT, sunAlpha(SUN_STREAK_ALPHA * (0.9f + 0.1f * sun.pulse), visibility))
 		// Keep the complete train above the lower quarter while preserving its optical axis and relative spacing.
@@ -1877,6 +1906,7 @@ class SceneRenderer private constructor(
 			val centerX = sun.centerX + ghostAxisX * ghost.distance
 			val centerY = sun.centerY + ghostAxisY * ghost.distance
 			val tint = tile("sunGhost-$index", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildLensGhostSprite(it, ghost.tint) }
+
 			blitGlow(canvas, tint, centerX, centerY, radius * ghost.scale, sunAlpha(ghost.strength * 255f, visibility))
 		}
 	}
@@ -1967,8 +1997,7 @@ class SceneRenderer private constructor(
 			else -> base
 		}
 
-		val precipitationBoundary = if (collectRainBoundary && params.precipitation != null) rainCloudClip.boundary else null
-
+		val precipitationBoundary = if (collectRainBoundary && params.precipitation != null) { rainCloudClip.boundary } else { null }
 		if (stormCloudPrototype.draw(canvas, width, height, params, timeSeconds, color, cloudGradeFor(params), precipitationBoundary)) {
 			return
 		}
@@ -2114,6 +2143,7 @@ class SceneRenderer private constructor(
 			CIRRUS_PHASE,
 			CIRRUS_VIEWPORTS
 		)
+
 		val geometry = cloudDrawGeometry.configure(
 			width,
 			deckHeight,
@@ -2121,6 +2151,7 @@ class SceneRenderer private constructor(
 			height * CIRRUS_TOP,
 			CIRRUS_VIEWPORTS
 		)
+
 		val tint = cirrusTint(params.dayPhase)
 		val alpha = (CIRRUS_ALPHA * params.cloudScale).roundToInt().coerceIn(0, 255)
 
@@ -2176,6 +2207,7 @@ class SceneRenderer private constructor(
 		}
 
 		val castShadow = nearState?.let { cumulusCastShadow(width, height, params, cloudTop, it) }
+
 		val grade = cloudGradeFor(params)
 
 		drawSunVeil(canvas, width, height, params)
@@ -2953,6 +2985,7 @@ class SceneRenderer private constructor(
 			canvas.drawRect(0f, 0f, width, height, paint)
 
 			val glow = tile("sheetGlow", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, Color.rgb(226, 228, 252)) }
+
 			val glowX = width * random.nextFloat(0.2f, 0.8f)
 			val glowY = height * random.nextFloat(0.1f, 0.25f)
 			val glowRadius = width * random.nextFloat(0.5f, 0.75f)
@@ -3093,6 +3126,7 @@ class SceneRenderer private constructor(
 		brush.alpha = alpha.coerceIn(0, 255)
 		spriteDest.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius)
 		val coverage = sunSpriteCoverage.getOrPut(sprite) { SunSpriteCoverage(sprite) }
+
 		coverage.draw(canvas, spriteDest, brush)
 		brush.alpha = 255
 	}
@@ -3166,7 +3200,6 @@ class SceneRenderer private constructor(
 	private fun drawSunLightShafts(canvas: Canvas, sun: SunRenderContext, radius: Float, core: Int, cloudSampled: Boolean) {
 		val opaqueCloudiness = observedOpaqueCloudiness(sun.params)
 		val deckFade = sunShaftDeckFade(opaqueCloudiness)
-
 		if (deckFade <= 0f) {
 			return
 		}
@@ -3341,13 +3374,15 @@ class SceneRenderer private constructor(
 		sunOpticalTransmission = 1f
 		if (!canSampleSunCloudProfile(sun.params)) {
 			strongestSunCloudOpacity = 0f
+
 			return false
 		}
 
 		val coverage = ((effectiveLowCloudiness(sun.params) - SCATTERED_CLOUD_FLOOR) / (CLOUD_DECK_THRESHOLD - SCATTERED_CLOUD_FLOOR)).coerceIn(0f, 1f)
 		val cloudTop = scatteredCloudTop(sun.width, sun.height)
 		val offset = cumulusOffset(sun.width, sun.params, sun.timeSeconds, 0.008f + sun.params.windFactor * 0.016f, 1.5f, 0.78f, CLOUD_TEXTURE_VIEWPORTS)
-		val deckHeight = if (sun.width < sun.height) sun.height * 0.46f else sun.height * 0.40f
+		val deckHeight = if (sun.width < sun.height) { sun.height * 0.46f } else { sun.height * 0.40f }
+
 		val step = nearCumulusStep(coverage)
 		val lowerIndex = step.toInt().coerceAtMost(cumulusSteps.size - 1)
 		val blend = step - lowerIndex
@@ -3358,10 +3393,12 @@ class SceneRenderer private constructor(
 		val lowerSampler = cumulusSteps[lowerIndex].value.opacitySampler(sun.width, deckHeight, offset, cloudTop, lowerAlpha, sizeScale)
 		if (lowerSampler == null) {
 			strongestSunCloudOpacity = 0f
+
 			return false
 		}
 
-		val upperSampler = if (upperAlpha > 0 && upperIndex < cumulusSteps.size) cumulusSteps[upperIndex].value.opacitySampler(sun.width, deckHeight, offset, cloudTop, upperAlpha, sizeScale) else null
+		val upperSampler = if (upperAlpha > 0 && upperIndex < cumulusSteps.size) { cumulusSteps[upperIndex].value.opacitySampler(sun.width, deckHeight, offset, cloudTop, upperAlpha, sizeScale) } else { null }
+
 		sunOpticalTransmission = 1f - sampleSunCloudOpacity(lowerSampler, upperSampler, sun.centerX, sun.centerY)
 		if (!sampleEdges) {
 			return false
@@ -3406,6 +3443,7 @@ class SceneRenderer private constructor(
 	private fun sampleSunCloudOpacity(lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?, x: Float, y: Float): Float {
 		val lowerOpacity = lowerSampler.opacityAt(x, y)
 		val upperOpacity = upperSampler?.opacityAt(x, y) ?: 0f
+
 		return 1f - (1f - lowerOpacity) * (1f - upperOpacity)
 	}
 
@@ -3436,6 +3474,7 @@ class SceneRenderer private constructor(
 		}
 
 		val sprite = tile("sunShaft", SUN_SHAFT_SPRITE_WIDTH, SUN_SHAFT_SPRITE_HEIGHT) { buildSunShaftSprite(it, shaft.tint) }
+
 		spriteDest.set(-shaft.outerHalfWidth, shaft.innerReach, shaft.outerHalfWidth, shaft.outerReach)
 		glowPaint.color = Color.WHITE
 		glowPaint.alpha = alpha
@@ -3478,6 +3517,7 @@ class SceneRenderer private constructor(
 			style = Paint.Style.STROKE
 			strokeCap = Paint.Cap.ROUND
 		}
+
 		val warm = sunCoronaColor(core, warmth)
 
 		repeat(SUN_CORONA_BROAD_BEAM_COUNT) {
@@ -3629,6 +3669,7 @@ class SceneRenderer private constructor(
 			floatArrayOf(0f, SUN_CORONA_BROAD_INNER_STOP, SUN_CORONA_BROAD_MIDDLE_STOP, 1f),
 			Shader.TileMode.CLAMP
 		)
+
 		val widthShader = LinearGradient(
 			middleX - normalX * middleHalfWidth,
 			middleY - normalY * middleHalfWidth,
@@ -3676,12 +3717,14 @@ class SceneRenderer private constructor(
 			} else {
 				lerp(1f, SUN_CORONA_SOFT_RAY_END_WIDTH_SCALE, (middleProgress - SUN_CORONA_SOFT_RAY_WIDTH_PEAK) / (1f - SUN_CORONA_SOFT_RAY_WIDTH_PEAK))
 			}
+
 			val alphaScale = if (middleProgress <= SUN_CORONA_SOFT_RAY_ALPHA_PEAK) {
 				lerp(SUN_CORONA_SOFT_RAY_START_ALPHA_SCALE, 1f, middleProgress / SUN_CORONA_SOFT_RAY_ALPHA_PEAK)
 			} else {
 				val fade = 1f - (middleProgress - SUN_CORONA_SOFT_RAY_ALPHA_PEAK) / (1f - SUN_CORONA_SOFT_RAY_ALPHA_PEAK)
 				fade * fade
 			}
+
 			val startRadius = lerp(innerRadius, outerRadius, startProgress)
 			val endRadius = lerp(innerRadius, outerRadius, endProgress)
 
@@ -3807,9 +3850,12 @@ class SceneRenderer private constructor(
 	private fun buildSunSprite(canvas: Canvas, core: Int, preset: SunColorPreset) {
 		val center = SUN_SPRITE_SIZE / 2f
 		val brush = Paint(Paint.ANTI_ALIAS_FLAG)
-		val hotCore = if (preset == SunColorPreset.ORANGE) core else Color.WHITE
-		val innerShoulder = if (preset == SunColorPreset.ORANGE) core else lighten(core, SUN_INNER_LIFT)
-		val softEdge = if (preset == SunColorPreset.ORANGE) core else lighten(core, SUN_EDGE_LIFT)
+		val hotCore = if (preset == SunColorPreset.ORANGE) { core } else { Color.WHITE }
+
+		val innerShoulder = if (preset == SunColorPreset.ORANGE) { core } else { lighten(core, SUN_INNER_LIFT) }
+
+		val softEdge = if (preset == SunColorPreset.ORANGE) { core } else { lighten(core, SUN_EDGE_LIFT) }
+
 		val stops = intArrayOf(
 			hotCore,
 			hotCore,
@@ -3818,6 +3864,7 @@ class SceneRenderer private constructor(
 			withAlpha(softEdge, SUN_EDGE_ALPHA),
 			withAlpha(core, 0)
 		)
+
 		val positions = floatArrayOf(0f, 0.13f * SUN_DISC_MARGIN, 0.30f * SUN_DISC_MARGIN, 0.50f * SUN_DISC_MARGIN, 0.72f * SUN_DISC_MARGIN, 1f)
 
 		brush.shader = RadialGradient(center, center, center, stops, positions, Shader.TileMode.CLAMP)
@@ -4240,6 +4287,7 @@ private class RadiantSunLayer(private val resources: Resources) {
 		synchronized(RadiantSunLayer::class.java) {
 			if (source == null) {
 				val options = BitmapFactory.Options().apply { inScaled = false }
+
 				val original = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.sun_radiant, options))
 				try {
 					source = softenedTexture(original)
@@ -4342,7 +4390,6 @@ internal fun photoSourceRect(sourceWidth: Int, sourceHeight: Int, destinationWid
 
 	val sourceAspect = sourceWidth.toFloat() / sourceHeight.toFloat()
 	val destinationAspect = destinationWidth / destinationHeight
-
 	if (sourceAspect > destinationAspect) {
 		val width = (sourceHeight * destinationAspect).roundToInt().coerceIn(1, sourceWidth)
 		// Integer division leaves the odd leftover pixel on the right, which is half a pixel of off-center at worst.
@@ -4382,7 +4429,7 @@ internal fun moonCloudTransmittance(localOpacity: Float): Float {
 private fun showsNightSky(params: SceneParams) = params.precipitation == null && params.fogDensity <= 0f && observedOpaqueCloudiness(params) <= 0.75f
 
 /** Dry daylight keeps either a full or veiled sun, while the moon remains limited to a clear, fog-free sky. */
-private fun showsCelestialBody(params: SceneParams) = if (params.dayPhase == DayPhase.NIGHT) showsNightSky(params) else params.precipitation == null
+private fun showsCelestialBody(params: SceneParams) = if (params.dayPhase == DayPhase.NIGHT) { showsNightSky(params) } else { params.precipitation == null }
 
 /** Fair-weather cloud geometry scale, clamped defensively for direct [SceneParams] construction in tests and previews. */
 private fun cloudSizeScale(params: SceneParams) = normalizeCloudSizeScale(params.cloudSizeScale)

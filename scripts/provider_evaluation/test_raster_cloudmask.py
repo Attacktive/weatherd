@@ -15,6 +15,7 @@ def make_grib(category=0, number=7, wrapper=b''):
 	body = b''.join(sections)
 	message_length = 16 + len(body) + 4
 	indicator = b'GRIB' + b'\x00\x00' + bytes([3, 2]) + struct.pack('>Q', message_length)
+
 	return wrapper + indicator + body + b'7777'
 
 

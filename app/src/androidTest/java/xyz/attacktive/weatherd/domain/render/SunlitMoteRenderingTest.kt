@@ -60,6 +60,7 @@ class SunlitMoteRenderingTest {
 	fun passingCloudDimsMotesEvenWithBeamsAndFlareOff() {
 		val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
 		val renderer = SceneRenderer(resources, 20743L).apply { prewarmCloudTextures() }
+
 		val params = SceneParams(DayPhase.DAY, 0.4f, 0f, null, false, 0.2f, sunbeamMode = SunbeamMode.OFF, lensFlareEnabled = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
 		val field = SunlitMoteField()
 		val clouds = createBitmap(360, 780)

@@ -54,6 +54,7 @@ class MetNoWeatherProviderTest {
 		provider.current(0.00069, -0.00019)
 
 		coVerify(exactly = 1) { api.forecast("0.0006", "-0.0001") }
+
 		coVerify(exactly = 1) { api.sunrise("0.0006", "-0.0001", "2025-09-14") }
 	}
 
@@ -66,6 +67,7 @@ class MetNoWeatherProviderTest {
 		provider.current(37.500012, 127.000049)
 
 		coVerify(exactly = 2) { api.forecast("37.5000", "127.0000") }
+
 		coVerify(exactly = 1) { api.sunrise("37.5000", "127.0000", "2025-09-14") }
 	}
 

@@ -33,7 +33,7 @@ class PhotoBackgroundStateTest {
 		File(backgrounds, "day.jpg").outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
 
 		bitmap.recycle()
-		val context = object: ContextWrapper(targetContext) {
+		val context = object : ContextWrapper(targetContext) {
 			override fun getFilesDir() = directory
 		}
 
