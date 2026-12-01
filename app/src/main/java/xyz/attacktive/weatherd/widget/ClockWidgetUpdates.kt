@@ -41,13 +41,13 @@ class ClockWidgetUpdates @Inject constructor(
 	private val cache: WeatherCacheRepository,
 	private val settings: SettingsRepository
 ) {
-	private val manager = AppWidgetManager.getInstance(context)
+	private val manager: AppWidgetManager? = AppWidgetManager.getInstance(context)
 	private val provider = ComponentName(context, WeatherClockWidgetProvider::class.java)
 	private val publishing = Mutex()
 	private var observer: Job? = null
 
 	fun startIfInstalled() {
-		if (observer?.isActive == true || manager.getAppWidgetIds(provider).isEmpty()) {
+		if (observer?.isActive == true || manager == null || manager.getAppWidgetIds(provider).isEmpty()) {
 			return
 		}
 
@@ -78,6 +78,7 @@ class ClockWidgetUpdates @Inject constructor(
 	}
 
 	private suspend fun publish() = publishing.withLock {
+		val manager = manager ?: return@withLock
 		val ids = manager.getAppWidgetIds(provider)
 		if (ids.isEmpty()) {
 			return@withLock
