@@ -78,12 +78,10 @@ import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.WeatherFallbackReason
-import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.globalWeatherProviders
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
-import xyz.attacktive.weatherd.domain.render.WeatherNotice
 import xyz.attacktive.weatherd.domain.render.weatherNoticeTitle
 import xyz.attacktive.weatherd.domain.model.UPDATE_INTERVAL_OPTIONS
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
@@ -345,17 +343,6 @@ private data class CitySearchActions(
 internal fun settingsChangeCallback(settings: AppSettings, apply: (AppSettings, AppSettings) -> Unit): (AppSettings) -> Unit = { updated ->
 	apply(settings, updated)
 }
-
-private data class CurrentLocationSummaryState(
-	val locationLabel: String?,
-	val lastRefreshEpochSeconds: Long?,
-	val lastFailureEpochSeconds: Long?,
-	val weatherNotice: WeatherNotice?,
-	val weatherSource: WeatherSource?,
-	val weatherCondition: WeatherLabel?,
-	val refreshInProgress: Boolean,
-	val onClear: (() -> Unit)?
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -717,17 +704,6 @@ private fun LocationSection(
 ) {
 	var query by rememberSaveable { mutableStateOf("") }
 	val settings = state.settings
-	val manualLocationSelected = !settings.useDeviceLocation && settings.manualLatitude != null && settings.manualLongitude != null
-	val summaryState = CurrentLocationSummaryState(
-		locationLabel = if (manualLocationSelected) settings.manualLocationLabel else state.weatherStatus.locationLabel,
-		lastRefreshEpochSeconds = state.weatherStatus.lastRefreshEpochSeconds,
-		lastFailureEpochSeconds = state.weatherStatus.lastFailureEpochSeconds,
-		weatherNotice = state.weatherStatus.weatherNotice,
-		weatherSource = state.weatherStatus.weatherSource,
-		weatherCondition = state.weatherStatus.weatherCondition,
-		refreshInProgress = state.weatherRefreshInProgress,
-		onClear = locationActions.onClearManualLocation.takeIf { manualLocationSelected }
-	)
 
 	SectionLabel(stringResource(R.string.section_location))
 
@@ -740,7 +716,13 @@ private fun LocationSection(
 
 	Spacer(modifier = Modifier.height(8.dp))
 
-	CurrentLocationSummary(state = summaryState, onRefresh = locationActions.onRefresh)
+	CurrentLocationSummary(
+		settings = settings,
+		weatherStatus = state.weatherStatus,
+		refreshInProgress = state.weatherRefreshInProgress,
+		onClearManualLocation = locationActions.onClearManualLocation,
+		onRefresh = locationActions.onRefresh
+	)
 
 	AnimatedVisibility(visible = !settings.useDeviceLocation) {
 		Column {
@@ -838,21 +820,28 @@ private fun CitySearchResults(state: CitySearchState, onSelectPlace: (GeoPlace) 
 }
 
 @Composable
-private fun CurrentLocationSummary(state: CurrentLocationSummaryState, onRefresh: () -> Unit) {
-	val lastUpdated = formatLastUpdated(state.lastRefreshEpochSeconds)
-	val weatherSource = state.weatherSource?.let { formatWeatherSource(it) }
+internal fun CurrentLocationSummary(
+	settings: AppSettings,
+	weatherStatus: WeatherSceneStatus,
+	refreshInProgress: Boolean,
+	onClearManualLocation: () -> Unit,
+	onRefresh: () -> Unit
+) {
+	val manualLocationSelected = !settings.useDeviceLocation && settings.manualLatitude != null && settings.manualLongitude != null
+	val lastUpdated = formatLastUpdated(weatherStatus.lastRefreshEpochSeconds)
+	val weatherSource = weatherStatus.weatherSource?.let { formatWeatherSource(it) }
 
 	Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 		Column(modifier = Modifier.weight(1f)) {
 			SectionLabel(stringResource(R.string.section_current_location))
-			Text(state.locationLabel ?: stringResource(R.string.location_unavailable))
+			Text(weatherStatus.locationLabel ?: stringResource(R.string.location_unavailable))
 			Text(
 				lastUpdated,
 				style = MaterialTheme.typography.bodySmall,
 				color = MaterialTheme.colorScheme.onSurfaceVariant
 			)
 
-			state.weatherNotice?.let {
+			weatherStatus.weatherNotice?.let {
 				Text(
 					weatherNoticeTitle(LocalContext.current.resources, it),
 					style = MaterialTheme.typography.bodySmall,
@@ -860,7 +849,7 @@ private fun CurrentLocationSummary(state: CurrentLocationSummaryState, onRefresh
 				)
 			}
 
-			weatherLabelFor(state.weatherCondition)?.let { label ->
+			weatherLabelFor(weatherStatus.weatherCondition)?.let { label ->
 				Text(
 					stringResource(label),
 					style = MaterialTheme.typography.bodySmall,
@@ -868,7 +857,7 @@ private fun CurrentLocationSummary(state: CurrentLocationSummaryState, onRefresh
 				)
 			}
 
-			if (state.lastFailureEpochSeconds != null) {
+			if (weatherStatus.lastFailureEpochSeconds != null) {
 				Text(
 					stringResource(R.string.weather_refresh_failed),
 					style = MaterialTheme.typography.bodySmall,
@@ -885,15 +874,15 @@ private fun CurrentLocationSummary(state: CurrentLocationSummaryState, onRefresh
 			}
 		}
 
-		state.onClear?.let { onClear ->
-			IconButton(onClick = onClear) {
+		if (manualLocationSelected) {
+			IconButton(onClick = onClearManualLocation) {
 				Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.content_description_clear_city))
 			}
 		}
 	}
 
-	TextButton(onClick = onRefresh, enabled = !state.refreshInProgress) {
-		if (state.refreshInProgress) {
+	TextButton(onClick = onRefresh, enabled = !refreshInProgress) {
+		if (refreshInProgress) {
 			CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
 			Spacer(modifier = Modifier.width(8.dp))
 		}
