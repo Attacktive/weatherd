@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.GeoLocation
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.render.WeatherNotice
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
@@ -34,7 +37,7 @@ class CurrentLocationSummaryTest {
 	@Test
 	fun cityChangeKeepsTheHeadingWithItsWeatherUntilTheStatusUpdates() {
 		var settings by mutableStateOf(AppSettings(useDeviceLocation = false, manualLatitude = 40.92, manualLongitude = 14.42, manualLocationLabel = "Brusciano"))
-		var weatherStatus by mutableStateOf(WeatherSceneStatus(locationLabel = "Brusciano", lastRefreshEpochSeconds = 1_000_000L, weatherCondition = WeatherLabel.RAIN))
+		var weatherStatus by mutableStateOf(WeatherSceneStatus(locationLabel = "Brusciano", lastRefreshEpochSeconds = 1_000_000L, weatherCondition = WeatherLabel.RAIN, manualLocation = GeoLocation(40.92, 14.42)))
 		var cleared = false
 
 		showItalianSummary {
@@ -50,6 +53,8 @@ class CurrentLocationSummaryTest {
 			val retained = compose.onNodeWithText("Ultimo meteo disponibile per Brusciano")
 			val oldCity = compose.onNodeWithText("Brusciano")
 			val newCity = compose.onNodeWithText("Napoli")
+			val clear = compose.onNodeWithContentDescription("Cancella città")
+			clear.assertIsEnabled()
 			oldCity.assertIsDisplayed()
 			rain.assertIsDisplayed()
 			retained.assertDoesNotExist()
@@ -62,11 +67,10 @@ class CurrentLocationSummaryTest {
 			newCity.assertDoesNotExist()
 			rain.assertIsDisplayed()
 			retained.assertDoesNotExist()
-			compose.onNodeWithContentDescription("Cancella città").performClick()
-			compose.runOnIdle { assertTrue(cleared) }
+			clear.assertIsNotEnabled()
 
 			compose.runOnIdle {
-				weatherStatus = weatherStatus.copy(locationLabel = "Napoli", weatherNotice = WeatherNotice(1_000_000L, "Brusciano"))
+				weatherStatus = weatherStatus.copy(locationLabel = "Napoli", manualLocation = GeoLocation(40.85, 14.27), weatherNotice = WeatherNotice(1_000_000L, "Brusciano"))
 			}
 
 			newCity.assertIsDisplayed()
@@ -74,6 +78,12 @@ class CurrentLocationSummaryTest {
 			retained.assertIsDisplayed()
 			rain.assertIsDisplayed()
 			assertTrue(retained.getUnclippedBoundsInRoot().bottom <= rain.getUnclippedBoundsInRoot().top)
+			clear.assertIsEnabled().performClick()
+			compose.runOnIdle { assertTrue(cleared) }
+
+			compose.runOnIdle { settings = settings.copy(manualLongitude = 14.28) }
+			newCity.assertIsDisplayed()
+			clear.assertIsNotEnabled()
 		}
 	}
 

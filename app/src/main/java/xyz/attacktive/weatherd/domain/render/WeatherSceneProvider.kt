@@ -70,7 +70,8 @@ data class WeatherSceneStatus(
 	val weatherSource: WeatherSource? = null,
 	val lastFailureEpochSeconds: Long? = null,
 	val weatherNotice: WeatherNotice? = null,
-	val weatherCondition: WeatherLabel? = null
+	val weatherCondition: WeatherLabel? = null,
+	val manualLocation: GeoLocation? = null
 )
 
 /** Immutable scene inputs; changing the selected scene never needs to acquire weather. */
@@ -886,7 +887,8 @@ class WeatherSceneProvider @Inject constructor(
 			weatherSource = weatherSource,
 			lastFailureEpochSeconds = refreshFailure?.takeIf { it.target.matchesWeather(settings, state.deviceLocation) }?.epochSeconds,
 			weatherNotice = state.weatherNotice,
-			weatherCondition = state.snapshot?.observation?.condition?.label
+			weatherCondition = state.snapshot?.observation?.condition?.label,
+			manualLocation = selectedManualLocation(settings)
 		)
 	}
 

@@ -135,6 +135,7 @@ class StaleWeatherTest {
 		assertEquals("Berlin", provider.paramsFor(1_000_060L).overlayLabels?.location)
 		assertEquals("Berlin", provider.paramsFor(1_000_060L).weatherNotice?.locationLabel)
 		assertEquals("Berlin", provider.status.value.weatherNotice?.locationLabel)
+		assertEquals(GeoLocation(48.14, 11.58), provider.status.value.manualLocation)
 		assertEquals(WeatherLabel.RAIN, provider.status.value.weatherCondition)
 		fixture.succeed(71)
 		provider.refresh(1_000_120L, force = true)

@@ -875,7 +875,9 @@ internal fun CurrentLocationSummary(
 		}
 
 		if (manualLocationSelected) {
-			IconButton(onClick = onClearManualLocation) {
+			val displayed = weatherStatus.manualLocation
+			val canClear = displayed != null && displayed.latitude == settings.manualLatitude && displayed.longitude == settings.manualLongitude && weatherStatus.locationLabel == settings.manualLocationLabel
+			IconButton(onClick = onClearManualLocation, enabled = canClear) {
 				Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.content_description_clear_city))
 			}
 		}
