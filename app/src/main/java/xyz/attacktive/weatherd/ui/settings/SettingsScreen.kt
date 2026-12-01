@@ -78,6 +78,7 @@ import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.WeatherFallbackReason
+import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.globalWeatherProviders
@@ -85,6 +86,7 @@ import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
 import xyz.attacktive.weatherd.domain.render.WeatherNotice
 import xyz.attacktive.weatherd.domain.render.weatherNoticeTitle
 import xyz.attacktive.weatherd.domain.model.UPDATE_INTERVAL_OPTIONS
+import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.platform.HomeLauncher
 import xyz.attacktive.weatherd.platform.currentHomeLauncher
 import xyz.attacktive.weatherd.platform.wallpaperScrollingSupportedBy
@@ -350,6 +352,7 @@ private data class CurrentLocationSummaryState(
 	val lastFailureEpochSeconds: Long?,
 	val weatherNotice: WeatherNotice?,
 	val weatherSource: WeatherSource?,
+	val weatherCondition: WeatherLabel?,
 	val refreshInProgress: Boolean,
 	val onClear: (() -> Unit)?
 )
@@ -721,6 +724,7 @@ private fun LocationSection(
 		lastFailureEpochSeconds = state.weatherStatus.lastFailureEpochSeconds,
 		weatherNotice = state.weatherStatus.weatherNotice,
 		weatherSource = state.weatherStatus.weatherSource,
+		weatherCondition = state.weatherStatus.weatherCondition,
 		refreshInProgress = state.weatherRefreshInProgress,
 		onClear = locationActions.onClearManualLocation.takeIf { manualLocationSelected }
 	)
@@ -853,6 +857,14 @@ private fun CurrentLocationSummary(state: CurrentLocationSummaryState, onRefresh
 					weatherNoticeTitle(LocalContext.current.resources, it),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.error
+				)
+			}
+
+			weatherLabelFor(state.weatherCondition)?.let { label ->
+				Text(
+					stringResource(label),
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant
 				)
 			}
 

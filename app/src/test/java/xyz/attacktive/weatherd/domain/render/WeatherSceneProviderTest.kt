@@ -45,6 +45,7 @@ import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.CloudCover
+import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
@@ -1473,7 +1474,7 @@ class WeatherSceneProviderTest {
 		coVerify(exactly = 0) { locationRepository.currentLocation(force = true) }
 		coVerify(exactly = 2) { weatherRepository.current(37.57, 126.98) }
 		assertEquals(
-			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_060L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO)),
+			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_060L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.OVERCAST),
 			provider.status.value
 		)
 	}
@@ -1992,7 +1993,7 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L, resolveLocationName = true)
 
 		assertEquals(
-			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_000L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO)),
+			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_000L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.RAIN),
 			provider.status.value
 		)
 	}

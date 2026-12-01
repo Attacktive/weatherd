@@ -24,6 +24,7 @@ import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.GeoLocation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.repository.LocationRepository
@@ -56,6 +57,7 @@ class StaleWeatherTest {
 		runCurrent()
 		assertNull(provider.paramsFor(1_000_060L).weatherNotice)
 		assertNotNull(provider.status.value.weatherNotice)
+		assertEquals(WeatherLabel.RAIN, provider.status.value.weatherCondition)
 		assertEquals(PrecipitationKind.RAIN, provider.paramsFor(1_000_060L).precipitation?.kind)
 		fixture.settings.value = fixture.settings.value.copy(hideStaleWeatherWarning = false)
 		runCurrent()
@@ -132,10 +134,14 @@ class StaleWeatherTest {
 		provider.refresh(1_000_060L, force = true)
 		assertEquals("Berlin", provider.paramsFor(1_000_060L).overlayLabels?.location)
 		assertEquals("Berlin", provider.paramsFor(1_000_060L).weatherNotice?.locationLabel)
+		assertEquals("Berlin", provider.status.value.weatherNotice?.locationLabel)
+		assertEquals(WeatherLabel.RAIN, provider.status.value.weatherCondition)
 		fixture.succeed(71)
 		provider.refresh(1_000_120L, force = true)
 		assertEquals("Munich", provider.paramsFor(1_000_120L).overlayLabels?.location)
 		assertNull(provider.paramsFor(1_000_120L).weatherNotice)
+		assertNull(provider.status.value.weatherNotice)
+		assertEquals(WeatherLabel.LIGHT_SNOW, provider.status.value.weatherCondition)
 		assertEquals(PrecipitationKind.SNOW, provider.paramsFor(1_000_120L).precipitation?.kind)
 	}
 
@@ -147,9 +153,27 @@ class StaleWeatherTest {
 		runCurrent()
 		provider.refresh(1_000_000L, force = true)
 		assertEquals(WeatherNotice.UNAVAILABLE, provider.paramsFor(1_000_000L).weatherNotice)
+		assertEquals(WeatherNotice.UNAVAILABLE, provider.status.value.weatherNotice)
+		assertNull(provider.status.value.weatherCondition)
 		fixture.settings.value = fixture.settings.value.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
 		runCurrent()
 		assertNull(provider.paramsFor(1_000_000L).weatherNotice)
+	}
+
+	@Test
+	fun `fresh weather without a label clears the previous Settings condition`() = runTest {
+		val fixture = Fixture(this)
+		val provider = fixture.provider()
+		runCurrent()
+		provider.refresh(1_000_000L, force = true)
+		assertEquals(WeatherLabel.RAIN, provider.status.value.weatherCondition)
+
+		fixture.succeed(-1)
+		provider.refresh(1_000_060L, force = true)
+
+		assertEquals(1_000_060L, provider.status.value.lastRefreshEpochSeconds)
+		assertNull(provider.status.value.weatherNotice)
+		assertNull(provider.status.value.weatherCondition)
 	}
 
 	@Test

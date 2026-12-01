@@ -40,6 +40,7 @@ import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
+import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
@@ -68,7 +69,8 @@ data class WeatherSceneStatus(
 	val lastRefreshEpochSeconds: Long? = null,
 	val weatherSource: WeatherSource? = null,
 	val lastFailureEpochSeconds: Long? = null,
-	val weatherNotice: WeatherNotice? = null
+	val weatherNotice: WeatherNotice? = null,
+	val weatherCondition: WeatherLabel? = null
 )
 
 /** Immutable scene inputs; changing the selected scene never needs to acquire weather. */
@@ -883,7 +885,8 @@ class WeatherSceneProvider @Inject constructor(
 			lastRefreshEpochSeconds = lastUpdated,
 			weatherSource = weatherSource,
 			lastFailureEpochSeconds = refreshFailure?.takeIf { it.target.matchesWeather(settings, state.deviceLocation) }?.epochSeconds,
-			weatherNotice = state.weatherNotice
+			weatherNotice = state.weatherNotice,
+			weatherCondition = state.snapshot?.observation?.condition?.label
 		)
 	}
 
