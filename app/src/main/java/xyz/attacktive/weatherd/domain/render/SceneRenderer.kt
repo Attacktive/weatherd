@@ -590,6 +590,14 @@ class SceneRenderer private constructor(
 		}
 
 		paint.shader = null
+		if (twilightWarmth > 0f && (params.skyColorPreset == SkyColorPreset.NATURAL || params.skyColorPreset == SkyColorPreset.CUSTOM)) {
+			val top = height * NATURAL_HORIZON_TOP_FRACTION
+			val orange = tuneSkyColor(NATURAL_HORIZON_ORANGE, params.skyBrightnessScale, params.skySaturationScale)
+			val alpha = (NATURAL_HORIZON_ALPHA * twilightWarmth).roundToInt()
+			paint.shader = LinearGradient(0f, top, 0f, height, withAlpha(orange, 0), withAlpha(orange, alpha), Shader.TileMode.CLAMP)
+			canvas.drawRect(0f, top, width, height, paint)
+			paint.shader = null
+		}
 
 		// Twilight concentrates warm light around the low sun while preserving a cooler upper sky, with a softer spill along the horizon.
 		val horizonGlowAlpha = warmHorizonGlowAlpha(params.dayPhase, params.celestialProgress)
@@ -4709,6 +4717,9 @@ internal fun dawnHorizonHazeBottomColor(params: SceneParams, skyBottom: Int) = l
 
 private fun withAlpha(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
 
+private const val NATURAL_HORIZON_TOP_FRACTION = 0.67f
+private const val NATURAL_HORIZON_ALPHA = 48
+private const val NATURAL_HORIZON_ORANGE = 0xFFFF813B.toInt()
 private const val WARM_HORIZON_GLOW_ALPHA = 96
 private const val DAWN_HORIZON_HAZE_MAX_ALPHA = 132
 private const val DAWN_HORIZON_HAZE_EARLY_FLOOR = 0.65f

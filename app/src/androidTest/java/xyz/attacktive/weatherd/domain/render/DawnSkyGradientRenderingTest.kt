@@ -358,6 +358,7 @@ class DawnSkyGradientRenderingTest {
 			"clear_015" to base.copy(celestialProgress = 0.15f),
 			"clear_025" to base.copy(celestialProgress = 0.25f),
 			"clear_050" to base.copy(celestialProgress = 0.50f),
+			"dusk_050" to base.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.50f),
 			"clear_070" to base.copy(celestialProgress = 0.70f),
 			"clear_085" to base.copy(celestialProgress = 0.85f),
 			"cyberpunk_025" to base.copy(celestialProgress = 0.25f, skyColorPreset = SkyColorPreset.CYBERPUNK),
