@@ -42,6 +42,32 @@ class DawnSkyGradientRenderingTest {
 	}
 
 	@Test
+	fun dryOvercastRemovesTheNaturalTwilightHorizonTint() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		val bitmap = createBitmap(120, 240)
+		val canvas = Canvas(bitmap)
+		fun horizon(params: SceneParams): Int {
+			renderer.renderBackdrop(canvas, bitmap.width, bitmap.height, params)
+
+			return bitmap.getPixel(bitmap.width / 2, bitmap.height - 1)
+		}
+
+		try {
+			for (phase in listOf(DayPhase.DAWN, DayPhase.DUSK)) {
+				val clear = clearDawn().copy(dayPhase = phase)
+				val natural = horizon(clear)
+				val clearBlue = horizon(clear.copy(skyColorPreset = SkyColorPreset.CLEAR_BLUE))
+				assertTrue("Clear $phase must keep the warmer Natural horizon", Color.red(natural) - Color.blue(natural) > Color.red(clearBlue) - Color.blue(clearBlue))
+
+				val overcast = clear.copy(cloudiness = 0.85f)
+				assertEquals("Full dry overcast must mask the $phase tint", horizon(overcast.copy(skyColorPreset = SkyColorPreset.CLEAR_BLUE)), horizon(overcast))
+			}
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	@Test
 	fun naturalAndClearBlueMeetTheirDaytimeBackdropWithoutASeam() {
 		for ((width, height) in viewports) {
 			val renderer = SceneRenderer(resources, epochDay = 20_000L)

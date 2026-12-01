@@ -590,11 +590,16 @@ class SceneRenderer private constructor(
 		}
 
 		paint.shader = null
-		if (twilightWarmth > 0f && (params.skyColorPreset == SkyColorPreset.NATURAL || params.skyColorPreset == SkyColorPreset.CUSTOM)) {
+		val horizonTintAlpha = if (twilightWarmth > 0f && (params.skyColorPreset == SkyColorPreset.NATURAL || params.skyColorPreset == SkyColorPreset.CUSTOM)) {
+			(NATURAL_HORIZON_ALPHA * twilightWarmth * (1f - overcastAmount(params)) * (1f - darkenAmount(params))).roundToInt()
+		} else {
+			0
+		}
+
+		if (horizonTintAlpha > 0) {
 			val top = height * NATURAL_HORIZON_TOP_FRACTION
 			val orange = tuneSkyColor(NATURAL_HORIZON_ORANGE, params.skyBrightnessScale, params.skySaturationScale)
-			val alpha = (NATURAL_HORIZON_ALPHA * twilightWarmth).roundToInt()
-			paint.shader = LinearGradient(0f, top, 0f, height, withAlpha(orange, 0), withAlpha(orange, alpha), Shader.TileMode.CLAMP)
+			paint.shader = LinearGradient(0f, top, 0f, height, withAlpha(orange, 0), withAlpha(orange, horizonTintAlpha), Shader.TileMode.CLAMP)
 			canvas.drawRect(0f, top, width, height, paint)
 			paint.shader = null
 		}
