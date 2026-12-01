@@ -28,7 +28,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.roundToInt
@@ -51,12 +54,16 @@ class ClockWidgetConfigurationActivity: ComponentActivity() {
 
 		setContent {
 			var opacity by rememberSaveable { mutableIntStateOf(clockOpacity(this, id)) }
-			val pattern = clockPattern(resources.configuration.locales[0], DateFormat.is24HourFormat(this@ClockWidgetConfigurationActivity))
-			val example = DateFormat.format(pattern, System.currentTimeMillis()).toString()
+			val now = System.currentTimeMillis()
+			val locale = resources.configuration.locales[0]
+			val pattern = clockPattern(locale, DateFormat.is24HourFormat(this@ClockWidgetConfigurationActivity))
+			val exampleTime = DateFormat.format(pattern, now).toString()
+			val exampleDate = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "MMMEd"), now).toString()
 			ClockWidgetConfigurationContent(
 				opacity = opacity,
 				onOpacityChange = { opacity = it },
-				example = example,
+				exampleDate = exampleDate,
+				exampleTime = exampleTime,
 				onCancel = { finish() },
 				onSave = {
 					if (manager.getAppWidgetInfo(id)?.provider == ComponentName(this@ClockWidgetConfigurationActivity, WeatherClockWidgetProvider::class.java)) {
@@ -74,10 +81,19 @@ class ClockWidgetConfigurationActivity: ComponentActivity() {
 }
 
 @Composable
-internal fun ClockWidgetConfigurationContent(opacity: Int, onOpacityChange: (Int) -> Unit, example: String, onCancel: () -> Unit, onSave: () -> Unit) = Surface {
+internal fun ClockWidgetConfigurationContent(opacity: Int, onOpacityChange: (Int) -> Unit, exampleDate: String, exampleTime: String, onCancel: () -> Unit, onSave: () -> Unit) = Surface {
 	Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 64.dp)) {
 		Text(stringResource(R.string.weather_clock), style = MaterialTheme.typography.titleLarge)
-		Text(example, Modifier.alpha(opacity / 100f), style = MaterialTheme.typography.displayLarge)
+		Text(stringResource(R.string.clock_widget_preview), style = MaterialTheme.typography.labelMedium)
+		Column(Modifier.fillMaxWidth().alpha(opacity / 100f)) {
+			Row(Modifier.fillMaxWidth()) {
+				Text(exampleDate, Modifier.weight(1f).testTag("clock_preview_date"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+				Text("☀︎ 20°", Modifier.testTag("clock_preview_weather"), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+			}
+
+			Text(exampleTime, Modifier.fillMaxWidth().testTag("clock_preview_time"), maxLines = 1, textAlign = TextAlign.Center, style = MaterialTheme.typography.displayLarge)
+		}
+
 		Text("${stringResource(R.string.clock_opacity)} · $opacity%")
 		Slider(value = opacity.toFloat(), onValueChange = { onOpacityChange(it.roundToInt()) }, valueRange = 0f..100f)
 		Row {

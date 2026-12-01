@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">날씨 시계</string>
-	<string name="clock_opacity">숫자 불투명도</string>
+	<string name="clock_opacity">위젯 불투명도</string>
+	<string name="clock_widget_preview">위젯 미리보기</string>
 </resources>

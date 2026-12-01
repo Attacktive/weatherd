@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">Relógio do tempo</string>
-	<string name="clock_opacity">Opacidade dos dígitos</string>
+	<string name="clock_opacity">Opacidade do widget</string>
+	<string name="clock_widget_preview">Prévia do widget</string>
 </resources>

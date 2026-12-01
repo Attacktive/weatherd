@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">天気時計</string>
-	<string name="clock_opacity">数字の不透明度</string>
+	<string name="clock_opacity">ウィジェットの不透明度</string>
+	<string name="clock_widget_preview">ウィジェットのプレビュー</string>
 </resources>

@@ -102,7 +102,7 @@ class ClockWidgetUpdates @Inject constructor(
 			views.setCharSequence(R.id.clock_date, "setFormat24Hour", date)
 			views.setCharSequence(R.id.clock_time, "setFormat12Hour", twelve)
 			views.setCharSequence(R.id.clock_time, "setFormat24Hour", twentyFour)
-			views.setTextColor(R.id.clock_time, Color.argb(clockOpacity(context, id) * 255 / 100, 255, 255, 255))
+			views.setClockOpacity(clockOpacity(context, id))
 			views.setViewVisibility(R.id.clock_weather, if (temperature == null) View.GONE else View.VISIBLE)
 			if (observation != null && temperature != null) {
 				val label = weatherLabelFor(observation.condition.label)?.let(context::getString)
@@ -115,6 +115,13 @@ class ClockWidgetUpdates @Inject constructor(
 			manager.updateAppWidget(id, views)
 		}
 	}
+}
+
+internal fun RemoteViews.setClockOpacity(percent: Int) {
+	val color = Color.argb(percent * 255 / 100, 255, 255, 255)
+	setTextColor(R.id.clock_date, color)
+	setTextColor(R.id.clock_time, color)
+	setTextColor(R.id.clock_weather, color)
 }
 
 internal fun clockWidgetLayout(heightDp: Int) = if (heightDp < 100) R.layout.widget_weather_clock_compact else R.layout.widget_weather_clock

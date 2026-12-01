@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">Weather clock</string>
-	<string name="clock_opacity">Digit opacity</string>
+	<string name="clock_opacity">Widget opacity</string>
+	<string name="clock_widget_preview">Widget preview</string>
 </resources>

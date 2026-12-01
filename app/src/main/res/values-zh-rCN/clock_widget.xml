@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">天气时钟</string>
-	<string name="clock_opacity">数字不透明度</string>
+	<string name="clock_opacity">小组件不透明度</string>
+	<string name="clock_widget_preview">小组件预览</string>
 </resources>

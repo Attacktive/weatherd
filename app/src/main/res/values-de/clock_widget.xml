@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">Wetteruhr</string>
-	<string name="clock_opacity">Deckkraft der Ziffern</string>
+	<string name="clock_opacity">Deckkraft des Widgets</string>
+	<string name="clock_widget_preview">Widget-Vorschau</string>
 </resources>

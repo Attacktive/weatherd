@@ -1,4 +1,5 @@
 <resources>
 	<string name="weather_clock">Hava durumu saati</string>
-	<string name="clock_opacity">Rakam opaklığı</string>
+	<string name="clock_opacity">Widget opaklığı</string>
+	<string name="clock_widget_preview">Widget önizlemesi</string>
 </resources>
