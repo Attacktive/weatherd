@@ -1,0 +1,4 @@
+<resources>
+	<string name="weather_clock">Relógio meteorológico</string>
+	<string name="clock_opacity">Opacidade dos dígitos</string>
+</resources>

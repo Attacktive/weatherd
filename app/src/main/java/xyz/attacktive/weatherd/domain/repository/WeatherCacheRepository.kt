@@ -7,6 +7,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -36,6 +38,9 @@ class WeatherCacheRepository @Inject constructor(
 	private val json: Json,
 	private val logger: AppLogger
 ) {
+	private val cacheRevision = MutableStateFlow(0L)
+	val revision = cacheRevision.asStateFlow()
+
 	suspend fun load() = try {
 		dataStore.data.first()[KEY]?.let { encoded ->
 			json.decodeFromString<CachedWeather>(encoded).takeIf {
@@ -59,6 +64,7 @@ class WeatherCacheRepository @Inject constructor(
 		try {
 			val encoded = json.encodeToString(weather)
 			dataStore.edit { it[KEY] = encoded }
+			cacheRevision.value++
 		} catch (exception: IOException) {
 			logger.error(TAG, "Unable to persist last successful weather", exception)
 		} catch (exception: SerializationException) {

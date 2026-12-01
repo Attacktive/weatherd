@@ -1,0 +1,4 @@
+<resources>
+	<string name="weather_clock">Wetteruhr</string>
+	<string name="clock_opacity">Deckkraft der Ziffern</string>
+</resources>

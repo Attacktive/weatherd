@@ -1,0 +1,4 @@
+<resources>
+	<string name="weather_clock">Hava durumu saati</string>
+	<string name="clock_opacity">Rakam opaklığı</string>
+</resources>
