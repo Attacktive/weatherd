@@ -329,6 +329,7 @@ internal class SeasonalCelebrationFrame {
 		}
 
 		val bandHeight = safeSkyBottom - safeSkyTop
+		flybyProgress = elapsed.toFloat() / BIRTHDAY_DURATION_MILLIS
 		birthdayGreetingHeight = minOf(minOf(width, height) * 0.075f, bandHeight * 0.30f)
 		birthdayGreetingY = safeSkyTop + birthdayGreetingHeight * 0.5f
 		birthdayGreetingOpacity = minOf(1f, elapsed / 700f, (BIRTHDAY_DURATION_MILLIS - elapsed) / 700f) * params.nightBrightnessScale.coerceIn(0f, 1f)

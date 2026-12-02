@@ -294,6 +294,23 @@ class SeasonalCelebrationRenderingTest {
 	}
 
 	@Test
+	fun birthdayGreetingStillCrossesTheSceneWhenDistantAircraftAreOff() {
+		val renderer = SceneRenderer(context.resources)
+		val midpoint = flybyMidpoint(SeasonalCelebrationFrame.BIRTHDAY_SLOT_MILLIS, SeasonalCelebrationFrame.BIRTHDAY_DURATION_MILLIS, SeasonalCelebrationFrame.BIRTHDAY_SALT)
+		val params = testParams(holidayCelebration = HolidayCelebration.BIRTHDAY).copy(distantAircraftEnabled = false, birthdayGreeting = "Buon compleanno!")
+		renderer.prewarmMoonPhase(params.moonPhase)
+		val scene = renderCompleteScene(renderer, params, midpoint, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
+		val fireworksOnly = renderCompleteScene(renderer, params.copy(birthdayGreeting = ""), midpoint, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
+		try {
+			assertTrue("Fireworks alone must not satisfy the birthday greeting", countPixelDifferences(scene, fireworksOnly) > 50)
+			maybeSaveEvidence("birthday_banner_midpass") { scene }
+		} finally {
+			scene.recycle()
+			fireworksOnly.recycle()
+		}
+	}
+
+	@Test
 	fun seasonalCelebrationsRenderAcrossClearCloudyRainyFoggyAndCityScenes() {
 		val celebrations = listOf(
 			HolidayCelebration.HALLOWEEN to HALLOWEEN_ACTIVE_MILLIS,
