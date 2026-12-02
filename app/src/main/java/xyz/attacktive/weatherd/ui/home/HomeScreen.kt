@@ -16,8 +16,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -342,78 +344,67 @@ internal fun HomeScreen(
 			}
 		}
 
-		PreviewTopActions(
+		PreviewActions(
 			controlsVisible = controlsVisible,
 			coffeeCheckoutState = coffeeCheckoutState,
 			onBuyCoffee = onBuyCoffee,
-			onNavigateToSettings = onNavigateToSettings,
-			modifier = Modifier.align(Alignment.TopEnd)
-		)
+			onNavigateToSettings = onNavigateToSettings
+		) {
+			TextButton(onClick = { context.startActivity(Intent(context, WeatherOverrideActivity::class.java)) }) {
+				Text(stringResource(R.string.weather_override_title), color = Color.White)
+			}
 
-		if (controlsVisible) {
-			Column(
-				modifier = Modifier
-					.align(Alignment.BottomCenter)
-					.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-					.padding(horizontal = 16.dp, vertical = 24.dp),
-				horizontalAlignment = Alignment.CenterHorizontally,
-				verticalArrangement = Arrangement.spacedBy(8.dp)
-			) {
-				TextButton(onClick = { context.startActivity(Intent(context, WeatherOverrideActivity::class.java)) }) {
-					Text(stringResource(R.string.weather_override_title), color = Color.White)
-				}
-
-				if (sceneSimulatorVisible) {
-					SceneSimulatorControls(
-						debugEnabled = debugEnabled,
-						sceneLabel = stringResource(SCENE_PRESETS[debugSceneIndex].labelRes),
-						phaseLabel = stringResource(
-							when (DayPhase.entries[debugPhaseIndex]) {
-								DayPhase.NIGHT -> R.string.photo_bucket_night
-								DayPhase.DAWN -> R.string.photo_bucket_dawn
-								DayPhase.DAY -> R.string.photo_bucket_day
-								DayPhase.DUSK -> R.string.photo_bucket_dusk
-							}
-						),
-						celestialProgress = debugCelestialProgress,
-						onDebugToggle = viewModel::toggleSceneSimulator,
-						onScenePrevious = {
-							viewModel.changeSceneSimulatorPreset(-1)
-						},
-						onSceneNext = {
-							viewModel.changeSceneSimulatorPreset(1)
-						},
-						onPhasePrevious = {
-							viewModel.changeSceneSimulatorDayPhase(-1)
-						},
-						onPhaseNext = {
-							viewModel.changeSceneSimulatorDayPhase(1)
-						},
-						onCelestialProgressChange = { debugCelestialProgress = it },
-						onCelestialProgressChangeFinished = {
-							viewModel.setSceneSimulatorCelestialProgress(debugCelestialProgress)
+			if (sceneSimulatorVisible) {
+				SceneSimulatorControls(
+					debugEnabled = debugEnabled,
+					sceneLabel = stringResource(SCENE_PRESETS[debugSceneIndex].labelRes),
+					phaseLabel = stringResource(
+						when (DayPhase.entries[debugPhaseIndex]) {
+							DayPhase.NIGHT -> R.string.photo_bucket_night
+							DayPhase.DAWN -> R.string.photo_bucket_dawn
+							DayPhase.DAY -> R.string.photo_bucket_day
+							DayPhase.DUSK -> R.string.photo_bucket_dusk
 						}
-					)
-				}
+					),
+					celestialProgress = debugCelestialProgress,
+					onDebugToggle = viewModel::toggleSceneSimulator,
+					onScenePrevious = {
+						viewModel.changeSceneSimulatorPreset(-1)
+					},
+					onSceneNext = {
+						viewModel.changeSceneSimulatorPreset(1)
+					},
+					onPhasePrevious = {
+						viewModel.changeSceneSimulatorDayPhase(-1)
+					},
+					onPhaseNext = {
+						viewModel.changeSceneSimulatorDayPhase(1)
+					},
+					onCelestialProgressChange = { debugCelestialProgress = it },
+					onCelestialProgressChangeFinished = {
+						viewModel.setSceneSimulatorCelestialProgress(debugCelestialProgress)
+					}
+				)
+			}
 
-				Button(onClick = { setLiveWallpaper(context) }) {
-					Text(stringResource(R.string.set_as_live_wallpaper))
-				}
+			Button(onClick = { setLiveWallpaper(context) }) {
+				Text(stringResource(R.string.set_as_live_wallpaper))
 			}
 		}
 	}
 }
 
 @Composable
-private fun PreviewTopActions(
+private fun BoxScope.PreviewActions(
 	controlsVisible: Boolean,
 	coffeeCheckoutState: CoffeeCheckoutState,
 	onBuyCoffee: () -> Unit,
 	onNavigateToSettings: () -> Unit,
-	modifier: Modifier
+	bottomContent: @Composable ColumnScope.() -> Unit
 ) {
 	Row(
-		modifier = modifier
+		modifier = Modifier
+			.align(Alignment.TopEnd)
 			.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
 			.padding(top = 16.dp, end = 4.dp)
 	) {
@@ -431,6 +422,18 @@ private fun PreviewTopActions(
 		IconButton(onClick = onNavigateToSettings) {
 			Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.content_description_settings), tint = Color.White)
 		}
+	}
+
+	if (controlsVisible) {
+		Column(
+			modifier = Modifier
+				.align(Alignment.BottomCenter)
+				.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+				.padding(horizontal = 16.dp, vertical = 24.dp),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(8.dp),
+			content = bottomContent
+		)
 	}
 }
 
