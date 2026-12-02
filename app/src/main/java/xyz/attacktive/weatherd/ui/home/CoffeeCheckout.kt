@@ -39,16 +39,16 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 	private val reconciliation = Mutex()
 	private var checkoutOpen = false
 
-	private val client = createClient { result, purchases ->
-		reconcile(
-			reported = if (result.responseCode == OK) purchases.orEmpty() else emptyList(),
-			checkoutFinished = result.responseCode != OK || purchases.isNullOrEmpty()
-		)
-	}
+	private val client = createClient(PurchasesUpdatedListener(::onPurchasesUpdated))
 
 	val state = checkoutState.asStateFlow()
 
 	fun refresh() = reconcile()
+
+	private fun onPurchasesUpdated(result: BillingResult, purchases: List<Purchase>?) {
+		val reported = if (result.responseCode == OK) purchases.orEmpty() else emptyList()
+		reconcile(reported = reported, checkoutFinished = reported.isEmpty())
+	}
 
 	private fun reconcile(reported: List<Purchase> = emptyList(), checkoutFinished: Boolean = false) {
 		scope.launch {
@@ -117,22 +117,9 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 	private suspend fun reconcilePurchases(reported: List<Purchase>): Boolean {
 		val purchases = queryPurchases()
 
-		var canBuy = purchases != null
-		for (purchase in reported) {
-			if (COFFEE_PRODUCT_ID !in purchase.products) {
-				continue
-			}
-
-			// An owned order can have moved from pending to purchased since the callback.
-			if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED && purchases?.any { it.purchaseToken == purchase.purchaseToken } == true) {
-				continue
-			}
-
-			canBuy = settlePurchase(purchase) && canBuy
-		}
-
+		var canBuy = settleReportedPurchases(reported, purchases) && purchases != null
 		for (purchase in purchases.orEmpty()) {
-			if (COFFEE_PRODUCT_ID !in purchase.products || reported.any { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.purchaseToken == purchase.purchaseToken }) {
+			if (COFFEE_PRODUCT_ID !in purchase.products || purchase.hasCompletedCallback(reported)) {
 				continue
 			}
 
@@ -141,6 +128,24 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 
 		return canBuy
 	}
+
+	private suspend fun settleReportedPurchases(reported: List<Purchase>, purchases: List<Purchase>?): Boolean {
+		var settled = true
+		for (purchase in reported) {
+			if (COFFEE_PRODUCT_ID !in purchase.products || purchase.isSupersededByInventory(purchases)) {
+				continue
+			}
+
+			settled = settlePurchase(purchase) && settled
+		}
+
+		return settled
+	}
+
+	// An owned order can have moved from pending to purchased since the callback.
+	private fun Purchase.isSupersededByInventory(purchases: List<Purchase>?) = purchaseState != Purchase.PurchaseState.PURCHASED && purchases?.any { it.purchaseToken == purchaseToken } == true
+
+	private fun Purchase.hasCompletedCallback(reported: List<Purchase>) = reported.any { it.purchaseState == Purchase.PurchaseState.PURCHASED && it.purchaseToken == purchaseToken }
 
 	private suspend fun settlePurchase(purchase: Purchase): Boolean {
 		if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
