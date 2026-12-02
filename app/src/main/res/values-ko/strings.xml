@@ -5,6 +5,8 @@
 	<string name="set_as_live_wallpaper">라이브 배경화면으로 설정</string>
 	<string name="wallpaper_chooser_unavailable">배경화면 선택기를 열 수 없습니다</string>
 	<string name="content_description_settings">설정</string>
+	<string name="content_description_buy_coffee">커피 한 잔 후원하기</string>
+	<string name="coffee_checkout_unavailable">Google Play 결제 화면을 열 수 없습니다</string>
 	<string name="scene_preview">장면 미리보기</string>
 	<string name="debug_mode_live">실시간</string>
 	<string name="debug_mode_debug">디버그</string>

@@ -1,0 +1,221 @@
+package xyz.attacktive.weatherd.ui.home
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClient.BillingResponseCode.OK
+import com.android.billingclient.api.BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
+import com.android.billingclient.api.BillingClient.BillingResponseCode.USER_CANCELED
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ConsumeParams
+import com.android.billingclient.api.ConsumeResponseListener
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.ProductDetailsResponseListener
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.Purchase.PurchaseState.PENDING
+import com.android.billingclient.api.Purchase.PurchaseState.PURCHASED
+import com.android.billingclient.api.PurchasesResponseListener
+import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.QueryProductDetailsResult
+import com.android.billingclient.api.QueryPurchasesParams
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CoffeeCheckoutTest {
+	@Test
+	fun unavailableProductDoesNotExposeCheckout() = runTest {
+		val play = Play().apply { offers = emptyList() }
+		val checkout = play.checkout(this)
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Unavailable, checkout.state.value)
+	}
+
+	@Test
+	fun pendingCoffeeBlocksCheckoutWithoutConsumption() = runTest {
+		val play = Play()
+		play.purchases += purchase("buy_me_a_coffee", "pending-coffee", PENDING)
+		play.purchases += purchase("unrelated_product", "unrelated-order", PURCHASED)
+		val checkout = play.checkout(this)
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+		assertEquals(listOf("pending-coffee", "unrelated-order"), play.purchases.map { it.purchaseToken })
+		assertTrue(play.consumptionAttempts.isEmpty())
+	}
+
+	@Test
+	fun resumedPurchaseBecomesAvailableAgainAfterConsumption() = runTest {
+		val play = Play()
+		val checkout = play.checkout(this)
+		play.purchases += purchase("buy_me_a_coffee", "previous-coffee", PURCHASED)
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertTrue(play.purchases.isEmpty())
+		assertEquals(listOf("previous-coffee"), play.consumptionAttempts)
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun failedConsumptionBlocksCheckoutUntilRecovered() = runTest {
+		val play = Play().apply { consumeCode = SERVICE_UNAVAILABLE }
+		play.purchases += purchase("buy_me_a_coffee", "paid-coffee", PURCHASED)
+		val checkout = play.checkout(this)
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+		assertEquals(listOf("paid-coffee"), play.purchases.map { it.purchaseToken })
+
+		play.consumeCode = OK
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertTrue(play.purchases.isEmpty())
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun duplicateTapIsIgnoredAndCancellationReopensCheckout() = runTest {
+		val play = Play()
+		val checkout = play.checkout(this)
+		var launchedSheets = 0
+		val openSheet = { _: BillingClient, _: CoffeeCheckoutState.Available ->
+			launchedSheets++
+			result(OK)
+		}
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		checkout.launch(onFailure = { fail("Play accepted checkout") }, open = openSheet)
+		checkout.refresh()
+		advanceUntilIdle()
+
+		checkout.launch(onFailure = { fail("A duplicate tap is not a launch failure") }, open = openSheet)
+
+		assertEquals(1, launchedSheets)
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+
+		play.listener.onPurchasesUpdated(result(USER_CANCELED), emptyList())
+		advanceUntilIdle()
+
+		assertTrue(play.consumptionAttempts.isEmpty())
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun reconnectCallbackCanReportSetupAgain() = runTest {
+		val play = Play().apply { ready = false }
+		val checkout = play.checkout(this)
+		checkout.refresh()
+		runCurrent()
+
+		play.ready = true
+		play.connection.onBillingSetupFinished(result(OK))
+		advanceUntilIdle()
+
+		play.connection.onBillingServiceDisconnected()
+		play.connection.onBillingSetupFinished(result(OK))
+
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun paidCallbackIsConsumedEvenWhenInventoryQueryFails() = runTest {
+		val play = Play()
+		val checkout = play.checkout(this)
+		val paid = purchase("buy_me_a_coffee", "just-paid", PURCHASED)
+		play.purchases += paid
+		play.inventoryCode = SERVICE_UNAVAILABLE
+		play.consumeCode = SERVICE_UNAVAILABLE
+
+		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
+		runCurrent()
+
+		assertEquals(listOf("just-paid"), play.consumptionAttempts)
+		assertEquals(listOf(paid), play.purchases)
+
+		play.consumeCode = OK
+		advanceUntilIdle()
+
+		assertEquals(listOf("just-paid", "just-paid"), play.consumptionAttempts)
+		assertTrue(play.purchases.isEmpty())
+	}
+
+	private class Play {
+		var offers = listOf(coffeeDetails())
+		val purchases = mutableListOf<Purchase>()
+		val consumptionAttempts = mutableListOf<String>()
+		var ready = true
+		var inventoryCode = OK
+		var consumeCode = OK
+		lateinit var listener: PurchasesUpdatedListener
+		lateinit var connection: BillingClientStateListener
+
+		private val client = mockk<BillingClient> {
+			every { isReady } answers { ready }
+			every { startConnection(any()) } answers { connection = firstArg() }
+
+			every { queryProductDetailsAsync(any(), any()) } answers {
+				secondArg<ProductDetailsResponseListener>().onProductDetailsResponse(result(OK), QueryProductDetailsResult.create(offers, emptyList()))
+			}
+
+			every { queryPurchasesAsync(any<QueryPurchasesParams>(), any()) } answers {
+				secondArg<PurchasesResponseListener>().onQueryPurchasesResponse(result(inventoryCode), if (inventoryCode == OK) purchases.toList() else emptyList())
+			}
+
+			every { consumeAsync(any(), any()) } answers {
+				val token = firstArg<ConsumeParams>().purchaseToken
+				consumptionAttempts += token
+				if (consumeCode == OK) {
+					purchases.removeAll { it.purchaseToken == token }
+				}
+
+				secondArg<ConsumeResponseListener>().onConsumeResponse(result(consumeCode), token)
+			}
+		}
+
+		fun checkout(scope: CoroutineScope) = CoffeeCheckout(scope) {
+			listener = it
+			client
+		}
+	}
+
+	private companion object {
+		fun coffeeDetails() = mockk<ProductDetails> {
+			val buy = mockk<ProductDetails.OneTimePurchaseOfferDetails> {
+				every { offerToken } returns "coffee-buy-offer"
+			}
+
+			every { productType } returns BillingClient.ProductType.INAPP
+			every { productId } returns "buy_me_a_coffee"
+			every { oneTimePurchaseOfferDetails } returns buy
+		}
+
+		fun purchase(product: String, token: String, state: Int) = mockk<Purchase> {
+			every { products } returns listOf(product)
+			every { purchaseToken } returns token
+			every { purchaseState } returns state
+		}
+
+		fun result(code: Int) = BillingResult.newBuilder().setResponseCode(code).build()
+	}
+}

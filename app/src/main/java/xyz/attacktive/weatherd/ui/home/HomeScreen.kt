@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -87,7 +88,12 @@ import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
  * Honors the user's frame-rate cap and animation idle timeout so the preview follows the same motion policy as the wallpaper.
  */
 @Composable
-fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+internal fun HomeScreen(
+	onNavigateToSettings: () -> Unit,
+	coffeeCheckoutState: CoffeeCheckoutState,
+	onBuyCoffee: () -> Unit,
+	viewModel: HomeViewModel = hiltViewModel()
+) {
 	val context = LocalContext.current
 	val renderer = remember { SceneRenderer(context.resources) }
 
@@ -336,15 +342,13 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 			}
 		}
 
-		IconButton(
-			onClick = onNavigateToSettings,
-			modifier = Modifier
-				.align(Alignment.TopEnd)
-				.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-				.padding(top = 16.dp, end = 4.dp)
-		) {
-			Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.content_description_settings), tint = Color.White)
-		}
+		PreviewTopActions(
+			controlsVisible = controlsVisible,
+			coffeeCheckoutState = coffeeCheckoutState,
+			onBuyCoffee = onBuyCoffee,
+			onNavigateToSettings = onNavigateToSettings,
+			modifier = Modifier.align(Alignment.TopEnd)
+		)
 
 		if (controlsVisible) {
 			Column(
@@ -396,6 +400,36 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 					Text(stringResource(R.string.set_as_live_wallpaper))
 				}
 			}
+		}
+	}
+}
+
+@Composable
+private fun PreviewTopActions(
+	controlsVisible: Boolean,
+	coffeeCheckoutState: CoffeeCheckoutState,
+	onBuyCoffee: () -> Unit,
+	onNavigateToSettings: () -> Unit,
+	modifier: Modifier
+) {
+	Row(
+		modifier = modifier
+			.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+			.padding(top = 16.dp, end = 4.dp)
+	) {
+		if (controlsVisible && coffeeCheckoutState != CoffeeCheckoutState.Unavailable) {
+			val coffeeEnabled = coffeeCheckoutState is CoffeeCheckoutState.Available
+			IconButton(onClick = onBuyCoffee, enabled = coffeeEnabled) {
+				Icon(
+					imageVector = Icons.Filled.LocalCafe,
+					contentDescription = stringResource(R.string.content_description_buy_coffee),
+					tint = if (coffeeEnabled) Color.White else Color.White.copy(alpha = 0.38f)
+				)
+			}
+		}
+
+		IconButton(onClick = onNavigateToSettings) {
+			Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.content_description_settings), tint = Color.White)
 		}
 	}
 }
