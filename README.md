@@ -79,6 +79,7 @@ Weatherd normalizes provider-specific fields into its weather-condition model an
 - Lunar surface: [NASA SVS CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), NASA's Scientific Visualization Studio ([public domain unless otherwise noted](https://svs.gsfc.nasa.gov/help/)).
 - Radiant sun: [image contributed by @emanuelelina2014-arch](https://github.com/Attacktive/weatherd/issues/255), bundled unchanged with a softened rendering texture prepared at runtime.
 - Treescape: [artwork contributed in issue #394](https://github.com/Attacktive/weatherd/issues/394), with [permission to redistribute](https://github.com/Attacktive/weatherd/issues/394#issuecomment-6891507685).
+- Rolling Hills: landscape contributed by [@emanuelelina2014-arch in #346](https://github.com/Attacktive/weatherd/issues/346#issuecomment-7336005648), adapted to leave the sky open for live weather.
 - Tree, cloud, Starburst sun, and sun-glare generators produce first-party artwork without sampling reference-app or third-party artwork; the Moon generator uses the credited NASA source above.
 
 ## Sister project

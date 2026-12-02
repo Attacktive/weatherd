@@ -220,6 +220,7 @@
 	<string name="backdrop_cloud_mountains">Cloud mountains</string>
 	<string name="backdrop_treescape">Treescape</string>
 	<string name="backdrop_lake">Lake</string>
+	<string name="backdrop_rolling_hills">Rolling hills</string>
 	<string name="hint_treescape_season">The season changes the trees and meadow in Treescape.</string>
 
 	<!-- Photo backgrounds -->

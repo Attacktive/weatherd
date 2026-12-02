@@ -1,0 +1,58 @@
+package xyz.attacktive.weatherd.domain.render
+
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import xyz.attacktive.weatherd.R
+import xyz.attacktive.weatherd.domain.model.BackdropScene
+
+internal class RollingHillsLayer(private val resources: Resources) {
+	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+	private val destination = RectF()
+	private val lighting = SceneryLighting(SceneryPlane.NEAR)
+	private var cachedWidth = 0f
+	private var cachedHeight = 0f
+
+	val textureReady get() = prepared != null
+
+	fun prewarm() {
+		if (textureReady) {
+			return
+		}
+
+		synchronized(RollingHillsLayer::class.java) {
+			if (!textureReady) {
+				val options = BitmapFactory.Options().apply { inScaled = false }
+				prepared = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.rolling_hills, options))
+			}
+		}
+	}
+
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams) {
+		if (params.backdropScene != BackdropScene.ROLLING_HILLS || width <= 0f || height <= 0f) {
+			return
+		}
+
+		val artwork = prepared ?: return
+		if (width != cachedWidth || height != cachedHeight) {
+			val scale = maxOf(width / artwork.width, height * 0.28f / artwork.height)
+			val artworkWidth = artwork.width * scale
+			val artworkHeight = artwork.height * scale
+			val left = (width - artworkWidth) * 0.5f
+			val top = height - minOf(artworkHeight, height * 2f / 3f)
+			destination.set(left, top, left + artworkWidth, top + artworkHeight)
+			cachedWidth = width
+			cachedHeight = height
+		}
+
+		lighting.applyTo(paint, params)
+		canvas.drawBitmap(artwork, null, destination, paint)
+	}
+
+	private companion object {
+		@Volatile private var prepared: Bitmap? = null
+	}
+}

@@ -73,7 +73,7 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		val raw = dataStore.data.first()[key]!!
-		assertEquals(22, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(23, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 
 		val snapshot = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
 		assertEquals(BackdropScene.LAKE, snapshot.backdropScene)
@@ -84,6 +84,23 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `rolling hills preset survives reopening and application`() = runTest {
+		val dataStore = dataStore()
+		val presets = AppearancePresetRepository(dataStore)
+		assertTrue(presets.create("Hills", AppSettings(backdropScene = BackdropScene.ROLLING_HILLS).toAppearancePresetSnapshot()).isSuccess)
+
+		val raw = dataStore.data.first()[stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)]!!
+		assertEquals(23, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+
+		val snapshot = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
+		assertEquals(BackdropScene.ROLLING_HILLS, snapshot.backdropScene)
+
+		val settings = SettingsRepository(dataStore)
+		settings.applyAppearancePreset(snapshot)
+		assertEquals(BackdropScene.ROLLING_HILLS, SettingsRepository(dataStore).settings.first().backdropScene)
+	}
+
+	@Test
 	fun `version twenty beach preset remains readable and is upgraded on write`() = runTest {
 		val dataStore = dataStore()
 		val repository = AppearancePresetRepository(dataStore)
@@ -91,13 +108,30 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		dataStore.edit { preferences ->
-			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":22", "\"schemaVersion\":20")
+			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":23", "\"schemaVersion\":20")
 		}
 
 		val beach = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		assertEquals(BackdropScene.BEACH, beach.snapshot.backdropScene)
 		assertTrue(repository.rename(beach.id, "Coast").isSuccess)
-		assertEquals(22, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(23, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+	}
+
+	@Test
+	fun `version twenty two lake preset remains readable and is upgraded on write`() = runTest {
+		val dataStore = dataStore()
+		val repository = AppearancePresetRepository(dataStore)
+		assertTrue(repository.create("Lake", AppSettings(backdropScene = BackdropScene.LAKE).toAppearancePresetSnapshot()).isSuccess)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		dataStore.edit { preferences ->
+			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":23", "\"schemaVersion\":22")
+		}
+
+		val lake = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		assertEquals(BackdropScene.LAKE, lake.snapshot.backdropScene)
+		assertTrue(repository.rename(lake.id, "Lakeside").isSuccess)
+		assertEquals(23, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 	}
 
 	@Test

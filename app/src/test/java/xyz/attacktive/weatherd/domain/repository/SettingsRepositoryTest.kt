@@ -61,6 +61,14 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
+	fun `rolling hills setting survives reopening`() = runTest {
+		val dataStore = dataStore()
+		SettingsRepository(dataStore).save(AppSettings(backdropScene = BackdropScene.ROLLING_HILLS))
+
+		assertEquals(BackdropScene.ROLLING_HILLS, SettingsRepository(dataStore).settings.first().backdropScene)
+	}
+
+	@Test
 	fun `temperature defaults follow the regional weather convention`() {
 		assertEquals(TemperatureUnit.FAHRENHEIT, defaultAppSettings(Locale.US).temperatureUnit)
 		assertEquals(TemperatureUnit.FAHRENHEIT, defaultAppSettings(Locale.Builder().setLanguage("es").setRegion("PR").build()).temperatureUnit)

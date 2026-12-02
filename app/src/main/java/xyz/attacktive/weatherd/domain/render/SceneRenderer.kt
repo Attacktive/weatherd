@@ -81,6 +81,7 @@ class SceneRenderer private constructor(
 	private val cloudMountains = CloudMountainLayer(resources)
 	private val treescape = TreescapeLayer(resources)
 	private val lake = LakeLayer(resources)
+	private val rollingHills = RollingHillsLayer(resources)
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
 	private val foregroundTrees = ForegroundTreeLayer(resources)
@@ -269,6 +270,7 @@ class SceneRenderer private constructor(
 		BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.textureReady
 		BackdropScene.TREESCAPE -> treescape.isTextureReady(season)
 		BackdropScene.LAKE -> lake.isTextureReady()
+		BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
 		else -> true
 	}
 
@@ -278,6 +280,7 @@ class SceneRenderer private constructor(
 			BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.prewarm()
 			BackdropScene.TREESCAPE -> treescape.prewarm(season)
 			BackdropScene.LAKE -> lake.prewarm()
+			BackdropScene.ROLLING_HILLS -> rollingHills.prewarm()
 			else -> Unit
 		}
 	}
@@ -420,6 +423,7 @@ class SceneRenderer private constructor(
 
 		cloudMountains.draw(canvas, w, h, params, timeSeconds)
 		treescape.draw(canvas, w, h, params)
+		rollingHills.draw(canvas, w, h, params)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
 			val sky = lakeSky.sample(
 				width = width,

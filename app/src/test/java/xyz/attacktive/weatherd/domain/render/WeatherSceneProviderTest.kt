@@ -242,6 +242,19 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `rolling hills reaches live simulated and offline scenes`() {
+		val now = Instant.parse("2026-11-12T12:00:00Z").epochSecond
+		val settings = AppSettings(useDeviceLocation = false, backdropScene = BackdropScene.ROLLING_HILLS)
+		val fallback = WeatherSceneState(settings)
+		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
+		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
+
+		for (scene in listOf(fallback, live, simulated)) {
+			assertEquals(BackdropScene.ROLLING_HILLS, provider.paramsFor(now, scene).backdropScene)
+		}
+	}
+
+	@Test
 	fun `auto foliage follows selected latitude in live simulated and offline scenes`() {
 		val now = Instant.parse("2026-10-31T12:00:00Z").epochSecond
 		val settings = AppSettings(

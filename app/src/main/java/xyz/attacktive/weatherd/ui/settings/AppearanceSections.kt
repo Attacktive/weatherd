@@ -1113,6 +1113,7 @@ private val backdropLabels = mapOf(
 	BackdropScene.CLOUD_MOUNTAINS to R.string.backdrop_cloud_mountains,
 	BackdropScene.TREESCAPE to R.string.backdrop_treescape,
 	BackdropScene.LAKE to R.string.backdrop_lake,
+	BackdropScene.ROLLING_HILLS to R.string.backdrop_rolling_hills,
 	BackdropScene.PHOTO to R.string.backdrop_photo,
 	BackdropScene.METROPOLIS to R.string.backdrop_metropolis,
 	BackdropScene.BEACH to R.string.backdrop_beach,
