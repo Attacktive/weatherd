@@ -1,7 +1,9 @@
 package xyz.attacktive.weatherd.domain.render
 
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -13,10 +15,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
+import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.SunStyle
 
 @RunWith(AndroidJUnit4::class)
@@ -41,6 +45,36 @@ class SunStyleRenderingTest {
 				radiant.recycle()
 				starburst.recycle()
 			}
+		}
+	}
+
+	@Test
+	fun starburstRaysSwayTogetherAroundAStationaryCore() {
+		val params = clearParams().copy(
+			sunStyle = SunStyle.STARBURST,
+			sunColorPreset = SunColorPreset.GOLDEN,
+			sunHorizontalPosition = 0.5f,
+			sunbeamMode = SunbeamMode.OFF,
+			distantAircraftEnabled = false,
+			birdFlockSize = BirdFlockSize.OFF
+		)
+
+		val renderer = renderer()
+		val neutral = render(params, renderer, timeSeconds = 0f)
+		val clockwise = render(params, renderer, timeSeconds = 1.5f)
+		val counterclockwise = render(params, renderer, timeSeconds = 4.5f)
+		val repeated = render(params, renderer, timeSeconds = 7.5f)
+		try {
+			assertFixedSolarCore(neutral, clockwise)
+			assertFixedSolarCore(neutral, counterclockwise)
+			assertRaySway(neutral, clockwise, 3)
+			assertRaySway(neutral, counterclockwise, -3)
+			assertEquals("The rays should repeat every six seconds", 0, rayRingError(clockwise, repeated, 0))
+		} finally {
+			neutral.recycle()
+			clockwise.recycle()
+			counterclockwise.recycle()
+			repeated.recycle()
 		}
 	}
 
@@ -354,9 +388,9 @@ class SunStyleRenderingTest {
 		SunStyle.entries.forEach { prewarmSunTexture(it) }
 	}
 
-	private fun render(params: SceneParams, renderer: SceneRenderer = renderer(), width: Int = WIDTH, height: Int = HEIGHT): Bitmap {
+	private fun render(params: SceneParams, renderer: SceneRenderer = renderer(), width: Int = WIDTH, height: Int = HEIGHT, timeSeconds: Float = 0f): Bitmap {
 		val bitmap = createBitmap(width, height)
-		renderer.renderForeground(Canvas(bitmap), width, height, params, 0f)
+		renderer.renderForeground(Canvas(bitmap), width, height, params, timeSeconds)
 
 		return bitmap
 	}
@@ -366,6 +400,41 @@ class SunStyleRenderingTest {
 		renderer().renderBackdrop(Canvas(bitmap), WIDTH, HEIGHT, params)
 
 		return bitmap
+	}
+
+	private fun assertFixedSolarCore(reference: Bitmap, frame: Bitmap) {
+		val centerX = WIDTH * 0.5f
+		val centerY = HEIGHT * 0.17f
+		assertTrue("The stationary white core must be visible", Color.alpha(reference.getPixel(centerX.toInt(), centerY.toInt())) >= 245)
+		val radius = 10f
+		for (y in (centerY - radius).toInt()..(centerY + radius).toInt()) {
+			for (x in (centerX - radius).toInt()..(centerX + radius).toInt()) {
+				val dx = x + 0.5f - centerX
+				val dy = y + 0.5f - centerY
+				if (dx * dx + dy * dy <= radius * radius) {
+					assertEquals("Ray sway must leave the core pixel $x,$y unchanged", reference.getPixel(x, y), frame.getPixel(x, y))
+				}
+			}
+		}
+	}
+
+	private fun assertRaySway(neutral: Bitmap, frame: Bitmap, shiftDegrees: Int) {
+		val expectedError = rayRingError(neutral, frame, shiftDegrees)
+		val staticError = rayRingError(neutral, frame, 0)
+		assertTrue("Expected $shiftDegrees° sway to align the rays: aligned error $expectedError, static error $staticError", expectedError < staticError * 0.55)
+	}
+
+	// This annulus is outside the fixed core and inside the independently moving dust motes.
+	private fun rayRingError(reference: Bitmap, frame: Bitmap, shiftDegrees: Int): Int {
+		fun alphaAt(bitmap: Bitmap, degrees: Int): Int {
+			val angle = Math.toRadians(degrees.toDouble())
+			val x = (WIDTH * 0.5 + 48 * cos(angle)).roundToInt()
+			val y = (HEIGHT * 0.17 + 48 * sin(angle)).roundToInt()
+
+			return Color.alpha(bitmap.getPixel(x, y))
+		}
+
+		return (0 until 360).sumOf { abs(alphaAt(reference, it) - alphaAt(frame, it + shiftDegrees)) }
 	}
 
 	private fun whiteCoreBounds(bitmap: Bitmap, minimumColor: Int = Color.rgb(245, 245, 240)): CoreBounds {

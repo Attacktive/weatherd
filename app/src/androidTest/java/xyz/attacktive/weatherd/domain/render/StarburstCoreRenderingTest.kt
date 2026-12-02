@@ -53,7 +53,7 @@ class StarburstCoreRenderingTest {
 			}
 
 			Canvas(before).drawBitmap(source, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
-			layer.draw(Canvas(after), width * 0.5f, height * 0.5f, width * 0.1f, tint, alpha)
+			layer.draw(Canvas(after), width * 0.5f, height * 0.5f, width * 0.1f, tint, alpha, timeSeconds = 0f)
 			val outerGuard = width * 112f / 800f
 			val shoulderInner = width * 48f / 800f
 			val shoulderOuter = width * 88f / 800f

@@ -1740,7 +1740,15 @@ class SceneRenderer private constructor(
 				core
 			}
 
-			starburstSun.draw(canvas, sun.centerX, sun.centerY, directRadius * SUN_DIRECT_DISC_SCALE, tint, sunAlpha(255f, sun.visibility))
+			starburstSun.draw(
+				canvas,
+				sun.centerX,
+				sun.centerY,
+				directRadius * SUN_DIRECT_DISC_SCALE,
+				tint,
+				sunAlpha(255f, sun.visibility),
+				sun.timeSeconds
+			)
 
 			return
 		}
