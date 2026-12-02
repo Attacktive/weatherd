@@ -84,12 +84,12 @@ internal class StarburstSunLayer(private val resources: Resources) {
 		val outerSine = sin(angle)
 		var index = 0
 		for (row in 0..MESH_SIZE) {
-			val y = row * (2f / MESH_SIZE) - 1f
+			val y = row * MESH_STEP - 1f
 			for (column in 0..MESH_SIZE) {
-				val x = column * (2f / MESH_SIZE) - 1f
+				val x = column * MESH_STEP - 1f
 				val radiusSquared = x * x + y * y
-				// Pin whole cells covering the core; pinning just points within its circle would let triangles warp it.
-				if (abs(x) <= SWAY_FIXED_RADIUS && abs(y) <= SWAY_FIXED_RADIUS) {
+				// Pin the central cells, not just vertices within the core, so interpolation cannot move it.
+				if (abs(x) <= MESH_STEP && abs(y) <= MESH_STEP) {
 					vertices[index++] = x
 					vertices[index++] = y
 				} else if (radiusSquared >= SWAY_FULL_RADIUS * SWAY_FULL_RADIUS) {
@@ -170,10 +170,11 @@ internal class StarburstSunLayer(private val resources: Resources) {
 		const val CORE_OUTER_RADIUS_FRACTION = 52f / 800f
 		const val INNER_GLOW_RADIUS_FRACTION = 110f / 800f
 		const val INNER_GLOW_STRENGTH = 0.5f
-		const val MESH_SIZE = 32
+		const val MESH_SIZE = 16
+		const val MESH_STEP = 2f / MESH_SIZE
 		const val SWAY_PERIOD_SECONDS = 6f
 		const val SWAY_MAX_RADIANS = (3 * PI / 180).toFloat()
-		// The accepted 384px study keeps the inner 12px still and reaches full sway at 42px.
+		// Radial easing follows the approved 384 px study; the central mesh cells stay still.
 		const val SWAY_FIXED_RADIUS = 12f / 192f
 		const val SWAY_FULL_RADIUS = 42f / 192f
 

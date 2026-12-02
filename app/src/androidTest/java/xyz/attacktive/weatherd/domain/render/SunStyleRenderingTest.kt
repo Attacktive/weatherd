@@ -19,6 +19,7 @@ import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -60,21 +61,25 @@ class SunStyleRenderingTest {
 		)
 
 		val renderer = renderer()
-		val neutral = render(params, renderer, timeSeconds = 0f)
-		val clockwise = render(params, renderer, timeSeconds = 1.5f)
-		val counterclockwise = render(params, renderer, timeSeconds = 4.5f)
-		val repeated = render(params, renderer, timeSeconds = 7.5f)
-		try {
-			assertFixedSolarCore(neutral, clockwise)
-			assertFixedSolarCore(neutral, counterclockwise)
-			assertRaySway(neutral, clockwise, 3)
-			assertRaySway(neutral, counterclockwise, -3)
-			assertEquals("The rays should repeat every six seconds", 0, rayRingError(clockwise, repeated, 0))
-		} finally {
-			neutral.recycle()
-			clockwise.recycle()
-			counterclockwise.recycle()
-			repeated.recycle()
+		for (scale in listOf(1f, SUN_SIZE_SCALE_RANGE.endInclusive)) {
+			val sized = params.copy(sunSizeScale = scale)
+			val neutral = render(sized, renderer, timeSeconds = 0f)
+			val clockwise = render(sized, renderer, timeSeconds = 1.5f)
+			val counterclockwise = render(sized, renderer, timeSeconds = 4.5f)
+			val repeated = render(sized, renderer, timeSeconds = 7.5f)
+			try {
+				assertFixedSolarCore(neutral, clockwise, radius = 10f * scale)
+				assertFixedSolarCore(neutral, counterclockwise, radius = 10f * scale)
+				val rayRadius = 45f * scale
+				assertRaySway(neutral, clockwise, 3, rayRadius)
+				assertRaySway(neutral, counterclockwise, -3, rayRadius)
+				assertEquals("The rays should repeat every six seconds at Sun size $scale", 0, rayRingError(clockwise, repeated, 0, rayRadius))
+			} finally {
+				neutral.recycle()
+				clockwise.recycle()
+				counterclockwise.recycle()
+				repeated.recycle()
+			}
 		}
 	}
 
@@ -402,11 +407,10 @@ class SunStyleRenderingTest {
 		return bitmap
 	}
 
-	private fun assertFixedSolarCore(reference: Bitmap, frame: Bitmap) {
+	private fun assertFixedSolarCore(reference: Bitmap, frame: Bitmap, radius: Float) {
 		val centerX = WIDTH * 0.5f
 		val centerY = HEIGHT * 0.17f
 		assertTrue("The stationary white core must be visible", Color.alpha(reference.getPixel(centerX.toInt(), centerY.toInt())) >= 245)
-		val radius = 10f
 		for (y in (centerY - radius).toInt()..(centerY + radius).toInt()) {
 			for (x in (centerX - radius).toInt()..(centerX + radius).toInt()) {
 				val dx = x + 0.5f - centerX
@@ -418,18 +422,18 @@ class SunStyleRenderingTest {
 		}
 	}
 
-	private fun assertRaySway(neutral: Bitmap, frame: Bitmap, shiftDegrees: Int) {
-		val expectedError = rayRingError(neutral, frame, shiftDegrees)
-		val staticError = rayRingError(neutral, frame, 0)
+	private fun assertRaySway(neutral: Bitmap, frame: Bitmap, shiftDegrees: Int, radius: Float) {
+		val expectedError = rayRingError(neutral, frame, shiftDegrees, radius)
+		val staticError = rayRingError(neutral, frame, 0, radius)
 		assertTrue("Expected $shiftDegrees° sway to align the rays: aligned error $expectedError, static error $staticError", expectedError < staticError * 0.55)
 	}
 
 	// This annulus is outside the fixed core and inside the independently moving dust motes.
-	private fun rayRingError(reference: Bitmap, frame: Bitmap, shiftDegrees: Int): Int {
+	private fun rayRingError(reference: Bitmap, frame: Bitmap, shiftDegrees: Int, radius: Float): Int {
 		fun alphaAt(bitmap: Bitmap, degrees: Int): Int {
 			val angle = Math.toRadians(degrees.toDouble())
-			val x = (WIDTH * 0.5 + 48 * cos(angle)).roundToInt()
-			val y = (HEIGHT * 0.17 + 48 * sin(angle)).roundToInt()
+			val x = (WIDTH * 0.5 + radius * cos(angle)).roundToInt()
+			val y = (HEIGHT * 0.17 + radius * sin(angle)).roundToInt()
 
 			return Color.alpha(bitmap.getPixel(x, y))
 		}
