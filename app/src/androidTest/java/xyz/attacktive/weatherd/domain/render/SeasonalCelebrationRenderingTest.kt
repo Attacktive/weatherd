@@ -299,15 +299,28 @@ class SeasonalCelebrationRenderingTest {
 		val midpoint = flybyMidpoint(SeasonalCelebrationFrame.BIRTHDAY_SLOT_MILLIS, SeasonalCelebrationFrame.BIRTHDAY_DURATION_MILLIS, SeasonalCelebrationFrame.BIRTHDAY_SALT)
 		val params = testParams(holidayCelebration = HolidayCelebration.BIRTHDAY).copy(distantAircraftEnabled = false, birthdayGreeting = "Buon compleanno!")
 		renderer.prewarmMoonPhase(params.moonPhase)
-		val scene = renderCompleteScene(renderer, params, midpoint, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
-		val fireworksOnly = renderCompleteScene(renderer, params.copy(birthdayGreeting = ""), midpoint, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
-		try {
-			assertTrue("Fireworks alone must not satisfy the birthday greeting", countPixelDifferences(scene, fireworksOnly) > 50)
-			maybeSaveEvidence("birthday_banner_midpass") { scene }
-		} finally {
-			scene.recycle()
-			fireworksOnly.recycle()
+		val fireworksOnly = params.copy(birthdayGreeting = "")
+		val split = PORTRAIT_WIDTH / 2
+
+		fun assertGreetingAt(epochMillis: Long, expectLeft: Boolean, expectRight: Boolean) {
+			val scene = renderCompleteScene(renderer, params, epochMillis, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
+			val control = renderCompleteScene(renderer, fireworksOnly, epochMillis, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
+			try {
+				assertEquals("Greeting in left half at $epochMillis", expectLeft, countPixelDifferences(scene, control, 0, split) > 0)
+				assertEquals("Greeting in right half at $epochMillis", expectRight, countPixelDifferences(scene, control, split, PORTRAIT_WIDTH - split) > 0)
+				if (epochMillis == midpoint) {
+					maybeSaveEvidence("birthday_banner_midpass") { scene }
+				}
+			} finally {
+				scene.recycle()
+				control.recycle()
+			}
 		}
+
+		val nearEdge = SeasonalCelebrationFrame.BIRTHDAY_DURATION_MILLIS / 2L - 1000L
+		assertGreetingAt(midpoint - nearEdge, expectLeft = true, expectRight = false)
+		assertGreetingAt(midpoint, expectLeft = true, expectRight = true)
+		assertGreetingAt(midpoint + nearEdge, expectLeft = false, expectRight = true)
 	}
 
 	@Test
@@ -420,11 +433,11 @@ class SeasonalCelebrationRenderingTest {
 		return pixels.count { Color.alpha(it) > 0 }
 	}
 
-	private fun countPixelDifferences(bitmapA: Bitmap, bitmapB: Bitmap): Int {
-		val pixelsA = IntArray(bitmapA.width * bitmapA.height)
-		val pixelsB = IntArray(bitmapB.width * bitmapB.height)
-		bitmapA.getPixels(pixelsA, 0, bitmapA.width, 0, 0, bitmapA.width, bitmapA.height)
-		bitmapB.getPixels(pixelsB, 0, bitmapB.width, 0, 0, bitmapB.width, bitmapB.height)
+	private fun countPixelDifferences(bitmapA: Bitmap, bitmapB: Bitmap, left: Int = 0, width: Int = bitmapA.width - left): Int {
+		val pixelsA = IntArray(width * bitmapA.height)
+		val pixelsB = IntArray(pixelsA.size)
+		bitmapA.getPixels(pixelsA, 0, width, left, 0, width, bitmapA.height)
+		bitmapB.getPixels(pixelsB, 0, width, left, 0, width, bitmapB.height)
 
 		var diff = 0
 		for (i in pixelsA.indices) {
