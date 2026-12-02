@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClient.BillingResponseCode.ITEM_NOT_OWNED
 import com.android.billingclient.api.BillingClient.BillingResponseCode.OK
 import com.android.billingclient.api.BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
 import com.android.billingclient.api.BillingClient.BillingResponseCode.USER_CANCELED
@@ -62,6 +63,11 @@ class CoffeeCheckoutTest {
 	fun resumedPurchaseBecomesAvailableAgainAfterConsumption() = runTest {
 		val play = Play()
 		val checkout = play.checkout(this)
+		checkout.refresh()
+		advanceUntilIdle()
+
+		checkout.launch(onFailure = { fail("Play accepted checkout") }) { _, _ -> result(OK) }
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
 		play.purchases += purchase("buy_me_a_coffee", "previous-coffee", PURCHASED)
 
 		checkout.refresh()
@@ -70,6 +76,52 @@ class CoffeeCheckoutTest {
 		assertTrue(play.purchases.isEmpty())
 		assertEquals(listOf("previous-coffee"), play.consumptionAttempts)
 		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun delayedCallbackForConsumedOrderDoesNotBlockAnotherPurchase() = runTest {
+		val play = Play()
+		val paid = purchase("buy_me_a_coffee", "already-consumed", PURCHASED)
+		play.purchases += paid
+		val checkout = play.checkout(this)
+		checkout.refresh()
+		advanceUntilIdle()
+
+		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
+		advanceUntilIdle()
+
+		assertTrue(play.purchases.isEmpty())
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun delayedCallbackForConsumedOrderDoesNotUnlockNewCheckout() = runTest {
+		val play = Play()
+		val paid = purchase("buy_me_a_coffee", "previous-order", PURCHASED)
+		play.purchases += paid
+		val checkout = play.checkout(this)
+		checkout.refresh()
+		advanceUntilIdle()
+
+		checkout.launch(onFailure = { fail("Play accepted checkout") }) { _, _ -> result(OK) }
+		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+	}
+
+	@Test
+	fun itemNotOwnedDoesNotReopenCheckoutWhenInventoryStillHasTheOrder() = runTest {
+		val play = Play().apply { consumeCode = ITEM_NOT_OWNED }
+		val paid = purchase("buy_me_a_coffee", "still-owned", PURCHASED)
+		play.purchases += paid
+		val checkout = play.checkout(this)
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertEquals(listOf(paid), play.purchases)
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
 	}
 
 	@Test
@@ -185,11 +237,9 @@ class CoffeeCheckoutTest {
 			every { consumeAsync(any(), any()) } answers {
 				val token = firstArg<ConsumeParams>().purchaseToken
 				consumptionAttempts += token
-				if (consumeCode == OK) {
-					purchases.removeAll { it.purchaseToken == token }
-				}
+				val code = if (consumeCode == OK && !purchases.removeAll { it.purchaseToken == token }) ITEM_NOT_OWNED else consumeCode
 
-				secondArg<ConsumeResponseListener>().onConsumeResponse(result(consumeCode), token)
+				secondArg<ConsumeResponseListener>().onConsumeResponse(result(code), token)
 			}
 		}
 
