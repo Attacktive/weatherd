@@ -53,11 +53,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -277,10 +278,13 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 	}
 
 	BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-		val density = LocalDensity.current
-		val widthPx = with(density) { maxWidth.roundToPx() }
+		val viewportSize = previewViewportSize(constraints)
+		if (viewportSize == null) {
+			return@BoxWithConstraints
+		}
 
-		val heightPx = with(density) { maxHeight.roundToPx() }
+		val widthPx = viewportSize.width
+		val heightPx = viewportSize.height
 
 		// The backdrop cannot show the moon or the sun's arc, so keying on the whole params would rebuild it for foreground-only celestial motion.
 		// Photo availability matters because a missing or corrupt stored photo falls back to the procedural dawn sky, whose late-dawn blue progression belongs in the cache key.
@@ -503,4 +507,10 @@ private fun setLiveWallpaper(context: Context) {
 
 	Toast.makeText(context, context.getString(R.string.wallpaper_chooser_unavailable), Toast.LENGTH_SHORT)
 		.show()
+}
+
+private fun previewViewportSize(constraints: Constraints) = if (constraints.hasBoundedWidth && constraints.hasBoundedHeight && constraints.maxWidth > 0 && constraints.maxHeight > 0) {
+	IntSize(constraints.maxWidth, constraints.maxHeight)
+} else {
+	null
 }
