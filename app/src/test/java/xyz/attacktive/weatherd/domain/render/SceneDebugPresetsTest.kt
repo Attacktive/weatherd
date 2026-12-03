@@ -27,6 +27,7 @@ class SceneDebugPresetsTest {
 		assertFalse(showsButterflies(clear.copy(dayPhase = DayPhase.NIGHT)))
 		assertFalse(showsButterflies(clear.copy(fogDensity = 0.3f)))
 		assertFalse(showsButterflies(clear.copy(thunder = true)))
+		assertTrue(showsButterflies(clear.copy(cloudiness = 0.3f, cloudLayers = null, cloudCountScale = 2f)))
 		assertFalse(showsButterflies(clear.copy(cloudiness = 0.9f, cloudLayers = null, cloudCountScale = 0.5f)))
 		for (condition in listOf("RAIN", "SNOW")) {
 			val weather = debugSceneParams(SCENE_PRESETS.first { it.name == condition }, DayPhase.DAY, butterfliesEnabled = true)
