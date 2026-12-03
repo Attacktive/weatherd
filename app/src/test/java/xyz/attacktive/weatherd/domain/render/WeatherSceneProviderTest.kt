@@ -426,8 +426,10 @@ class WeatherSceneProviderTest {
 	fun `butterfly opt-in follows scene state across modes without refreshing`() = runTest {
 		persistedSettings.value = AppSettings(useDeviceLocation = true, butterfliesEnabled = true)
 		assertTrue(provider.paramsFor(1_000_000L).butterfliesEnabled)
+
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+
 		provider.refresh(1_000_000L)
 
 		for (mode in SceneMode.entries) {

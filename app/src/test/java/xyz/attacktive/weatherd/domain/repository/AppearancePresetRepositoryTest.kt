@@ -44,12 +44,14 @@ class AppearancePresetRepositoryTest {
 		val repository = SettingsRepository(store)
 		val initial = repository.settings.first()
 		assertFalse(initial.butterfliesEnabled)
+
 		repository.update(settingsMutationsBetween(initial, initial.copy(butterfliesEnabled = true)))
 		assertTrue(SettingsRepository(store).settings.first().butterfliesEnabled)
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		val presets = AppearancePresetRepository(store)
 		assertTrue(presets.create("Old sky", initial.toAppearancePresetSnapshot()).isSuccess)
+
 		val raw = store.data.first()[key]!!
 		store.edit { it[key] = raw.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":23").replace("\"butterfliesEnabled\":false,", "") }
 		val old = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()

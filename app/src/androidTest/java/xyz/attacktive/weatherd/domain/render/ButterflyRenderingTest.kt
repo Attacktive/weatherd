@@ -24,10 +24,12 @@ class ButterflyRenderingTest {
 		renderer.backgroundPhoto = photo
 		for (scene in BackdropScene.entries) {
 			renderer.prewarmSceneryTexture(scene)
+
 			val params = clear.copy(backdropScene = scene)
 			val off = render(params, 8f)
 			val on = render(params.copy(butterfliesEnabled = true), 8f)
 			assertFalse(scene.name, on.sameAs(off))
+
 			on.recycle()
 			off.recycle()
 		}

@@ -43,11 +43,13 @@ internal class ButterflyLayer {
 
 			val y = height * (0.71f + index * 0.065f + 0.045f * sin(phase * 0.87f)) + radius * sin(phase * 3.2f)
 			canvas.save()
+
 			canvas.translate(x, y)
 			canvas.rotate(direction * (50f + 16f * sin(phase * 1.7f)))
 			canvas.scale(radius, radius)
 			val spread = 0.18f + 0.82f * abs(sin(local * (13f + index) + index))
 			canvas.save()
+
 			canvas.scale(spread, 1f)
 			val color = if ((slot + index) % 3 == 0) {
 				0xFFECA447.toInt()
@@ -59,6 +61,7 @@ internal class ButterflyLayer {
 			canvas.scale(-1f, 1f)
 			drawWing(canvas, color)
 			canvas.restore()
+
 			paint.color = 0xFF513729.toInt()
 			canvas.drawOval(-0.085f, -0.36f, 0.085f, 0.46f, paint)
 			canvas.restore()
