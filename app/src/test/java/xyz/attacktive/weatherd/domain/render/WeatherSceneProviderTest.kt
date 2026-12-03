@@ -423,6 +423,25 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `butterfly opt-in follows scene state across modes without refreshing`() = runTest {
+		persistedSettings.value = AppSettings(useDeviceLocation = true, butterfliesEnabled = true)
+		assertTrue(provider.paramsFor(1_000_000L).butterfliesEnabled)
+		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+		provider.refresh(1_000_000L)
+
+		for (mode in SceneMode.entries) {
+			persistedSettings.value = persistedSettings.value.copy(sceneMode = mode, sceneSimulatorEnabled = true, butterfliesEnabled = true)
+			val enabled = provider.paramsFor(1_000_030L)
+			persistedSettings.value = persistedSettings.value.copy(butterfliesEnabled = false)
+			val disabled = provider.paramsFor(1_000_030L)
+			assertTrue(mode.name, enabled.butterfliesEnabled)
+			assertFalse(mode.name, disabled.butterfliesEnabled)
+			assertEquals(backdropSignature(enabled), backdropSignature(disabled))
+		}
+	}
+
+	@Test
 	fun `bird changes reach live simulation and fallback without replacing captured scenes`() = runTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,

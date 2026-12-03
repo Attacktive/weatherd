@@ -111,6 +111,7 @@ sealed interface SettingsMutation {
 	data class RainbowSize(val value: Float) : SettingsMutation
 	data class LensFlareMotionEnabled(val enabled: Boolean) : SettingsMutation
 	data class DistantAircraftEnabled(val enabled: Boolean) : SettingsMutation
+	data class ButterfliesEnabled(val enabled: Boolean) : SettingsMutation
 	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize) : SettingsMutation
 	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval) : SettingsMutation
 	data class SceneSimulatorEnabled(val enabled: Boolean) : SettingsMutation
@@ -178,6 +179,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.rainbowSizeScale, updated.rainbowSizeScale, SettingsMutation::RainbowSize)
 		addIfChanged(previous.lensFlareMotionEnabled, updated.lensFlareMotionEnabled, SettingsMutation::LensFlareMotionEnabled)
 		addIfChanged(previous.distantAircraftEnabled, updated.distantAircraftEnabled, SettingsMutation::DistantAircraftEnabled)
+		addIfChanged(previous.butterfliesEnabled, updated.butterfliesEnabled, SettingsMutation::ButterfliesEnabled)
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
 		addIfChanged(previous.birdAppearanceInterval, updated.birdAppearanceInterval, SettingsMutation::BirdAppearanceInterval)
 		addIfChanged(previous.sceneSimulatorEnabled, updated.sceneSimulatorEnabled, SettingsMutation::SceneSimulatorEnabled)
@@ -278,6 +280,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.RainbowSize -> settings.copy(rainbowSizeScale = value)
 	is SettingsMutation.LensFlareMotionEnabled -> settings.copy(lensFlareMotionEnabled = enabled)
 	is SettingsMutation.DistantAircraftEnabled -> settings.copy(distantAircraftEnabled = enabled)
+	is SettingsMutation.ButterfliesEnabled -> settings.copy(butterfliesEnabled = enabled)
 	is SettingsMutation.BirdFlockSize -> settings.copy(birdFlockSize = value)
 	is SettingsMutation.BirdAppearanceInterval -> settings.copy(birdAppearanceInterval = value)
 	is SettingsMutation.SceneSimulatorEnabled -> settings.copy(
@@ -374,6 +377,7 @@ class SettingsRepository internal constructor(
 		val RAINBOW_SIZE_SCALE = floatPreferencesKey("rainbow_size_scale")
 		val LENS_FLARE_MOTION_ENABLED = booleanPreferencesKey("lens_flare_motion_enabled")
 		val DISTANT_AIRCRAFT_ENABLED = booleanPreferencesKey("distant_aircraft_enabled")
+		val BUTTERFLIES_ENABLED = booleanPreferencesKey("butterflies_enabled")
 		val BIRD_FLOCK_SIZE = stringPreferencesKey("bird_flock_size")
 		val BIRD_APPEARANCE_INTERVAL = stringPreferencesKey("bird_appearance_interval")
 		val SCENE_SIMULATOR_ENABLED = booleanPreferencesKey("scene_simulator_enabled")
@@ -459,6 +463,7 @@ class SettingsRepository internal constructor(
 			rainbowSizeScale = normalizeRainbowSizeScale(preferences[Keys.RAINBOW_SIZE_SCALE] ?: defaults.rainbowSizeScale),
 			lensFlareMotionEnabled = preferences[Keys.LENS_FLARE_MOTION_ENABLED] ?: defaults.lensFlareMotionEnabled,
 			distantAircraftEnabled = preferences[Keys.DISTANT_AIRCRAFT_ENABLED] ?: defaults.distantAircraftEnabled,
+			butterfliesEnabled = preferences[Keys.BUTTERFLIES_ENABLED] ?: defaults.butterfliesEnabled,
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
 			birdAppearanceInterval = enumOrDefault(preferences[Keys.BIRD_APPEARANCE_INTERVAL], BirdAppearanceInterval.entries, defaults.birdAppearanceInterval),
 			sceneSimulatorEnabled = preferences[Keys.SCENE_SIMULATOR_ENABLED] ?: defaults.sceneSimulatorEnabled,
@@ -570,6 +575,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.RAINBOW_SIZE_SCALE] = normalizeRainbowSizeScale(settings.rainbowSizeScale)
 			preferences[Keys.LENS_FLARE_MOTION_ENABLED] = settings.lensFlareMotionEnabled
 			preferences[Keys.DISTANT_AIRCRAFT_ENABLED] = settings.distantAircraftEnabled
+			preferences[Keys.BUTTERFLIES_ENABLED] = settings.butterfliesEnabled
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
 			preferences[Keys.BIRD_APPEARANCE_INTERVAL] = settings.birdAppearanceInterval.name
 			preferences[Keys.SCENE_SIMULATOR_ENABLED] = settings.sceneSimulatorEnabled
@@ -646,6 +652,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.RainbowSize -> this[Keys.RAINBOW_SIZE_SCALE] = normalizeRainbowSizeScale(mutation.value)
 			is SettingsMutation.LensFlareMotionEnabled -> this[Keys.LENS_FLARE_MOTION_ENABLED] = mutation.enabled
 			is SettingsMutation.DistantAircraftEnabled -> this[Keys.DISTANT_AIRCRAFT_ENABLED] = mutation.enabled
+			is SettingsMutation.ButterfliesEnabled -> this[Keys.BUTTERFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
 			is SettingsMutation.BirdAppearanceInterval -> this[Keys.BIRD_APPEARANCE_INTERVAL] = mutation.value.name
 			is SettingsMutation.SceneSimulatorEnabled -> {
@@ -799,6 +806,7 @@ class SettingsRepository internal constructor(
 		this[Keys.RAINBOW_SIZE_SCALE] = normalizeRainbowSizeScale(snapshot.rainbowSizeScale)
 		this[Keys.LENS_FLARE_MOTION_ENABLED] = snapshot.lensFlareMotionEnabled
 		this[Keys.DISTANT_AIRCRAFT_ENABLED] = snapshot.distantAircraftEnabled
+		this[Keys.BUTTERFLIES_ENABLED] = snapshot.butterfliesEnabled
 		this[Keys.BIRD_FLOCK_SIZE] = snapshot.birdFlockSize.name
 		this[Keys.BIRD_APPEARANCE_INTERVAL] = snapshot.birdAppearanceInterval.name
 		this[Keys.LABEL_VERTICAL_POSITION] = snapshot.labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive)

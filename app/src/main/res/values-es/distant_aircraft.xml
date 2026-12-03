@@ -3,4 +3,6 @@
 	<string name="section_sky_details">Detalles del cielo</string>
 	<string name="label_distant_aircraft">Aviones distantes</string>
 	<string name="subtitle_distant_aircraft">Aviones ocasionales a gran altitud con estelas de condensación que se desvanecen en cielos despejados</string>
+	<string name="label_butterflies">Mariposas</string>
+	<string name="subtitle_butterflies">Pequeñas mariposas revolotean de día cuando hace buen tiempo.</string>
 </resources>

@@ -61,7 +61,7 @@ class SunHorizontalPositionSettingsRepositoryTest {
 		assertEquals(0.25f, settings.settings.first().sunHorizontalPosition, 0.0001f)
 
 		val raw = store.data.first()[key]!!
-		val legacy = raw.replace("\"schemaVersion\":23", "\"schemaVersion\":21").replace(Regex(""""celestialArcEnabled":true,?"""), "")
+		val legacy = raw.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":21").replace(Regex(""""celestialArcEnabled":true,?"""), "")
 		store.edit { it[key] = legacy }
 
 		val old = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()

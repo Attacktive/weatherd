@@ -39,11 +39,30 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `opted in butterflies survive reopening and an older preset switches them off`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertFalse(initial.butterfliesEnabled)
+		repository.update(settingsMutationsBetween(initial, initial.copy(butterfliesEnabled = true)))
+		assertTrue(SettingsRepository(store).settings.first().butterfliesEnabled)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Old sky", initial.toAppearancePresetSnapshot()).isSuccess)
+		val raw = store.data.first()[key]!!
+		store.edit { it[key] = raw.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":23").replace("\"butterfliesEnabled\":false,", "") }
+		val old = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(old.snapshot)
+		assertFalse(SettingsRepository(store).settings.first().butterfliesEnabled)
+	}
+
+	@Test
 	fun `create rename replace delete and reopen preserve stable identity`() = runTest {
 		val dataStore = dataStore()
 		val repository = AppearancePresetRepository(dataStore)
 		val firstSnapshot = AppSettings(backdropScene = BackdropScene.BEACH, sunbeamMode = SunbeamMode.OFF).toAppearancePresetSnapshot()
-		val secondSnapshot = AppSettings(backdropScene = BackdropScene.MOUNTAINS, skyColorPreset = SkyColorPreset.PASTEL, glassDropletsEnabled = true, distantAircraftEnabled = false, sunStyle = SunStyle.RADIANT, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO, rainbowSizeScale = 1.35f).toAppearancePresetSnapshot()
+		val secondSnapshot = AppSettings(backdropScene = BackdropScene.MOUNTAINS, skyColorPreset = SkyColorPreset.PASTEL, glassDropletsEnabled = true, distantAircraftEnabled = false, butterfliesEnabled = true, sunStyle = SunStyle.RADIANT, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO, rainbowSizeScale = 1.35f).toAppearancePresetSnapshot()
 
 		assertTrue(repository.create("Coast", firstSnapshot).isSuccess)
 
@@ -59,6 +78,9 @@ class AppearancePresetRepositoryTest {
 		assertEquals(secondSnapshot, replaced.snapshot)
 		assertTrue(replaced.snapshot.glassDropletsEnabled)
 		assertFalse(replaced.snapshot.distantAircraftEnabled)
+		val settings = SettingsRepository(dataStore)
+		settings.applyAppearancePreset(replaced.snapshot)
+		assertTrue(settings.settings.first().butterfliesEnabled)
 		assertEquals(1.35f, replaced.snapshot.rainbowSizeScale, 0.0001f)
 
 		assertTrue(reopened.delete(created.id).isSuccess)
@@ -73,7 +95,7 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		val raw = dataStore.data.first()[key]!!
-		assertEquals(23, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 
 		val snapshot = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
 		assertEquals(BackdropScene.LAKE, snapshot.backdropScene)
@@ -90,7 +112,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Hills", AppSettings(backdropScene = BackdropScene.ROLLING_HILLS).toAppearancePresetSnapshot()).isSuccess)
 
 		val raw = dataStore.data.first()[stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)]!!
-		assertEquals(23, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 
 		val snapshot = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
 		assertEquals(BackdropScene.ROLLING_HILLS, snapshot.backdropScene)
@@ -108,13 +130,13 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		dataStore.edit { preferences ->
-			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":23", "\"schemaVersion\":20")
+			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":20")
 		}
 
 		val beach = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		assertEquals(BackdropScene.BEACH, beach.snapshot.backdropScene)
 		assertTrue(repository.rename(beach.id, "Coast").isSuccess)
-		assertEquals(23, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 	}
 
 	@Test
@@ -125,13 +147,13 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		dataStore.edit { preferences ->
-			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":23", "\"schemaVersion\":22")
+			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":22")
 		}
 
 		val lake = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		assertEquals(BackdropScene.LAKE, lake.snapshot.backdropScene)
 		assertTrue(repository.rename(lake.id, "Lakeside").isSuccess)
-		assertEquals(23, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(dataStore.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 	}
 
 	@Test
@@ -145,6 +167,7 @@ class AppearancePresetRepositoryTest {
 
 		val versionOneSnapshot = (AppearancePresetRepository(versionOneDataStore).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
 		assertTrue(versionOneSnapshot.distantAircraftEnabled)
+		assertFalse(versionOneSnapshot.butterfliesEnabled)
 		assertFalse(versionOneSnapshot.glassDropletsEnabled)
 		assertFalse(versionOneSnapshot.treesEnabled)
 		assertEquals(SunStyle.CLASSIC, versionOneSnapshot.sunStyle)

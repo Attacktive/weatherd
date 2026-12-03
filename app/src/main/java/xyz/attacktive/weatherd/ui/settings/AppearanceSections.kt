@@ -194,6 +194,15 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 
 	Spacer(modifier = Modifier.height(16.dp))
 	BirdSettings(settings = settings, defaults = defaults, onSave = onSave)
+
+	Spacer(modifier = Modifier.height(16.dp))
+
+	ToggleSetting(
+		label = stringResource(R.string.label_butterflies),
+		subtitle = stringResource(R.string.subtitle_butterflies),
+		checked = settings.butterfliesEnabled,
+		onToggle = { onSave(settings.copy(butterfliesEnabled = it)) }
+	)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -100,6 +100,7 @@ class SceneRenderer private constructor(
 	private var moonMaskBankReady = false
 	private val birdPath = Path()
 	private val birdFrame = BirdFlockFrame()
+	private val butterflies = ButterflyLayer()
 	private val sunCloudUpperSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudLowerSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudEdgeEnergy = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
@@ -450,6 +451,9 @@ class SceneRenderer private constructor(
 		}
 
 		foregroundTrees.draw(canvas, w, h, params)
+		if (showsButterflies(params)) {
+			butterflies.draw(canvas, w, h, timeSeconds)
+		}
 
 		if (fogDensity > 0f) {
 			drawFogDrift(canvas, w, h, params, fogDensity, timeSeconds)

@@ -20,6 +20,21 @@ import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 class SceneDebugPresetsTest {
 	@Test
+	fun `butterflies require fair daylight but not birds or visible sun`() {
+		val clear = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAY, butterfliesEnabled = true, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
+		assertTrue(showsButterflies(clear))
+		assertFalse(showsButterflies(clear.copy(butterfliesEnabled = false)))
+		assertFalse(showsButterflies(clear.copy(dayPhase = DayPhase.NIGHT)))
+		assertFalse(showsButterflies(clear.copy(fogDensity = 0.3f)))
+		assertFalse(showsButterflies(clear.copy(thunder = true)))
+		assertFalse(showsButterflies(clear.copy(cloudiness = 0.9f, cloudLayers = null, cloudCountScale = 0.5f)))
+		for (condition in listOf("RAIN", "SNOW")) {
+			val weather = debugSceneParams(SCENE_PRESETS.first { it.name == condition }, DayPhase.DAY, butterfliesEnabled = true)
+			assertFalse(condition, showsButterflies(clear.copy(precipitation = weather.precipitation)))
+		}
+	}
+
+	@Test
 	fun `birthday greeting reaches all simulated presets without changing weather or backdrop`() {
 		for (preset in SCENE_PRESETS) {
 			for (phase in DayPhase.entries) {

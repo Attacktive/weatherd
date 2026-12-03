@@ -453,6 +453,7 @@ Birds offers Off, Small flock (3–5), Medium (6–8), and Large (9–12); Bird 
 Small + Natural retains the restrained randomized schedule; explicit intervals cause one crossing each interval without random skips.
 Flocks detour smoothly beneath the visible sun near its disc, and their overall flight altitude lowers as the sun descends; both offsets fade out with the sun and stay bounded within the viewport.
 Birds remain fair-daylight only, suppressed by rain, fog, opaque cover, or night; schedule on the shared scene animation clock without background alarms or another animation lifecycle.
+Butterflies are a separate default-off Sky toggle for every backdrop, including photos. One or two small butterflies cross low in fair daylight, above scenery and below screen effects. Quiet intervals and wing motion use the shared scene clock without changing idle behavior.
 Distant aircraft/contrails cross in front of every sun style; clouds can obscure the body and lights together.
 The Distant aircraft toggle also enables fair-weather night flights: faint silhouette, red port/green starboard navigation lights that follow heading, white tail light, red beacon, brief white strobe, compact core halos, and no night contrail.
 Subdue lights at dawn/dusk and omit them in daylight without changing flight paths, timing, weather restrictions, or daytime appearance.

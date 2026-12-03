@@ -3,4 +3,6 @@
 	<string name="section_sky_details">Himmelsdetails</string>
 	<string name="label_distant_aircraft">Entfernte Flugzeuge</string>
 	<string name="subtitle_distant_aircraft">Gelegentliche hoch fliegende Flugzeuge mit verblassenden Kondensstreifen bei schönem Wetter</string>
+	<string name="label_butterflies">Schmetterlinge</string>
+	<string name="subtitle_butterflies">Bei schönem Wetter flattern tagsüber kleine Schmetterlinge vorbei.</string>
 </resources>

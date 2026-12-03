@@ -3,4 +3,6 @@
 	<string name="section_sky_details">Detalhes do céu</string>
 	<string name="label_distant_aircraft">Aviões distantes</string>
 	<string name="subtitle_distant_aircraft">Aviões ocasionais em alta altitude com rastros de condensação que desaparecem em céus de tempo bom</string>
+	<string name="label_butterflies">Borboletas</string>
+	<string name="subtitle_butterflies">Pequenas borboletas voam durante o dia quando o tempo está bom.</string>
 </resources>

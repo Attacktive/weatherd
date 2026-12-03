@@ -3,4 +3,6 @@
 	<string name="section_sky_details">Sky details</string>
 	<string name="label_distant_aircraft">Distant aircraft</string>
 	<string name="subtitle_distant_aircraft">Occasional high-altitude planes with fading contrails in fair-weather skies</string>
+	<string name="label_butterflies">Butterflies</string>
+	<string name="subtitle_butterflies">Small butterflies flutter by in fair daylight.</string>
 </resources>

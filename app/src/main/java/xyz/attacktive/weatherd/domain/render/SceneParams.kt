@@ -110,6 +110,7 @@ data class SceneParams(
 	val lensFlareMotionEnabled: Boolean = false,
 	val humidityHazeDensity: Float = 0f,
 	val distantAircraftEnabled: Boolean = true,
+	val butterfliesEnabled: Boolean = false,
 	val glassDropletsEnabled: Boolean = false,
 	val frostOnGlassEnabled: Boolean = false,
 	val treesEnabled: Boolean = false,
@@ -183,6 +184,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		rainbowSizeScale = 1f,
 		lensFlareMotionEnabled = false,
 		distantAircraftEnabled = true,
+		butterfliesEnabled = false,
 		glassDropletsEnabled = false,
 		frostOnGlassEnabled = false,
 		treesEnabled = false,
@@ -221,8 +223,11 @@ internal fun effectiveOpaqueCloudiness(params: SceneParams) = params.cloudLayers
 } ?: effectiveCloudiness(params)
 
 /** Distant aircraft are a fair-weather detail; high cirrus and humidity haze do not classify the scene as grounded. */
-internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftEnabled &&
-	params.precipitation == null &&
+internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftEnabled && fairFlyingWeather(params)
+
+internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.dayPhase != DayPhase.NIGHT && fairFlyingWeather(params) && observedOpaqueCloudiness(params) < 0.55f
+
+private fun fairFlyingWeather(params: SceneParams) = params.precipitation == null &&
 	params.fogDensity <= 0f &&
 	!params.thunder &&
 	effectiveOpaqueCloudiness(params) < 0.55f
@@ -289,6 +294,7 @@ fun sceneParamsFor(
 	rainbowSizeScale: Float = 1f,
 	lensFlareMotionEnabled: Boolean = false,
 	distantAircraftEnabled: Boolean = true,
+	butterfliesEnabled: Boolean = false,
 	glassDropletsEnabled: Boolean = false,
 	frostOnGlassEnabled: Boolean = false,
 	treesEnabled: Boolean = false,
@@ -376,6 +382,7 @@ fun sceneParamsFor(
 		lensFlareMotionEnabled = lensFlareMotionEnabled,
 		humidityHazeDensity = humidityHazeDensityFor(observation.relativeHumidityPercent, condition.fog),
 		distantAircraftEnabled = distantAircraftEnabled,
+		butterfliesEnabled = butterfliesEnabled,
 		glassDropletsEnabled = glassDropletsEnabled,
 		frostOnGlassEnabled = frostOnGlassEnabled,
 		treesEnabled = treesEnabled,
