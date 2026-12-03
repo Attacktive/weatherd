@@ -1,5 +1,7 @@
 """Download bounded artwork from GitHub attachments and their HTTPS storage redirects."""
 
+from __future__ import annotations
+
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
