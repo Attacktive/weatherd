@@ -1,6 +1,7 @@
 """Asset preparation regressions that do not require network access or Android."""
 import importlib.util
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
@@ -8,6 +9,9 @@ import numpy as np
 from PIL import Image
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "prepare-storm-cloud-prototype.py"
+sys.path.insert(0, str(MODULE_PATH.parent))
+artwork_download = importlib.import_module("artwork_download")
+
 spec = importlib.util.spec_from_file_location("storm_assets", MODULE_PATH)
 assets = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(assets)
@@ -105,12 +109,12 @@ class StormCloudAssetTest(unittest.TestCase):
 			"https://github.com/Attacktive/weatherd",
 		):
 			with self.subTest(url=url), self.assertRaises(ValueError):
-				assets.validate_asset_url(url)
+				artwork_download.validate_asset_url(url)
 
 	def test_redirects_reject_insecure_destinations(self):
 		from urllib.request import Request
 
-		handler = assets.SecureAssetRedirectHandler()
+		handler = artwork_download.SecureAssetRedirectHandler()
 		request = Request(assets.SOURCES["sheet"])
 		with self.assertRaises(ValueError):
 			handler.redirect_request(request, None, 302, "Found", {}, "file:///etc/passwd")

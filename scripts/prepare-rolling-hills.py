@@ -8,7 +8,7 @@ import argparse
 import hashlib
 from io import BytesIO
 from pathlib import Path
-from urllib.request import urlopen
+from artwork_download import download_asset
 
 import numpy as np
 from PIL import Image
@@ -36,8 +36,7 @@ RIDGE = (
 def load_source(name, path):
 	url, expected = SOURCES[name]
 	if path is None:
-		with urlopen(url) as response:
-			data = response.read()
+		data = download_asset(url)
 	else:
 		data = path.read_bytes()
 
