@@ -64,20 +64,7 @@ internal class LoneTreeLayer(private val resources: Resources) {
 		}
 
 		val artwork = synchronized(prepared) { prepared[concreteSeason(params.treeSeason)] } ?: return
-		if (width != cachedWidth || height != cachedHeight) {
-			val scale = height / 2560f
-			val treeScale = minOf(width / 1440f, scale)
-			val meadowWidth = minOf(width, 1440f * scale)
-			val meadowLeft = (width - meadowWidth) * 0.5f
-			meadowDestination.set(meadowLeft, 1750f * scale, meadowLeft + meadowWidth, height)
-
-			// Anchor the unstretched crown to the contact shadow painted into the meadow.
-			val left = (width - 470f * treeScale) * 0.5f
-			val top = 1804f * scale - 340f * treeScale
-			crownDestination.set(left, top, left + 470f * treeScale, top + 345f * treeScale)
-			cachedWidth = width
-			cachedHeight = height
-		}
+		updateDestinations(width, height)
 
 		lighting.applyTo(paint, params)
 		val tileWidth = meadowDestination.width() * 0.5f
@@ -101,6 +88,23 @@ internal class LoneTreeLayer(private val resources: Resources) {
 
 		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
 		canvas.drawBitmap(artwork.crown, null, crownDestination, paint)
+	}
+
+	private fun updateDestinations(width: Float, height: Float) {
+		if (width != cachedWidth || height != cachedHeight) {
+			val scale = height / 2560f
+			val treeScale = minOf(width / 1440f, scale)
+			val meadowWidth = minOf(width, 1440f * scale)
+			val meadowLeft = (width - meadowWidth) * 0.5f
+			meadowDestination.set(meadowLeft, 1750f * scale, meadowLeft + meadowWidth, height)
+
+			// Anchor the unstretched crown to the contact shadow painted into the meadow.
+			val left = (width - 470f * treeScale) * 0.5f
+			val top = 1804f * scale - 340f * treeScale
+			crownDestination.set(left, top, left + 470f * treeScale, top + 345f * treeScale)
+			cachedWidth = width
+			cachedHeight = height
+		}
 	}
 
 	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean) {
