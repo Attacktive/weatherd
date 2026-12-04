@@ -42,14 +42,35 @@ def blade_color(index, ground, straw, depth, rng):
 	return tuple(int(v) for v in np.clip(ground + light * np.array([1.14, 1.0, 0.66]), 0, 255))
 
 
+def paint_grass(land, rgb, index, rng, horizons):
+	top = 1750
+	height = H - top
+	straw = PALETTES[index][4]
+	d = ImageDraw.Draw(land)
+	for _ in range(107000 if index != 3 else 6000):
+		x0 = rng.randrange(W)
+		z = rng.random() ** 1.22
+		y0 = (float(horizons[x0]) - top) * (1 - z) + height * z
+		row = min(height - 1, int(y0))
+		length = 0.7 + z ** 1.4 * rng.uniform(5, 27)
+		bend = length * (0.23 * sin(x0 * 0.005 + z * 3.6) + rng.uniform(-0.34, 0.29))
+		ground = rgb[row, x0]
+		color = blade_color(index, ground, straw, z, rng)
+		d.line([(x0, y0), (x0 + bend * 0.36, y0 - length * 0.57), (x0 + bend, y0 - length)], fill=color, width=1 + int(z * rng.random() > 0.7))
+		if index != 3 and z > 0.24 and rng.random() < 0.025:
+			tip = tuple(int(v) for v in (0.48 * ground + 0.52 * np.array(straw)))
+			d.line((x0 + bend, y0 - length, x0 + bend + 1, y0 - length - z * 4), fill=tip, width=1)
+
+
 def meadow(index):
 	rng = np.random.default_rng(213)
 	r = Random(4117)  # nosec B311 - reproducible grass placement, not security-sensitive randomness.
 	top = 1750
 	h = H - top
-	distance, front, _, _, straw = PALETTES[index]
+	distance, front, _, _, _ = PALETTES[index]
 	y, x = np.ogrid[top:H, :W]
-	depth = np.clip((y - horizon(x)) / (H - top), 0, 1)
+	horizons = horizon(x)
+	depth = np.clip((y - horizons) / (H - top), 0, 1)
 	ambient = field_noise(rng, 9, 14, h) * 16 + field_noise(rng, 34, 100, h) * 8
 	# A lateral light across the meadow makes irregular shallow swales visible without stripes.
 	shadow_center = ROOT[1] - top + (ROOT[0] - x) * 0.049
@@ -60,24 +81,39 @@ def meadow(index):
 	blend = depth ** 0.65
 	rgb = np.asarray(distance) + blend[..., None] * (np.asarray(front) - distance) + shade[..., None]
 	land = Image.fromarray(np.uint8(np.clip(rgb, 0, 255))).convert('RGBA')
-	d = ImageDraw.Draw(land)
-	for _ in range(107000 if index != 3 else 6000):
-		x0 = r.randrange(W)
-		z = r.random() ** 1.22
-		y0 = (float(horizon(x0)) - top) * (1 - z) + h * z
-		row = min(h - 1, int(y0))
-		length = 0.7 + z ** 1.4 * r.uniform(5, 27)
-		bend = length * (0.23 * sin(x0 * 0.005 + z * 3.6) + r.uniform(-0.34, 0.29))
-		ground = rgb[row, x0]
-		color = blade_color(index, ground, straw, z, r)
-		d.line([(x0, y0), (x0 + bend * 0.36, y0 - length * 0.57), (x0 + bend, y0 - length)], fill=color, width=1 + int(z * r.random() > 0.7))
-		if index != 3 and z > 0.24 and r.random() < 0.025:
-			tip = tuple(int(v) for v in (0.48 * ground + 0.52 * np.array(straw)))
-			d.line((x0 + bend, y0 - length, x0 + bend + 1, y0 - length - z * 4), fill=tip, width=1)
-	alpha = np.uint8(255 * np.clip(y - horizon(x) + 0.5, 0, 1))
+	paint_grass(land, rgb, index, r, horizons[0])
+	alpha = np.uint8(255 * np.clip(y - horizons + 0.5, 0, 1))
 	land.putalpha(Image.fromarray(alpha))
 
 	return land
+
+
+def extension(index, original):
+	rng = np.random.default_rng(4821)
+	r = Random(8346)  # nosec B311 - reproducible grass placement.
+	top = 1750
+	height = H - top
+	half = W // 2
+	distance, front, _, _, _ = PALETTES[index]
+	y, x = np.ogrid[top:H, :W]
+	source_x = np.where(x < half, half - 1 - x, W - 1 - (x - half))
+	horizons = horizon(source_x)
+	depth = np.clip((y - horizons) / height, 0, 1)
+	ambient = field_noise(rng, 9, 14, height) * 16 + field_noise(rng, 34, 100, height) * 8
+	shade = ambient * (0.15 + depth ** 0.35)
+	rgb = np.asarray(distance) + depth[..., None] ** 0.65 * (np.asarray(front) - distance) + shade[..., None]
+	land = Image.fromarray(np.uint8(np.clip(rgb, 0, 255))).convert('RGBA')
+	paint_grass(land, rgb, index, r, horizons[0])
+	land.putalpha(Image.fromarray(np.uint8(255 * np.clip(y - horizons + 0.5, 0, 1))))
+	mirrored = Image.new('RGBA', (W, height))
+	mirrored.paste(original.crop((0, 0, half, height)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (0, 0))
+	mirrored.paste(original.crop((half, 0, W, height)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (half, 0))
+	columns = np.arange(W)
+	distance_to_seam = np.where(columns < half, half - 1 - columns, columns - half)
+	feather = np.uint8(255 * np.clip(1 - distance_to_seam / 90, 0, 1))
+	mask = Image.fromarray(np.broadcast_to(feather, (height, W)).copy())
+
+	return Image.composite(mirrored, land, mask)
 
 
 def tree_geometry():
@@ -173,7 +209,10 @@ def paint_outer_leaves(d, pt, s, index, buds, dark, lit):
 def main():
 	segments, buds = tree_geometry()
 	for i, season in enumerate(SEASONS):
-		meadow(i).save(OUT / f'lone_tree_meadow_{season}.webp', lossless=True)
+		land = meadow(i)
+		land.save(OUT / f'lone_tree_meadow_{season}.webp', lossless=True)
+		with Image.open(OUT / f'lone_tree_meadow_{season}.webp') as original:
+			extension(i, original.convert('RGBA')).save(OUT / f'lone_tree_extension_{season}.webp', lossless=True, exact=True)
 		crown(i, segments, buds).save(OUT / f'lone_tree_crown_{season}.webp', lossless=True)
 
 

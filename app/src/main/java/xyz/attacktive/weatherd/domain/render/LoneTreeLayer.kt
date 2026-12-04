@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
@@ -13,12 +14,15 @@ import xyz.attacktive.weatherd.domain.model.TreeSeason
 internal class LoneTreeLayer(private val resources: Resources) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val meadowDestination = RectF()
+	private val extensionDestination = RectF()
+	private val leftExtensionSource = Rect(0, 0, 720, 810)
+	private val rightExtensionSource = Rect(720, 0, 1440, 810)
 	private val crownDestination = RectF()
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 
-	fun isTextureReady(season: TreeSeason) = prepared[concreteSeason(season)] != null
+	fun isTextureReady(season: TreeSeason) = synchronized(prepared) { prepared[concreteSeason(season)] != null }
 
 	fun prewarm(season: TreeSeason) {
 		val selected = concreteSeason(season)
@@ -26,25 +30,31 @@ internal class LoneTreeLayer(private val resources: Resources) {
 			return
 		}
 
-		synchronized(LoneTreeLayer::class.java) {
+		synchronized(prewarmLock) {
 			if (isTextureReady(selected)) {
 				return
 			}
 
 			val resourcesForSeason = when (selected) {
-				TreeSeason.AUTO, TreeSeason.SPRING -> R.drawable.lone_tree_meadow_spring to R.drawable.lone_tree_crown_spring
-				TreeSeason.SUMMER -> R.drawable.lone_tree_meadow_summer to R.drawable.lone_tree_crown_summer
-				TreeSeason.AUTUMN -> R.drawable.lone_tree_meadow_autumn to R.drawable.lone_tree_crown_autumn
-				TreeSeason.WINTER -> R.drawable.lone_tree_meadow_winter to R.drawable.lone_tree_crown_winter
+				TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring)
+				TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer)
+				TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn)
+				TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter)
 			}
 
 			val options = BitmapFactory.Options().apply { inScaled = false }
 			val artwork = Artwork(
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason.first, options)),
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason.second, options))
+				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[0], options)),
+				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[1], options)),
+				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[2], options))
 			)
 
-			prepared = prepared + (selected to artwork)
+			synchronized(prepared) {
+				prepared[selected] = artwork
+				if (prepared.size > 2) {
+					prepared.remove(prepared.keys.iterator().next())
+				}
+			}
 		}
 	}
 
@@ -53,29 +63,62 @@ internal class LoneTreeLayer(private val resources: Resources) {
 			return
 		}
 
-		val artwork = prepared[concreteSeason(params.treeSeason)] ?: return
+		val artwork = synchronized(prepared) { prepared[concreteSeason(params.treeSeason)] } ?: return
 		if (width != cachedWidth || height != cachedHeight) {
-			val meadowScaleY = height / 2560f
-			val treeScale = minOf(width / 1440f, meadowScaleY)
-			meadowDestination.set(0f, 1750f * meadowScaleY, width, height)
+			val scale = height / 2560f
+			val treeScale = minOf(width / 1440f, scale)
+			val meadowWidth = minOf(width, 1440f * scale)
+			val meadowLeft = (width - meadowWidth) * 0.5f
+			meadowDestination.set(meadowLeft, 1750f * scale, meadowLeft + meadowWidth, height)
 
 			// Anchor the unstretched crown to the contact shadow painted into the meadow.
 			val left = (width - 470f * treeScale) * 0.5f
-			val top = 1804f * meadowScaleY - 340f * treeScale
+			val top = 1804f * scale - 340f * treeScale
 			crownDestination.set(left, top, left + 470f * treeScale, top + 345f * treeScale)
 			cachedWidth = width
 			cachedHeight = height
 		}
 
 		lighting.applyTo(paint, params)
+		val tileWidth = meadowDestination.width() * 0.5f
+		var edge = meadowDestination.left
+		var mirrored = false
+		while (edge > 0f) {
+			extensionDestination.set(edge - tileWidth, meadowDestination.top, edge, height)
+			drawExtension(canvas, artwork.extension, leftExtensionSource, mirrored)
+			edge -= tileWidth
+			mirrored = !mirrored
+		}
+
+		edge = meadowDestination.right
+		mirrored = false
+		while (edge < width) {
+			extensionDestination.set(edge, meadowDestination.top, edge + tileWidth, height)
+			drawExtension(canvas, artwork.extension, rightExtensionSource, mirrored)
+			edge += tileWidth
+			mirrored = !mirrored
+		}
+
 		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
 		canvas.drawBitmap(artwork.crown, null, crownDestination, paint)
 	}
 
-	private class Artwork(val meadow: Bitmap, val crown: Bitmap)
+	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean) {
+		if (mirrored) {
+			val saveCount = canvas.save()
+			canvas.scale(-1f, 1f, extensionDestination.centerX(), 0f)
+			canvas.drawBitmap(extension, source, extensionDestination, paint)
+			canvas.restoreToCount(saveCount)
+		} else {
+			canvas.drawBitmap(extension, source, extensionDestination, paint)
+		}
+	}
+
+	private class Artwork(val meadow: Bitmap, val crown: Bitmap, val extension: Bitmap)
 
 	private companion object {
-		@Volatile private var prepared = emptyMap<TreeSeason, Artwork>()
+		val prewarmLock = Any()
+		val prepared = LinkedHashMap<TreeSeason, Artwork>(4, 0.75f, true)
 
 		fun concreteSeason(season: TreeSeason) = if (season == TreeSeason.AUTO) { TreeSeason.SPRING } else { season }
 	}

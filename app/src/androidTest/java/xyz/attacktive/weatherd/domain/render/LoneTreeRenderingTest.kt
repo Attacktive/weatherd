@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,15 +31,19 @@ class LoneTreeRenderingTest {
 	fun artworkHasExpectedDimensionsAndTransparentSky() {
 		val meadows = listOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_meadow_winter)
 		val crowns = listOf(R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_crown_winter)
+		val extensions = listOf(R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_extension_summer, R.drawable.lone_tree_extension_autumn, R.drawable.lone_tree_extension_winter)
 		val options = BitmapFactory.Options().apply { inScaled = false }
-		for ((meadowId, crownId) in meadows.zip(crowns)) {
-			val meadow = BitmapFactory.decodeResource(resources, meadowId, options)!!
-			val crown = BitmapFactory.decodeResource(resources, crownId, options)!!
+		for (index in meadows.indices) {
+			val meadow = BitmapFactory.decodeResource(resources, meadows[index], options)!!
+			val crown = BitmapFactory.decodeResource(resources, crowns[index], options)!!
+			val extension = BitmapFactory.decodeResource(resources, extensions[index], options)!!
 			try {
 				assertEquals(1440, meadow.width)
 				assertEquals(810, meadow.height)
 				assertEquals(470, crown.width)
 				assertEquals(345, crown.height)
+				assertEquals(1440, extension.width)
+				assertEquals(810, extension.height)
 				assertEquals(0, Color.alpha(meadow.getPixel(0, 0)))
 				assertEquals(0, Color.alpha(crown.getPixel(0, 0)))
 				for (x in 0 until meadow.width) {
@@ -44,6 +51,7 @@ class LoneTreeRenderingTest {
 				}
 			} finally {
 				meadow.recycle()
+				extension.recycle()
 				crown.recycle()
 			}
 		}
@@ -101,6 +109,100 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun landscapeKeepsPortraitMeadowPixelsAtTheSameScale() {
+		layer.prewarm(TreeSeason.SPRING)
+		val portrait = render(360, 640, clear)
+		val landscape = render(1200, 640, clear)
+		try {
+			for (y in 450 until 640 step 7) {
+				for (x in 0 until 360 step 7) {
+					assertEquals("central meadow at $x,$y", portrait.getPixel(x, y), landscape.getPixel(x + 420, y))
+				}
+			}
+
+			for (x in 0 until landscape.width) {
+				assertEquals("landscape meadow covers $x", 255, Color.alpha(landscape.getPixel(x, 639)))
+			}
+		} finally {
+			portrait.recycle()
+			landscape.recycle()
+		}
+	}
+
+	@Test
+	fun tallPhoneKeepsOriginalMeadowAndCrownGeometry() {
+		layer.prewarm(TreeSeason.SPRING)
+		val actual = render(360, 780, clear)
+		val expected = createBitmap(360, 780)
+		val options = BitmapFactory.Options().apply { inScaled = false }
+		val meadow = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_meadow_spring, options)!!
+		val crown = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_crown_spring, options)!!
+		try {
+			val canvas = Canvas(expected)
+			val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+			SceneryLighting(SceneryPlane.NEAR).applyTo(paint, clear)
+			canvas.drawBitmap(meadow, null, RectF(0f, 1750f * 780f / 2560f, 360f, 780f), paint)
+			val crownTop = 1804f * 780f / 2560f - 85f
+			canvas.drawBitmap(crown, null, RectF(121.25f, crownTop, 238.75f, crownTop + 86.25f), paint)
+			assertTrue("tall screens retain the portrait composition", expected.sameAs(actual))
+		} finally {
+			meadow.recycle()
+			crown.recycle()
+			expected.recycle()
+			actual.recycle()
+		}
+	}
+
+	@Test
+	fun evictedSeasonsCanBePreparedAgainWithoutDisplacingRecentlyDrawnArtwork() {
+		layer.prewarm(TreeSeason.SPRING)
+		layer.prewarm(TreeSeason.SUMMER)
+		val spring = render(360, 640, clear)
+		try {
+			layer.prewarm(TreeSeason.AUTUMN)
+			assertTrue(layer.isTextureReady(TreeSeason.SPRING))
+			assertTrue(layer.isTextureReady(TreeSeason.AUTUMN))
+			assertFalse(layer.isTextureReady(TreeSeason.SUMMER))
+			layer.prewarm(TreeSeason.SUMMER)
+			val summer = render(360, 640, clear.copy(treeSeason = TreeSeason.SUMMER))
+			try {
+				assertFalse(spring.sameAs(summer))
+				assertEquals(255, Color.alpha(summer.getPixel(180, 639)))
+			} finally {
+				summer.recycle()
+			}
+		} finally {
+			spring.recycle()
+		}
+	}
+
+	@Test
+	fun evictionDoesNotRecycleArtworkAlreadyBeingDrawn() {
+		layer.prewarm(TreeSeason.SPRING)
+		val bitmap = createBitmap(360, 640)
+		var evicted = false
+		val canvas = object : Canvas(bitmap) {
+			override fun drawBitmap(bitmap: Bitmap, src: Rect?, dst: RectF, paint: Paint?) {
+				if (!evicted) {
+					evicted = true
+					layer.prewarm(TreeSeason.SUMMER)
+					layer.prewarm(TreeSeason.AUTUMN)
+				}
+
+				super.drawBitmap(bitmap, src, dst, paint)
+			}
+		}
+
+		try {
+			layer.draw(canvas, 360f, 640f, clear)
+			assertFalse(layer.isTextureReady(TreeSeason.SPRING))
+			assertEquals(255, Color.alpha(bitmap.getPixel(180, 639)))
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	@Test
 	fun seasonsAndLightingChangePixelsWithoutFillingTheSky() {
 		val seasons = listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)
 		val frames = seasons.map { season ->
@@ -108,6 +210,7 @@ class LoneTreeRenderingTest {
 			render(360, 640, clear.copy(treeSeason = season))
 		}
 
+		layer.prewarm(TreeSeason.SPRING)
 		val night = render(360, 640, clear.copy(treeSeason = TreeSeason.SPRING, dayPhase = DayPhase.NIGHT))
 		try {
 			for (index in 1 until frames.size) {
