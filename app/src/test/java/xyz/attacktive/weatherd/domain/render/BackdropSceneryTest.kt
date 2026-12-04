@@ -25,6 +25,11 @@ class BackdropSceneryTest {
 	}
 
 	@Test
+	fun `lone tree does not use legacy silhouettes`() {
+		assertNull(sceneryOutlinesFor(BackdropScene.LONE_TREE, PORTRAIT))
+	}
+
+	@Test
 	fun `every scenery scene stays in the loop-driven coverage`() {
 		assertEquals(4, SCENERY_SCENES.size)
 	}

@@ -61,6 +61,7 @@
 	<string name="label_trees">Bäume</string>
 	<string name="subtitle_trees">Bäume im Vordergrund anzeigen</string>
 	<string name="subtitle_trees_treescape">Die Baumlandschaft enthält eigene Bäume.</string>
+	<string name="subtitle_trees_lone_tree">Der einzelne Baum gehört zur Landschaft.</string>
 	<string name="section_tree_style">Baumform</string>
 	<string name="tree_style_evergreen">Immergrün</string>
 	<string name="tree_style_broadleaf">Laubbaum</string>
@@ -195,9 +196,11 @@
 	<string name="backdrop_photo">Eigene Fotos</string>
 	<string name="backdrop_cloud_mountains">Wolkenberge</string>
 	<string name="backdrop_treescape">Baumlandschaft</string>
+	<string name="backdrop_lone_tree">Einzelner Baum</string>
 	<string name="backdrop_lake">See</string>
 	<string name="backdrop_rolling_hills">Sanfte Hügel</string>
 	<string name="hint_treescape_season">Die Jahreszeit ändert die Bäume und die Wiese in der Baumlandschaft.</string>
+	<string name="hint_lone_tree_season">Die Jahreszeit verändert den Baum und die Wiese.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Fotohintergründe</string>

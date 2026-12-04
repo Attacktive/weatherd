@@ -123,8 +123,8 @@ class ForegroundTreeRenderingTest {
 					}
 				}
 
-				if (backdrop == BackdropScene.TREESCAPE) {
-					assertEquals("Treescape must not acquire an additional foreground cluster for $style", 0, changedPixels)
+				if (backdrop == BackdropScene.TREESCAPE || backdrop == BackdropScene.LONE_TREE) {
+					assertEquals("$backdrop must not acquire an additional foreground cluster for $style", 0, changedPixels)
 				} else if (style == TreeStyle.EVERGREEN) {
 					assertTrue("Evergreen must retain its existing foreground presence for $backdrop: $changedPixels pixels", changedPixels > WIDTH * HEIGHT / 10)
 				}
@@ -144,7 +144,7 @@ class ForegroundTreeRenderingTest {
 	fun broadleafKeepsTheLargerCrownVisibleAndTheUpperCenterOpenAcrossViewportsAndScrolling() {
 		val layer = ForegroundTreeLayer(resources)
 		val viewports = listOf(360 to 780, 780 to 360, 800 to 1280, 1280 to 800, 1200 to 540, 1920 to 540)
-		for (backdrop in BackdropScene.entries.filter { it != BackdropScene.TREESCAPE }) {
+		for (backdrop in BackdropScene.entries.filter { !it.ownsTrees }) {
 			val params = clearParams(TreeStyle.BROADLEAF).copy(backdropScene = backdrop)
 			layer.prewarm(params)
 			for ((width, height) in viewports) {
@@ -272,24 +272,26 @@ class ForegroundTreeRenderingTest {
 	}
 
 	@Test
-	fun treescapeSuppressesBothOverlayStylesAndRestoresTheirPreparedComposition() {
+	fun builtInTreesSuppressBothOverlayStylesAndRestoreTheirPreparedComposition() {
 		val layer = ForegroundTreeLayer(resources)
 		for (style in TreeStyle.entries) {
 			for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
 				val standard = clearParams(style).copy(treeSeason = season)
-				val treescape = standard.copy(backdropScene = BackdropScene.TREESCAPE)
 				layer.prewarm(standard)
-				for ((width, height) in listOf(360 to 780, 780 to 360)) {
-					val original = renderTrees(layer, standard, width, height)
-					layer.prewarm(treescape)
-					val suppressed = renderTrees(layer, treescape, width, height)
-					val restored = renderTrees(layer, standard, width, height)
-					assertTrue("The prepared $style foreground must be visible outside Treescape", alphaCoverage(original, 0, width) > 0.01)
-					assertEquals("Treescape must suppress $style in $season, even with an already prepared bank", 0.0, alphaCoverage(suppressed, 0, width), 0.0)
-					assertTrue("Leaving Treescape must restore the exact $style composition", original.sameAs(restored))
-					original.recycle()
-					suppressed.recycle()
-					restored.recycle()
+				for (scene in listOf(BackdropScene.TREESCAPE, BackdropScene.LONE_TREE)) {
+					val builtIn = standard.copy(backdropScene = scene)
+					for ((width, height) in listOf(360 to 780, 780 to 360)) {
+						val original = renderTrees(layer, standard, width, height)
+						layer.prewarm(builtIn)
+						val suppressed = renderTrees(layer, builtIn, width, height)
+						val restored = renderTrees(layer, standard, width, height)
+						assertTrue("The prepared $style foreground must be visible outside $scene", alphaCoverage(original, 0, width) > 0.01)
+						assertEquals("$scene must suppress $style in $season, even with an already prepared bank", 0.0, alphaCoverage(suppressed, 0, width), 0.0)
+						assertTrue("Leaving $scene must restore the exact $style composition", original.sameAs(restored))
+						original.recycle()
+						suppressed.recycle()
+						restored.recycle()
+					}
 				}
 			}
 		}

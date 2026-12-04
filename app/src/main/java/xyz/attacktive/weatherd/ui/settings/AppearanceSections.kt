@@ -866,29 +866,35 @@ internal fun TreesSection(
 	defaults: AppSettings,
 	onSave: (AppSettings) -> Unit
 ) {
-	val isTreescape = settings.backdropScene == BackdropScene.TREESCAPE
+	val ownsTrees = settings.backdropScene.ownsTrees
+	val subtitle = when (settings.backdropScene) {
+		BackdropScene.TREESCAPE -> R.string.subtitle_trees_treescape
+		BackdropScene.LONE_TREE -> R.string.subtitle_trees_lone_tree
+		else -> R.string.subtitle_trees
+	}
+
 	ToggleSetting(
 		label = stringResource(R.string.label_trees),
-		subtitle = stringResource(if (isTreescape) { R.string.subtitle_trees_treescape } else { R.string.subtitle_trees }),
-		checked = settings.treesEnabled && !isTreescape,
+		subtitle = stringResource(subtitle),
+		checked = settings.treesEnabled && !ownsTrees,
 		onToggle = { onSave(settings.copy(treesEnabled = it)) },
-		enabled = !isTreescape
+		enabled = !ownsTrees
 	)
 
 	AnimatedVisibility(visible = settings.treesEnabled) {
 		Column {
 			Spacer(modifier = Modifier.height(16.dp))
-			TreeStylePicker(settings = settings, defaults = defaults, onSave = onSave, enabled = !isTreescape)
+			TreeStylePicker(settings = settings, defaults = defaults, onSave = onSave, enabled = !ownsTrees)
 		}
 	}
 
-	AnimatedVisibility(visible = settings.treesEnabled || isTreescape) {
+	AnimatedVisibility(visible = settings.treesEnabled || ownsTrees) {
 		Column {
 			Spacer(modifier = Modifier.height(16.dp))
 			TreeSeasonPicker(settings = settings, defaults = defaults, onSave = onSave)
 
-			if (isTreescape) {
-				HintText(stringResource(R.string.hint_treescape_season))
+			if (ownsTrees) {
+				HintText(stringResource(if (settings.backdropScene == BackdropScene.LONE_TREE) { R.string.hint_lone_tree_season } else { R.string.hint_treescape_season }))
 			}
 		}
 	}
@@ -1123,6 +1129,7 @@ private val backdropLabels = mapOf(
 	BackdropScene.TREESCAPE to R.string.backdrop_treescape,
 	BackdropScene.LAKE to R.string.backdrop_lake,
 	BackdropScene.ROLLING_HILLS to R.string.backdrop_rolling_hills,
+	BackdropScene.LONE_TREE to R.string.backdrop_lone_tree,
 	BackdropScene.PHOTO to R.string.backdrop_photo,
 	BackdropScene.METROPOLIS to R.string.backdrop_metropolis,
 	BackdropScene.BEACH to R.string.backdrop_beach,

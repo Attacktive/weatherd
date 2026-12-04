@@ -144,6 +144,52 @@ class SettingsNavigationTest {
 		node.isClickable && findNode(node) { matchesText(it, text(label)) } != null
 
 	@Test
+	fun loneTreeSelectionPreservesOptionalTreesAndAllowsSeasonChanges() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN, butterfliesEnabled = true))
+			clickText(R.string.appearance_category_scenery)
+			clickText(R.string.backdrop_none)
+			scrollTo(R.string.backdrop_lone_tree)
+			clickText(R.string.backdrop_lone_tree)
+			waitUntil("Lone tree selection persisted") { runBlocking { repository.settings.first().backdropScene == BackdropScene.LONE_TREE } }
+			scrollTo(R.string.label_trees)
+			val toggle = waitForNode("Trees switch") { it.isCheckable }
+			assertFalse(toggle.isEnabled)
+			assertFalse(AccessibilityNodeInfoCompat.wrap(toggle).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE)
+			scrollTo(R.string.tree_style_broadleaf)
+			assertFalse(waitForNode(text(R.string.tree_style_broadleaf)) { matchesText(it, text(R.string.tree_style_broadleaf)) }.isEnabled)
+			scrollTo(R.string.tree_season_autumn)
+			clickText(R.string.tree_season_autumn)
+			clickText(R.string.tree_season_winter)
+			waitUntil("Lone tree season persisted") { runBlocking { repository.settings.first().treeSeason == TreeSeason.WINTER } }
+			repository.save(repository.settings.first().copy(backdropScene = BackdropScene.NONE))
+			waitUntil("Optional trees restored") {
+				val current = findNode(automation.rootInActiveWindow) { it.isVisibleToUser && it.isCheckable }
+				current?.isEnabled == true && AccessibilityNodeInfoCompat.wrap(current).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE
+			}
+
+			val restored = repository.settings.first()
+			assertEquals(TreeStyle.BROADLEAF, restored.treeStyle)
+			assertEquals(TreeSeason.WINTER, restored.treeSeason)
+			assertTrue(restored.butterfliesEnabled)
+			repository.save(restored.copy(backdropScene = BackdropScene.LONE_TREE, treesEnabled = false))
+			scrollTo(R.string.section_tree_season)
+			assertVisible(R.string.tree_season_winter)
+			assertAbsent(R.string.section_tree_style)
+			assertFalse(repository.settings.first().treesEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun treescapeSeasonRemainsEditableWithoutOptionalTrees() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

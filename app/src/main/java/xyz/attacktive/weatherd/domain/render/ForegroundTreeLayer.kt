@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import xyz.attacktive.weatherd.R
-import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.usesSpringArtwork
@@ -139,7 +138,7 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 		if (season.usesSpringArtwork) { TreeSeason.SPRING } else { season }
 	)
 
-	private fun shouldDraw(params: SceneParams) = params.treesEnabled && params.backdropScene != BackdropScene.TREESCAPE
+	private fun shouldDraw(params: SceneParams) = params.treesEnabled && !params.backdropScene.ownsTrees
 
 	private fun placementsFor(style: TreeStyle) = when (style) {
 		TreeStyle.EVERGREEN -> EVERGREEN_PLACEMENTS

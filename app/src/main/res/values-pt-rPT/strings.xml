@@ -61,6 +61,7 @@
 	<string name="label_trees">Árvores</string>
 	<string name="subtitle_trees">Mostrar árvores em primeiro plano</string>
 	<string name="subtitle_trees_treescape">A paisagem arborizada inclui as suas próprias árvores.</string>
+	<string name="subtitle_trees_lone_tree">A árvore solitária faz parte da paisagem.</string>
 	<string name="section_tree_style">Formato das árvores</string>
 	<string name="tree_style_evergreen">Perene</string>
 	<string name="tree_style_broadleaf">Folhosa</string>
@@ -195,9 +196,11 @@
 	<string name="backdrop_photo">As suas fotografias</string>
 	<string name="backdrop_cloud_mountains">Montanhas entre nuvens</string>
 	<string name="backdrop_treescape">Paisagem arborizada</string>
+	<string name="backdrop_lone_tree">Árvore solitária</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
 	<string name="hint_treescape_season">A estação altera as árvores e o prado na paisagem arborizada.</string>
+	<string name="hint_lone_tree_season">A estação altera a árvore e o prado.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Fotografias de fundo</string>

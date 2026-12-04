@@ -61,6 +61,7 @@
 	<string name="label_trees">Ağaçlar</string>
 	<string name="subtitle_trees">Ön planda ağaçları göster</string>
 	<string name="subtitle_trees_treescape">Ağaçlı manzara kendi ağaçlarını içerir.</string>
+	<string name="subtitle_trees_lone_tree">Yalnız ağaç manzaranın bir parçasıdır.</string>
 	<string name="section_tree_style">Ağaç şekli</string>
 	<string name="tree_style_evergreen">Yaprak dökmeyen</string>
 	<string name="tree_style_broadleaf">Geniş yapraklı</string>
@@ -195,9 +196,11 @@
 	<string name="backdrop_photo">Fotoğraflarınız</string>
 	<string name="backdrop_cloud_mountains">Bulutlu dağlar</string>
 	<string name="backdrop_treescape">Ağaçlı manzara</string>
+	<string name="backdrop_lone_tree">Yalnız ağaç</string>
 	<string name="backdrop_lake">Göl</string>
 	<string name="backdrop_rolling_hills">Dalgalı tepeler</string>
 	<string name="hint_treescape_season">Mevsim, ağaçlı manzaradaki ağaçları ve çayırı değiştirir.</string>
+	<string name="hint_lone_tree_season">Mevsim ağacı ve çayırı değiştirir.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Arka plan fotoğrafları</string>

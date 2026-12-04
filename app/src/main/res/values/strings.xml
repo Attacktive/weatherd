@@ -84,6 +84,7 @@
 	<string name="label_trees">Trees</string>
 	<string name="subtitle_trees">Show trees in the foreground</string>
 	<string name="subtitle_trees_treescape">Treescape includes its own trees.</string>
+	<string name="subtitle_trees_lone_tree">Lone tree includes its own tree.</string>
 	<string name="section_tree_style">Tree shape</string>
 	<string name="tree_style_evergreen">Evergreen</string>
 	<string name="tree_style_broadleaf">Broadleaf</string>
@@ -219,9 +220,11 @@
 	<string name="backdrop_photo">Your photos</string>
 	<string name="backdrop_cloud_mountains">Cloud mountains</string>
 	<string name="backdrop_treescape">Treescape</string>
+	<string name="backdrop_lone_tree">Lone tree</string>
 	<string name="backdrop_lake">Lake</string>
 	<string name="backdrop_rolling_hills">Rolling hills</string>
 	<string name="hint_treescape_season">The season changes the trees and meadow in Treescape.</string>
+	<string name="hint_lone_tree_season">The season changes the tree and meadow in Lone tree.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Photo backgrounds</string>

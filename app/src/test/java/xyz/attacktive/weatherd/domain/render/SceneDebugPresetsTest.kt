@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
@@ -66,6 +67,15 @@ class SceneDebugPresetsTest {
 			assertEquals(season, candidate.treeSeason)
 			assertEquals(original.copy(treeSeason = season), candidate)
 			assertEquals(backdropSignature(original), backdropSignature(candidate))
+		}
+	}
+
+	@Test
+	fun `lone tree and season survive debug scene generation`() {
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
+			val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, treeSeason = season)
+			assertEquals(BackdropScene.LONE_TREE, params.backdropScene)
+			assertEquals(season, params.treeSeason)
 		}
 	}
 

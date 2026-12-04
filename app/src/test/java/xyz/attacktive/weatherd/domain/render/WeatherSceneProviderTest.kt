@@ -255,6 +255,23 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `lone tree season reaches live simulated and offline scenes`() {
+		val now = Instant.parse("2026-10-31T12:00:00Z").epochSecond
+		val settings = AppSettings(useDeviceLocation = false, manualLatitude = 37.57, manualLongitude = 126.98, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, treesEnabled = true)
+		val fallback = WeatherSceneState(settings)
+		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
+		val override = fallback.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE))
+		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
+
+		for (scene in listOf(fallback, live, override, simulated)) {
+			val params = provider.paramsFor(now, scene)
+			assertEquals(BackdropScene.LONE_TREE, params.backdropScene)
+			assertEquals(TreeSeason.AUTUMN, params.treeSeason)
+			assertTrue(params.treesEnabled)
+		}
+	}
+
+	@Test
 	fun `auto foliage follows selected latitude in live simulated and offline scenes`() {
 		val now = Instant.parse("2026-10-31T12:00:00Z").epochSecond
 		val settings = AppSettings(

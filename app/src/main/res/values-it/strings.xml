@@ -61,6 +61,7 @@
 	<string name="label_trees">Alberi</string>
 	<string name="subtitle_trees">Mostra alberi in primo piano</string>
 	<string name="subtitle_trees_treescape">Il paesaggio alberato include i propri alberi.</string>
+	<string name="subtitle_trees_lone_tree">L’albero solitario fa parte del paesaggio.</string>
 	<string name="section_tree_style">Forma degli alberi</string>
 	<string name="tree_style_evergreen">Sempreverde</string>
 	<string name="tree_style_broadleaf">Latifoglia</string>
@@ -195,9 +196,11 @@
 	<string name="backdrop_photo">Le tue foto</string>
 	<string name="backdrop_cloud_mountains">Montagne tra le nuvole</string>
 	<string name="backdrop_treescape">Paesaggio alberato</string>
+	<string name="backdrop_lone_tree">Albero solitario</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Dolci colline</string>
 	<string name="hint_treescape_season">La stagione cambia gli alberi e il prato nel paesaggio alberato.</string>
+	<string name="hint_lone_tree_season">La stagione cambia l’albero e il prato.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Foto di sfondo</string>

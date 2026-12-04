@@ -27,6 +27,7 @@ import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
@@ -122,6 +123,40 @@ class AppearancePresetRepositoryTest {
 		val settings = SettingsRepository(dataStore)
 		settings.applyAppearancePreset(snapshot)
 		assertEquals(BackdropScene.ROLLING_HILLS, SettingsRepository(dataStore).settings.first().backdropScene)
+	}
+
+	@Test
+	fun `version twenty four bank upgrades while lone tree presets round trip and switch`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val oldSettings = AppSettings(backdropScene = BackdropScene.TREESCAPE, butterfliesEnabled = true, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN)
+		assertTrue(presets.create("Old", oldSettings.toAppearancePresetSnapshot()).isSuccess)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit { it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":24") }
+
+		val old = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		assertEquals(oldSettings.toAppearancePresetSnapshot(), old.snapshot)
+		val loneSettings = oldSettings.copy(backdropScene = BackdropScene.LONE_TREE, butterfliesEnabled = false, treeSeason = TreeSeason.WINTER)
+		assertTrue(presets.create("Lone", loneSettings.toAppearancePresetSnapshot()).isSuccess)
+		val raw = store.data.first()[key]!!
+		assertEquals(25, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+
+		val reopened = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets
+		val settings = SettingsRepository(store)
+		settings.applyAppearancePreset(reopened.single { it.name == "Lone" }.snapshot)
+		val lone = SettingsRepository(store).settings.first()
+		assertEquals(BackdropScene.LONE_TREE, lone.backdropScene)
+		assertEquals(TreeSeason.WINTER, lone.treeSeason)
+		assertTrue(lone.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, lone.treeStyle)
+		assertFalse(lone.butterfliesEnabled)
+		settings.applyAppearancePreset(reopened.single { it.name == "Old" }.snapshot)
+		val restored = SettingsRepository(store).settings.first()
+		assertEquals(BackdropScene.TREESCAPE, restored.backdropScene)
+		assertEquals(TreeSeason.AUTUMN, restored.treeSeason)
+		assertTrue(restored.butterfliesEnabled)
+		assertTrue(restored.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, restored.treeStyle)
 	}
 
 	@Test

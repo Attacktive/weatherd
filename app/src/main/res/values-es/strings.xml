@@ -61,6 +61,7 @@
 	<string name="label_trees">Árboles</string>
 	<string name="subtitle_trees">Mostrar árboles en primer plano</string>
 	<string name="subtitle_trees_treescape">El paisaje arbolado incluye sus propios árboles.</string>
+	<string name="subtitle_trees_lone_tree">El árbol solitario forma parte del paisaje.</string>
 	<string name="section_tree_style">Forma de los árboles</string>
 	<string name="tree_style_evergreen">Perenne</string>
 	<string name="tree_style_broadleaf">Árbol de hoja ancha</string>
@@ -195,9 +196,11 @@
 	<string name="backdrop_photo">Tus fotos</string>
 	<string name="backdrop_cloud_mountains">Montañas entre nubes</string>
 	<string name="backdrop_treescape">Paisaje arbolado</string>
+	<string name="backdrop_lone_tree">Árbol solitario</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
 	<string name="hint_treescape_season">La estación cambia los árboles y la pradera en el paisaje arbolado.</string>
+	<string name="hint_lone_tree_season">La estación cambia el árbol y la pradera.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Fotos de fondo</string>
