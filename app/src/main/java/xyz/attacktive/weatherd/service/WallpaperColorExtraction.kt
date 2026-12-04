@@ -16,6 +16,7 @@ internal fun extractWallpaperColors(backdrop: Bitmap): WallpaperColors {
 		val scale = sqrt(WALLPAPER_COLOR_SAMPLE_AREA.toDouble() / area.toDouble())
 		val targetWidth = (backdrop.width * scale).toInt().coerceAtLeast(1)
 		val targetHeight = (backdrop.height * scale).toInt().coerceAtLeast(1)
+
 		backdrop.scale(targetWidth, targetHeight)
 	} else {
 		backdrop
@@ -30,13 +31,13 @@ internal fun extractWallpaperColors(backdrop: Bitmap): WallpaperColors {
 	}
 }
 
-@RequiresApi(Build.VERSION_CODES.O_MR1)
-internal fun WallpaperColors.toReported(): ReportedWallpaperColors {
-	val hints = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-		colorHints
-	} else {
-		0
-	}
+@RequiresApi(Build.VERSION_CODES.S)
+internal fun WallpaperColors.toReported() = ReportedWallpaperColors(primaryColor.toArgb(), colorHints)
 
-	return ReportedWallpaperColors(primaryColor.toArgb(), hints)
+/** Compares full [WallpaperColors] equality on API 27–30 so hidden contrast-hint changes still notify, and applies the hue/hint throttle on API 31+ to limit Material You churn. */
+@RequiresApi(Build.VERSION_CODES.O_MR1)
+internal fun shouldNotifyExtractedWallpaperColors(previous: WallpaperColors?, next: WallpaperColors, sdkInt: Int = Build.VERSION.SDK_INT) = if (sdkInt >= Build.VERSION_CODES.S && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+	shouldNotifyWallpaperColors(previous?.toReported(), next.toReported())
+} else {
+	previous != next
 }

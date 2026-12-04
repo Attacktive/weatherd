@@ -79,7 +79,6 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var colorSourceBitmap: Bitmap? = null
 		private var colorExtractionJob: Job? = null
 		private var reportedColors: WallpaperColors? = null
-		private var reportedSummary: ReportedWallpaperColors? = null
 
 		private val backdropCache = WallpaperBackdropCache<Bitmap>()
 		private var activeParams: SceneParams? = null
@@ -465,15 +464,14 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			colorExtractionJob?.cancel()
 			colorExtractionJob = scope.launch(Dispatchers.Default) {
 				val extracted = extractWallpaperColors(backdrop)
-				val summary = extracted.toReported()
+
 				withContext(Dispatchers.Main.immediate) {
 					if (backdrop !== colorSourceBitmap) {
 						return@withContext
 					}
 
-					if (shouldNotifyWallpaperColors(reportedSummary, summary)) {
+					if (shouldNotifyExtractedWallpaperColors(reportedColors, extracted)) {
 						reportedColors = extracted
-						reportedSummary = summary
 						notifyColorsChanged()
 					}
 				}

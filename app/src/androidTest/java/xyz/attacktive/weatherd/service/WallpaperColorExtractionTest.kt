@@ -68,4 +68,25 @@ class WallpaperColorExtractionTest {
 			backdrop.recycle()
 		}
 	}
+
+	@Test
+	fun preApi31NotifiesOnBrightNeutralToDarkNeutralTransition() {
+		assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1)
+
+		val brightNeutral = createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+		val darkNeutral = createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+		brightNeutral.eraseColor(0xFFE8E8E8.toInt())
+		darkNeutral.eraseColor(0xFF101010.toInt())
+
+		try {
+			val brightColors = extractWallpaperColors(brightNeutral)
+			val darkColors = extractWallpaperColors(darkNeutral)
+
+			assertTrue(shouldNotifyExtractedWallpaperColors(previous = brightColors, next = darkColors, sdkInt = Build.VERSION_CODES.R))
+			assertFalse(shouldNotifyExtractedWallpaperColors(previous = brightColors, next = brightColors, sdkInt = Build.VERSION_CODES.R))
+		} finally {
+			brightNeutral.recycle()
+			darkNeutral.recycle()
+		}
+	}
 }
