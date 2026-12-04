@@ -138,7 +138,7 @@ def paint_foliage(d, pt, s, index, buds):
 	if index == 1:
 		# Sprays on foreshortened boughs fill the middle of the summer crown, not its outline.
 		interior = Random(7213)  # nosec B311 - reproducible summer foliage.
-		for x, y, plane, scale in sorted(buds, key=lambda bud: bud[2]):
+		for x, y, _, scale in sorted(buds, key=lambda bud: bud[2]):
 			reach = interior.uniform(0.38, 0.95)
 			cx = ROOT[0] + 7 + (x - ROOT[0] - 7) * reach
 			cy = ROOT[1] - 107 + (y - ROOT[1] + 107) * reach
