@@ -9,6 +9,7 @@
 .cxx
 local.properties
 .superpowers/
+/docs/superpowers/
 .kotlin/
 .screenshots/
 __pycache__/
