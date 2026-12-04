@@ -6,6 +6,10 @@ Run commands from the repository root.
 
 ## Developer Procedures
 
+### Sharing Visual Demos
+
+Use the [Weatherd demo folder on Google Drive](https://drive.google.com/drive/folders/1ngZZefexSrbusvlLpQ66zWepw7fnXsbr) for short clips shared in issue discussions. Link the relevant clips in the issue and label unreleased mockups as concepts. Check captures and embedded metadata for personal information before uploading. Keep source artwork and reproducible generators in the repository.
+
 ### Local Checks and Instrumentation
 
 Run the pull-request checks with `./gradlew test :app:lint :app:detekt`.
