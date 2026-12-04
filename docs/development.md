@@ -597,7 +597,7 @@ These measure rendering, not launcher jank/input latency; full-resolution softwa
 Galaxy S23, 1080×2340, uncapped clear-day simulator:
 
 | Build | Instrumented gravity sample cadence | Instrumented longest continuous wallpaper render segment | User-observed reflection motion |
-| --- | ---: | ---: | ---: |
+| --- | ---: | ---: | --- |
 | 3.8.1 Play baseline | 66.35 ms / 15.07 Hz | 118.75 jobs/s | Stepped |
 | Patched side-by-side debug build | 66.35 ms / 15.07 Hz | 117.50 jobs/s | Smooth |
 
