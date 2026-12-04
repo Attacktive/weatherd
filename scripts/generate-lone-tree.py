@@ -33,9 +33,18 @@ def field_noise(rng, cols, rows, height):
 	return np.asarray(low.resize((W, height), Image.Resampling.BICUBIC), dtype=np.float32) / 255 - 0.5
 
 
+def blade_color(index, ground, straw, depth, rng):
+	if index == 3:
+		return tuple(int(v) for v in (0.52 * ground + 0.48 * np.array(straw)))
+
+	light = rng.triangular(-28, 37, 4) * (0.22 + 0.78 * depth ** 0.42)
+
+	return tuple(int(v) for v in np.clip(ground + light * np.array([1.14, 1.0, 0.66]), 0, 255))
+
+
 def meadow(index):
 	rng = np.random.default_rng(213)
-	r = Random(4117)
+	r = Random(4117)  # nosec B311 - reproducible grass placement, not security-sensitive randomness.
 	top = 1750
 	h = H - top
 	distance, front, _, _, straw = PALETTES[index]
@@ -60,11 +69,7 @@ def meadow(index):
 		length = 0.7 + z ** 1.4 * r.uniform(5, 27)
 		bend = length * (0.23 * sin(x0 * 0.005 + z * 3.6) + r.uniform(-0.34, 0.29))
 		ground = rgb[row, x0]
-		if index == 3:
-			color = tuple(int(v) for v in (0.52 * ground + 0.48 * np.array(straw)))
-		else:
-			light = r.triangular(-28, 37, 4) * (0.22 + 0.78 * z ** 0.42)
-			color = tuple(int(v) for v in np.clip(ground + light * np.array([1.14, 1.0, 0.66]), 0, 255))
+		color = blade_color(index, ground, straw, z, r)
 		d.line([(x0, y0), (x0 + bend * 0.36, y0 - length * 0.57), (x0 + bend, y0 - length)], fill=color, width=1 + int(z * r.random() > 0.7))
 		if index != 3 and z > 0.24 and r.random() < 0.025:
 			tip = tuple(int(v) for v in (0.48 * ground + 0.52 * np.array(straw)))
@@ -76,7 +81,7 @@ def meadow(index):
 
 
 def tree_geometry():
-	r = Random(19213)
+	r = Random(19213)  # nosec B311 - the same branches must grow each season.
 	segments, buds = [], []
 
 	def limb(x, y, angle, length, radius, level, plane):
@@ -109,20 +114,30 @@ def crown(index, segments, buds):
 	def pt(x, y):
 		return ((x - left) * s, (y - top) * s)
 
+	paint_branches(d, pt, segments)
+	paint_foliage(d, pt, s, index, buds)
+
+	return im.resize((470, 345), Image.Resampling.LANCZOS)
+
+
+def paint_branches(d, pt, segments):
 	for a, b, c, radius, plane in segments:
 		color = tuple(int(v + 22 * plane) for v in (55, 46, 35))
 		for start, end, wide, thin in [(a, b, radius, radius * 0.82), (b, c, radius * 0.83, radius * 0.66)]:
 			dx, dy = end[0] - start[0], end[1] - start[1]
-			l = max(1, (dx * dx + dy * dy) ** 0.5)
-			nx, ny = -dy / l, dx / l
+			length = max(1, (dx * dx + dy * dy) ** 0.5)
+			nx, ny = -dy / length, dx / length
 			points = [pt(start[0] + nx * wide, start[1] + ny * wide), pt(end[0] + nx * thin, end[1] + ny * thin), pt(end[0] - nx * thin, end[1] - ny * thin), pt(start[0] - nx * wide, start[1] - ny * wide)]
 			d.polygon(points, fill=color)
 			if radius >= 1.4:
 				d.line([points[0], points[1]], fill=(123, 110, 83), width=max(1, int(radius * 0.43)))
+
+
+def paint_foliage(d, pt, s, index, buds):
 	_, _, dark, lit, _ = PALETTES[index]
 	if index == 1:
 		# Sprays on foreshortened boughs fill the middle of the summer crown, not its outline.
-		interior = Random(7213)
+		interior = Random(7213)  # nosec B311 - reproducible summer foliage.
 		for x, y, plane, scale in sorted(buds, key=lambda bud: bud[2]):
 			reach = interior.uniform(0.38, 0.95)
 			cx = ROOT[0] + 7 + (x - ROOT[0] - 7) * reach
@@ -136,7 +151,11 @@ def crown(index, segments, buds):
 				size = interior.uniform(1.1, 2.9) * s * scale
 				d.ellipse((px, py, px + size, py + size * 0.81), fill=color)
 
-	r = Random(52213)
+	paint_outer_leaves(d, pt, s, index, buds, dark, lit)
+
+
+def paint_outer_leaves(d, pt, s, index, buds, dark, lit):
+	r = Random(52213)  # nosec B311 - reproducible seasonal leaf sprays.
 	for x, y, plane, scale in sorted(buds, key=lambda v: v[2]):
 		# Neighboring leaf sprays share a local light direction; gaps expose the same forks every season.
 		base = np.clip(0.27 + 0.23 * (x - ROOT[0]) / 135 + 0.28 * (ROOT[1] - y - 122) / 105 + 0.19 * plane + r.uniform(-0.14, 0.14), 0, 1)
@@ -149,8 +168,6 @@ def crown(index, segments, buds):
 			color = tuple(int(lo + (hi - lo) * mix) for lo, hi in zip(dark, lit))
 			px, py = pt(x + u, y + v)
 			d.ellipse((px, py, px + size * s, py + size * (0.72 + chance) * s), fill=color)
-
-	return im.resize((470, 345), Image.Resampling.LANCZOS)
 
 
 def main():
