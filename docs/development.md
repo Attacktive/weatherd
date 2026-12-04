@@ -597,8 +597,22 @@ These measure rendering, not launcher jank/input latency; full-resolution softwa
 Galaxy S23, 1080×2340, uncapped clear-day simulator:
 
 | Build | Instrumented gravity sample cadence | Instrumented longest continuous wallpaper render segment | User-observed reflection motion |
-| --- | ---: | ---: | --- |
+| --- | ---: | ---: | ---: |
 | 3.8.1 Play baseline | 66.35 ms / 15.07 Hz | 118.75 jobs/s | Stepped |
 | Patched side-by-side debug build | 66.35 ms / 15.07 Hz | 117.50 jobs/s | Smooth |
 
 The unchanged instrumented cadences and before/after user observation are consistent with frame-driven interpolation removing stepping, not faster sensor sampling or a lower frame cap.
+
+### Wallpaper Color Hints
+
+`WeatherLiveWallpaperService` reports the cached static backdrop's colors to Android through `onComputeColors()` and `notifyColorsChanged()`.
+Sampling uses only the cached backdrop bitmap — reflecting sky palette, brightness, night brightness, custom gradients, and per-phase photos — while ignoring animated foreground layers (clouds, Moon, scenery, and celebrations).
+When the cached backdrop instance changes, a single background job on `Dispatchers.Default` downscales the bitmap to at most `112 × 112` pixels (preserving aspect ratio, minimum 1×1) and calls `WallpaperColors.fromBitmap` so hints match the platform's own static-wallpaper extraction; only the scaled copy is recycled.
+A stale completion is discarded on `Dispatchers.Main.immediate` if the active backdrop changed or the engine was destroyed while extraction was in flight.
+
+To limit Material You dynamic-color churn on Android 12+, `shouldNotifyWallpaperColors` calls `notifyColorsChanged()` only on the initial report, when `colorHints` change, or when the primary color's HSV hue shifts by at least `30°` (including chromatic ↔ achromatic transitions); small hue drifts with unchanged hints keep the previously reported `WallpaperColors`.
+Extraction and `onComputeColors()` are gated to API 27+ (skipped on API 26), and `WallpaperColors.getColorHints()` is read only on API 31+ (comparing primary hue alone on API 27–30).
+No new setting, preset field, `SceneParams` field, or backdrop-signature input is added, and the in-app preview (`HomeScreen`) is unaffected.
+
+This change tests the [#496](https://github.com/Attacktive/weatherd/issues/496) hypothesis that ColorOS 17 leaves its transparent lock-screen clock unfilled over Weatherd at night because Weatherd previously reported no `WallpaperColors` (unlike a dark static photo).
+That mechanism is unverified external knowledge about ColorOS; if a beta build with this change still leaves the reporter's night lock-screen clock unreadable, the hypothesis is falsified and further threshold tuning should stop.
