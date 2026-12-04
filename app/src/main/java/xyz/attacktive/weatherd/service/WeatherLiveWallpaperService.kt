@@ -10,11 +10,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.app.WallpaperColors
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.service.wallpaper.WallpaperService
 import android.view.Choreographer
 import android.view.SurfaceHolder
+import androidx.annotation.RequiresApi
 import dagger.hilt.android.AndroidEntryPoint
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.BackdropScene
@@ -73,6 +76,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var sceneryPreparationJob: Job? = null
 		private var requestedScenery: BackdropScene? = null
 		private var requestedScenerySeason: TreeSeason? = null
+		private var colorSourceBitmap: Bitmap? = null
+		private var colorExtractionJob: Job? = null
+		private var reportedColors: WallpaperColors? = null
+		private var reportedSummary: ReportedWallpaperColors? = null
 
 		private val backdropCache = WallpaperBackdropCache<Bitmap>()
 		private var activeParams: SceneParams? = null
@@ -184,9 +191,14 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			updateReflectionMotion(false)
 		}
 
+		@RequiresApi(Build.VERSION_CODES.O_MR1)
+		override fun onComputeColors() = reportedColors
+
 		override fun onDestroy() {
 			choreographer.removeFrameCallback(this)
 			updateReflectionMotion(false)
+			colorSourceBitmap = null
+			colorExtractionJob?.cancel()
 			scope.cancel()
 		}
 
@@ -338,6 +350,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			val sceneWidth = wallpaperSceneWidth(width, wallpaperScrollingEnabled)
 			val outgoing = backdropCache.current
 			val current = backdropFor(params, sceneWidth)
+			requestColorExtraction(current.value)
 			backdropCache.updateTransition(outgoing, current, timeSeconds, motionActive)
 
 			val holder = surfaceHolder
@@ -439,6 +452,31 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				activeParams = it
 				activeSceneState = state
 				paramsComputedAtSecond = second
+			}
+		}
+
+		/** Samples the static backdrop off the render thread and notifies the system only when hints or primary hue change meaningfully. */
+		private fun requestColorExtraction(backdrop: Bitmap) {
+			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1 || backdrop === colorSourceBitmap) {
+				return
+			}
+
+			colorSourceBitmap = backdrop
+			colorExtractionJob?.cancel()
+			colorExtractionJob = scope.launch(Dispatchers.Default) {
+				val extracted = extractWallpaperColors(backdrop)
+				val summary = extracted.toReported()
+				withContext(Dispatchers.Main.immediate) {
+					if (backdrop !== colorSourceBitmap) {
+						return@withContext
+					}
+
+					if (shouldNotifyWallpaperColors(reportedSummary, summary)) {
+						reportedColors = extracted
+						reportedSummary = summary
+						notifyColorsChanged()
+					}
+				}
 			}
 		}
 
