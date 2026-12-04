@@ -129,7 +129,7 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 	val currentCap = rememberUpdatedState(settings.frameRateCap)
 
 	val params = remember(sceneState, clockSeconds, debugCelestialProgress) {
-		val sharedParams = viewModel.currentParams(sceneState)
+		val sharedParams = viewModel.currentParams(clockSeconds, sceneState)
 		if (debugEnabled && debugCelestialProgress != sharedParams.celestialProgress) {
 			// Only an unfinished slider gesture is local; committing it updates both surfaces through the shared provider.
 			sharedParams.copy(celestialProgress = debugCelestialProgress)
@@ -332,7 +332,8 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 						params,
 						timeSeconds,
 						includeOverlayLabels = false,
-						celebrationEpochMillis = celebrationEpochMillis
+						celebrationEpochMillis = celebrationEpochMillis,
+						allowNewSmokePlumes = previewMotionActive
 					)
 
 					screenEffects.render(canvas.nativeCanvas, widthPx, heightPx, params, timeSeconds, noticeEpochSeconds)

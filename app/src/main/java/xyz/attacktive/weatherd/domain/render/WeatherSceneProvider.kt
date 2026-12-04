@@ -244,13 +244,15 @@ class WeatherSceneProvider @Inject constructor(
 
 	/** The scene to draw at [nowEpochSeconds]; a clock-lit clear sky until the first weather fetch lands. */
 	fun paramsFor(nowEpochSeconds: Long, state: WeatherSceneState = sceneState.value, debugToolsAvailable: Boolean = debugToolsEnabled): SceneParams = with(state.settings) {
-		val latitude = if (WeatherSceneTarget.selectsDeviceLocation(state.settings)) {
+		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(state.settings)
+		val latitude = if (usesDeviceLocation) {
 			state.deviceLocation?.latitude
 		} else {
 			manualLatitude
 		}
 
 		val effectiveTreeSeason = resolvedTreeSeason(treeSeason, nowEpochSeconds, latitude)
+		val smokeSlot = countrysideSmokeSlotStartEpochSeconds(countrysideSmokeEnabled, backdropScene, nowEpochSeconds)
 
 		val holiday = resolvedHolidayCelebration(
 			now = Instant.ofEpochSecond(nowEpochSeconds),
@@ -262,14 +264,14 @@ class WeatherSceneProvider @Inject constructor(
 		)
 
 		if (sceneSimulatorOverridesWeather(sceneMode, sceneSimulatorEnabled, debugToolsAvailable)) {
-			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason)
+			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason, smokeSlot)
 		}
 
 		if (sceneMode == SceneMode.WEATHER_OVERRIDE && !weatherOverrideExpired(state.settings)) {
-			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason, manualWeather = true)
+			return@with simulatorParams(nowEpochSeconds, state, holiday, effectiveTreeSeason, smokeSlot, manualWeather = true)
 		}
 
-		val snapshot = state.snapshot ?: return@with fallbackParams(nowEpochSeconds, state, holiday, effectiveTreeSeason)
+		val snapshot = state.snapshot ?: return@with fallbackParams(nowEpochSeconds, state, holiday, effectiveTreeSeason, smokeSlot)
 
 		sceneParamsFor(
 			weatherNotice = state.weatherNotice.takeUnless { hideStaleWeatherWarning },
@@ -306,6 +308,7 @@ class WeatherSceneProvider @Inject constructor(
 			lensFlareMotionEnabled = lensFlareMotionEnabled,
 			distantAircraftEnabled = distantAircraftEnabled,
 			butterfliesEnabled = butterfliesEnabled,
+			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
 			birdFlockSize = birdFlockSize,
 			birdAppearanceInterval = birdAppearanceInterval,
 			glassDropletsEnabled = glassDropletsEnabled,
@@ -668,7 +671,7 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	/** The persisted simulator scene, carrying the same display preferences as live weather while replacing its meteorological fields. */
-	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, manualWeather: Boolean = false) = with(state.settings) {
+	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, smokeSlot: Long?, manualWeather: Boolean = false) = with(state.settings) {
 		val preset = SCENE_PRESETS[sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)]
 		val timing = simulatorTiming(nowEpochSeconds, state, manualWeather)
 
@@ -713,6 +716,7 @@ class WeatherSceneProvider @Inject constructor(
 			lensFlareMotionEnabled = lensFlareMotionEnabled,
 			distantAircraftEnabled = distantAircraftEnabled,
 			butterfliesEnabled = butterfliesEnabled,
+			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
 			birdFlockSize = birdFlockSize,
 			birdAppearanceInterval = birdAppearanceInterval,
 			glassDropletsEnabled = glassDropletsEnabled,
@@ -985,7 +989,7 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	/** Derives offline lighting from the captured location; only an unknown location needs a coarse local-clock approximation. */
-	private fun fallbackParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason): SceneParams = with(state.settings) {
+	private fun fallbackParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, smokeSlot: Long?): SceneParams = with(state.settings) {
 		val timing = localTiming(nowEpochSeconds, state)
 
 		SceneParams(
@@ -1028,6 +1032,7 @@ class WeatherSceneProvider @Inject constructor(
 			lensFlareMotionEnabled = lensFlareMotionEnabled,
 			distantAircraftEnabled = distantAircraftEnabled,
 			butterfliesEnabled = butterfliesEnabled,
+			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
 			birdFlockSize = birdFlockSize,
 			birdAppearanceInterval = birdAppearanceInterval,
 			glassDropletsEnabled = glassDropletsEnabled,

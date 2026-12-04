@@ -83,8 +83,8 @@ class HomeViewModel @Inject constructor(
 		}
 	}
 
-	/** The scene to preview right now — real weather once it has loaded, a clock-lit clear sky until then. */
-	fun currentParams(state: WeatherSceneState = sceneState.value): SceneParams = sceneProvider.paramsFor(nowEpochSeconds(), state)
+	/** The scene to preview at [epochSeconds] — real weather once it has loaded, a clock-lit clear sky until then. */
+	fun currentParams(epochSeconds: Long, state: WeatherSceneState = sceneState.value) = sceneProvider.paramsFor(epochSeconds, state)
 
 	/**
 	 * The stored photo to preview as the sky for [scene] during [dayPhase], or null when [scene] draws no photo, no filled bucket covers that phase, or the stored file no longer decodes.

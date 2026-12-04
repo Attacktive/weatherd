@@ -21,6 +21,15 @@ import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 class SceneDebugPresetsTest {
 	@Test
+	fun `simulator preserves an eligible smoke slot for daylight rendering`() {
+		val clear = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val day = debugSceneParams(clear, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, countrysideSmokeSlotStartEpochSeconds = 100L)
+
+		assertEquals(4f, countrysideSmokeAgeSeconds(day, 104_000L))
+		assertEquals(null, countrysideSmokeAgeSeconds(day.copy(dayPhase = DayPhase.NIGHT), 104_000L))
+	}
+
+	@Test
 	fun `butterflies require fair daylight but not birds or visible sun`() {
 		val clear = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAY, butterfliesEnabled = true, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
 		assertTrue(showsButterflies(clear))

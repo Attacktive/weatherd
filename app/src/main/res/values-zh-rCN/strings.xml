@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">连绵丘陵</string>
 	<string name="hint_treescape_season">季节会改变树木风景中的树木和草地。</string>
 	<string name="hint_lone_tree_season">季节会改变树木和草地。</string>
+	<string name="label_countryside_smoke">田间烟雾</string>
+	<string name="subtitle_countryside_smoke">从清晨到黄昏，没有雨雪时，远处的田野偶尔会升起烟雾。</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">照片背景</string>

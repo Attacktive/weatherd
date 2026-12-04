@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">Dalgalı tepeler</string>
 	<string name="hint_treescape_season">Mevsim, ağaçlı manzaradaki ağaçları ve çayırı değiştirir.</string>
 	<string name="hint_lone_tree_season">Mevsim ağacı ve çayırı değiştirir.</string>
+	<string name="label_countryside_smoke">Tarla dumanı</string>
+	<string name="subtitle_countryside_smoke">Yağışsız havalarda şafaktan alacakaranlığa kadar uzaktaki bir tarladan ara sıra duman yükselir.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Arka plan fotoğrafları</string>

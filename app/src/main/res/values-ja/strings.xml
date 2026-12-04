@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">なだらかな丘</string>
 	<string name="hint_treescape_season">季節によって木々の風景の木と草原が変わります。</string>
 	<string name="hint_lone_tree_season">季節によって木と草原が変わります。</string>
+	<string name="label_countryside_smoke">野原の煙</string>
+	<string name="subtitle_countryside_smoke">雨や雪が降っていないと、明け方から夕暮れにかけて遠くの野原からときどき煙が上がります。</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">背景写真</string>

@@ -11,7 +11,7 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
-internal class LoneTreeLayer(private val resources: Resources) {
+internal class LoneTreeLayer(private val resources: Resources, private val smoke: Lazy<CountrysideSmokeLayer>) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val meadowDestination = RectF()
 	private val extensionDestination = RectF()
@@ -58,13 +58,18 @@ internal class LoneTreeLayer(private val resources: Resources) {
 		}
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?) {
 		if (params.backdropScene != BackdropScene.LONE_TREE || width <= 0f || height <= 0f) {
 			return
 		}
 
 		val artwork = synchronized(prepared) { prepared[concreteSeason(params.treeSeason)] } ?: return
 		updateDestinations(width, height)
+
+		if (smokeAge != null) {
+			val sourceX = width * 0.5f + minOf(width * 0.22f, height * 0.28f)
+			smoke.value.draw(canvas, sourceX, meadowDestination.top + height * 0.011f, minOf(width / 540f, height / 854f), smokeAge)
+		}
 
 		lighting.applyTo(paint, params)
 		val tileWidth = meadowDestination.width() * 0.5f

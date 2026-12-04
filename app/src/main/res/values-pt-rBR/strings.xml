@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
 	<string name="hint_treescape_season">A estação altera as árvores e o prado na paisagem arborizada.</string>
 	<string name="hint_lone_tree_season">A estação altera a árvore e o prado.</string>
+	<string name="label_countryside_smoke">Fumaça no campo</string>
+	<string name="subtitle_countryside_smoke">Em tempo seco, do amanhecer ao anoitecer, às vezes sobe fumaça de um campo distante.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Fotos de fundo</string>

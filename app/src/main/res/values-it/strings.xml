@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">Dolci colline</string>
 	<string name="hint_treescape_season">La stagione cambia gli alberi e il prato nel paesaggio alberato.</string>
 	<string name="hint_lone_tree_season">La stagione cambia l’albero e il prato.</string>
+	<string name="label_countryside_smoke">Fumo in campagna</string>
+	<string name="subtitle_countryside_smoke">Con tempo asciutto, dall’alba al crepuscolo, a volte si alza del fumo da un campo lontano.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Foto di sfondo</string>

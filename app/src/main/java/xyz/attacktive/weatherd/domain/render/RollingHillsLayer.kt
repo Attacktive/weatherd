@@ -9,7 +9,7 @@ import android.graphics.RectF
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 
-internal class RollingHillsLayer(private val resources: Resources) {
+internal class RollingHillsLayer(private val resources: Resources, private val smoke: Lazy<CountrysideSmokeLayer>) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val destination = RectF()
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
@@ -31,7 +31,7 @@ internal class RollingHillsLayer(private val resources: Resources) {
 		}
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?) {
 		if (params.backdropScene != BackdropScene.ROLLING_HILLS || width <= 0f || height <= 0f) {
 			return
 		}
@@ -50,6 +50,13 @@ internal class RollingHillsLayer(private val resources: Resources) {
 
 		lighting.applyTo(paint, params)
 		canvas.drawBitmap(artwork, null, destination, paint)
+
+		if (smokeAge != null) {
+			val terrainWidth = destination.width()
+			val sourceX = destination.left + terrainWidth * 0.83f
+			val sourceY = destination.top + destination.height() * 0.326f
+			smoke.value.draw(canvas, sourceX, sourceY, minOf(terrainWidth / 540f, height / 650f), smokeAge)
+		}
 	}
 
 	private companion object {

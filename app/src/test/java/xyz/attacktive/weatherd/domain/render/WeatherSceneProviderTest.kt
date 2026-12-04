@@ -440,6 +440,43 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `smoke cadence is shared across scene modes and does not depend on location`() {
+		val now = Instant.parse("2026-06-01T06:00:00Z").epochSecond
+		val settings = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 45.0,
+			manualLongitude = 90.0,
+			backdropScene = BackdropScene.ROLLING_HILLS,
+			countrysideSmokeEnabled = true,
+			treeSeason = TreeSeason.SUMMER,
+			sceneSimulatorEnabled = true,
+			sceneSimulatorDayPhase = DayPhase.DAY
+		)
+
+		val fallback = WeatherSceneState(settings)
+		val retained = fallback.copy(
+			snapshot = snapshotWith(0),
+			snapshotTarget = WeatherSceneTarget.from(settings.copy(manualLatitude = -45.0, manualLongitude = 0.0))
+		)
+
+		assertEquals(now, provider.paramsFor(now, fallback).countrysideSmokeSlotStartEpochSeconds)
+
+		for (mode in SceneMode.entries) {
+			val withMode = retained.copy(settings = settings.copy(sceneMode = mode, celestialArcEnabled = true))
+			val on = provider.paramsFor(now, withMode, debugToolsAvailable = true)
+			val off = provider.paramsFor(now + 10, withMode, debugToolsAvailable = true)
+			assertEquals(mode.name, now, on.countrysideSmokeSlotStartEpochSeconds)
+			assertNull(mode.name, off.countrysideSmokeSlotStartEpochSeconds)
+			assertEquals(backdropSignature(on), backdropSignature(on.copy(countrysideSmokeSlotStartEpochSeconds = null)))
+		}
+
+		val device = fallback.copy(settings = settings.copy(useDeviceLocation = true))
+
+		assertEquals(now, provider.paramsFor(now, device).countrysideSmokeSlotStartEpochSeconds)
+		assertEquals(now, provider.paramsFor(now, device.copy(deviceLocation = GeoLocation(0.0, -179.0))).countrysideSmokeSlotStartEpochSeconds)
+	}
+
+	@Test
 	fun `butterfly opt-in follows scene state across modes without refreshing`() = runTest {
 		persistedSettings.value = AppSettings(useDeviceLocation = true, butterfliesEnabled = true)
 		assertTrue(provider.paramsFor(1_000_000L).butterfliesEnabled)

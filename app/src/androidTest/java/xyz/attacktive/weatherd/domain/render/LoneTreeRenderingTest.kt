@@ -24,7 +24,7 @@ import xyz.attacktive.weatherd.domain.model.TreeSeason
 @RunWith(AndroidJUnit4::class)
 class LoneTreeRenderingTest {
 	private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
-	private val layer = LoneTreeLayer(resources)
+	private val layer = LoneTreeLayer(resources, lazy { CountrysideSmokeLayer() })
 	private val clear = SceneParams(dayPhase = DayPhase.DAY, cloudiness = 0f, fogDensity = 0f, precipitation = null, thunder = false, windFactor = 0f, backdropScene = BackdropScene.LONE_TREE)
 
 	@Test
@@ -194,7 +194,7 @@ class LoneTreeRenderingTest {
 		}
 
 		try {
-			layer.draw(canvas, 360f, 640f, clear)
+			layer.draw(canvas, 360f, 640f, clear, smokeAge = null)
 			assertFalse(layer.isTextureReady(TreeSeason.SPRING))
 			assertEquals(255, Color.alpha(bitmap.getPixel(180, 639)))
 		} finally {
@@ -257,7 +257,7 @@ class LoneTreeRenderingTest {
 
 	private fun render(width: Int, height: Int, params: SceneParams): Bitmap {
 		val bitmap = createBitmap(width, height)
-		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params)
+		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, smokeAge = null)
 
 		return bitmap
 	}

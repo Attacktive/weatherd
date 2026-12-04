@@ -46,6 +46,7 @@ data class AppSettings(
 	val lensFlareMotionEnabled: Boolean = false,
 	val distantAircraftEnabled: Boolean = true,
 	val butterfliesEnabled: Boolean = false,
+	val countrysideSmokeEnabled: Boolean = false,
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	val sceneSimulatorEnabled: Boolean = false,

@@ -15,6 +15,7 @@ enum class BackdropScene {
 	LONE_TREE;
 
 	val ownsTrees get() = this == TREESCAPE || this == LONE_TREE
+	val supportsCountrysideSmoke get() = this == ROLLING_HILLS || this == LONE_TREE
 
 	companion object {
 		/** The scene stored under [name], or [NONE] when the value is absent or unrecognized (e.g. read by an older build after a downgrade). */

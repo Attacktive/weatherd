@@ -144,6 +144,35 @@ class SettingsNavigationTest {
 		node.isClickable && findNode(node) { matchesText(it, text(label)) } != null
 
 	@Test
+	fun countrysideSmokeIsAvailableOnBothSupportedBackdrops() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.ROLLING_HILLS, countrysideSmokeEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_countryside_smoke)
+			clickSettingSwitch(R.string.label_countryside_smoke)
+			waitUntil("Countryside smoke enabled") { runBlocking { repository.settings.first().countrysideSmokeEnabled } }
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.NONE)))
+			waitUntil("Smoke switch hidden on unsupported scenery") { !isVisible(R.string.label_countryside_smoke) }
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollTo(R.string.label_countryside_smoke)
+			assertVisible(R.string.label_countryside_smoke)
+			assertTrue(repository.settings.first().countrysideSmokeEnabled)
+			clickSettingSwitch(R.string.label_countryside_smoke)
+			waitUntil("Lone tree switch turned smoke off") { runBlocking { !repository.settings.first().countrysideSmokeEnabled } }
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun loneTreeSelectionPreservesOptionalTreesAndAllowsSeasonChanges() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,
@@ -182,7 +211,7 @@ class SettingsNavigationTest {
 			repository.save(restored.copy(backdropScene = BackdropScene.LONE_TREE, treesEnabled = false))
 			scrollTo(R.string.section_tree_season)
 			assertVisible(R.string.tree_season_winter)
-			assertAbsent(R.string.section_tree_style)
+			waitUntil("Tree shape hidden") { !isVisible(R.string.section_tree_style) }
 			assertFalse(repository.settings.first().treesEnabled)
 		} finally {
 			repository.save(original)

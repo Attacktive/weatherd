@@ -80,9 +80,15 @@ class SceneRenderer private constructor(
 	private val lightningBolt by lazy(LazyThreadSafetyMode.NONE) { LightningBoltLayer() }
 	private val cloudMountains = CloudMountainLayer(resources)
 	private val treescape = TreescapeLayer(resources)
-	private val loneTree = LoneTreeLayer(resources)
+	private val countrysideSmoke = lazy(LazyThreadSafetyMode.NONE) { CountrysideSmokeLayer() }
+	private var displayedSmokeParams: SceneParams? = null
+	private var displayedSmokeAgeSeconds: Float? = null
+	internal val displayedSmokeSlotStartEpochSeconds
+		get() = displayedSmokeParams?.countrysideSmokeSlotStartEpochSeconds
+
+	private val loneTree = LoneTreeLayer(resources, countrysideSmoke)
 	private val lake = LakeLayer(resources)
-	private val rollingHills = RollingHillsLayer(resources)
+	private val rollingHills = RollingHillsLayer(resources, countrysideSmoke)
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
 	private val foregroundTrees = ForegroundTreeLayer(resources)
@@ -354,7 +360,8 @@ class SceneRenderer private constructor(
 		params: SceneParams,
 		timeSeconds: Float,
 		includeOverlayLabels: Boolean = true,
-		celebrationEpochMillis: Long = System.currentTimeMillis()
+		celebrationEpochMillis: Long = System.currentTimeMillis(),
+		allowNewSmokePlumes: Boolean = true
 	) {
 		rainCloudClip.boundary.reset(width.toFloat(), height.toFloat())
 		prepareSunShaftFrame(width, height, params, timeSeconds)
@@ -427,8 +434,9 @@ class SceneRenderer private constructor(
 
 		cloudMountains.draw(canvas, w, h, params, timeSeconds)
 		treescape.draw(canvas, w, h, params)
-		loneTree.draw(canvas, w, h, params)
-		rollingHills.draw(canvas, w, h, params)
+		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
+		loneTree.draw(canvas, w, h, params, smokeAge)
+		rollingHills.draw(canvas, w, h, params, smokeAge)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
 			val sky = lakeSky.sample(
 				width = width,
@@ -481,6 +489,22 @@ class SceneRenderer private constructor(
 		if (includeOverlayLabels) {
 			renderOverlayLabels(canvas, width, height, params)
 		}
+	}
+
+	private fun smokeAgeForFrame(params: SceneParams, foregroundEpochMillis: Long, allowNewSmokePlumes: Boolean): Float? {
+		val previous = displayedSmokeParams
+		val eligibleAge = countrysideSmokeAgeSeconds(params, foregroundEpochMillis)
+		val age = when {
+			eligibleAge == null || !isSceneryTextureReady(params.backdropScene, params.treeSeason) -> null
+			allowNewSmokePlumes -> eligibleAge
+			previous?.backdropScene == params.backdropScene && previous.countrysideSmokeSlotStartEpochSeconds == params.countrysideSmokeSlotStartEpochSeconds -> displayedSmokeAgeSeconds
+			else -> null
+		}
+
+		displayedSmokeParams = if (age != null) { params } else { null }
+		displayedSmokeAgeSeconds = age
+
+		return age
 	}
 
 	/** Draws the optional weather/location HUD independently of scene translation, so live-wallpaper parallax does not slide interface text across launcher pages. */

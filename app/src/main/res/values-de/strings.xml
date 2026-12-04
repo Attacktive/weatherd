@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">Sanfte Hügel</string>
 	<string name="hint_treescape_season">Die Jahreszeit ändert die Bäume und die Wiese in der Baumlandschaft.</string>
 	<string name="hint_lone_tree_season">Die Jahreszeit verändert den Baum und die Wiese.</string>
+	<string name="label_countryside_smoke">Rauch vom Feld</string>
+	<string name="subtitle_countryside_smoke">Bei trockenem Wetter steigt von der Morgen- bis zur Abenddämmerung gelegentlich Rauch von einem entfernten Feld auf.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Fotohintergründe</string>

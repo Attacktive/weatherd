@@ -168,6 +168,16 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 
 	Spacer(modifier = Modifier.height(24.dp))
 	TreesSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
+
+	if (settings.backdropScene.supportsCountrysideSmoke) {
+		Spacer(modifier = Modifier.height(24.dp))
+		ToggleSetting(
+			label = stringResource(R.string.label_countryside_smoke),
+			subtitle = stringResource(R.string.subtitle_countryside_smoke),
+			checked = settings.countrysideSmokeEnabled,
+			onToggle = { onSave(settings.copy(countrysideSmokeEnabled = it)) }
+		)
+	}
 }
 
 @Composable

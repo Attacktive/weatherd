@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">완만한 언덕</string>
 	<string name="hint_treescape_season">계절에 따라 나무 풍경의 나무와 초원이 바뀝니다.</string>
 	<string name="hint_lone_tree_season">계절에 따라 나무와 초원이 바뀝니다.</string>
+	<string name="label_countryside_smoke">들판의 연기</string>
+	<string name="subtitle_countryside_smoke">비나 눈이 오지 않으면 새벽부터 해 질 무렵까지 먼 들판에서 가끔 연기가 피어오릅니다.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">배경 사진</string>

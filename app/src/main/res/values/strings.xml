@@ -225,6 +225,8 @@
 	<string name="backdrop_rolling_hills">Rolling hills</string>
 	<string name="hint_treescape_season">The season changes the trees and meadow in Treescape.</string>
 	<string name="hint_lone_tree_season">The season changes the tree and meadow in Lone tree.</string>
+	<string name="label_countryside_smoke">Countryside smoke</string>
+	<string name="subtitle_countryside_smoke">Occasional smoke from a distant field in dry weather, from dawn to dusk.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Photo backgrounds</string>

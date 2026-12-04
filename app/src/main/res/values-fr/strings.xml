@@ -201,6 +201,8 @@
 	<string name="backdrop_rolling_hills">Collines ondulantes</string>
 	<string name="hint_treescape_season">La saison modifie les arbres et la prairie du paysage arboré.</string>
 	<string name="hint_lone_tree_season">La saison modifie l’arbre et la prairie.</string>
+	<string name="label_countryside_smoke">Fumée à la campagne</string>
+	<string name="subtitle_countryside_smoke">Par temps sec, de la fumée monte parfois d’un champ lointain, de l’aube au crépuscule.</string>
 
 	<!-- Photo backgrounds -->
 	<string name="section_photo_backgrounds">Photos en arrière-plan</string>

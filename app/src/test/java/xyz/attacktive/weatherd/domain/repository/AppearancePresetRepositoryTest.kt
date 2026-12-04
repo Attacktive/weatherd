@@ -40,6 +40,42 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `switching scenery preserves smoke and a v25 preset switches it off`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertFalse(initial.countrysideSmokeEnabled)
+
+		val hills = initial.copy(backdropScene = BackdropScene.ROLLING_HILLS, countrysideSmokeEnabled = true)
+		repository.update(settingsMutationsBetween(initial, hills))
+		val persisted = SettingsRepository(store).settings.first()
+		assertTrue(persisted.countrysideSmokeEnabled)
+
+		repository.update(settingsMutationsBetween(persisted, persisted.copy(backdropScene = BackdropScene.PHOTO)))
+		val photo = SettingsRepository(store).settings.first()
+		repository.update(settingsMutationsBetween(photo, photo.copy(backdropScene = BackdropScene.LONE_TREE)))
+		assertTrue(SettingsRepository(store).settings.first().countrysideSmokeEnabled)
+
+		val presets = AppearancePresetRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		assertTrue(presets.create("Hills with smoke", hills.toAppearancePresetSnapshot()).isSuccess)
+		val currentBank = store.data.first()[key]!!
+		val reopened = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.save(repository.settings.first().copy(countrysideSmokeEnabled = false))
+		repository.applyAppearancePreset(reopened.snapshot)
+		assertTrue(repository.settings.first().countrysideSmokeEnabled)
+
+		store.edit {
+			it[key] = currentBank.replace("\"schemaVersion\":26", "\"schemaVersion\":25")
+				.replace(",\"countrysideSmokeEnabled\":true", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(legacy.snapshot)
+		assertFalse(repository.settings.first().countrysideSmokeEnabled)
+	}
+
+	@Test
 	fun `opted in butterflies survive reopening and an older preset switches them off`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)
@@ -139,7 +175,7 @@ class AppearancePresetRepositoryTest {
 		val loneSettings = oldSettings.copy(backdropScene = BackdropScene.LONE_TREE, butterfliesEnabled = false, treeSeason = TreeSeason.WINTER)
 		assertTrue(presets.create("Lone", loneSettings.toAppearancePresetSnapshot()).isSuccess)
 		val raw = store.data.first()[key]!!
-		assertEquals(25, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 
 		val reopened = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets
 		val settings = SettingsRepository(store)

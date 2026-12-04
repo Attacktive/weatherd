@@ -165,7 +165,8 @@ class HomeViewModelTest {
 			runCurrent()
 
 			val wallpaper = provider.paramsFor(1_000_000L)
-			val preview = viewModel.currentParams()
+			val preview = viewModel.currentParams(1_000_000L)
+
 			assertEquals(DayPhase.DUSK, wallpaper.dayPhase)
 			assertEquals(wallpaper.dayPhase, preview.dayPhase)
 			assertEquals(0.78f, wallpaper.celestialProgress, 0f)
