@@ -58,6 +58,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -215,22 +217,28 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 @Composable
 private fun ContrailStylePicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
+	val label = stringResource(R.string.label_contrail_style)
+	val currentStyle = formatContrailStyle(settings.contrailStyle)
 
 	ResettableSectionLabel(
-		text = stringResource(R.string.label_contrail_style),
+		text = label,
 		isDefault = settings.contrailStyle == defaults.contrailStyle,
 		onReset = { onSave(settings.copy(contrailStyle = defaults.contrailStyle)) }
 	)
 
 	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
 		OutlinedTextField(
-			value = formatContrailStyle(settings.contrailStyle),
+			value = currentStyle,
 			onValueChange = {},
 			readOnly = true,
 			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
 			modifier = Modifier
 				.fillMaxWidth()
 				.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+				.clearAndSetSemantics {
+					contentDescription = label
+					stateDescription = currentStyle
+				}
 		)
 
 		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

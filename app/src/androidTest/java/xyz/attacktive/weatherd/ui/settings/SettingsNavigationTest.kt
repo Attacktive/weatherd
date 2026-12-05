@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.MainActivity
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.data.provider.ProviderEvaluationEntryPoint
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.SceneMode
@@ -631,6 +632,34 @@ class SettingsNavigationTest {
 		assertVisible(R.string.settings_tab_weather)
 		pressSystemBack()
 		waitForNode("Home Settings button") { it.contentDescription == text(R.string.content_description_settings) }
+	}
+
+	@Test
+	fun contrailDropdownExposesItsNameAndCurrentValue() = runBlocking<Unit> {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		val label = text(R.string.label_contrail_style)
+		fun dropdown(@StringRes style: Int) = waitForNode("Contrail dropdown: ${text(style)}") {
+			it.isClickable && it.contentDescription?.toString() == label && AccessibilityNodeInfoCompat.wrap(it).stateDescription?.toString() == text(style)
+		}
+
+		try {
+			repository.update(listOf(SettingsMutation.DistantAircraftEnabled(true), SettingsMutation.ContrailStyleSelection(ContrailStyle.CLASSIC)))
+			openSky()
+			scrollTo(R.string.hint_contrail_style)
+			click(dropdown(R.string.contrail_style_classic))
+			clickText(R.string.contrail_style_sunlit)
+			dropdown(R.string.contrail_style_sunlit)
+			val reset = instrumentation.targetContext.getString(R.string.content_description_reset_to_default, label)
+			click(waitForNode("Contrail style reset") { it.contentDescription?.toString() == reset })
+			dropdown(R.string.contrail_style_classic)
+		} finally {
+			repository.update(listOf(SettingsMutation.DistantAircraftEnabled(original.distantAircraftEnabled), SettingsMutation.ContrailStyleSelection(original.contrailStyle)))
+		}
 	}
 
 	@Test
