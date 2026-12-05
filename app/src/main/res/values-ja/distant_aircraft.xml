@@ -3,6 +3,10 @@
 	<string name="section_sky_details">空の詳細</string>
 	<string name="label_distant_aircraft">遠くの飛行機</string>
 	<string name="subtitle_distant_aircraft">晴天時の空に、高高度を飛ぶ飛行機と徐々に消える飛行機雲を時々表示します</string>
+	<string name="label_contrail_style">飛行機雲のスタイル</string>
+	<string name="contrail_style_classic">クラシック</string>
+	<string name="contrail_style_sunlit">夕日に照らされた雲</string>
+	<string name="hint_contrail_style">夕暮れにできたばかりの飛行機雲が明るく輝き、やわらかく消えていきます。</string>
 	<string name="label_butterflies">蝶</string>
 	<string name="subtitle_butterflies">晴れた日中に小さな蝶が舞います</string>
 </resources>

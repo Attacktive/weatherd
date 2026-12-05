@@ -4,6 +4,7 @@ import kotlin.math.pow
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
@@ -110,6 +111,7 @@ data class SceneParams(
 	val lensFlareMotionEnabled: Boolean = false,
 	val humidityHazeDensity: Float = 0f,
 	val distantAircraftEnabled: Boolean = true,
+	val contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	val butterfliesEnabled: Boolean = false,
 	val countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	val glassDropletsEnabled: Boolean = false,
@@ -185,6 +187,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		rainbowSizeScale = 1f,
 		lensFlareMotionEnabled = false,
 		distantAircraftEnabled = true,
+		contrailStyle = ContrailStyle.CLASSIC,
 		butterfliesEnabled = false,
 		countrysideSmokeSlotStartEpochSeconds = null,
 		glassDropletsEnabled = false,
@@ -293,6 +296,7 @@ fun sceneParamsFor(
 	rainbowSizeScale: Float = 1f,
 	lensFlareMotionEnabled: Boolean = false,
 	distantAircraftEnabled: Boolean = true,
+	contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	butterfliesEnabled: Boolean = false,
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	glassDropletsEnabled: Boolean = false,
@@ -382,6 +386,7 @@ fun sceneParamsFor(
 		lensFlareMotionEnabled = lensFlareMotionEnabled,
 		humidityHazeDensity = humidityHazeDensityFor(observation.relativeHumidityPercent, condition.fog),
 		distantAircraftEnabled = distantAircraftEnabled,
+		contrailStyle = contrailStyle,
 		butterfliesEnabled = butterfliesEnabled,
 		countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 		glassDropletsEnabled = glassDropletsEnabled,

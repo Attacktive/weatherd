@@ -463,6 +463,7 @@ Butterflies are a separate default-off Sky toggle for every backdrop, including 
 Distant aircraft/contrails cross in front of every sun style; clouds can obscure the body and lights together.
 The Distant aircraft toggle also enables fair-weather night flights: faint silhouette, red port/green starboard navigation lights that follow heading, white tail light, red beacon, brief white strobe, compact core halos, and no night contrail.
 Subdue lights at dawn/dusk and omit them in daylight without changing flight paths, timing, weather restrictions, or daytime appearance.
+**Contrail style** in Appearance → Sky defaults to Classic; Sunlit makes fresh dusk trails brighter and softens them as they fade without changing aircraft or flights. Turning Distant aircraft off hides the picker without clearing its selection. Appearance presets save the style; older banks without it load Classic.
 
 ### Seasonal Sky Celebrations
 

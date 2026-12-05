@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 
 internal class DistantAircraftLayer {
@@ -21,7 +22,7 @@ internal class DistantAircraftLayer {
 		}
 
 		if (frame.hasTrail && params.dayPhase != DayPhase.NIGHT) {
-			drawTrail(canvas, minOf(width, height), params.dayPhase)
+			drawTrail(canvas, minOf(width, height), params.dayPhase, params.contrailStyle)
 		}
 
 		if (frame.planeOpacity > 0f) {
@@ -29,16 +30,41 @@ internal class DistantAircraftLayer {
 		}
 	}
 
-	private fun drawTrail(canvas: Canvas, shortEdge: Float, dayPhase: DayPhase) {
+	private fun drawTrail(canvas: Canvas, shortEdge: Float, dayPhase: DayPhase, style: ContrailStyle) {
 		val normalX = -frame.directionY
 		val normalY = frame.directionX
-		val color = trailColor(dayPhase)
+		val sunlit = dayPhase == DayPhase.DUSK && style == ContrailStyle.SUNLIT
+		val color = if (sunlit) {
+			SUNLIT_TRAIL_COLOR
+		} else {
+			trailColor(dayPhase)
+		}
+
+		val outerAlphaScale = if (sunlit) {
+			SUNLIT_OUTER_ALPHA_SCALE
+		} else {
+			OUTER_ALPHA_SCALE
+		}
+
+		val outerWidthScale = if (sunlit) {
+			SUNLIT_OUTER_WIDTH_SCALE
+		} else {
+			OUTER_WIDTH_SCALE
+		}
 
 		for (segment in 0 until TRAIL_SEGMENTS) {
 			configureTrailSegment(segment, shortEdge, normalX, normalY)
-			val alpha = trailAlpha(trailSegment.averageAgeSeconds)
-			drawTrailSegment(canvas, color, alpha * OUTER_ALPHA_SCALE, OUTER_WIDTH_SCALE)
-			drawTrailSegment(canvas, color, alpha, 1f)
+			val freshness = 1f - (trailSegment.averageAgeSeconds / TRAIL_LIFETIME_SECONDS).coerceIn(0f, 1f)
+			val fade = freshness.pow(2)
+			val classicAlpha = TRAIL_PEAK_ALPHA * fade
+			val coreAlpha = if (sunlit) {
+				SUNLIT_TRAIL_PEAK_ALPHA * fade * fade
+			} else {
+				classicAlpha
+			}
+
+			drawTrailSegment(canvas, color, classicAlpha * outerAlphaScale, outerWidthScale)
+			drawTrailSegment(canvas, color, coreAlpha, 1f)
 		}
 	}
 
@@ -245,12 +271,6 @@ internal class DistantAircraftLayer {
 		return shortEdge * lerp(TRAIL_MIN_WIDTH_FRACTION, TRAIL_MAX_WIDTH_FRACTION, ageFraction)
 	}
 
-	private fun trailAlpha(ageSeconds: Float): Float {
-		val ageFraction = (ageSeconds / TRAIL_LIFETIME_SECONDS).coerceIn(0f, 1f)
-
-		return TRAIL_PEAK_ALPHA * (1f - ageFraction).pow(2)
-	}
-
 	private fun trailColor(dayPhase: DayPhase) = if (dayPhase == DayPhase.DAY) {
 		DAY_TRAIL_COLOR
 	} else {
@@ -316,6 +336,9 @@ private const val TRAIL_MAX_WIDTH_FRACTION = 0.0045f
 private const val TRAIL_PEAK_ALPHA = 62f
 private const val OUTER_ALPHA_SCALE = 0.25f
 private const val OUTER_WIDTH_SCALE = 2f
+private const val SUNLIT_TRAIL_PEAK_ALPHA = 185f
+private const val SUNLIT_OUTER_ALPHA_SCALE = 0.32f
+private const val SUNLIT_OUTER_WIDTH_SCALE = 2.7f
 private const val PLANE_VISUAL_SCALE = 3.45f
 private const val PLANE_PEAK_ALPHA = 205f
 private const val AIRCRAFT_SHADOW_ALPHA_SCALE = 0.72f
@@ -333,6 +356,7 @@ private val PORT_LIGHT_COLOR = Color.rgb(255, 55, 45)
 private val STARBOARD_LIGHT_COLOR = Color.rgb(45, 245, 105)
 private val DAY_TRAIL_COLOR = Color.rgb(232, 240, 250)
 private val LOW_SUN_TRAIL_COLOR = Color.rgb(245, 220, 193)
+private val SUNLIT_TRAIL_COLOR = Color.rgb(255, 242, 219)
 private val DAY_AIRCRAFT_BASE_COLOR = Color.rgb(214, 224, 233)
 private val DAY_AIRCRAFT_SHADOW_COLOR = Color.rgb(118, 139, 160)
 private val DAY_AIRCRAFT_HIGHLIGHT_COLOR = Color.rgb(244, 248, 250)

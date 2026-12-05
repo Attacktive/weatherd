@@ -45,6 +45,7 @@ data class AppSettings(
 	val rainbowSizeScale: Float = 1f,
 	val lensFlareMotionEnabled: Boolean = false,
 	val distantAircraftEnabled: Boolean = true,
+	val contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	val butterfliesEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,

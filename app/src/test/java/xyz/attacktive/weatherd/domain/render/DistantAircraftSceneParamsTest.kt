@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
@@ -58,6 +59,14 @@ class DistantAircraftSceneParamsTest {
 		val disabled = enabled.copy(distantAircraftEnabled = false)
 
 		assertEquals(backdropSignature(enabled), backdropSignature(disabled))
+	}
+
+	@Test
+	fun `changing the dusk contrail style reuses the existing backdrop`() {
+		val classic = clearParams().copy(dayPhase = DayPhase.DUSK, contrailStyle = ContrailStyle.CLASSIC)
+		val sunlit = classic.copy(contrailStyle = ContrailStyle.SUNLIT)
+
+		assertEquals(backdropSignature(classic), backdropSignature(sunlit))
 	}
 
 	@Test

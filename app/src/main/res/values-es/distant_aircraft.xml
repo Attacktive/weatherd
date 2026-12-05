@@ -3,6 +3,10 @@
 	<string name="section_sky_details">Detalles del cielo</string>
 	<string name="label_distant_aircraft">Aviones distantes</string>
 	<string name="subtitle_distant_aircraft">Aviones ocasionales a gran altitud con estelas de condensación que se desvanecen en cielos despejados</string>
+	<string name="label_contrail_style">Estilo de estela</string>
+	<string name="contrail_style_classic">Clásico</string>
+	<string name="contrail_style_sunlit">Iluminado por el sol</string>
+	<string name="hint_contrail_style">Al atardecer, las estelas recientes brillan más y se difuminan con suavidad.</string>
 	<string name="label_butterflies">Mariposas</string>
 	<string name="subtitle_butterflies">Pequeñas mariposas revolotean de día cuando hace buen tiempo</string>
 </resources>
