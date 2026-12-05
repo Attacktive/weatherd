@@ -40,6 +40,27 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `a version twenty six preset resets a sunlit contrail to classic`() = runTest {
+		val store = dataStore()
+		val bankKey = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val styleKey = stringPreferencesKey("contrail_style")
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Old sky", AppSettings().toAppearancePresetSnapshot()).isSuccess)
+
+		store.edit {
+			it[bankKey] = it[bankKey]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":26")
+				.replace(",\"contrailStyle\":\"CLASSIC\"", "")
+
+			it[styleKey] = "SUNLIT"
+		}
+
+		val legacy = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		SettingsRepository(store).applyAppearancePreset(legacy.snapshot)
+
+		assertEquals("CLASSIC", store.data.first()[styleKey])
+	}
+
+	@Test
 	fun `switching scenery preserves smoke and a v25 preset switches it off`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)
@@ -66,7 +87,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(repository.settings.first().countrysideSmokeEnabled)
 
 		store.edit {
-			it[key] = currentBank.replace("\"schemaVersion\":26", "\"schemaVersion\":25")
+			it[key] = currentBank.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":25")
 				.replace(",\"countrysideSmokeEnabled\":true", "")
 		}
 

@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -40,6 +41,44 @@ class DistantAircraftRenderingTest {
 		val disabled = renderAircraft(layer, params.copy(distantAircraftEnabled = false), passStart + 30f)
 		assertEquals(0, nonTransparentPixelCount(disabled))
 		disabled.recycle()
+	}
+
+	@Test
+	fun sunlitDuskContrailHasABrighterHeadAndSofterAgedCore() {
+		val dusk = fairWeatherParams().copy(dayPhase = DayPhase.DUSK)
+		val time = findPassStart() + 30f
+		val frame = DistantAircraftFrame()
+		assertTrue(frame.sample(WIDTH.toFloat(), HEIGHT.toFloat(), time))
+
+		val layer = DistantAircraftLayer()
+		val classic = renderAircraft(layer, dusk, time)
+		val sunlit = renderAircraft(layer, dusk.copy(contrailStyle = ContrailStyle.SUNLIT), time)
+
+		try {
+			assertTrue(trailCoreAlpha(sunlit, frame, 0.75f) > trailCoreAlpha(classic, frame, 0.75f) + 15)
+			assertTrue(trailCoreAlpha(sunlit, frame, 0.25f) < trailCoreAlpha(classic, frame, 0.25f))
+		} finally {
+			classic.recycle()
+			sunlit.recycle()
+		}
+	}
+
+	@Test
+	fun sunlitStyleDoesNotChangeDawnDayOrNightFlights() {
+		val time = findPassStart() + 30f
+		val layer = DistantAircraftLayer()
+
+		for (phase in listOf(DayPhase.DAWN, DayPhase.DAY, DayPhase.NIGHT)) {
+			val params = fairWeatherParams().copy(dayPhase = phase)
+			val classic = renderAircraft(layer, params, time)
+			val sunlit = renderAircraft(layer, params.copy(contrailStyle = ContrailStyle.SUNLIT), time)
+			try {
+				assertTrue("Sunlit changed the $phase flight", classic.sameAs(sunlit))
+			} finally {
+				classic.recycle()
+				sunlit.recycle()
+			}
+		}
 	}
 
 	@Test
@@ -263,6 +302,15 @@ class DistantAircraftRenderingTest {
 
 	private fun colorDistance(first: Int, second: Int) =
 		abs(Color.red(first) - Color.red(second)) + abs(Color.green(first) - Color.green(second)) + abs(Color.blue(first) - Color.blue(second))
+
+	private fun trailCoreAlpha(bitmap: Bitmap, frame: DistantAircraftFrame, fraction: Float): Int {
+		val x = (frame.trailStartX + (frame.trailEndX - frame.trailStartX) * fraction).roundToInt()
+		val y = (frame.trailStartY + (frame.trailEndY - frame.trailStartY) * fraction).roundToInt()
+
+		return (y - 1..y + 1).maxOf { row ->
+			(x - 1..x + 1).maxOf { column -> Color.alpha(bitmap.getPixel(column, row)) }
+		}
+	}
 
 	private fun renderAircraft(layer: DistantAircraftLayer, params: SceneParams, timeSeconds: Float): Bitmap {
 		val bitmap = createBitmap(WIDTH, HEIGHT)

@@ -3,6 +3,10 @@
 	<string name="section_sky_details">Dettagli del cielo</string>
 	<string name="label_distant_aircraft">Aerei lontani</string>
 	<string name="subtitle_distant_aircraft">Aerei occasionali ad alta quota con scie di condensazione che svaniscono nei cieli sereni</string>
+	<string name="label_contrail_style">Stile delle scie di condensazione</string>
+	<string name="contrail_style_classic">Classico</string>
+	<string name="contrail_style_sunlit">Illuminato dal sole</string>
+	<string name="hint_contrail_style">Al tramonto, le scie appena formate sono più luminose e svaniscono più dolcemente.</string>
 	<string name="label_butterflies">Farfalle</string>
 	<string name="subtitle_butterflies">Piccole farfalle svolazzano di giorno quando fa bel tempo</string>
 </resources>

@@ -5,6 +5,7 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
@@ -118,6 +119,7 @@ fun debugSceneParams(
 	celestialProgress: Float = 0.5f,
 	lensFlareMotionEnabled: Boolean = false,
 	distantAircraftEnabled: Boolean = true,
+	contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	butterfliesEnabled: Boolean = false,
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	glassDropletsEnabled: Boolean = false,
@@ -173,6 +175,7 @@ fun debugSceneParams(
 	overlayLabels = overlayLabels,
 	lensFlareMotionEnabled = lensFlareMotionEnabled,
 	distantAircraftEnabled = distantAircraftEnabled,
+	contrailStyle = contrailStyle,
 	butterfliesEnabled = butterfliesEnabled,
 	countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 	birdFlockSize = birdFlockSize,

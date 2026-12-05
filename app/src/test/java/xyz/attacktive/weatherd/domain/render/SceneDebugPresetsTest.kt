@@ -9,6 +9,7 @@ import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
@@ -297,6 +298,13 @@ class SceneDebugPresetsTest {
 		assertEquals(SunColorPreset.ORANGE, params.sunColorPreset)
 		assertEquals(SunStyle.RADIANT, params.sunStyle)
 		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, params.sunbeamMode)
+	}
+
+	@Test
+	fun `sunlit contrail style reaches a debug dusk scene`() {
+		val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, contrailStyle = ContrailStyle.SUNLIT)
+
+		assertEquals(ContrailStyle.SUNLIT, params.contrailStyle)
 	}
 
 	@Test

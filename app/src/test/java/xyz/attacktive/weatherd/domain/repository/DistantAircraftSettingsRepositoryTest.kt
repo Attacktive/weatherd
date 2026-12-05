@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +38,32 @@ class DistantAircraftSettingsRepositoryTest {
 
 		repository.update(listOf(SettingsMutation.DistantAircraftEnabled(true)))
 		assertTrue(SettingsRepository(dataStore).settings.first().distantAircraftEnabled)
+	}
+
+	@Test
+	fun `sunlit style survives hiding aircraft and reapplying a saved preset`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		repository.update(settingsMutationsBetween(initial, initial.copy(contrailStyle = ContrailStyle.SUNLIT, distantAircraftEnabled = false)))
+
+		val hidden = SettingsRepository(store).settings.first()
+		assertEquals(ContrailStyle.SUNLIT, hidden.contrailStyle)
+		assertFalse(hidden.distantAircraftEnabled)
+
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Sunlit trails", hidden.toAppearancePresetSnapshot()).isSuccess)
+
+		repository.save(initial)
+
+		val bank = AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready
+		repository.applyAppearancePreset(bank.presets.single().snapshot)
+		val restored = repository.settings.first()
+		repository.update(settingsMutationsBetween(restored, restored.copy(distantAircraftEnabled = true)))
+
+		val enabled = SettingsRepository(store).settings.first()
+		assertTrue(enabled.distantAircraftEnabled)
+		assertEquals(ContrailStyle.SUNLIT, enabled.contrailStyle)
 	}
 
 	@Test

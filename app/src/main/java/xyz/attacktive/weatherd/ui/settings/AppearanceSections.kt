@@ -79,6 +79,7 @@ import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_HORIZONTAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -183,6 +184,11 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 		onToggle = { onSave(settings.copy(distantAircraftEnabled = it)) }
 	)
 
+	if (settings.distantAircraftEnabled) {
+		Spacer(modifier = Modifier.height(12.dp))
+		ContrailStylePicker(settings = settings, defaults = defaults, onSave = onSave)
+	}
+
 	Spacer(modifier = Modifier.height(16.dp))
 
 	ToggleSetting(
@@ -203,6 +209,53 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 		checked = settings.butterfliesEnabled,
 		onToggle = { onSave(settings.copy(butterfliesEnabled = it)) }
 	)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContrailStylePicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+	var expanded by remember { mutableStateOf(false) }
+
+	ResettableSectionLabel(
+		text = stringResource(R.string.label_contrail_style),
+		isDefault = settings.contrailStyle == defaults.contrailStyle,
+		onReset = { onSave(settings.copy(contrailStyle = defaults.contrailStyle)) }
+	)
+
+	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+		OutlinedTextField(
+			value = formatContrailStyle(settings.contrailStyle),
+			onValueChange = {},
+			readOnly = true,
+			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+			modifier = Modifier
+				.fillMaxWidth()
+				.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+		)
+
+		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+			ContrailStyle.entries.forEach { style ->
+				DropdownMenuItem(
+					text = { Text(formatContrailStyle(style)) },
+					onClick = {
+						if (style != settings.contrailStyle) {
+							onSave(settings.copy(contrailStyle = style))
+						}
+
+						expanded = false
+					}
+				)
+			}
+		}
+	}
+
+	HintText(stringResource(R.string.hint_contrail_style))
+}
+
+@Composable
+private fun formatContrailStyle(style: ContrailStyle) = when (style) {
+	ContrailStyle.CLASSIC -> stringResource(R.string.contrail_style_classic)
+	ContrailStyle.SUNLIT -> stringResource(R.string.contrail_style_sunlit)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
