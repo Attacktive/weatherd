@@ -27,6 +27,7 @@ Before working on a topic below, read its linked section in [docs/development.md
 
 Agents use standard file inspection, editing tools, and Gradle tasks (`./gradlew check`).
 - Every GitHub mutation uses Gremlin by default, including remote branches/commits, pull requests, issues, comments, and reviews; neither `gh` nor `git push` is a silent fallback. Only when the user explicitly instructs the agent to bypass Gremlin for specific mutation(s), use `gh` without Gremlin for those authorized mutations alone. Do not infer permission from ordinary commit/push/merge requests, carry it over to later operations, or use `git push` unless separately explicitly authorized.
+- GitHub's PR interface hides the top-level review body while a review created through the GitHub API is pending. When creating a pending review this way, show the full top-level review body in your reply to the maintainer, alongside the review link. Keep the review unsubmitted.
 - Before opening **any** PR, run ordinary Android instrumentation **locally** on one disposable device or emulator with explicit `ANDROID_SERIAL` (see [checks](docs/development.md#local-checks-and-instrumentation)); record the result in the PR. CI no longer runs it. If local tests cannot run, keep the changes on a branch instead of opening a PR.
 - `connectedDebugAndroidTest` uninstalls Weatherd during teardown; use only disposable devices or emulators.
 - Never use the reserved provider-evaluation AVD for ordinary instrumentation; follow the documented preflight and capture-test exclusion.
