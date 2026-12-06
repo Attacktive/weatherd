@@ -16,22 +16,33 @@ import android.graphics.Paint
 import xyz.attacktive.weatherd.R
 
 /** Original offline-generated sun artwork; decoding happens only during explicit background prewarming. */
-internal class StarburstSunLayer(private val resources: Resources) {
+internal class StarburstSunLayer(private val resources: Resources, private val textures: Textures = sharedTextures) {
+	class Textures {
+		@Volatile var standard: Bitmap? = null
+		@Volatile var softYellow: Bitmap? = null
+	}
+
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val vertices by lazy(LazyThreadSafetyMode.NONE) { FloatArray(2 * (MESH_SIZE + 1) * (MESH_SIZE + 1)) }
 	private var meshAngle = Float.NaN
 	private var previousTint = 0
-	val textureReady: Boolean
-		get() = source != null
 
-	fun prewarm() {
-		if (textureReady) {
+	fun isTextureReady(softYellow: Boolean) = texture(softYellow) != null
+
+	private fun texture(softYellow: Boolean) = if (softYellow) {
+		textures.softYellow
+	} else {
+		textures.standard
+	}
+
+	fun prewarm(softYellow: Boolean = false) {
+		if (isTextureReady(softYellow)) {
 			return
 		}
 
-		synchronized(StarburstSunLayer::class.java) {
-			if (source == null) {
-				source = checkNotNull(
+		synchronized(textures) {
+			if (!isTextureReady(softYellow)) {
+				val prepared = checkNotNull(
 					BitmapFactory.decodeResource(
 						resources,
 						R.drawable.sun_starburst,
@@ -41,13 +52,21 @@ internal class StarburstSunLayer(private val resources: Resources) {
 						}
 					)
 				)
-				.also(::prepareCoreLight)
+				.also { prepareCoreLight(it, softYellow) }
+
+				if (softYellow) {
+					textures.softYellow = prepared
+				} else {
+					textures.standard = prepared
+				}
 			}
 		}
 	}
 
-	fun draw(canvas: Canvas, centerX: Float, centerY: Float, discRadius: Float, tint: Int, alpha: Int, timeSeconds: Float) {
-		val bitmap = source ?: return
+	fun draw(canvas: Canvas, centerX: Float, centerY: Float, discRadius: Float, tint: Int, alpha: Int, timeSeconds: Float, softYellow: Boolean = false) {
+		val requested = texture(softYellow)
+		val bitmap = requested ?: texture(!softYellow) ?: return
+		val bakedTint = if (requested != null) { softYellow } else { !softYellow }
 
 		// Rotation by at most this angle expands the square's axis-aligned extent by no more than 1 + angle.
 		val reach = discRadius * 5f
@@ -58,9 +77,16 @@ internal class StarburstSunLayer(private val resources: Resources) {
 			return
 		}
 
-		if (tint != previousTint) {
-			paint.colorFilter = coreWhiteningFilter(tint)
-			previousTint = tint
+		val filterTint = when {
+			bakedTint -> 0
+			softYellow && previousTint != 0 -> previousTint
+			softYellow -> GOLDEN_SUN_TINT
+			else -> tint
+		}
+
+		if (filterTint != previousTint) {
+			paint.colorFilter = if (bakedTint) { null } else { coreWhiteningFilter(filterTint) }
+			previousTint = filterTint
 		}
 
 		val phase = (timeSeconds % SWAY_PERIOD_SECONDS) * (2 * PI / SWAY_PERIOD_SECONDS)
@@ -111,7 +137,7 @@ internal class StarburstSunLayer(private val resources: Resources) {
 	 * Prepare a white core and a restrained inner glow once, without changing the outer artwork.
 	 * Keeping the lift inside the source alpha lets the single draw honor user opacity and sunset fade.
 	 */
-	private fun prepareCoreLight(bitmap: Bitmap) {
+	private fun prepareCoreLight(bitmap: Bitmap, softYellow: Boolean) {
 		val width = bitmap.width
 		val height = bitmap.height
 		val pixels = IntArray(width * height)
@@ -125,6 +151,8 @@ internal class StarburstSunLayer(private val resources: Resources) {
 		val outerRadiusSquared = outerRadius * outerRadius
 		val glowRadius = width * INNER_GLOW_RADIUS_FRACTION
 		val glowRadiusSquared = glowRadius * glowRadius
+		val yellowReach = width * SOFT_YELLOW_REACH_FRACTION
+		val yellowReachSquared = yellowReach * yellowReach
 
 		for (y in 0 until height) {
 			val dy = y - centerY
@@ -141,11 +169,25 @@ internal class StarburstSunLayer(private val resources: Resources) {
 				// Lift translucent inner light, not the saturated core; zero alpha and the outer rays stay unchanged.
 				val glowLift = originalAlpha * (1f - originalAlpha / 255f) * INNER_GLOW_STRENGTH * smoothGlowWeight
 				val alpha = (originalAlpha + glowLift).roundToInt().coerceIn(0, 255)
-				pixels[index] = (alpha shl 24) or (white * 0x010101)
+				pixels[index] = if (softYellow) {
+					val remaining = ((yellowReachSquared - distanceSquared) / (yellowReachSquared - outerRadiusSquared)).coerceIn(0f, 1f)
+					softYellowPixel(alpha, 1f - white / 255f, remaining * remaining * (3f - 2f * remaining))
+				} else {
+					(alpha shl 24) or (white * 0x010101)
+				}
 			}
 		}
 
 		bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+	}
+
+	/** Match the approved yellow shoulder while returning to Golden's pale tint farther out. */
+	private fun softYellowPixel(alpha: Int, outsideCore: Float, nearGlow: Float): Int {
+		val warmth = outsideCore * nearGlow
+		val green = (255f - 4f * outsideCore - (251 - Color.green(SOFT_YELLOW_SUN_TINT)) * warmth).roundToInt()
+		val blue = (255f - 16f * outsideCore - (239 - Color.blue(SOFT_YELLOW_SUN_TINT)) * warmth).roundToInt()
+
+		return Color.argb(alpha, 255, green, blue)
 	}
 
 	/** The unmodified outer RGB maps to its former tint; only the core approaches white. */
@@ -170,6 +212,7 @@ internal class StarburstSunLayer(private val resources: Resources) {
 		const val CORE_OUTER_RADIUS_FRACTION = 52f / 800f
 		const val INNER_GLOW_RADIUS_FRACTION = 110f / 800f
 		const val INNER_GLOW_STRENGTH = 0.5f
+		const val SOFT_YELLOW_REACH_FRACTION = 0.27f
 		const val MESH_SIZE = 16
 		const val MESH_STEP = 2f / MESH_SIZE
 		const val SWAY_PERIOD_SECONDS = 6f
@@ -178,7 +221,6 @@ internal class StarburstSunLayer(private val resources: Resources) {
 		const val SWAY_FIXED_RADIUS = 12f / 192f
 		const val SWAY_FULL_RADIUS = 42f / 192f
 
-		@Volatile
-		var source: Bitmap? = null
+		val sharedTextures = Textures()
 	}
 }

@@ -17,6 +17,7 @@ import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.ComposeShader
 import android.graphics.LightingColorFilter
 import android.graphics.LinearGradient
@@ -305,18 +306,18 @@ class SceneRenderer private constructor(
 	/** Decodes the shared source and prepares this phase outside the rendering callback. */
 	fun prewarmMoonPhase(moonPhase: Float) = moonLayer.prewarm(moonPhase)
 
-	fun isSunTextureReady(style: SunStyle) = when (style) {
+	fun isSunTextureReady(style: SunStyle, color: SunColorPreset) = when (style) {
 		SunStyle.CLASSIC -> true
 		SunStyle.RADIANT -> radiantSun.textureReady
-		SunStyle.STARBURST -> starburstSun.textureReady
+		SunStyle.STARBURST -> starburstSun.isTextureReady(color == SunColorPreset.SOFT_YELLOW)
 	}
 
 	/** Decodes only the selected sun artwork off the render thread after the user opts in. */
-	fun prewarmSunTexture(style: SunStyle) {
+	fun prewarmSunTexture(style: SunStyle, color: SunColorPreset = SunColorPreset.NATURAL) {
 		when (style) {
 			SunStyle.CLASSIC -> Unit
 			SunStyle.RADIANT -> radiantSun.prewarm()
-			SunStyle.STARBURST -> starburstSun.prewarm()
+			SunStyle.STARBURST -> starburstSun.prewarm(color == SunColorPreset.SOFT_YELLOW)
 		}
 	}
 
@@ -1783,7 +1784,8 @@ class SceneRenderer private constructor(
 				directRadius * SUN_DIRECT_DISC_SCALE,
 				tint,
 				sunAlpha(255f, sun.visibility),
-				sun.timeSeconds
+				sun.timeSeconds,
+				softYellow = sun.params.sunColorPreset == SunColorPreset.SOFT_YELLOW
 			)
 
 			return
@@ -4393,9 +4395,43 @@ private class RadiantSunLayer(private val resources: Resources) {
 		@Volatile
 		var source: Bitmap? = null
 
+		// Increase the warmth already painted into the glow without tinting the white center.
+		val softYellowFilter = ColorMatrixColorFilter(
+			floatArrayOf(
+				1f,
+				0f,
+				0f,
+				0f,
+				0f,
+
+				0f,
+				1f,
+				0f,
+				0f,
+				0f,
+
+				-0.3f,
+				0f,
+				1.3f,
+				0f,
+				0f,
+
+				0f,
+				0f,
+				0f,
+				1f,
+				0f
+			)
+		)
+
 		val colorFilters = Array(DayPhase.entries.size) { phase ->
 			Array(SunColorPreset.entries.size) { preset ->
-				LightingColorFilter(sunColor(DayPhase.entries[phase], SunColorPreset.entries[preset]), 0)
+				val color = SunColorPreset.entries[preset]
+				if (color == SunColorPreset.SOFT_YELLOW) {
+					softYellowFilter
+				} else {
+					LightingColorFilter(sunColor(DayPhase.entries[phase], color), 0)
+				}
 			}
 		}
 
@@ -4639,6 +4675,9 @@ internal fun sunVisibility(dayPhase: DayPhase, progress: Float): Float {
 
 private fun sunAlpha(alpha: Float, visibility: Float) = (alpha * visibility).roundToInt().coerceIn(0, 255)
 
+internal const val GOLDEN_SUN_TINT = 0xffffe496.toInt()
+internal const val SOFT_YELLOW_SUN_TINT = 0xffffeeae.toInt()
+
 private fun sunColor(dayPhase: DayPhase, preset: SunColorPreset) = when (preset) {
 	SunColorPreset.NATURAL -> when (dayPhase) {
 		DayPhase.DAWN -> Color.rgb(255, 224, 190)
@@ -4647,7 +4686,8 @@ private fun sunColor(dayPhase: DayPhase, preset: SunColorPreset) = when (preset)
 	}
 
 	SunColorPreset.WHITE -> Color.rgb(255, 255, 248)
-	SunColorPreset.GOLDEN -> Color.rgb(255, 228, 150)
+	SunColorPreset.GOLDEN -> GOLDEN_SUN_TINT
+	SunColorPreset.SOFT_YELLOW -> SOFT_YELLOW_SUN_TINT
 	SunColorPreset.ORANGE -> Color.rgb(255, 231, 202)
 }
 

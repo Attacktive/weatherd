@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">自然</string>
 	<string name="sun_color_white">白色</string>
 	<string name="sun_color_golden">金色</string>
+	<string name="sun_color_soft_yellow">柔黄色</string>
 	<string name="sun_color_orange">橙色</string>
 	<string name="label_lens_flare">镜头光晕</string>
 	<string name="subtitle_lens_flare">太阳周围的相机风格光带和反射</string>

@@ -103,7 +103,7 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 
 	val sceneState by viewModel.sceneState.collectAsStateWithLifecycle()
 	val settings = sceneState.settings
-	var sunTextureReady by remember(renderer, settings.sunStyle) { mutableStateOf(renderer.isSunTextureReady(settings.sunStyle)) }
+	var sunTextureReady by remember(renderer, settings.sunStyle, settings.sunColorPreset) { mutableStateOf(renderer.isSunTextureReady(settings.sunStyle, settings.sunColorPreset)) }
 
 	val sceneSimulatorVisible = debugToolsEnabled || settings.sceneSimulatorEnabled
 	val debugEnabled = settings.sceneMode == SceneMode.FULL_SIMULATION && sceneSimulatorVisible
@@ -215,14 +215,14 @@ fun HomeScreen(onNavigateToSettings: () -> Unit, viewModel: HomeViewModel = hilt
 		}
 	}
 
-	LaunchedEffect(renderer, params.sunStyle) {
-		if (!renderer.isSunTextureReady(params.sunStyle)) {
+	LaunchedEffect(renderer, params.sunStyle, params.sunColorPreset) {
+		if (!renderer.isSunTextureReady(params.sunStyle, params.sunColorPreset)) {
 			withContext(Dispatchers.Default) {
-				renderer.prewarmSunTexture(params.sunStyle)
+				renderer.prewarmSunTexture(params.sunStyle, params.sunColorPreset)
 			}
-
-			sunTextureReady = true
 		}
+
+		sunTextureReady = true
 	}
 
 	LaunchedEffect(previewResumed, previewMotionStartedAtNanos, settings.animationIdleTimeout) {

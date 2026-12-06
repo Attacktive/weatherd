@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">자연</string>
 	<string name="sun_color_white">흰색</string>
 	<string name="sun_color_golden">골드</string>
+	<string name="sun_color_soft_yellow">연한 노란색</string>
 	<string name="sun_color_orange">주황색</string>
 	<string name="label_lens_flare">렌즈 플레어</string>
 	<string name="subtitle_lens_flare">태양 주변의 카메라식 빛줄기와 반사 효과</string>

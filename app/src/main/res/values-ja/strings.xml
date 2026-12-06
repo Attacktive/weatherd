@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">自然</string>
 	<string name="sun_color_white">白</string>
 	<string name="sun_color_golden">ゴールド</string>
+	<string name="sun_color_soft_yellow">淡い黄色</string>
 	<string name="sun_color_orange">オレンジ</string>
 	<string name="label_lens_flare">レンズフレア</string>
 	<string name="subtitle_lens_flare">太陽の周囲にカメラ風の光条と反射を表示</string>

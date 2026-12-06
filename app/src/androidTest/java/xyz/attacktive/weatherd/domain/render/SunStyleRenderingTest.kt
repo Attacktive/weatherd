@@ -243,6 +243,42 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
+	fun softYellowHasAWhiteCenterAndYellowGlowInEveryStyle() {
+		val softYellow = SunColorPreset.SOFT_YELLOW
+		val renderer = renderer()
+		renderer.prewarmSunTexture(SunStyle.STARBURST, softYellow)
+
+		val x = (WIDTH * 0.72f).roundToInt()
+		val y = (HEIGHT * 0.17f).roundToInt()
+		for (style in SunStyle.entries) {
+			val params = clearParams().copy(sunStyle = style)
+			val golden = render(params.copy(sunColorPreset = SunColorPreset.GOLDEN), renderer)
+			val soft = render(params.copy(sunColorPreset = softYellow), renderer)
+			try {
+				assertFalse("$style must distinguish Soft yellow from Golden", soft.sameAs(golden))
+
+				val center = soft.getPixel(x, y)
+				assertTrue("$style must retain a bright white core", Color.alpha(center) >= 245 && Color.blue(center) >= 245 && Color.green(center) >= 245 && Color.red(center) >= 245)
+
+				assertTrue(
+					"$style must have a visible yellow shoulder, not an all-white halo",
+					(7..36).any { offset ->
+						val pixel = soft.getPixel(x, y + offset)
+						Color.alpha(pixel) >= 32 && Color.green(pixel) - Color.blue(pixel) >= 18
+					}
+				)
+
+				for (offset in 0..36) {
+					assertEquals("$style opacity must not change with color at offset $offset", Color.alpha(golden.getPixel(x, y + offset)), Color.alpha(soft.getPixel(x, y + offset)))
+				}
+			} finally {
+				golden.recycle()
+				soft.recycle()
+			}
+		}
+	}
+
+	@Test
 	fun classicAndRadiantRetainTheirWarmOrangeCores() {
 		for (style in listOf(SunStyle.CLASSIC, SunStyle.RADIANT)) {
 			val bitmap = render(clearParams().copy(sunStyle = style, sunColorPreset = SunColorPreset.ORANGE))

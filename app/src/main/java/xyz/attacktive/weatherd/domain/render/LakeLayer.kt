@@ -223,7 +223,8 @@ internal class LakeLayer(private val resources: Resources) {
 			Color.rgb(255, 218, 188)
 		}
 
-		SunColorPreset.GOLDEN -> Color.rgb(255, 228, 150)
+		SunColorPreset.GOLDEN -> GOLDEN_SUN_TINT
+		SunColorPreset.SOFT_YELLOW -> SOFT_YELLOW_SUN_TINT
 		SunColorPreset.ORANGE -> Color.rgb(255, 231, 202)
 	}
 

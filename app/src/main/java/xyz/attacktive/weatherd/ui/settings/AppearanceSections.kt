@@ -1181,6 +1181,7 @@ private fun formatSunColor(preset: SunColorPreset) = when (preset) {
 	SunColorPreset.NATURAL -> stringResource(R.string.sun_color_natural)
 	SunColorPreset.WHITE -> stringResource(R.string.sun_color_white)
 	SunColorPreset.GOLDEN -> stringResource(R.string.sun_color_golden)
+	SunColorPreset.SOFT_YELLOW -> stringResource(R.string.sun_color_soft_yellow)
 	SunColorPreset.ORANGE -> stringResource(R.string.sun_color_orange)
 }
 

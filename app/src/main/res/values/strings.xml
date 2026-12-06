@@ -115,6 +115,7 @@
 	<string name="sun_color_natural">Natural</string>
 	<string name="sun_color_white">White</string>
 	<string name="sun_color_golden">Golden</string>
+	<string name="sun_color_soft_yellow">Soft yellow</string>
 	<string name="sun_color_orange">Orange</string>
 	<string name="label_lens_flare">Lens flare</string>
 	<string name="subtitle_lens_flare">Camera-style streak and reflections around the sun</string>

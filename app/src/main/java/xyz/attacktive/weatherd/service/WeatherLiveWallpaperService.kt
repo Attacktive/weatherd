@@ -112,9 +112,9 @@ class WeatherLiveWallpaperService : WallpaperService() {
 					frameRateCap = it.frameRateCap
 					animationIdleTimeout = it.animationIdleTimeout
 					wallpaperScrollingPreferenceEnabled = it.wallpaperScrollingEnabled
-					if (!renderer.isSunTextureReady(it.sunStyle)) {
+					if (!renderer.isSunTextureReady(it.sunStyle, it.sunColorPreset)) {
 						withContext(Dispatchers.Default) {
-							renderer.prewarmSunTexture(it.sunStyle)
+							renderer.prewarmSunTexture(it.sunStyle, it.sunColorPreset)
 						}
 
 						requestImmediateFrame()

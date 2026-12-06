@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">Naturale</string>
 	<string name="sun_color_white">Bianco</string>
 	<string name="sun_color_golden">Dorato</string>
+	<string name="sun_color_soft_yellow">Giallo tenue</string>
 	<string name="sun_color_orange">Arancione</string>
 	<string name="label_lens_flare">Riflesso dell’obiettivo</string>
 	<string name="subtitle_lens_flare">Scie luminose e riflessi in stile fotografico intorno al sole</string>

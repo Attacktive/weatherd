@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">Natürlich</string>
 	<string name="sun_color_white">Weiß</string>
 	<string name="sun_color_golden">Golden</string>
+	<string name="sun_color_soft_yellow">Sanftes Gelb</string>
 	<string name="sun_color_orange">Orange</string>
 	<string name="label_lens_flare">Linsenreflexion</string>
 	<string name="subtitle_lens_flare">Kameraartige Lichtstreifen und Reflexionen um die Sonne</string>

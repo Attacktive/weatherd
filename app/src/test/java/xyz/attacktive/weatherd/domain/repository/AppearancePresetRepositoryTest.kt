@@ -25,6 +25,7 @@ import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
+import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TreeSeason
@@ -37,6 +38,35 @@ class AppearancePresetRepositoryTest {
 
 	private fun TestScope.dataStore(name: String = "preset-settings.preferences_pb"): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile(name)
+	}
+
+	@Test
+	fun `soft yellow survives preset application and leaves legacy golden intact`() = runTest {
+		val softYellow = SunColorPreset.SOFT_YELLOW
+
+		val store = dataStore()
+		val settings = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		assertTrue(presets.create("Golden", AppSettings(sunColorPreset = SunColorPreset.GOLDEN).toAppearancePresetSnapshot()).isSuccess)
+
+		store.edit { it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":27") }
+		val initial = settings.settings.first()
+		settings.update(settingsMutationsBetween(initial, initial.copy(sunColorPreset = softYellow)))
+		val persisted = SettingsRepository(store).settings.first()
+		assertEquals(softYellow, persisted.sunColorPreset)
+
+		assertTrue(presets.create("Soft yellow", persisted.toAppearancePresetSnapshot()).isSuccess)
+
+		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
+		assertEquals(28, bank.getValue("schemaVersion").jsonPrimitive.int)
+
+		val reopened = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.associateBy { it.name }
+		settings.applyAppearancePreset(reopened.getValue("Golden").snapshot)
+		assertEquals(SunColorPreset.GOLDEN, settings.settings.first().sunColorPreset)
+
+		settings.applyAppearancePreset(reopened.getValue("Soft yellow").snapshot)
+		assertEquals(softYellow, settings.settings.first().sunColorPreset)
 	}
 
 	@Test

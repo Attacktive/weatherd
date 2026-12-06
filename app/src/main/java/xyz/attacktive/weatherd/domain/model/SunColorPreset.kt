@@ -4,7 +4,8 @@ enum class SunColorPreset {
 	NATURAL,
 	WHITE,
 	GOLDEN,
-	ORANGE;
+	ORANGE,
+	SOFT_YELLOW;
 
 	companion object {
 		fun fromName(value: String?) = entries.firstOrNull { it.name == value } ?: NATURAL

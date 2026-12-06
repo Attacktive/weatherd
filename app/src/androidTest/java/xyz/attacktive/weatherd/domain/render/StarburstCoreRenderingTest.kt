@@ -12,6 +12,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +20,35 @@ import xyz.attacktive.weatherd.R
 
 @RunWith(AndroidJUnit4::class)
 class StarburstCoreRenderingTest {
+	@Test
+	fun switchingColorKeepsTheCurrentStarburstUntilTheRequestedTextureIsReady() {
+		val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+		val golden = Color.rgb(255, 228, 150)
+		for (softYellowReady in listOf(false, true)) {
+			val layer = StarburstSunLayer(resources, StarburstSunLayer.Textures())
+			layer.prewarm(softYellowReady)
+
+			val before = createBitmap(256, 256)
+			val pending = createBitmap(256, 256)
+			val ready = createBitmap(256, 256)
+			try {
+				layer.draw(Canvas(before), 128f, 128f, 25.6f, golden, 255, 0f, softYellowReady)
+				assertEquals("The prepared starburst must be visible", 255, Color.alpha(before.getPixel(128, 128)))
+
+				layer.draw(Canvas(pending), 128f, 128f, 25.6f, golden, 255, 0f, !softYellowReady)
+				assertTrue("A pending color must still draw the current starburst", before.sameAs(pending))
+
+				layer.prewarm(!softYellowReady)
+				layer.draw(Canvas(ready), 128f, 128f, 25.6f, golden, 255, 0f, !softYellowReady)
+				assertFalse("The requested color must take over after prewarming", pending.sameAs(ready))
+			} finally {
+				before.recycle()
+				pending.recycle()
+				ready.recycle()
+			}
+		}
+	}
+
 	@Test
 	fun innerGlowStaysLocalAndHonorsRequestedOpacity() {
 		val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources

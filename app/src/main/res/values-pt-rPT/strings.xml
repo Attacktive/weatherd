@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">Natural</string>
 	<string name="sun_color_white">Branco</string>
 	<string name="sun_color_golden">Dourado</string>
+	<string name="sun_color_soft_yellow">Amarelo suave</string>
 	<string name="sun_color_orange">Laranja</string>
 	<string name="label_lens_flare">Reflexo da lente</string>
 	<string name="subtitle_lens_flare">Rastos de luz e reflexos de câmara em redor do sol</string>

@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">Naturel</string>
 	<string name="sun_color_white">Blanc</string>
 	<string name="sun_color_golden">Doré</string>
+	<string name="sun_color_soft_yellow">Jaune doux</string>
 	<string name="sun_color_orange">Orange</string>
 	<string name="label_lens_flare">Reflets d’objectif</string>
 	<string name="subtitle_lens_flare">Traînées lumineuses et reflets de type appareil photo autour du soleil</string>

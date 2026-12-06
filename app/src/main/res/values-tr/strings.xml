@@ -92,6 +92,7 @@
 	<string name="sun_color_natural">Doğal</string>
 	<string name="sun_color_white">Beyaz</string>
 	<string name="sun_color_golden">Altın</string>
+	<string name="sun_color_soft_yellow">Yumuşak sarı</string>
 	<string name="sun_color_orange">Turuncu</string>
 	<string name="label_lens_flare">Mercek parlaması</string>
 	<string name="subtitle_lens_flare">Güneşin etrafında kamera tarzı ışık çizgileri ve yansımalar</string>
