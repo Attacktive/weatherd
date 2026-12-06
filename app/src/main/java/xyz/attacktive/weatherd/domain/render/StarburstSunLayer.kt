@@ -77,6 +77,20 @@ internal class StarburstSunLayer(private val resources: Resources, private val t
 			return
 		}
 
+		updateTint(bakedTint, softYellow, tint)
+
+		val phase = (timeSeconds % SWAY_PERIOD_SECONDS) * (2 * PI / SWAY_PERIOD_SECONDS)
+		updateMesh(SWAY_MAX_RADIANS * sin(phase).toFloat())
+
+		paint.alpha = alpha.coerceIn(0, 255)
+		val saved = canvas.save()
+		canvas.translate(centerX, centerY)
+		canvas.scale(reach, reach)
+		canvas.drawBitmapMesh(bitmap, MESH_SIZE, MESH_SIZE, vertices, 0, null, 0, paint)
+		canvas.restoreToCount(saved)
+	}
+
+	private fun updateTint(bakedTint: Boolean, softYellow: Boolean, tint: Int) {
 		val filterTint = when {
 			bakedTint -> 0
 			softYellow && previousTint != 0 -> previousTint
@@ -88,16 +102,6 @@ internal class StarburstSunLayer(private val resources: Resources, private val t
 			paint.colorFilter = if (bakedTint) { null } else { coreWhiteningFilter(filterTint) }
 			previousTint = filterTint
 		}
-
-		val phase = (timeSeconds % SWAY_PERIOD_SECONDS) * (2 * PI / SWAY_PERIOD_SECONDS)
-		updateMesh(SWAY_MAX_RADIANS * sin(phase).toFloat())
-
-		paint.alpha = alpha.coerceIn(0, 255)
-		val saved = canvas.save()
-		canvas.translate(centerX, centerY)
-		canvas.scale(reach, reach)
-		canvas.drawBitmapMesh(bitmap, MESH_SIZE, MESH_SIZE, vertices, 0, null, 0, paint)
-		canvas.restoreToCount(saved)
 	}
 
 	private fun updateMesh(angle: Float) {
