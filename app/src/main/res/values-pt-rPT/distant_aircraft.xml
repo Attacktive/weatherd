@@ -3,6 +3,10 @@
 	<string name="section_sky_details">Detalhes do céu</string>
 	<string name="label_distant_aircraft">Aviões distantes</string>
 	<string name="subtitle_distant_aircraft">Aviões ocasionais a grande altitude com rastos de condensação que desaparecem em céus de bom tempo</string>
+	<string name="label_contrail_style">Estilo dos rastos de condensação</string>
+	<string name="contrail_style_classic">Clássico</string>
+	<string name="contrail_style_trails_only">Apenas rastos</string>
+	<string name="hint_contrail_style">Oculta os aviões e as suas luzes. Ao entardecer, os rastos recentes brilham mais. À noite, não há sobrevoos visíveis.</string>
 	<string name="label_butterflies">Borboletas</string>
 	<string name="subtitle_butterflies">Pequenas borboletas esvoaçam durante o dia quando está bom tempo</string>
 </resources>

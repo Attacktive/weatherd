@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -40,6 +41,98 @@ class DistantAircraftRenderingTest {
 		val disabled = renderAircraft(layer, params.copy(distantAircraftEnabled = false), passStart + 30f)
 		assertEquals(0, nonTransparentPixelCount(disabled))
 		disabled.recycle()
+	}
+
+	@Test
+	fun trailsOnlyBrightensTheDuskTrailHeadAndSoftensTheAgedCore() {
+		val dusk = fairWeatherParams().copy(dayPhase = DayPhase.DUSK)
+		val time = findPassStart() + 30f
+		val frame = DistantAircraftFrame()
+		assertTrue(frame.sample(WIDTH.toFloat(), HEIGHT.toFloat(), time))
+
+		val layer = DistantAircraftLayer()
+		val classic = renderAircraft(layer, dusk, time)
+		val trails = renderAircraft(layer, dusk.copy(contrailStyle = ContrailStyle.TRAILS_ONLY), time)
+
+		try {
+			assertTrue(trailCoreAlpha(trails, frame, 0.75f) > trailCoreAlpha(classic, frame, 0.75f) + 15)
+			assertTrue(trailCoreAlpha(trails, frame, 0.25f) < trailCoreAlpha(classic, frame, 0.25f))
+		} finally {
+			classic.recycle()
+			trails.recycle()
+		}
+	}
+
+	@Test
+	fun trailsOnlyKeepsTheTrailButHidesThePlaneInEveryNonNightPhase() {
+		val time = findPassStart() + 30f
+		val frame = DistantAircraftFrame()
+		assertTrue(frame.sample(WIDTH.toFloat(), HEIGHT.toFloat(), time))
+
+		val aheadX = (frame.planeX + frame.directionX * frame.bodyLength).roundToInt()
+		val aheadY = (frame.planeY + frame.directionY * frame.bodyLength).roundToInt()
+		val layer = DistantAircraftLayer()
+		for (phase in listOf(DayPhase.DAWN, DayPhase.DAY, DayPhase.DUSK)) {
+			val params = fairWeatherParams().copy(dayPhase = phase)
+			val classic = renderAircraft(layer, params, time)
+			val trails = renderAircraft(layer, params.copy(contrailStyle = ContrailStyle.TRAILS_ONLY), time)
+			try {
+				assertTrue("Classic shows the body in $phase", alphaNear(classic, aheadX, aheadY) > 0)
+				assertTrue("Trails only leaves a trail in $phase", trailCoreAlpha(trails, frame, 0.75f) > 0)
+				assertEquals("Trails only hides the body in $phase", 0, alphaNear(trails, aheadX, aheadY))
+			} finally {
+				classic.recycle()
+				trails.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun trailsOnlyWidensTheTrailPerpendicularToItsPath() {
+		val width = 1080
+		val height = 1920
+		val time = findPassStart() + 30f
+		val frame = DistantAircraftFrame()
+		assertTrue(frame.sample(width.toFloat(), height.toFloat(), time))
+
+		val x = frame.trailStartX + (frame.trailEndX - frame.trailStartX) * 0.6875f
+		val y = frame.trailStartY + (frame.trailEndY - frame.trailStartY) * 0.6875f
+		val layer = DistantAircraftLayer()
+		fun paintedWidth(bitmap: Bitmap) = (-16..16).count { offset ->
+			val sampleX = (x - frame.directionY * offset).roundToInt()
+			val sampleY = (y + frame.directionX * offset).roundToInt()
+			Color.alpha(bitmap.getPixel(sampleX, sampleY)) >= 4
+		}
+
+		for (phase in listOf(DayPhase.DAWN, DayPhase.DAY)) {
+			val params = fairWeatherParams().copy(dayPhase = phase)
+			val classic = renderAircraft(layer, params, time, width, height)
+			val trails = renderAircraft(layer, params.copy(contrailStyle = ContrailStyle.TRAILS_ONLY), time, width, height)
+			try {
+				val classicWidth = paintedWidth(classic)
+				val trailsWidth = paintedWidth(trails)
+				assertTrue("Expected a roughly fourfold $phase trail width: Classic=$classicWidth, Trails only=$trailsWidth", trailsWidth.toFloat() / classicWidth in 3.5f..4.8f)
+			} finally {
+				classic.recycle()
+				trails.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun trailsOnlyDoesNotDrawANightFlyby() {
+		val params = fairWeatherParams().copy(dayPhase = DayPhase.NIGHT, contrailStyle = ContrailStyle.TRAILS_ONLY)
+		val layer = DistantAircraftLayer()
+		val passStart = findPassStart()
+		val inFlight = renderAircraft(layer, params, passStart + 30f)
+		val afterExit = renderAircraft(layer, params, passStart + 65f)
+		try {
+			assertEquals("No aircraft or lights during a night flight", 0, nonTransparentPixelCount(inFlight))
+			assertEquals("No lingering night contrail", 0, nonTransparentPixelCount(afterExit))
+		} finally {
+			inFlight.recycle()
+			afterExit.recycle()
+		}
 	}
 
 	@Test
@@ -264,9 +357,20 @@ class DistantAircraftRenderingTest {
 	private fun colorDistance(first: Int, second: Int) =
 		abs(Color.red(first) - Color.red(second)) + abs(Color.green(first) - Color.green(second)) + abs(Color.blue(first) - Color.blue(second))
 
-	private fun renderAircraft(layer: DistantAircraftLayer, params: SceneParams, timeSeconds: Float): Bitmap {
-		val bitmap = createBitmap(WIDTH, HEIGHT)
-		layer.draw(Canvas(bitmap), WIDTH.toFloat(), HEIGHT.toFloat(), params, timeSeconds)
+	private fun trailCoreAlpha(bitmap: Bitmap, frame: DistantAircraftFrame, fraction: Float): Int {
+		val x = (frame.trailStartX + (frame.trailEndX - frame.trailStartX) * fraction).roundToInt()
+		val y = (frame.trailStartY + (frame.trailEndY - frame.trailStartY) * fraction).roundToInt()
+
+		return alphaNear(bitmap, x, y)
+	}
+
+	private fun alphaNear(bitmap: Bitmap, x: Int, y: Int) = (y - 1..y + 1).maxOf { row ->
+		(x - 1..x + 1).maxOf { column -> Color.alpha(bitmap.getPixel(column, row)) }
+	}
+
+	private fun renderAircraft(layer: DistantAircraftLayer, params: SceneParams, timeSeconds: Float, width: Int = WIDTH, height: Int = HEIGHT): Bitmap {
+		val bitmap = createBitmap(width, height)
+		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, timeSeconds)
 
 		return bitmap
 	}

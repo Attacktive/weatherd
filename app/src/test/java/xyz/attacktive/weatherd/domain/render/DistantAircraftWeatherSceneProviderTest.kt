@@ -11,10 +11,12 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.CloudCover
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
@@ -37,7 +39,8 @@ class DistantAircraftWeatherSceneProviderTest {
 			useDeviceLocation = false,
 			manualLatitude = 52.52,
 			manualLongitude = 13.40,
-			distantAircraftEnabled = false
+			distantAircraftEnabled = false,
+			contrailStyle = ContrailStyle.TRAILS_ONLY
 		)
 	)
 
@@ -77,7 +80,9 @@ class DistantAircraftWeatherSceneProviderTest {
 
 		provider.refresh(1_000_000L)
 
-		assertFalse(provider.paramsFor(1_000_030L).distantAircraftEnabled)
+		val live = provider.paramsFor(1_000_030L)
+		assertFalse(live.distantAircraftEnabled)
+		assertEquals(ContrailStyle.TRAILS_ONLY, live.contrailStyle)
 
 		persistedSettings.value = persistedSettings.value.copy(
 			sceneSimulatorEnabled = true,
@@ -86,13 +91,17 @@ class DistantAircraftWeatherSceneProviderTest {
 			sceneSimulatorDayPhase = DayPhase.DAY
 		)
 
-		assertFalse(provider.paramsFor(1_000_060L, debugToolsAvailable = false).distantAircraftEnabled)
+		val simulation = provider.paramsFor(1_000_060L, debugToolsAvailable = false)
+		assertFalse(simulation.distantAircraftEnabled)
+		assertEquals(ContrailStyle.TRAILS_ONLY, simulation.contrailStyle)
 
 		val fallbackState = WeatherSceneState(
-			settings = AppSettings(distantAircraftEnabled = false)
+			settings = AppSettings(distantAircraftEnabled = false, contrailStyle = ContrailStyle.TRAILS_ONLY)
 		)
 
-		assertFalse(provider.paramsFor(1_000_090L, state = fallbackState, debugToolsAvailable = false).distantAircraftEnabled)
+		val fallback = provider.paramsFor(1_000_090L, state = fallbackState, debugToolsAvailable = false)
+		assertFalse(fallback.distantAircraftEnabled)
+		assertEquals(ContrailStyle.TRAILS_ONLY, fallback.contrailStyle)
 	}
 
 	private fun clearSnapshot() = WeatherSnapshot(

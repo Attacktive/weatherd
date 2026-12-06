@@ -3,6 +3,10 @@
 	<string name="section_sky_details">Détails du ciel</string>
 	<string name="label_distant_aircraft">Avions lointains</string>
 	<string name="subtitle_distant_aircraft">Avions occasionnels à haute altitude avec des traînées de condensation qui s’estompent par beau temps</string>
+	<string name="label_contrail_style">Style des traînées de condensation</string>
+	<string name="contrail_style_classic">Classique</string>
+	<string name="contrail_style_trails_only">Traînées seules</string>
+	<string name="hint_contrail_style">Masque les avions et leurs feux. Les traînées récentes brillent davantage au crépuscule. Aucun survol n’est visible la nuit.</string>
 	<string name="label_butterflies">Papillons</string>
 	<string name="subtitle_butterflies">De petits papillons voltigent en journée par beau temps</string>
 </resources>

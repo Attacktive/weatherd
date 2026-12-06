@@ -3,6 +3,10 @@
 	<string name="section_sky_details">Gökyüzü ayrıntıları</string>
 	<string name="label_distant_aircraft">Uzaktaki uçaklar</string>
 	<string name="subtitle_distant_aircraft">Açık havalarda ara sıra yüksek irtifalı uçaklar ve solan yoğunlaşma izleri</string>
+	<string name="label_contrail_style">Yoğunlaşma izi stili</string>
+	<string name="contrail_style_classic">Klasik</string>
+	<string name="contrail_style_trails_only">Yalnızca izler</string>
+	<string name="hint_contrail_style">Uçakları ve ışıklarını gizler. Akşam alacakaranlığında yeni oluşan izler daha parlak görünür. Gece hiçbir uçuş görünmez.</string>
 	<string name="label_butterflies">Kelebekler</string>
 	<string name="subtitle_butterflies">Gündüzleri güzel havalarda küçük kelebekler uçuşur</string>
 </resources>

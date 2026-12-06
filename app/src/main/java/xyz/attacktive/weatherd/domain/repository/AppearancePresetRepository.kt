@@ -22,6 +22,7 @@ import xyz.attacktive.weatherd.domain.model.AppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
@@ -218,6 +219,7 @@ private data class StoredSnapshot(
 	val rainbowSizeScale: Float = 1f,
 	val lensFlareMotionEnabled: Boolean,
 	val distantAircraftEnabled: Boolean = true,
+	val contrailStyle: String = ContrailStyle.CLASSIC.name,
 	val butterfliesEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
 	val birdFlockSize: String = BirdFlockSize.SMALL.name,
@@ -262,6 +264,7 @@ private data class StoredSnapshot(
 		rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 		lensFlareMotionEnabled = lensFlareMotionEnabled,
 		distantAircraftEnabled = distantAircraftEnabled,
+		contrailStyle = enumValue(contrailStyle, ContrailStyle.entries),
 		butterfliesEnabled = butterfliesEnabled,
 		countrysideSmokeEnabled = countrysideSmokeEnabled,
 		birdFlockSize = enumValue(birdFlockSize, BirdFlockSize.entries),
@@ -313,6 +316,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 	lensFlareMotionEnabled = lensFlareMotionEnabled,
 	distantAircraftEnabled = distantAircraftEnabled,
+	contrailStyle = contrailStyle.name,
 	butterfliesEnabled = butterfliesEnabled,
 	countrysideSmokeEnabled = countrysideSmokeEnabled,
 	birdFlockSize = birdFlockSize.name,
@@ -365,7 +369,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 26
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 27
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION
