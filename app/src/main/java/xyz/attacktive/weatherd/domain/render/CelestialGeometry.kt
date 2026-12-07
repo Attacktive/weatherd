@@ -28,13 +28,19 @@ internal fun snapshotSceneTiming(nowEpochSeconds: Long, snapshot: WeatherSnapsho
 internal fun sceneTimingFor(nowEpochSeconds: Long, phase: DayPhase, sunrise: Long?, sunset: Long?, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean, allowsClockFallback: Boolean, fallbackLongitude: Double? = null): SceneTiming {
 	val hasSolarTimes = sunrise != null && sunset != null
 	val progress = dayPhaseProgressFor(nowEpochSeconds, sunrise, sunset, phase, celestialArcEnabled && (hasSolarTimes || allowsClockFallback), fallbackLongitude)
-	val edgeRayPhaseProgress = if (edgeRaysVisible && phase != DayPhase.NIGHT && !celestialArcEnabled && !hasSolarTimes && allowsClockFallback) {
-		dayPhaseProgressFor(nowEpochSeconds, null, null, phase, true, fallbackLongitude)
+	val edgeRayPhaseProgress = if (edgeRaysVisible && !celestialArcEnabled && !hasSolarTimes && allowsClockFallback) {
+		daylightClockProgress(nowEpochSeconds, phase, fallbackLongitude)
 	} else {
 		null
 	}
 
 	return SceneTiming(phase, progress, edgeRayPhaseProgress)
+}
+
+private fun daylightClockProgress(nowEpochSeconds: Long, phase: DayPhase, longitude: Double?) = if (phase == DayPhase.NIGHT) {
+	null
+} else {
+	dayPhaseProgressFor(nowEpochSeconds, null, null, phase, celestialArcEnabled = true, fallbackLongitude = longitude)
 }
 
 internal fun edgeRayProgress(params: SceneParams): Float {
