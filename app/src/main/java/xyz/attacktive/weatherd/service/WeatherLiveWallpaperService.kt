@@ -19,6 +19,7 @@ import android.view.Choreographer
 import android.view.SurfaceHolder
 import androidx.annotation.RequiresApi
 import dagger.hilt.android.AndroidEntryPoint
+import xyz.attacktive.weatherd.diagnostics.Diagnostics
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
@@ -44,6 +45,7 @@ import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 import xyz.attacktive.weatherd.platform.LensFlareMotionSensor
 import xyz.attacktive.weatherd.platform.currentHomeLauncher
 import xyz.attacktive.weatherd.platform.wallpaperScrollingSupportedBy
+import xyz.attacktive.weatherd.util.AppLogger
 
 /**
  * Live wallpaper that animates the shared weather scene.
@@ -59,6 +61,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 	@Inject lateinit var photoBackgroundRepository: PhotoBackgroundRepository
 	@Inject lateinit var lensFlareMotionSensor: LensFlareMotionSensor
 	@Inject lateinit var sceneAnimationRestartController: SceneAnimationRestartController
+	@Inject lateinit var logger: AppLogger
 
 	override fun onCreateEngine(): Engine = SceneEngine()
 
@@ -82,6 +85,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var reportedColors: WallpaperColors? = null
 
 		private val backdropCache = WallpaperBackdropCache<Bitmap>()
+		private val surfaceCanvasSession = WallpaperSurfaceCanvasSession<Canvas>()
 		private var activeParams: SceneParams? = null
 		private var activeSceneState: WeatherSceneState? = null
 		private var paramsComputedAtSecond = 0L
@@ -148,6 +152,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		override fun onVisibilityChanged(visible: Boolean) {
 			this.visible = visible
 			activeParams = null
+			surfaceCanvasSession.resetLockRetryBackoff()
 			weatherRefreshJob?.cancel()
 			choreographer.removeFrameCallback(this)
 			if (!visible) {
@@ -172,6 +177,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
+		override fun onSurfaceCreated(holder: SurfaceHolder) {
+			surfaceCanvasSession.onSurfaceCreated(WallpaperCanvasBackend.HARDWARE)
+		}
+
 		override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
 			this.width = width
 			this.height = height
@@ -187,6 +196,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			choreographer.removeFrameCallback(this)
 			width = 0
 			height = 0
+			surfaceCanvasSession.onSurfaceDestroyed()
 			backdropCache.onSurfaceDestroyed()
 			updateReflectionMotion(false)
 		}
@@ -196,6 +206,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
 		override fun onDestroy() {
 			choreographer.removeFrameCallback(this)
+			surfaceCanvasSession.onSurfaceDestroyed()
 			updateReflectionMotion(false)
 			colorSourceBitmap = null
 			colorExtractionJob?.cancel()
@@ -203,7 +214,14 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		override fun doFrame(frameTimeNanos: Long) {
-			if (!visible) {
+			if (!visible || !surfaceCanvasSession.surfaceAvailable) {
+				return
+			}
+
+			val pendingRetryDelayMillis = surfaceCanvasSession.remainingLockRetryDelayMillis(System.nanoTime())
+			if (pendingRetryDelayMillis > 0L) {
+				choreographer.postFrameCallbackDelayed(this, pendingRetryDelayMillis)
+
 				return
 			}
 
@@ -224,17 +242,29 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			// Use the shared monotonic frame clock while motion is active, then hold its final phase while the wallpaper is settled.
-			drawFrame(frameTimeNanos, timeSeconds, calendarEpochMillis, celebrationEpochMillis, motionActive)
-			scheduleNextFrame(motionActive, frameTimeNanos, calendarEpochMillis)
+			when (drawFrame(frameTimeNanos, timeSeconds, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
+				WallpaperSurfaceDrawResult.POSTED -> scheduleNextFrame(motionActive, frameTimeNanos, calendarEpochMillis)
+				WallpaperSurfaceDrawResult.LOCK_FAILED -> {
+					updateReflectionMotion(false)
+					choreographer.postFrameCallbackDelayed(this, surfaceCanvasSession.lockRetryDelayMillis())
+				}
+
+				WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE, WallpaperSurfaceDrawResult.POST_FAILED -> updateReflectionMotion(false)
+			}
 		}
 
 		private fun requestImmediateFrame() {
-			if (!visible) {
+			if (!visible || !surfaceCanvasSession.surfaceAvailable) {
 				return
 			}
 
 			choreographer.removeFrameCallback(this)
-			choreographer.postFrameCallback(this)
+			val retryDelayMillis = surfaceCanvasSession.remainingLockRetryDelayMillis(System.nanoTime())
+			if (retryDelayMillis > 0L) {
+				choreographer.postFrameCallbackDelayed(this, retryDelayMillis)
+			} else {
+				choreographer.postFrameCallback(this)
+			}
 		}
 
 		private fun restartAnimationWindow() {
@@ -336,16 +366,16 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
-		private fun drawFrame(frameTimeNanos: Long, timeSeconds: Float, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean) {
-			if (width == 0 || height == 0) {
-				return
+		private fun drawFrame(frameTimeNanos: Long, timeSeconds: Float, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean): WallpaperSurfaceDrawResult {
+			val holder = surfaceHolder
+			if (width <= 0 || height <= 0 || !surfaceCanvasSession.surfaceAvailable || holder.surface?.isValid != true) {
+				return WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE
 			}
 
 			val params = currentParams(calendarEpochMillis / 1000L)
 			prepareScenery(params)
 			prepareTrees(params)
 			prepareMoonPhase(params)
-			updateAnimatedMotion(params, frameTimeNanos, motionActive)
 
 			val wallpaperScrollingEnabled = wallpaperScrollingPreferenceEnabled && wallpaperScrollingSupported
 			val sceneWidth = wallpaperSceneWidth(width, wallpaperScrollingEnabled)
@@ -354,24 +384,30 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			requestColorExtraction(current.value)
 			backdropCache.updateTransition(outgoing, current, timeSeconds, motionActive)
 
-			val holder = surfaceHolder
-			var canvas: Canvas? = null
-
-			try {
-				/*
-				 * GPU-composited canvas: bitmap blits and primitives are cheap there, where a software canvas at full resolution can't hold 60fps.
-				 * Falls back if the surface refuses.
-				 */
-				canvas = runCatching { holder.lockHardwareCanvas() }.getOrNull() ?: holder.lockCanvas()
-				if (canvas != null) {
+			/*
+			 * GPU-composited canvas: bitmap blits and primitives are cheap there, where a software canvas at full resolution can't hold 60fps.
+			 * Keep one backend for the surface lifecycle; switching an active Surface between hardware and software locking mixes HwuiContext and CPU BufferQueue state.
+			 */
+			return surfaceCanvasSession.draw(
+				isSurfaceValid = { holder.surface?.isValid == true },
+				lockHardwareCanvas = { holder.lockHardwareCanvas() },
+				lockSoftwareCanvas = { holder.lockCanvas() },
+				unlockCanvasAndPost = { holder.unlockCanvasAndPost(it) },
+				onPostFailure = { backend, failure ->
+					logger.error(WALLPAPER_LOG_TAG, "Failed to post wallpaper canvas (backend=$backend); stopping draws until a new surface is created.", failure)
+					Diagnostics.get(this@WeatherLiveWallpaperService).record(
+						"wallpaper_surface_post_failed",
+						"backend" to backend.name.lowercase(),
+						"exception" to failure.javaClass.simpleName
+					)
+				},
+				nowNanos = { System.nanoTime() },
+				render = { canvas ->
+					updateAnimatedMotion(params, frameTimeNanos, motionActive)
 					val viewportLeft = wallpaperViewportLeft(width, current.width, wallpaperOffsetX, wallpaperScrollingEnabled)
 					drawScene(canvas, current.value, params, timeSeconds, celebrationEpochMillis, viewportLeft, motionActive)
 				}
-			} finally {
-				if (canvas != null) {
-					holder.unlockCanvasAndPost(canvas)
-				}
-			}
+			)
 		}
 
 		private fun updateAnimatedMotion(params: SceneParams, frameTimeNanos: Long, motionActive: Boolean) {
@@ -525,6 +561,8 @@ internal fun wallpaperAnimationActive(timeout: AnimationIdleTimeout, motionStart
 
 	return elapsedNanos < timeout.seconds * NANOS_PER_SECOND
 }
+
+private const val WALLPAPER_LOG_TAG = "WeatherLiveWallpaper"
 
 /** How long a scene flip takes to crossfade — long enough to read as weather moving in, short enough to never lag a glance at the screen. */
 private const val SCENE_FADE_SECONDS = 2.8f
