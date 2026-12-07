@@ -19,6 +19,7 @@ import androidx.core.graphics.withSave
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
+import xyz.attacktive.weatherd.domain.model.SunStyle
 
 internal class LakeLayer(private val resources: Resources) {
 	private val skyReflectionPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
@@ -203,7 +204,7 @@ internal class LakeLayer(private val resources: Resources) {
 	}
 
 	private fun glintVisibility(params: SceneParams): Float {
-		if (!params.sunVisible || params.dayPhase == DayPhase.NIGHT || params.precipitation != null || params.thunder || params.fogDensity > 0f) {
+		if (params.sunStyle == SunStyle.EDGE_RAYS || !params.sunVisible || params.dayPhase == DayPhase.NIGHT || params.precipitation != null || params.thunder || params.fogDensity > 0f) {
 			return 0f
 		}
 

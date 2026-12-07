@@ -20,6 +20,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.repository.LocationRepository
@@ -120,6 +121,35 @@ class OfflineSolarWeatherSceneProviderTest {
 
 		assertEquals(DayPhase.NIGHT, provider.paramsFor(epoch("2026-10-15T00:00:00Z"), state).dayPhase)
 		assertEquals(DayPhase.DAY, provider.paramsFor(epoch("2026-10-15T12:00:00Z"), state).dayPhase)
+	}
+
+	@Test
+	fun `edge rays advance on the fallback clock without putting the night moon on an arc`() {
+		TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+		val state = WeatherSceneState(settings = AppSettings(sunStyle = SunStyle.EDGE_RAYS))
+		val morning = provider.paramsFor(epoch("2026-10-15T09:00:00Z"), state)
+		val afternoon = provider.paramsFor(epoch("2026-10-15T15:00:00Z"), state)
+		val night = provider.paramsFor(epoch("2026-10-15T23:00:00Z"), state)
+
+		assertEquals(SunStyle.EDGE_RAYS, morning.sunStyle)
+		assertEquals(DayPhase.DAY, morning.dayPhase)
+		assertEquals(DayPhase.DAY, afternoon.dayPhase)
+		assertTrue(edgeRayProgress(morning) < edgeRayProgress(afternoon))
+		assertEquals(DayPhase.NIGHT, night.dayPhase)
+		assertEquals(0.5f, night.celestialProgress, 0f)
+		assertEquals(0.72f, celestialXFraction(night), 0f)
+	}
+
+	@Test
+	fun `selecting edge rays at dawn does not advance the background daylight`() {
+		TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+		val dawn = epoch("2026-10-15T06:45:00Z")
+		val classic = provider.paramsFor(dawn, WeatherSceneState(settings = AppSettings(sunVisible = false)))
+		val edge = provider.paramsFor(dawn, WeatherSceneState(settings = AppSettings(sunVisible = false, sunStyle = SunStyle.EDGE_RAYS)))
+
+		assertEquals(DayPhase.DAWN, edge.dayPhase)
+		assertEquals(naturalSkyGradientFor(classic), naturalSkyGradientFor(edge))
+		assertEquals(backdropSignature(classic), backdropSignature(edge))
 	}
 
 	@Test

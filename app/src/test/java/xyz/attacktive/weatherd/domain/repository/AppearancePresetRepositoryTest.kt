@@ -59,7 +59,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Soft yellow", persisted.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
-		assertEquals(28, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val reopened = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.associateBy { it.name }
 		settings.applyAppearancePreset(reopened.getValue("Golden").snapshot)
@@ -67,6 +67,24 @@ class AppearancePresetRepositoryTest {
 
 		settings.applyAppearancePreset(reopened.getValue("Soft yellow").snapshot)
 		assertEquals(softYellow, settings.settings.first().sunColorPreset)
+	}
+
+	@Test
+	fun `reapplying edge rays restores the style without losing the other solar preferences`() = runTest {
+		val store = dataStore()
+		val settings = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		val edge = AppSettings(sunStyle = SunStyle.EDGE_RAYS, sunHorizontalPosition = 0.25f, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO, lensFlareEnabled = true)
+		assertTrue(presets.create("Edge rays", edge.toAppearancePresetSnapshot()).isSuccess)
+
+		val reopened = AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready
+		settings.applyAppearancePreset(reopened.presets.single().snapshot)
+		val restored = SettingsRepository(store).settings.first()
+
+		assertEquals(SunStyle.EDGE_RAYS, restored.sunStyle)
+		assertEquals(0.25f, restored.sunHorizontalPosition, 0.0001f)
+		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, restored.sunbeamMode)
+		assertTrue(restored.lensFlareEnabled)
 	}
 
 	@Test

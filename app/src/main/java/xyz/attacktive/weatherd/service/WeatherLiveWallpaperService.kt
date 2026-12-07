@@ -461,7 +461,9 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				timeSeconds,
 				includeOverlayLabels = false,
 				celebrationEpochMillis = celebrationEpochMillis,
-				allowNewSmokePlumes = motionActive
+				allowNewSmokePlumes = motionActive,
+				viewportWidth = width,
+				viewportLeft = viewportLeft
 			)
 
 			canvas.restoreToCount(saved)

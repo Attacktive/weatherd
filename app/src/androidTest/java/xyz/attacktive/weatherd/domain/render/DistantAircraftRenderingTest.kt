@@ -234,7 +234,7 @@ class DistantAircraftRenderingTest {
 	}
 
 	@Test
-	fun aircraftCrossesInFrontOfEverySunStyleInBothOrientations() {
+	fun aircraftCrossesInFrontOfEverySunDiscInBothOrientations() {
 		val params = fairWeatherParams().copy(
 			celestialProgress = 0.15f,
 			sunColorPreset = SunColorPreset.WHITE,
@@ -251,7 +251,7 @@ class DistantAircraftRenderingTest {
 			val x = frame.planeX.roundToInt()
 			val y = frame.planeY.roundToInt()
 
-			for (style in SunStyle.entries) {
+			for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 				renderer.prewarmSunTexture(style)
 				val styled = params.copy(sunStyle = style)
 				val withoutAircraft = renderScene(renderer, styled.copy(distantAircraftEnabled = false), time, width, height)

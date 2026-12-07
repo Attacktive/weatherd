@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
+import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.WeatherObservation
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
@@ -59,7 +60,6 @@ import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
 import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
-import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.util.AppLogger
@@ -129,8 +129,6 @@ private data class WeatherRefreshFailure(
 	val epochSeconds: Long,
 	val retryDelaySeconds: Long
 )
-
-private data class SceneTiming(val phase: DayPhase, val progress: Float)
 
 internal enum class WeatherRefreshOutcome {
 	REFRESHED,
@@ -616,30 +614,6 @@ class WeatherSceneProvider @Inject constructor(
 		return state.snapshot.takeIf { unknownDeviceFix || target.matchesLocation(state.settings, state.deviceLocation) }
 	}
 
-	private fun snapshotTiming(nowEpochSeconds: Long, snapshot: WeatherSnapshot, celestialArcEnabled: Boolean): SceneTiming {
-		val phase = dayPhaseFor(
-			nowEpochSeconds,
-			snapshot.sunriseEpochSeconds,
-			snapshot.sunsetEpochSeconds,
-			snapshot.observation.isDay,
-			snapshot.observedAtEpochSeconds,
-			snapshot.locationLongitude,
-			snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
-		)
-
-		val completeSolarTimes = snapshot.sunriseEpochSeconds != null && snapshot.sunsetEpochSeconds != null
-		val progress = dayPhaseProgressFor(
-			nowEpochSeconds,
-			snapshot.sunriseEpochSeconds,
-			snapshot.sunsetEpochSeconds,
-			phase,
-			celestialArcEnabled && (!snapshot.isDayAuthoritativeWithoutCompleteSolarTimes || completeSolarTimes),
-			snapshot.locationLongitude
-		)
-
-		return SceneTiming(phase, progress)
-	}
-
 	private fun localTiming(nowEpochSeconds: Long, state: WeatherSceneState): SceneTiming {
 		val settings = state.settings
 		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(settings)
@@ -650,15 +624,8 @@ class WeatherSceneProvider @Inject constructor(
 		val solarTimes = if (latitude != null && longitude != null) { localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude) } else { null }
 
 		val phase = fallbackDayPhase(nowEpochSeconds, solarTimes)
-		val progress = dayPhaseProgressFor(
-			nowEpochSeconds,
-			solarTimes?.sunriseEpochSeconds,
-			solarTimes?.sunsetEpochSeconds,
-			phase,
-			settings.celestialArcEnabled && (solarTimes == null || solarTimes.sunriseEpochSeconds != null)
-		)
 
-		return SceneTiming(phase, progress)
+		return sceneTimingFor(nowEpochSeconds, phase, solarTimes?.sunriseEpochSeconds, solarTimes?.sunsetEpochSeconds, settings.celestialArcEnabled, settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS, allowsClockFallback = solarTimes == null)
 	}
 
 	private fun simulatorTiming(nowEpochSeconds: Long, state: WeatherSceneState, manualWeather: Boolean): SceneTiming {
@@ -668,7 +635,9 @@ class WeatherSceneProvider @Inject constructor(
 
 		val snapshot = matchingSolarSnapshot(state) ?: return localTiming(nowEpochSeconds, state)
 
-		return snapshotTiming(nowEpochSeconds, snapshot, state.settings.celestialArcEnabled)
+		val settings = state.settings
+
+		return snapshotSceneTiming(nowEpochSeconds, snapshot, settings.celestialArcEnabled, settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS)
 	}
 
 	/** The persisted simulator scene, carrying the same display preferences as live weather while replacing its meteorological fields. */
@@ -714,6 +683,7 @@ class WeatherSceneProvider @Inject constructor(
 			lensFlareEnabled = lensFlareEnabled,
 			rainbowSizeScale = rainbowSizeScale,
 			celestialProgress = timing.progress,
+			edgeRayPhaseProgress = timing.edgeRayPhaseProgress,
 			lensFlareMotionEnabled = lensFlareMotionEnabled,
 			distantAircraftEnabled = distantAircraftEnabled,
 			contrailStyle = contrailStyle,
@@ -1006,6 +976,7 @@ class WeatherSceneProvider @Inject constructor(
 			windFactor = 0.2f,
 			moonPhase = moonPhaseFor(nowEpochSeconds),
 			celestialProgress = timing.progress,
+			edgeRayPhaseProgress = timing.edgeRayPhaseProgress,
 			backdropScene = backdropScene,
 			photoRevision = state.photoRevision,
 			precipitationScale = precipitationIntensityScale,

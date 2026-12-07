@@ -43,6 +43,8 @@ import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.SceneMode
+import xyz.attacktive.weatherd.domain.model.SunStyle
+import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
@@ -363,6 +365,44 @@ class SettingsNavigationTest {
 			scrollToSlider(position)
 		} finally {
 			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.CelestialArcEnabled(original.celestialArcEnabled)))
+		}
+	}
+
+	@Test
+	fun edgeRaysSelectionPreservesTheDiscStylePreferences() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, celestialArcEnabled = false, lensFlareEnabled = true, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
+			clickText(R.string.appearance_category_sun)
+			scrollTo(R.string.sun_style_classic)
+			clickText(R.string.sun_style_classic)
+			clickText(R.string.sun_style_edge_rays)
+			waitUntil("Edge rays selected") { runBlocking { repository.settings.first().sunStyle == SunStyle.EDGE_RAYS } }
+
+			scrollTo(R.string.hint_edge_rays)
+			assertAbsent(R.string.label_sunbeams)
+
+			scrollTo(R.string.label_sun_color)
+			assertAbsent(R.string.label_lens_flare)
+
+			scrollTo(R.string.sun_style_edge_rays)
+			clickText(R.string.sun_style_edge_rays)
+			clickText(R.string.sun_style_classic)
+			waitUntil("Classic selected") { runBlocking { repository.settings.first().sunStyle == SunStyle.CLASSIC } }
+
+			scrollToSlider(instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, 25))
+			scrollTo(R.string.label_lens_flare)
+			val restored = repository.settings.first()
+			assertEquals(0.25f, restored.sunHorizontalPosition, 0.0001f)
+			assertEquals(SunbeamMode.CLEAR_SKIES_TOO, restored.sunbeamMode)
+			assertTrue(restored.lensFlareEnabled)
+		} finally {
+			repository.save(original)
 		}
 	}
 

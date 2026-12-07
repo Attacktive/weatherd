@@ -32,8 +32,6 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
-import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
-import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.precipitationIntensity
 
@@ -125,7 +123,8 @@ data class SceneParams(
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	val holidayCelebration: HolidayCelebration = HolidayCelebration.NONE,
-	val birthdayGreeting: String = ""
+	val birthdayGreeting: String = "",
+	val edgeRayPhaseProgress: Float? = null
 )
 
 /** The two overlay text lines — the current weather ("Rain · 10°") and the place name — each omissible on its own. */
@@ -147,7 +146,9 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		else -> params.celestialProgress
 	}
 
-	val glowFollowsPosition = usesTwilightGlow && (params.dayPhase != DayPhase.DAWN || dawnDaylightStrength(params.celestialProgress) < 1f)
+	val canShowPositionedGlow = usesTwilightGlow && (params.dayPhase != DayPhase.DAWN || dawnDaylightStrength(params.celestialProgress) < 1f)
+	val unpositionedSunStyle = canShowPositionedGlow && params.sunVisible && params.sunStyle == SunStyle.EDGE_RAYS
+	val glowFollowsPosition = canShowPositionedGlow && !unpositionedSunStyle
 	val backdropSunHorizontalPosition = if (glowFollowsPosition && !params.celestialArcEnabled) {
 		params.sunHorizontalPosition
 	} else {
@@ -167,6 +168,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		cloudCountScale = 1f,
 		moonPhase = 0f,
 		celestialProgress = backdropCelestialProgress,
+		edgeRayPhaseProgress = null,
 		sunHorizontalPosition = backdropSunHorizontalPosition,
 		celestialArcEnabled = glowFollowsPosition && params.celestialArcEnabled,
 		customSkyGradient = backdropCustomSkyGradient,
@@ -181,7 +183,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		moonSizeScale = 1f,
 		moonOpacity = 1f,
 		sunColorPreset = SunColorPreset.NATURAL,
-		sunStyle = SunStyle.CLASSIC,
+		sunStyle = if (unpositionedSunStyle) { SunStyle.EDGE_RAYS } else { SunStyle.CLASSIC },
 		sunbeamMode = SunbeamMode.THROUGH_CLOUDS,
 		lensFlareEnabled = true,
 		rainbowSizeScale = 1f,
@@ -314,15 +316,8 @@ fun sceneParamsFor(
 ): SceneParams {
 	val observation = snapshot.observation
 	val condition = observation.condition
-	val dayPhase = dayPhaseFor(
-		nowEpochSeconds = nowEpochSeconds,
-		sunriseEpochSeconds = snapshot.sunriseEpochSeconds,
-		sunsetEpochSeconds = snapshot.sunsetEpochSeconds,
-		isDay = observation.isDay,
-		observedAtEpochSeconds = snapshot.observedAtEpochSeconds,
-		fallbackLongitude = snapshot.locationLongitude,
-		isDayAuthoritativeWithoutCompleteSolarTimes = snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
-	)
+	val timing = snapshotSceneTiming(nowEpochSeconds, snapshot, celestialArcEnabled, sunVisible && sunStyle == SunStyle.EDGE_RAYS)
+	val dayPhase = timing.phase
 
 	val cloudLayers = observation.cloudCover.layers?.let {
 		SceneCloudLayers(
@@ -369,14 +364,8 @@ fun sceneParamsFor(
 		sunStyle = sunStyle,
 		sunbeamMode = sunbeamMode,
 		moonPhase = moonPhaseFor(nowEpochSeconds),
-		celestialProgress = dayPhaseProgressFor(
-			nowEpochSeconds,
-			snapshot.sunriseEpochSeconds,
-			snapshot.sunsetEpochSeconds,
-			dayPhase,
-			celestialArcEnabled && !(snapshot.isDayAuthoritativeWithoutCompleteSolarTimes && (snapshot.sunriseEpochSeconds == null || snapshot.sunsetEpochSeconds == null)),
-			snapshot.locationLongitude
-		),
+		celestialProgress = timing.progress,
+		edgeRayPhaseProgress = timing.edgeRayPhaseProgress,
 		backdropScene = backdropScene,
 		photoRevision = photoRevision,
 		overlayLabels = overlayLabels,

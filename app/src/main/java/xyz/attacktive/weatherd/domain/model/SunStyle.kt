@@ -3,5 +3,6 @@ package xyz.attacktive.weatherd.domain.model
 enum class SunStyle {
 	CLASSIC,
 	RADIANT,
-	STARBURST
+	STARBURST,
+	EDGE_RAYS
 }

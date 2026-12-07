@@ -243,14 +243,14 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
-	fun softYellowHasAWhiteCenterAndYellowGlowInEveryStyle() {
+	fun softYellowHasAWhiteCenterAndYellowGlowInEveryDiscStyle() {
 		val softYellow = SunColorPreset.SOFT_YELLOW
 		val renderer = renderer()
 		renderer.prewarmSunTexture(SunStyle.STARBURST, softYellow)
 
 		val x = (WIDTH * 0.72f).roundToInt()
 		val y = (HEIGHT * 0.17f).roundToInt()
-		for (style in SunStyle.entries) {
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style)
 			val golden = render(params.copy(sunColorPreset = SunColorPreset.GOLDEN), renderer)
 			val soft = render(params.copy(sunColorPreset = softYellow), renderer)
@@ -339,6 +339,7 @@ class SunStyleRenderingTest {
 			clearParams().copy(sunStyle = SunStyle.RADIANT, sunColorPreset = SunColorPreset.WHITE),
 			clearParams().copy(sunStyle = SunStyle.STARBURST, sunColorPreset = SunColorPreset.ORANGE),
 			clearParams().copy(sunStyle = SunStyle.STARBURST, sunColorPreset = SunColorPreset.WHITE),
+			clearParams().copy(sunStyle = SunStyle.EDGE_RAYS),
 			clearParams()
 		)
 
@@ -358,8 +359,8 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
-	fun sunStylesKeepProceduralLensFlarePreferenceAndIndependentMotion() {
-		for (style in SunStyle.entries) {
+	fun sunDiscStylesKeepProceduralLensFlarePreferenceAndIndependentMotion() {
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style, lensFlareMotionEnabled = true)
 			val disabled = render(params)
 			val enabled = render(params.copy(lensFlareEnabled = true))

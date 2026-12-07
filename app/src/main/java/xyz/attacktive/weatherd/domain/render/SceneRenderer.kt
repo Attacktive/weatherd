@@ -97,6 +97,7 @@ class SceneRenderer private constructor(
 	private val seasonalCelebration by lazy(LazyThreadSafetyMode.NONE) { SeasonalCelebrationLayer() }
 	private val radiantSun = RadiantSunLayer(resources)
 	private val starburstSun = StarburstSunLayer(resources)
+	private val sunEdgeRays by lazy(LazyThreadSafetyMode.NONE) { SunEdgeRayLayer() }
 	private val sunGlare by lazy(LazyThreadSafetyMode.NONE) { SunGlareLayer(resources) }
 	private val sunlitMotes = SunlitMoteLayer()
 	private val moonLayer = MoonLayer(resources)
@@ -307,7 +308,7 @@ class SceneRenderer private constructor(
 	fun prewarmMoonPhase(moonPhase: Float) = moonLayer.prewarm(moonPhase)
 
 	fun isSunTextureReady(style: SunStyle, color: SunColorPreset) = when (style) {
-		SunStyle.CLASSIC -> true
+		SunStyle.CLASSIC, SunStyle.EDGE_RAYS -> true
 		SunStyle.RADIANT -> radiantSun.textureReady
 		SunStyle.STARBURST -> starburstSun.isTextureReady(color == SunColorPreset.SOFT_YELLOW)
 	}
@@ -315,7 +316,7 @@ class SceneRenderer private constructor(
 	/** Decodes only the selected sun artwork off the render thread after the user opts in. */
 	fun prewarmSunTexture(style: SunStyle, color: SunColorPreset = SunColorPreset.NATURAL) {
 		when (style) {
-			SunStyle.CLASSIC -> Unit
+			SunStyle.CLASSIC, SunStyle.EDGE_RAYS -> Unit
 			SunStyle.RADIANT -> radiantSun.prewarm()
 			SunStyle.STARBURST -> starburstSun.prewarm(color == SunColorPreset.SOFT_YELLOW)
 		}
@@ -362,7 +363,9 @@ class SceneRenderer private constructor(
 		timeSeconds: Float,
 		includeOverlayLabels: Boolean = true,
 		celebrationEpochMillis: Long = System.currentTimeMillis(),
-		allowNewSmokePlumes: Boolean = true
+		allowNewSmokePlumes: Boolean = true,
+		viewportWidth: Int = width,
+		viewportLeft: Float = 0f
 	) {
 		rainCloudClip.boundary.reset(width.toFloat(), height.toFloat())
 		prepareSunShaftFrame(width, height, params, timeSeconds)
@@ -407,7 +410,11 @@ class SceneRenderer private constructor(
 		}
 
 		if (showsCelestialBody(params)) {
-			drawCelestialBody(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
+			if (params.dayPhase != DayPhase.NIGHT && params.sunStyle == SunStyle.EDGE_RAYS) {
+				drawSunEdgeRays(canvas, viewportWidth.toFloat(), h, viewportLeft, params)
+			} else {
+				drawCelestialBody(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
+			}
 		}
 
 		// Aircraft cross in front of the sun, while the cloud layers below can still obscure them.
@@ -650,24 +657,27 @@ class SceneRenderer private constructor(
 		val horizonGlowAlpha = warmHorizonGlowAlpha(params.dayPhase, params.celestialProgress)
 		if (horizonGlowAlpha > 0 && showsCelestialBody(params)) {
 			val glow = sunColor(params.dayPhase, SunColorPreset.NATURAL)
-			val centerX = width * celestialXFraction(params)
-			val centerY = height * celestialYFraction(params)
-			val radius = min(width, height) * TWILIGHT_SKY_GLOW_RADIUS
+			if (!params.sunVisible || params.sunStyle != SunStyle.EDGE_RAYS) {
+				val centerX = width * celestialXFraction(params)
+				val centerY = height * celestialYFraction(params)
+				val radius = min(width, height) * TWILIGHT_SKY_GLOW_RADIUS
 
-			paint.shader = RadialGradient(
-				centerX,
-				centerY,
-				radius,
-				intArrayOf(
-					withAlpha(lighten(glow, 0.18f), (horizonGlowAlpha * TWILIGHT_SKY_GLOW_INNER_ALPHA_SCALE).roundToInt()),
-					withAlpha(glow, (horizonGlowAlpha * TWILIGHT_SKY_GLOW_MIDDLE_ALPHA_SCALE).roundToInt()),
-					withAlpha(glow, 0)
-				),
-				floatArrayOf(0f, TWILIGHT_SKY_GLOW_MIDDLE_STOP, 1f),
-				Shader.TileMode.CLAMP
-			)
+				paint.shader = RadialGradient(
+					centerX,
+					centerY,
+					radius,
+					intArrayOf(
+						withAlpha(lighten(glow, 0.18f), (horizonGlowAlpha * TWILIGHT_SKY_GLOW_INNER_ALPHA_SCALE).roundToInt()),
+						withAlpha(glow, (horizonGlowAlpha * TWILIGHT_SKY_GLOW_MIDDLE_ALPHA_SCALE).roundToInt()),
+						withAlpha(glow, 0)
+					),
+					floatArrayOf(0f, TWILIGHT_SKY_GLOW_MIDDLE_STOP, 1f),
+					Shader.TileMode.CLAMP
+				)
 
-			canvas.drawCircle(centerX, centerY, radius, paint)
+				canvas.drawCircle(centerX, centerY, radius, paint)
+			}
+
 			paint.shader = LinearGradient(0f, height * 0.55f, 0f, height, withAlpha(glow, 0), withAlpha(glow, horizonGlowAlpha), Shader.TileMode.CLAMP)
 			canvas.drawRect(0f, height * 0.55f, width, height, paint)
 			paint.shader = null
@@ -1603,6 +1613,38 @@ class SceneRenderer private constructor(
 		}
 	}
 
+	private fun drawSunEdgeRays(canvas: Canvas, width: Float, height: Float, viewportLeft: Float, params: SceneParams) {
+		if (!params.sunVisible || params.fogDensity > 0f || params.thunder) {
+			return
+		}
+
+		val phaseProgress = params.edgeRayPhaseProgress ?: params.celestialProgress
+		val phaseOpacity = if (params.dayPhase == DayPhase.DAWN) {
+			dawnSunriseStrength(phaseProgress)
+		} else {
+			sunVisibility(params.dayPhase, phaseProgress)
+		}
+
+		val opacity = phaseOpacity * sunShaftDeckFade(observedOpaqueCloudiness(params))
+		if (opacity <= 0f) {
+			return
+		}
+
+		val tint = if (params.sunColorPreset == SunColorPreset.NATURAL) {
+			val warmth = when (params.dayPhase) {
+				DayPhase.DAWN -> 1f - dawnDaylightStrength(phaseProgress)
+				DayPhase.DUSK -> duskWarmStrength(phaseProgress)
+				else -> 0f
+			}
+
+			lerpColor(Color.WHITE, sunColor(params.dayPhase, SunColorPreset.NATURAL), warmth)
+		} else {
+			sunColor(params.dayPhase, params.sunColorPreset)
+		}
+
+		sunEdgeRays.draw(canvas, width, height, viewportLeft, params, tint, opacity)
+	}
+
 	private fun drawMoon(canvas: Canvas, width: Float, height: Float, span: Float, centerX: Float, centerY: Float, params: SceneParams, pulse: Float, timeSeconds: Float) {
 		val phaseIndex = moonLayer.phaseIndexFor(params.moonPhase)
 		val preparedMoon = frameMoon ?: return
@@ -2094,7 +2136,7 @@ class SceneRenderer private constructor(
 		val flockSize = birdFrame.flockSize
 		val originalY = height * birdFrame.heightFraction
 		val sunHeight = celestialYFraction(params)
-		val visibility = if (params.sunVisible) {
+		val visibility = if (params.sunVisible && params.sunStyle != SunStyle.EDGE_RAYS) {
 			sunVisibility(params.dayPhase, params.celestialProgress)
 		} else {
 			0f
@@ -2385,10 +2427,16 @@ class SceneRenderer private constructor(
 			return null
 		}
 
+		val sunX = if (params.sunVisible && params.sunStyle == SunStyle.EDGE_RAYS) {
+			edgeRaySourceX(edgeRayProgress(params))
+		} else {
+			celestialXFraction(params)
+		}
+
 		return CloudLayer.CumulusShadow(
 			lower = lower,
 			upper = upper,
-			sourceOffsetX = width * (celestialXFraction(params) - 0.5f) * CUMULUS_CAST_SHADOW_HORIZONTAL_PROJECTION,
+			sourceOffsetX = width * (sunX - 0.5f) * CUMULUS_CAST_SHADOW_HORIZONTAL_PROJECTION,
 			sourceOffsetY = cumulusCastShadowOffsetY(width, height),
 			strength = strength
 		)
@@ -3235,6 +3283,7 @@ class SceneRenderer private constructor(
 
 	private fun canDrawSunLightShafts(params: SceneParams) =
 		params.sunbeamMode != SunbeamMode.OFF &&
+		params.sunStyle != SunStyle.EDGE_RAYS &&
 		params.sunVisible &&
 		params.dayPhase != DayPhase.NIGHT &&
 		params.precipitation == null &&
@@ -4515,10 +4564,10 @@ private fun showsCelestialBody(params: SceneParams) = if (params.dayPhase == Day
 private fun cloudSizeScale(params: SceneParams) = normalizeCloudSizeScale(params.cloudSizeScale)
 
 /** The scattered-cloud air wash belongs to the visible sun and never appears at night. */
-internal fun showsSunVeil(params: SceneParams) = params.sunVisible && params.dayPhase != DayPhase.NIGHT
+internal fun showsSunVeil(params: SceneParams) = params.sunStyle != SunStyle.EDGE_RAYS && params.sunVisible && params.dayPhase != DayPhase.NIGHT
 
 /** A heavy dry deck still transmits a broad patch of daylight even when the solar limb itself is no longer visible. */
-private fun showsOvercastSunTransmission(params: SceneParams) = params.sunVisible && params.dayPhase != DayPhase.NIGHT && params.precipitation == null && params.fogDensity <= 0f && !params.thunder && observedOpaqueCloudiness(params) > CLOUD_DECK_THRESHOLD
+private fun showsOvercastSunTransmission(params: SceneParams) = params.sunStyle != SunStyle.EDGE_RAYS && params.sunVisible && params.dayPhase != DayPhase.NIGHT && params.precipitation == null && params.fogDensity <= 0f && !params.thunder && observedOpaqueCloudiness(params) > CLOUD_DECK_THRESHOLD
 
 /** Blue-sky cloud edges retain their ray strength until the final transition to overcast. */
 internal fun sunShaftDeckFade(cloudiness: Float) = unlerp(CLOUD_DECK_THRESHOLD, SUN_SHAFT_FADE_START_CLOUDINESS, cloudiness).coerceIn(0f, 1f)
@@ -4527,7 +4576,7 @@ internal fun sunShaftDeckFade(cloudiness: Float) = unlerp(CLOUD_DECK_THRESHOLD, 
 internal fun showsDirectSun(params: SceneParams) = params.sunVisible && params.dayPhase != DayPhase.NIGHT && params.precipitation == null && params.fogDensity <= 0f && !params.thunder && observedOpaqueCloudiness(params) <= DIRECT_SUN_MAX_CLOUDINESS
 
 /** Prismatic optics require the lens-flare preference and a direct, fair-weather sun. */
-internal fun showsRainbow(params: SceneParams) = params.lensFlareEnabled && showsDirectSun(params)
+internal fun showsRainbow(params: SceneParams) = params.sunStyle != SunStyle.EDGE_RAYS && params.lensFlareEnabled && showsDirectSun(params)
 
 /**
  * Whether sensor-driven lens flare reflections can currently be drawn.

@@ -4,5 +4,7 @@
 	<string name="sun_style_classic">经典</string>
 	<string name="sun_style_radiant">光芒</string>
 	<string name="sun_style_starburst">星芒</string>
+	<string name="sun_style_edge_rays">屏幕边缘光束</string>
 	<string name="hint_radiant_sun">图片包含固定的光晕和反射。镜头光晕控制额外效果。</string>
+	<string name="hint_edge_rays">光束随时间沿屏幕边缘移动，不显示日轮。</string>
 </resources>

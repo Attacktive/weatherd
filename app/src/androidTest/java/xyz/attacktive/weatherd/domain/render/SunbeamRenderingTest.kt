@@ -49,8 +49,8 @@ class SunbeamRenderingTest {
 	}
 
 	@Test
-	fun clearSkyRequiresExplicitOptInAndRetainsTheSunInBothStyles() {
-		for (style in SunStyle.entries) {
+	fun clearSkyBeamsRequireExplicitOptInAndRetainTheSunDisc() {
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style)
 			val off = render(params.copy(sunbeamMode = SunbeamMode.OFF))
 			val through = render(params)
@@ -69,8 +69,8 @@ class SunbeamRenderingTest {
 	}
 
 	@Test
-	fun clearSkyGlareExtendsAboveAndBelowTheSolarSourceInBothStyles() {
-		for (style in SunStyle.entries) {
+	fun clearSkyGlareExtendsAboveAndBelowTheSolarDisc() {
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style)
 			val off = render(params.copy(sunbeamMode = SunbeamMode.OFF))
 			val active = render(params.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
@@ -206,7 +206,7 @@ class SunbeamRenderingTest {
 
 	@Test
 	fun highOnlyCirrusDoesNotSuppressClearSkyRays() {
-		for (style in SunStyle.entries) {
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(cloudiness = 0.6f, cloudLayers = SceneCloudLayers(low = 0f, mid = 0f, high = 0.6f), sunStyle = style)
 			val off = render(params.copy(sunbeamMode = SunbeamMode.OFF))
 			val clear = render(params.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))

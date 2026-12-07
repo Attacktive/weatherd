@@ -477,51 +477,58 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 
 	AnimatedVisibility(visible = settings.sunVisible) {
 		Column {
+			val edgeRays = settings.sunStyle == SunStyle.EDGE_RAYS
+
 			Spacer(modifier = Modifier.height(12.dp))
 			SunStylePicker(settings = settings, defaults = defaults, onSave = onSave)
-			Spacer(modifier = Modifier.height(12.dp))
-			SunbeamsPicker(settings = settings, defaults = defaults, onSave = onSave)
+			if (!edgeRays) {
+				Spacer(modifier = Modifier.height(12.dp))
+				SunbeamsPicker(settings = settings, defaults = defaults, onSave = onSave)
+			}
+
 			Spacer(modifier = Modifier.height(12.dp))
 			SunSizeSlider(settings = settings, defaults = defaults, onSave = onSave)
-			if (!settings.celestialArcEnabled) {
+			if (!edgeRays && !settings.celestialArcEnabled) {
 				Spacer(modifier = Modifier.height(12.dp))
 				SunHorizontalPositionSlider(settings = settings, defaults = defaults, onSave = onSave)
 			}
 
 			Spacer(modifier = Modifier.height(12.dp))
 			SunColorPicker(settings = settings, defaults = defaults, onSave = onSave)
-			Spacer(modifier = Modifier.height(12.dp))
+			if (!edgeRays) {
+				Spacer(modifier = Modifier.height(12.dp))
 
-			ToggleSetting(
-				label = stringResource(R.string.label_lens_flare),
-				subtitle = stringResource(R.string.subtitle_lens_flare),
-				checked = settings.lensFlareEnabled,
-				onToggle = { onSave(settings.copy(lensFlareEnabled = it)) }
-			)
+				ToggleSetting(
+					label = stringResource(R.string.label_lens_flare),
+					subtitle = stringResource(R.string.subtitle_lens_flare),
+					checked = settings.lensFlareEnabled,
+					onToggle = { onSave(settings.copy(lensFlareEnabled = it)) }
+				)
 
-			AnimatedVisibility(visible = settings.lensFlareEnabled) {
-				Column {
-					Spacer(modifier = Modifier.height(12.dp))
+				AnimatedVisibility(visible = settings.lensFlareEnabled) {
+					Column {
+						Spacer(modifier = Modifier.height(12.dp))
 
-					PercentageSlider(
-						label = R.string.label_rainbow_size,
-						value = settings.rainbowSizeScale,
-						defaultValue = defaults.rainbowSizeScale,
-						valueRange = RAINBOW_SIZE_SCALE_RANGE,
-						lowLabel = R.string.sun_size_small,
-						highLabel = R.string.sun_size_large,
-						onCommit = { onSave(settings.copy(rainbowSizeScale = it)) }
-					)
+						PercentageSlider(
+							label = R.string.label_rainbow_size,
+							value = settings.rainbowSizeScale,
+							defaultValue = defaults.rainbowSizeScale,
+							valueRange = RAINBOW_SIZE_SCALE_RANGE,
+							lowLabel = R.string.sun_size_small,
+							highLabel = R.string.sun_size_large,
+							onCommit = { onSave(settings.copy(rainbowSizeScale = it)) }
+						)
+					}
 				}
-			}
 
-			ToggleSetting(
-				label = stringResource(R.string.label_lens_flare_motion),
-				subtitle = motionSubtitle,
-				checked = settings.lensFlareMotionEnabled,
-				onToggle = { onSave(settings.copy(lensFlareMotionEnabled = it)) },
-				enabled = motionSupported && settings.lensFlareEnabled
-			)
+				ToggleSetting(
+					label = stringResource(R.string.label_lens_flare_motion),
+					subtitle = motionSubtitle,
+					checked = settings.lensFlareMotionEnabled,
+					onToggle = { onSave(settings.copy(lensFlareMotionEnabled = it)) },
+					enabled = motionSupported && settings.lensFlareEnabled
+				)
+			}
 		}
 	}
 }
@@ -605,8 +612,10 @@ private fun SunStylePicker(settings: AppSettings, defaults: AppSettings, onSave:
 		}
 	}
 
-	if (settings.sunStyle == SunStyle.RADIANT) {
-		HintText(stringResource(R.string.hint_radiant_sun))
+	when (settings.sunStyle) {
+		SunStyle.RADIANT -> HintText(stringResource(R.string.hint_radiant_sun))
+		SunStyle.EDGE_RAYS -> HintText(stringResource(R.string.hint_edge_rays))
+		else -> Unit
 	}
 }
 
@@ -1152,6 +1161,7 @@ internal fun formatSunStyle(style: SunStyle) = when (style) {
 	SunStyle.CLASSIC -> stringResource(R.string.sun_style_classic)
 	SunStyle.RADIANT -> stringResource(R.string.sun_style_radiant)
 	SunStyle.STARBURST -> stringResource(R.string.sun_style_starburst)
+	SunStyle.EDGE_RAYS -> stringResource(R.string.sun_style_edge_rays)
 }
 
 @Composable

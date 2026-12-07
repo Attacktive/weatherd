@@ -4,5 +4,7 @@
 	<string name="sun_style_classic">클래식</string>
 	<string name="sun_style_radiant">빛나는 태양</string>
 	<string name="sun_style_starburst">별빛 광채</string>
+	<string name="sun_style_edge_rays">화면 가장자리 햇살</string>
 	<string name="hint_radiant_sun">이미지에 고정된 빛과 반사가 포함되어 있습니다. 렌즈 플레어는 추가 효과를 제어합니다.</string>
+	<string name="hint_edge_rays">태양은 보이지 않고 햇살이 시간대에 따라 화면 가장자리를 따라 움직입니다.</string>
 </resources>

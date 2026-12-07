@@ -1,9 +1,54 @@
 package xyz.attacktive.weatherd.domain.render
 
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.SunStyle
+import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
+import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
+import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
 
 private const val NIGHT_ARC_START_X = 0.10f
 private const val NIGHT_ARC_WIDTH = 0.80f
+
+internal data class SceneTiming(val phase: DayPhase, val progress: Float, val edgeRayPhaseProgress: Float? = null)
+
+internal fun snapshotSceneTiming(nowEpochSeconds: Long, snapshot: WeatherSnapshot, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean): SceneTiming {
+	val phase = dayPhaseFor(
+		nowEpochSeconds,
+		snapshot.sunriseEpochSeconds,
+		snapshot.sunsetEpochSeconds,
+		snapshot.observation.isDay,
+		snapshot.observedAtEpochSeconds,
+		snapshot.locationLongitude,
+		snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
+	)
+
+	return sceneTimingFor(nowEpochSeconds, phase, snapshot.sunriseEpochSeconds, snapshot.sunsetEpochSeconds, celestialArcEnabled, edgeRaysVisible, !snapshot.isDayAuthoritativeWithoutCompleteSolarTimes, snapshot.locationLongitude)
+}
+
+internal fun sceneTimingFor(nowEpochSeconds: Long, phase: DayPhase, sunrise: Long?, sunset: Long?, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean, allowsClockFallback: Boolean, fallbackLongitude: Double? = null): SceneTiming {
+	val hasSolarTimes = sunrise != null && sunset != null
+	val progress = dayPhaseProgressFor(nowEpochSeconds, sunrise, sunset, phase, celestialArcEnabled && (hasSolarTimes || allowsClockFallback), fallbackLongitude)
+	val edgeRayPhaseProgress = if (edgeRaysVisible && phase != DayPhase.NIGHT && !celestialArcEnabled && !hasSolarTimes && allowsClockFallback) {
+		dayPhaseProgressFor(nowEpochSeconds, null, null, phase, true, fallbackLongitude)
+	} else {
+		null
+	}
+
+	return SceneTiming(phase, progress, edgeRayPhaseProgress)
+}
+
+internal fun edgeRayProgress(params: SceneParams): Float {
+	val progress = (params.edgeRayPhaseProgress ?: params.celestialProgress).coerceIn(0f, 1f)
+
+	return when (params.dayPhase) {
+		DayPhase.DAWN -> 0.10f * progress
+		DayPhase.DAY -> 0.10f + 0.78f * progress + 0.24f * progress * (1f - progress)
+		DayPhase.DUSK -> 0.88f + 0.12f * (progress / 0.6f).coerceAtMost(1f)
+		DayPhase.NIGHT -> 0f
+	}
+}
+
+internal fun edgeRaySourceX(progress: Float) = -0.14f + 1.28f * progress
 
 internal fun nightArcProgressAtX(x: Float) = ((x - NIGHT_ARC_START_X) / NIGHT_ARC_WIDTH).coerceIn(0f, 1f)
 

@@ -4,5 +4,7 @@
 	<string name="sun_style_classic">Clásico</string>
 	<string name="sun_style_radiant">Radiante</string>
 	<string name="sun_style_starburst">Destello estelar</string>
+	<string name="sun_style_edge_rays">Rayos en el borde</string>
 	<string name="hint_radiant_sun">La imagen incluye brillo y reflejos fijos. El destello de lente controla los efectos adicionales.</string>
+	<string name="hint_edge_rays">Los rayos se desplazan por el borde de la pantalla según la hora del día, sin que se vea el disco solar.</string>
 </resources>

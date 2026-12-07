@@ -23,14 +23,14 @@ import xyz.attacktive.weatherd.domain.model.SunbeamMode
 @RunWith(AndroidJUnit4::class)
 class SunlitMoteRenderingTest {
 	@Test
-	fun everySunStyleIlluminatesMotesWithBeamsAndFlareOff() {
+	fun everySunDiscIlluminatesMotesWithBeamsAndFlareOff() {
 		val context = InstrumentationRegistry.getInstrumentation().targetContext
 		val renderer = SceneRenderer(context.resources)
 		val field = SunlitMoteField()
 		val params = SceneParams(DayPhase.DAWN, 0f, 0f, null, false, 0f, celestialProgress = 0.15f, sunbeamMode = SunbeamMode.OFF, lensFlareEnabled = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
 		for ((width, height) in listOf(360 to 780, 780 to 360)) {
 			field.update(360f, width * 0.72f, height * celestialHeightFraction(DayPhase.DAWN, 0.15f), 38.88f, 12f)
-			for (style in SunStyle.entries) {
+			for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 				renderer.prewarmSunTexture(style)
 				val bitmap = createBitmap(width, height)
 				try {

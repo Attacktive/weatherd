@@ -4,5 +4,7 @@
 	<string name="sun_style_classic">Classic</string>
 	<string name="sun_style_radiant">Radiant</string>
 	<string name="sun_style_starburst">Starburst</string>
+	<string name="sun_style_edge_rays">Edge rays</string>
 	<string name="hint_radiant_sun">The image includes fixed glow and reflections. Lens flare controls additional effects.</string>
+	<string name="hint_edge_rays">Rays move along the screen edge with the time of day, without a visible sun disc.</string>
 </resources>

@@ -136,7 +136,8 @@ fun debugSceneParams(
 	birthdayGreeting: String = "",
 	backdropScene: BackdropScene = BackdropScene.NONE,
 	photoRevision: Int = 0,
-	overlayLabels: OverlayLabels? = null
+	overlayLabels: OverlayLabels? = null,
+	edgeRayPhaseProgress: Float? = null
 ) = SceneParams(
 	dayPhase = dayPhase,
 	cloudiness = preset.cloudiness,
@@ -170,6 +171,7 @@ fun debugSceneParams(
 	lensFlareEnabled = lensFlareEnabled,
 	rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 	celestialProgress = celestialProgress,
+	edgeRayPhaseProgress = edgeRayPhaseProgress,
 	backdropScene = backdropScene,
 	photoRevision = photoRevision,
 	overlayLabels = overlayLabels,

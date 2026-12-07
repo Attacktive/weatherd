@@ -1294,7 +1294,7 @@ class WeatherSceneProviderTest {
 
 		provider.refresh(1_000_000L)
 
-		persistedSettings.value = device.copy(sunVisible = false, moonVisible = false, sunSizeScale = 1.8f, moonSizeScale = 1.45f, rainbowSizeScale = 1.3f, sunColorPreset = SunColorPreset.ORANGE, sunStyle = SunStyle.RADIANT, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO)
+		persistedSettings.value = device.copy(sunVisible = false, moonVisible = false, sunSizeScale = 1.8f, moonSizeScale = 1.45f, rainbowSizeScale = 1.3f, sunColorPreset = SunColorPreset.ORANGE, sunStyle = SunStyle.EDGE_RAYS, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO)
 		provider.refresh(1_000_060L)
 
 		val params = provider.paramsFor(1_000_090L)
@@ -1304,7 +1304,7 @@ class WeatherSceneProviderTest {
 		assertEquals(1.45f, params.moonSizeScale, 0.0001f)
 		assertEquals(1.3f, params.rainbowSizeScale, 0.0001f)
 		assertEquals(SunColorPreset.ORANGE, params.sunColorPreset)
-		assertEquals(SunStyle.RADIANT, params.sunStyle)
+		assertEquals(SunStyle.EDGE_RAYS, params.sunStyle)
 		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, params.sunbeamMode)
 		coVerify(exactly = 1) { weatherRepository.current(52.52, 13.40) }
 	}
