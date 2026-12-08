@@ -5,6 +5,8 @@
 	<string name="set_as_live_wallpaper">设置为动态壁纸</string>
 	<string name="wallpaper_chooser_unavailable">无法打开壁纸选择器</string>
 	<string name="content_description_settings">设置</string>
+	<string name="content_description_buy_coffee">请我喝杯咖啡</string>
+	<string name="coffee_checkout_unavailable">无法打开 Google Play 结账页面</string>
 	<string name="scene_preview">场景预览</string>
 	<string name="debug_mode_live">实时</string>
 	<string name="debug_mode_debug">调试</string>

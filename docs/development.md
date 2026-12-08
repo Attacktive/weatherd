@@ -49,6 +49,14 @@ The same failure reproduced in the ordinary full suite before #448 (`1b49c8c3`: 
 Sunbeam fixtures pin the UTC cloud-placement day and compare rays over the same unobscured pixels each frame so foreground cloud occlusion is not mistaken for a ray-field discontinuity.
 Instrumentation can leave the system wallpaper picker's existing preview activity holding a `CR DEAD` binding to the force-stopped app; launch preview-only validation with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` to obtain a fresh engine without replacing the selected wallpaper.
 
+### Coffee Support in Google Play
+
+The preview coffee button opens Google Play checkout for an optional one-time purchase. It is hidden when Play does not offer the product. No features unlock and the app never sets a price.
+
+For the first billing-enabled version, [publish to the internal test track](https://developer.android.com/google/play/billing/getting-ready) before configuring the product. In Play Console, create `buy_me_a_coffee` under **Monetize with Play → Products → One-time products**, with the title **Buy me a coffee** and a description that says it is optional support and unlocks nothing. Set the localized prices and activate one standard **Buy** option; keep it backward compatible and do not enable rental, preorders, or additional offers.
+
+Use a [license tester and test payment methods](https://developer.android.com/google/play/billing/test) before enabling the feature in a public release. Verify that the localized price appears in Play's sheet, canceling leaves the option available, a pending payment does not clear it for repurchase, and a completed purchase can be repeated after acknowledgment. Confirm pending-to-completed recovery after a restart. Ordinary instrumentation does not place or verify orders. A non-license tester on a test track can be charged.
+
 ### Test Workflow Profiling
 
 The required `Test` job runs JVM tests, Android lint, Detekt, and both debug APK builds, with **no emulator or connected instrumentation**. Android instrumentation must be run locally before opening a pull request, following the ordinary-suite exclusion and disposable-device preflight above. An all-green Test job does not mean any connected tests ran.
