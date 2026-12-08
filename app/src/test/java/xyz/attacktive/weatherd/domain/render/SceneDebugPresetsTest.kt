@@ -432,6 +432,18 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `debug scene clamps sun opacity and restores the default for non-finite values`() {
+		val preset = SCENE_PRESETS.first()
+
+		for ((input, expected) in listOf(-1f to 0.25f, 0.45f to 0.45f, 2f to 1f, Float.NaN to 1f, Float.POSITIVE_INFINITY to 1f)) {
+			val params = debugSceneParams(preset, DayPhase.DAY, sunOpacity = input, moonOpacity = 0.8f)
+
+			assertEquals(expected, params.sunOpacity, 0.0001f)
+			assertEquals(0.8f, params.moonOpacity, 0.0001f)
+		}
+	}
+
+	@Test
 	fun `sun horizontal position reaches debug scene params and is clamped to valid range`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
 

@@ -1608,7 +1608,7 @@ class SceneRenderer private constructor(
 			sunRenderContext.params = params
 			sunRenderContext.pulse = pulse
 			sunRenderContext.timeSeconds = timeSeconds
-			sunRenderContext.visibility = sunVisibility(params.dayPhase, params.celestialProgress)
+			sunRenderContext.visibility = sunVisibility(params.dayPhase, params.celestialProgress) * params.sunOpacity
 			drawSun(canvas, sunRenderContext)
 		}
 	}
@@ -1625,7 +1625,7 @@ class SceneRenderer private constructor(
 			sunVisibility(params.dayPhase, phaseProgress)
 		}
 
-		val opacity = phaseOpacity * sunShaftDeckFade(observedOpaqueCloudiness(params))
+		val opacity = phaseOpacity * sunShaftDeckFade(observedOpaqueCloudiness(params)) * params.sunOpacity
 		if (opacity <= 0f) {
 			return
 		}
@@ -1876,7 +1876,7 @@ class SceneRenderer private constructor(
 		val halo = tile("sunHalo", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, core) }
 
 		val cover = unlerp(CLOUD_DECK_THRESHOLD, 1f, effectiveOpaqueCloudiness(params))
-		val visibility = sunVisibility(params.dayPhase, params.celestialProgress)
+		val visibility = sunVisibility(params.dayPhase, params.celestialProgress) * params.sunOpacity
 		val pulse = 0.97f + 0.03f * sin(timeSeconds * 0.8f)
 		val broadAlpha = sunAlpha(lerp(SUN_OVERCAST_TRANSMISSION_MAX_ALPHA, SUN_OVERCAST_TRANSMISSION_MIN_ALPHA, cover), visibility)
 		val coreAlpha = sunAlpha(lerp(SUN_OVERCAST_CORE_MAX_ALPHA, SUN_OVERCAST_CORE_MIN_ALPHA, cover), visibility)
@@ -2340,7 +2340,8 @@ class SceneRenderer private constructor(
 			return
 		}
 
-		val veilAlpha = (255f * 0.22f * (effectiveOpaqueCloudiness(params) / 0.55f) * params.cloudScale).roundToInt().coerceIn(0, 255)
+		val veilStrength = (255f * 0.22f * (effectiveOpaqueCloudiness(params) / 0.55f) * params.cloudScale).coerceIn(0f, 255f)
+		val veilAlpha = (veilStrength * params.sunOpacity).roundToInt()
 		if (veilAlpha <= 0) {
 			return
 		}

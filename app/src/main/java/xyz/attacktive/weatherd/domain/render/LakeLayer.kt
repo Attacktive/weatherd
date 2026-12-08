@@ -213,7 +213,7 @@ internal class LakeLayer(private val resources: Resources) {
 			return 0f
 		}
 
-		return sunVisibility(params.dayPhase, params.celestialProgress) * (1f - effectiveOpaqueCloudiness(params) / .7f).coerceIn(0f, 1f)
+		return sunVisibility(params.dayPhase, params.celestialProgress) * (1f - effectiveOpaqueCloudiness(params) / .7f).coerceIn(0f, 1f) * params.sunOpacity
 	}
 
 	private fun glintColor(params: SceneParams) = when (params.sunColorPreset) {

@@ -407,6 +407,34 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun edgeRaysOpacityCanBeAdjustedAndReset() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		fun opacityText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_opacity, percent)
+
+		try {
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.EDGE_RAYS, sunOpacity = 1f))
+			clickText(R.string.appearance_category_sun)
+			scrollToSlider(opacityText(100))
+			setSliderProgress(opacityText(100), 0.25f)
+			waitUntil("Sun opacity persisted at 25%") { runBlocking { repository.settings.first().sunOpacity == 0.25f } }
+
+			scrollToSlider(opacityText(25))
+			val reset = instrumentation.targetContext.getString(R.string.content_description_reset_to_default, opacityText(25))
+			click(waitForNode("Sun opacity reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Sun opacity reset persisted") { runBlocking { repository.settings.first().sunOpacity == 1f } }
+
+			assertEquals(SunStyle.EDGE_RAYS, repository.settings.first().sunStyle)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun sunPositionSurvivesHidingAndRecreationAndResetsIndependently() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

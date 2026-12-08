@@ -385,6 +385,60 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
+	fun sunOpacityFadesEveryStyleWithoutChangingTwilightLighting() {
+		val params = clearParams().copy(
+			dayPhase = DayPhase.DAWN,
+			celestialProgress = 0.65f,
+			sunbeamMode = SunbeamMode.OFF,
+			distantAircraftEnabled = false,
+			birdFlockSize = BirdFlockSize.OFF
+		)
+
+		val renderer = renderer()
+		for (style in SunStyle.entries) {
+			val full = params.copy(sunStyle = style)
+			val faint = full.copy(sunOpacity = 0.25f)
+			val fullImage = render(full, renderer)
+			val faintImage = render(faint, renderer)
+			val fullBackdrop = renderBackdrop(full)
+			val faintBackdrop = renderBackdrop(faint)
+			try {
+				val faintAlpha = alphaMass(faintImage)
+				assertTrue("$style should remain visible, but substantially fainter", faintAlpha in 1 until alphaMass(fullImage) * 3 / 4)
+				assertTrue("$style opacity must not dim the dawn sky", fullBackdrop.sameAs(faintBackdrop))
+			} finally {
+				fullImage.recycle()
+				faintImage.recycle()
+				fullBackdrop.recycle()
+				faintBackdrop.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun enabledLensFlareAndSunbeamsFadeWithTheSun() {
+		val baseline = clearParams().copy(sunbeamMode = SunbeamMode.OFF, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
+		val renderer = renderer()
+		for (enabled in listOf(baseline.copy(lensFlareEnabled = true), baseline.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))) {
+			fun extraAlpha(opacity: Float): Int {
+				val withEffect = render(enabled.copy(sunOpacity = opacity), renderer)
+				val withoutEffect = render(baseline.copy(sunOpacity = opacity), renderer)
+				try {
+					return alphaMass(withEffect) - alphaMass(withoutEffect)
+				} finally {
+					withEffect.recycle()
+					withoutEffect.recycle()
+				}
+			}
+
+			val full = extraAlpha(1f)
+			val faint = extraAlpha(0.25f)
+
+			assertTrue("Effect should remain enabled but fade with Sun opacity ($full → $faint)", faint in 1 until full * 3 / 4)
+		}
+	}
+
+	@Test
 	fun radiantGlowFadesBeforeTheTopTextureBoundary() {
 		for ((width, height) in listOf(360 to 780, 780 to 360)) {
 			val bitmap = render(clearParams().copy(sunStyle = SunStyle.RADIANT), width = width, height = height)
@@ -442,6 +496,13 @@ class SunStyleRenderingTest {
 		renderer().renderBackdrop(Canvas(bitmap), WIDTH, HEIGHT, params)
 
 		return bitmap
+	}
+
+	private fun alphaMass(bitmap: Bitmap): Int {
+		val pixels = IntArray(bitmap.width * bitmap.height)
+		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+
+		return pixels.sumOf { Color.alpha(it) }
 	}
 
 	private fun assertFixedSolarCore(reference: Bitmap, frame: Bitmap, radius: Float) {

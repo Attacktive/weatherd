@@ -498,6 +498,45 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `sun opacity follows captured settings across scene modes without invalidating the backdrop`() = runTest {
+		val now = 1_000_000L
+		persistedSettings.value = AppSettings(useDeviceLocation = true, sunOpacity = 0.45f)
+		assertEquals(0.45f, provider.paramsFor(now).sunOpacity, 0.0001f)
+
+		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+		provider.refresh(now)
+		val rainPreset = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
+		val captured = provider.sceneState.value
+		for (mode in SceneMode.entries) {
+			persistedSettings.value = captured.settings.copy(
+				sceneMode = mode,
+				sceneSimulatorEnabled = true,
+				sceneSimulatorPresetIndex = rainPreset,
+				sceneSimulatorDayPhase = DayPhase.NIGHT,
+				sunOpacity = 0.45f
+			)
+
+			val dimmed = provider.paramsFor(now, debugToolsAvailable = false)
+			persistedSettings.value = persistedSettings.value.copy(sunOpacity = 1f)
+			val full = provider.paramsFor(now, debugToolsAvailable = false)
+
+			assertEquals(mode.name, mode != SceneMode.LIVE, dimmed.precipitation != null)
+
+			if (mode == SceneMode.FULL_SIMULATION) {
+				assertEquals(DayPhase.NIGHT, dimmed.dayPhase)
+			}
+
+			assertEquals(mode.name, 0.45f, dimmed.sunOpacity, 0.0001f)
+			assertEquals(mode.name, 1f, full.sunOpacity, 0.0001f)
+			assertEquals(mode.name, backdropSignature(full), backdropSignature(dimmed))
+		}
+
+		assertEquals(0.45f, provider.paramsFor(now, captured).sunOpacity, 0.0001f)
+		coVerify(exactly = 1) { weatherRepository.current(any(), any()) }
+	}
+
+	@Test
 	fun `bird changes reach live simulation and fallback without replacing captured scenes`() = runTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,

@@ -32,6 +32,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_DRIZZLE
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_HEAVY
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STEADY
@@ -107,6 +108,7 @@ fun debugSceneParams(
 	sunVisible: Boolean = true,
 	moonVisible: Boolean = true,
 	sunSizeScale: Float = 1f,
+	sunOpacity: Float = 1f,
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	celestialArcEnabled: Boolean = false,
@@ -161,6 +163,7 @@ fun debugSceneParams(
 	sunVisible = sunVisible,
 	moonVisible = moonVisible,
 	sunSizeScale = sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive),
+	sunOpacity = normalizeSunOpacity(sunOpacity),
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 	celestialArcEnabled = celestialArcEnabled,

@@ -75,6 +75,7 @@
 	<string name="label_show_moon">Mostrar la luna</string>
 	<string name="subtitle_show_moon">Muestra la luna por la noche</string>
 	<string name="label_sun_size">Tamaño del sol · %1$d%%</string>
+	<string name="label_sun_opacity">Opacidad del sol · %1$d%%</string>
 	<string name="label_moon_size">Tamaño de la luna · %1$d%%</string>
 	<string name="label_moon_opacity">Opacidad de la Luna · %1$d%%</string>
 	<string name="moon_opacity_transparent">Más transparente</string>

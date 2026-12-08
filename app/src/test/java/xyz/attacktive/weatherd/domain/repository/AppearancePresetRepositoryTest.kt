@@ -13,6 +13,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +39,47 @@ class AppearancePresetRepositoryTest {
 
 	private fun TestScope.dataStore(name: String = "preset-settings.preferences_pb"): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile(name)
+	}
+
+	@Test
+	fun `applying a version 29 preset restores full sun opacity`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val bankKey = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val opacityKey = floatPreferencesKey("sun_opacity")
+		assertTrue(presets.create("Old sky", AppSettings().toAppearancePresetSnapshot()).isSuccess)
+
+		store.edit {
+			it[bankKey] = it[bankKey]!!
+				.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":29")
+				.replace(",\"sunOpacity\":1.0", "")
+			it[opacityKey] = 0.35f
+		}
+
+		val legacy = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+
+		assertEquals(1f, store.data.first()[opacityKey] ?: -1f, 0.0001f)
+	}
+
+	@Test
+	fun `reapplying a saved appearance restores the selected sun opacity`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		val original = repository.settings.first()
+		repository.update(settingsMutationsBetween(original, original.copy(sunOpacity = 0.35f)))
+
+		val dimmed = SettingsRepository(store).settings.first()
+		assertEquals(0.35f, dimmed.sunOpacity, 0.0001f)
+		assertTrue(presets.create("Soft sun", dimmed.toAppearancePresetSnapshot()).isSuccess)
+
+		repository.update(listOf(SettingsMutation.SunOpacity(1f)))
+		val restored = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(restored.snapshot)
+
+		assertEquals(0.35f, repository.settings.first().sunOpacity, 0.0001f)
 	}
 
 	@Test

@@ -47,6 +47,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.repository.CachedWeather
@@ -294,6 +295,7 @@ class WeatherSceneProvider @Inject constructor(
 			sunVisible = sunVisible,
 			moonVisible = moonVisible,
 			sunSizeScale = sunSizeScale,
+			sunOpacity = sunOpacity,
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = sunHorizontalPosition,
@@ -673,6 +675,7 @@ class WeatherSceneProvider @Inject constructor(
 			sunVisible = sunVisible,
 			moonVisible = moonVisible,
 			sunSizeScale = sunSizeScale,
+			sunOpacity = sunOpacity,
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunColorPreset = sunColorPreset,
@@ -993,6 +996,7 @@ class WeatherSceneProvider @Inject constructor(
 			sunVisible = sunVisible,
 			moonVisible = moonVisible,
 			sunSizeScale = sunSizeScale,
+			sunOpacity = normalizeSunOpacity(sunOpacity),
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),

@@ -32,6 +32,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.precipitationIntensity
 
@@ -53,7 +54,7 @@ private val DEFAULT_CUSTOM_SKY_GRADIENT = CustomSkyGradient()
  * [cloudSizeScale] changes individual fair-weather cloud body geometry, [cloudCountScale] scales rendered cloud coverage, and [cloudContrastScale] changes RGB separation inside cloud artwork without touching its alpha mask.
  * [skyBrightnessScale], [skySaturationScale] and [skyColorPreset] customize the painted phase gradient; brightness also scales weather grayness, the overcast ceiling, and overcast-bank RGB lighting before weather darkening, plus the lower-sky horizon haze without changing opacity.
  * [nightBrightnessScale] dims the completed static night backdrop after weather transforms, so 0 makes the background black without dimming dawn, day, dusk, stars, celestial bodies or animated weather; bitmap mountains and trees also follow this scale, with continuous twilight transitions.
- * [sunVisible], [moonVisible], [sunSizeScale], [moonSizeScale], [moonOpacity], [sunColorPreset] and [sunStyle] customize the celestial bodies without changing the time-of-day lighting.
+ * [sunVisible], [moonVisible], [sunSizeScale], [sunOpacity], [moonSizeScale], [moonOpacity], [sunColorPreset] and [sunStyle] customize the celestial bodies without changing the time-of-day lighting.
  * [sunHorizontalPosition] anchors the Sun when [celestialArcEnabled] is off; the saved anchor is ignored during arc travel.
  * [sunbeamMode] controls atmospheric shafts independently of sun artwork and lens flare; partial-cloud openings are the default and clear-sky rays are opt-in.
  * [lensFlareEnabled] is a display preference for camera-style streaks and optical ghosts around the sun; it does not disable the physical corona or atmospheric light shafts.
@@ -97,6 +98,7 @@ data class SceneParams(
 	val sunVisible: Boolean = true,
 	val moonVisible: Boolean = true,
 	val sunSizeScale: Float = 1f,
+	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val celestialArcEnabled: Boolean = false,
 	val moonSizeScale: Float = 1f,
@@ -180,6 +182,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		sunVisible = true,
 		moonVisible = true,
 		sunSizeScale = 1f,
+		sunOpacity = 1f,
 		moonSizeScale = 1f,
 		moonOpacity = 1f,
 		sunColorPreset = SunColorPreset.NATURAL,
@@ -287,6 +290,7 @@ fun sceneParamsFor(
 	sunVisible: Boolean = true,
 	moonVisible: Boolean = true,
 	sunSizeScale: Float = 1f,
+	sunOpacity: Float = 1f,
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	celestialArcEnabled: Boolean = false,
@@ -356,6 +360,7 @@ fun sceneParamsFor(
 		sunVisible = sunVisible,
 		moonVisible = moonVisible,
 		sunSizeScale = sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive),
+		sunOpacity = normalizeSunOpacity(sunOpacity),
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),

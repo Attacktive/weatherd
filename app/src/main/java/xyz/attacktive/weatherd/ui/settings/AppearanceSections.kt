@@ -80,6 +80,7 @@ import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_HORIZONTAL_POSITION_RANGE
+import xyz.attacktive.weatherd.domain.model.SUN_OPACITY_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
@@ -488,6 +489,8 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 
 			Spacer(modifier = Modifier.height(12.dp))
 			SunSizeSlider(settings = settings, defaults = defaults, onSave = onSave)
+			Spacer(modifier = Modifier.height(12.dp))
+			SunOpacitySlider(settings = settings, defaults = defaults, onSave = onSave)
 			if (!edgeRays && !settings.celestialArcEnabled) {
 				Spacer(modifier = Modifier.height(12.dp))
 				SunHorizontalPositionSlider(settings = settings, defaults = defaults, onSave = onSave)
@@ -667,6 +670,17 @@ private fun SunSizeSlider(settings: AppSettings, defaults: AppSettings, onSave: 
 	lowLabel = R.string.sun_size_small,
 	highLabel = R.string.sun_size_large,
 	onCommit = { onSave(settings.copy(sunSizeScale = it)) }
+)
+
+@Composable
+private fun SunOpacitySlider(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) = PercentageSlider(
+	label = R.string.label_sun_opacity,
+	value = settings.sunOpacity,
+	defaultValue = defaults.sunOpacity,
+	valueRange = SUN_OPACITY_RANGE,
+	lowLabel = R.string.moon_opacity_transparent,
+	highLabel = R.string.moon_opacity_opaque,
+	onCommit = { onSave(settings.copy(sunOpacity = it)) }
 )
 
 @Composable

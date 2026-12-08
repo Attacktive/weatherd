@@ -22,7 +22,7 @@ internal fun sunlitMoteStrength(params: SceneParams): Float {
 		DayPhase.NIGHT -> 0f
 	}
 
-	return (0.34f + 0.66f * lowSun) * cloudFade * sunVisibility(params.dayPhase, progress)
+	return (0.34f + 0.66f * lowSun) * cloudFade * sunVisibility(params.dayPhase, progress) * params.sunOpacity
 }
 
 internal class SunlitMoteField {

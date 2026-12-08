@@ -34,6 +34,7 @@ data class AppSettings(
 	val sunVisible: Boolean = true,
 	val moonVisible: Boolean = true,
 	val sunSizeScale: Float = 1f,
+	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val celestialArcEnabled: Boolean = false,
 	val moonSizeScale: Float = 1f,
@@ -121,6 +122,14 @@ val MOON_OPACITY_RANGE = 0.25f..1f
 /** Non-finite or malformed opacity resolves to the previous 100% appearance. */
 fun normalizeMoonOpacity(value: Float) = if (value.isFinite()) {
 	value.coerceIn(MOON_OPACITY_RANGE.start, MOON_OPACITY_RANGE.endInclusive)
+} else {
+	1f
+}
+
+val SUN_OPACITY_RANGE = 0.25f..1f
+
+fun normalizeSunOpacity(value: Float) = if (value.isFinite()) {
+	value.coerceIn(SUN_OPACITY_RANGE.start, SUN_OPACITY_RANGE.endInclusive)
 } else {
 	1f
 }
