@@ -49,6 +49,10 @@ The same failure reproduced in the ordinary full suite before #448 (`1b49c8c3`: 
 Sunbeam fixtures pin the UTC cloud-placement day and compare rays over the same unobscured pixels each frame so foreground cloud occlusion is not mistaken for a ray-field discontinuity.
 Instrumentation can leave the system wallpaper picker's existing preview activity holding a `CR DEAD` binding to the force-stopped app; launch preview-only validation with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` to obtain a fresh engine without replacing the selected wallpaper.
 
+### Signed Test Bundles
+
+Run the existing **Release** workflow manually against the desired branch, or push a commit to a branch named `build-only/<purpose>`. Both paths build and verify a signed AAB using the normal release signing and artwork preparation, then retain it as a downloadable Actions artifact for 14 days. Neither path creates a GitHub Release or uploads to Google Play; only tag pushes publish. Reserve a unique version code before uploading a test bundle to Play, and do not reuse an already-uploaded code for a different bundle.
+
 ### Coffee Support in Google Play
 
 The preview coffee button opens Google Play checkout for an optional one-time purchase. It is hidden when Play does not offer the product. No features unlock and the app never sets a price.

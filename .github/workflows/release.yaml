@@ -2,6 +2,8 @@ name: 'Release'
 on:
   push:
     tags: ['**']
+    branches: ['build-only/**']
+  workflow_dispatch:
 
 jobs:
   release:
@@ -38,12 +40,29 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: './gradlew assembleRelease bundleRelease'
 
+      - name: 'Verify signed test bundle'
+        if: 'github.event_name == ''workflow_dispatch'' || github.ref_type == ''branch'''
+        run: |
+          set -euo pipefail
+          LC_ALL=C jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -Fx 'jar verified.'
+
+      - name: 'Archive signed test bundle'
+        if: 'github.event_name == ''workflow_dispatch'' || github.ref_type == ''branch'''
+        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' # v7.0.2
+        with:
+          name: Weatherd-signed-aab-${{ github.run_id }}-${{ github.run_attempt }}
+          path: 'app/build/outputs/bundle/release/app-release.aab'
+          if-no-files-found: 'error'
+          retention-days: 14
+
       - name: 'Rename artifacts'
+        if: 'github.event_name == ''push'' && github.ref_type == ''tag'''
         run: |
           mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Weatherd-${GITHUB_REF_NAME}.apk"
           mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/Weatherd-${GITHUB_REF_NAME}.aab"
 
       - name: 'Upload APK to GitHub Releases'
+        if: 'github.event_name == ''push'' && github.ref_type == ''tag'''
         uses: 'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60'
         with:
           files: |
@@ -52,6 +71,7 @@ jobs:
           generate_release_notes: true
 
       - name: 'Create whatsnew file'
+        if: 'github.event_name == ''push'' && github.ref_type == ''tag'''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -59,6 +79,7 @@ jobs:
           bash scripts/release-notes.sh '' "$GITHUB_REF_NAME" | head -c 500 > whatsnew/whatsnew-en-US
 
       - name: 'Upload AAB to Google Play'
+        if: 'github.event_name == ''push'' && github.ref_type == ''tag'''
         uses: 'r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5'
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
