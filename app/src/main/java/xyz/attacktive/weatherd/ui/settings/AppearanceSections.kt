@@ -678,8 +678,8 @@ private fun SunOpacitySlider(settings: AppSettings, defaults: AppSettings, onSav
 	value = settings.sunOpacity,
 	defaultValue = defaults.sunOpacity,
 	valueRange = SUN_OPACITY_RANGE,
-	lowLabel = R.string.moon_opacity_transparent,
-	highLabel = R.string.moon_opacity_opaque,
+	lowLabel = R.string.sun_opacity_transparent,
+	highLabel = R.string.sun_opacity_opaque,
 	onCommit = { onSave(settings.copy(sunOpacity = it)) }
 )
 
