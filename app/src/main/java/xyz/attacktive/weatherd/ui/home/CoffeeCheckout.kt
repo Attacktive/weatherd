@@ -12,6 +12,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClient.BillingResponseCode.ITEM_NOT_OWNED
 import com.android.billingclient.api.BillingClient.BillingResponseCode.NETWORK_ERROR
 import com.android.billingclient.api.BillingClient.BillingResponseCode.OK
 import com.android.billingclient.api.BillingClient.BillingResponseCode.SERVICE_DISCONNECTED
@@ -41,7 +42,7 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 	private val client = createClient { result, purchases ->
 		reconcile(
 			reported = if (result.responseCode == OK) purchases.orEmpty() else emptyList(),
-			checkoutFinished = true
+			checkoutFinished = result.responseCode != OK || purchases.isNullOrEmpty()
 		)
 	}
 
@@ -107,12 +108,14 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 		return connected.await()
 	}
 
-	private suspend fun reconcilePurchases(reported: List<Purchase>): Boolean {
-		val purchases = suspendCancellableCoroutine<List<Purchase>?> { continuation ->
-			client.queryPurchasesAsync(COFFEE_PURCHASES_QUERY) { result, orders ->
-				continuation.resume(if (result.responseCode == OK) orders else null)
-			}
+	private suspend fun queryPurchases() = suspendCancellableCoroutine<List<Purchase>?> { continuation ->
+		client.queryPurchasesAsync(COFFEE_PURCHASES_QUERY) { result, orders ->
+			continuation.resume(if (result.responseCode == OK) orders else null)
 		}
+	}
+
+	private suspend fun reconcilePurchases(reported: List<Purchase>): Boolean {
+		val purchases = queryPurchases()
 
 		var canBuy = purchases != null
 		for (purchase in reported) {
@@ -141,6 +144,10 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 
 	private suspend fun settlePurchase(purchase: Purchase): Boolean {
 		if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
+			if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
+				checkoutOpen = false
+			}
+
 			return false
 		}
 
@@ -150,7 +157,14 @@ internal class CoffeeCheckout(private val scope: CoroutineScope, createClient: (
 		while (true) {
 			val response = client.consumePurchase(params).billingResult.responseCode
 			when (response) {
-				OK -> return true
+				OK -> {
+					checkoutOpen = false
+
+					return true
+				}
+
+				// A duplicate callback must not release a newer checkout's lock.
+				ITEM_NOT_OWNED -> return queryPurchases()?.none { COFFEE_PRODUCT_ID in it.products } == true
 				NETWORK_ERROR, SERVICE_DISCONNECTED, SERVICE_UNAVAILABLE -> {
 					if (attempt == CONSUME_ATTEMPTS) {
 						return false
