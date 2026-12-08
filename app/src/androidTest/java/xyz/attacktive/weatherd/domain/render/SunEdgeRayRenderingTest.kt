@@ -59,15 +59,36 @@ class SunEdgeRayRenderingTest {
 	}
 
 	@Test
+	fun shaftsSwayAtFixedSolarPositionAndReturnEachCycle() {
+		val noon = clear.copy(celestialProgress = 0.5f)
+		for ((width, height) in listOf(320 to 512, 512 to 320)) {
+			val left = render(noon, width, height, timeSeconds = 1.5f)
+			val right = render(noon, width, height, timeSeconds = 4.5f)
+			val repeated = render(noon, width, height, timeSeconds = 7.5f)
+			try {
+				val leftPeak = centralRayPeakX(left)
+				val rightPeak = centralRayPeakX(right)
+				assertTrue("Expected sideways sway at ${width}x$height, got shaft peaks $leftPeak and $rightPeak", leftPeak + width / 50 < rightPeak)
+				assertTrue("The sway must return to the same frame after a cycle", left.sameAs(repeated))
+			} finally {
+				left.recycle()
+				right.recycle()
+				repeated.recycle()
+			}
+		}
+	}
+
+	@Test
 	fun scrollingWallpaperKeepsTheRaysAtTheVisibleEdge() {
 		val early = clear.copy(celestialProgress = 0f)
-		val preview = render(early)
+		val timeSeconds = 1.5f
+		val preview = render(early, timeSeconds = timeSeconds)
 		val wallpaper = createBitmap(preview.width, preview.height)
 		val canvas = Canvas(wallpaper)
 		val offset = 240f
 		canvas.translate(-offset, 0f)
 		try {
-			renderer.renderForeground(canvas, preview.width * 2, preview.height, early, timeSeconds = 0f, viewportWidth = preview.width, viewportLeft = offset)
+			renderer.renderForeground(canvas, preview.width * 2, preview.height, early, timeSeconds = timeSeconds, viewportWidth = preview.width, viewportLeft = offset)
 
 			assertTrue("Launcher scrolling must not move the ray fan to another page", preview.sameAs(wallpaper))
 		} finally {
@@ -110,8 +131,8 @@ class SunEdgeRayRenderingTest {
 		)
 
 		for (params in blocked) {
-			val blockedFrame = render(params)
-			val hiddenFrame = render(params.copy(sunVisible = false))
+			val blockedFrame = render(params, timeSeconds = 1.5f)
+			val hiddenFrame = render(params.copy(sunVisible = false), timeSeconds = 1.5f)
 			try {
 				assertTrue("No rays or disc-shaped bright patch in $params", blockedFrame.sameAs(hiddenFrame))
 			} finally {
@@ -121,8 +142,15 @@ class SunEdgeRayRenderingTest {
 		}
 	}
 
-	private fun render(params: SceneParams, width: Int = 320, height: Int = 512) = createBitmap(width, height).also {
-		renderer.renderForeground(Canvas(it), width, height, params, timeSeconds = 0f)
+	private fun render(params: SceneParams, width: Int = 320, height: Int = 512, timeSeconds: Float = 0f) = createBitmap(width, height).also {
+		renderer.renderForeground(Canvas(it), width, height, params, timeSeconds)
+	}
+
+	private fun centralRayPeakX(bitmap: Bitmap): Int {
+		val row = bitmap.height / 4
+		val shaftWindow = bitmap.width * 55 / 100 until bitmap.width * 65 / 100
+
+		return shaftWindow.maxBy { Color.alpha(bitmap.getPixel(it, row)) }
 	}
 
 	private fun brightestAtTop(bitmap: Bitmap, startX: Int, endX: Int) = (startX until endX).maxOf { Color.alpha(bitmap.getPixel(it, 0)) }

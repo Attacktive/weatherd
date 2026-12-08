@@ -25,7 +25,7 @@ internal class SunEdgeRayLayer {
 	private var angular: Shader? = null
 	private var radial: Shader? = null
 
-	fun draw(canvas: Canvas, width: Float, height: Float, viewportLeft: Float, params: SceneParams, tint: Int, visibility: Float) {
+	fun draw(canvas: Canvas, width: Float, height: Float, viewportLeft: Float, params: SceneParams, tint: Int, visibility: Float, timeSeconds: Float) {
 		val alpha = (255f * visibility).roundToInt()
 		if (alpha <= 0) {
 			return
@@ -43,9 +43,13 @@ internal class SunEdgeRayLayer {
 			canvas.translate(viewportLeft, 0f)
 		}
 
+		canvas.clipRect(0f, 0f, width, height)
 		canvas.translate(width * sourceX, height * sourceY)
 		canvas.scale(width, height)
-		canvas.drawRect(-sourceX, -sourceY, 1f - sourceX, 1f - sourceY, paint)
+		// Rotate in shader space so the radial falloff and the viewport clip stay fixed.
+		val phase = timeSeconds % SWAY_PERIOD_SECONDS * SWAY_RADIANS_PER_SECOND
+		canvas.rotate(SWAY_DEGREES * sin(phase).toFloat())
+		canvas.drawPaint(paint)
 		canvas.restoreToCount(save)
 	}
 
@@ -82,6 +86,10 @@ internal class SunEdgeRayLayer {
 		lastSize = size
 	}
 }
+
+private const val SWAY_DEGREES = 3f
+private const val SWAY_PERIOD_SECONDS = 6f
+private const val SWAY_RADIANS_PER_SECOND = 2.0 * Math.PI / SWAY_PERIOD_SECONDS
 
 private fun bell(value: Float) = exp(-value * value)
 

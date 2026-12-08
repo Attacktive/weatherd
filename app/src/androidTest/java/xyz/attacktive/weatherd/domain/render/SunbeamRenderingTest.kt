@@ -31,8 +31,8 @@ class SunbeamRenderingTest {
 	}
 
 	@Test
-	fun onlyClassicClearSkyBeamsDriftBelowTheGlare() {
-		for (style in SunStyle.entries) {
+	fun onlyClassicDiscStyleHasDriftingClearSkyBeams() {
+		for (style in SunStyle.entries.filter { it != SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO)
 			val shared = renderer()
 			val first = render(params, renderer = shared, time = 0f)

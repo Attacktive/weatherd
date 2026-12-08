@@ -411,7 +411,7 @@ class SceneRenderer private constructor(
 
 		if (showsCelestialBody(params)) {
 			if (params.dayPhase != DayPhase.NIGHT && params.sunStyle == SunStyle.EDGE_RAYS) {
-				drawSunEdgeRays(canvas, viewportWidth.toFloat(), h, viewportLeft, params)
+				drawSunEdgeRays(canvas, viewportWidth.toFloat(), h, viewportLeft, params, timeSeconds)
 			} else {
 				drawCelestialBody(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 			}
@@ -1613,7 +1613,7 @@ class SceneRenderer private constructor(
 		}
 	}
 
-	private fun drawSunEdgeRays(canvas: Canvas, width: Float, height: Float, viewportLeft: Float, params: SceneParams) {
+	private fun drawSunEdgeRays(canvas: Canvas, width: Float, height: Float, viewportLeft: Float, params: SceneParams, timeSeconds: Float) {
 		if (!params.sunVisible || params.fogDensity > 0f || params.thunder) {
 			return
 		}
@@ -1642,7 +1642,7 @@ class SceneRenderer private constructor(
 			sunColor(params.dayPhase, params.sunColorPreset)
 		}
 
-		sunEdgeRays.draw(canvas, width, height, viewportLeft, params, tint, opacity)
+		sunEdgeRays.draw(canvas, width, height, viewportLeft, params, tint, opacity, timeSeconds)
 	}
 
 	private fun drawMoon(canvas: Canvas, width: Float, height: Float, span: Float, centerX: Float, centerY: Float, params: SceneParams, pulse: Float, timeSeconds: Float) {
