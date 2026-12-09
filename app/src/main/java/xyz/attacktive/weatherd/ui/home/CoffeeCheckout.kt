@@ -14,6 +14,7 @@ import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ConsumeParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PurchasesResult
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.consumePurchase
@@ -87,49 +88,52 @@ internal class CoffeeCheckout(
 	fun close() = client.endConnection()
 
 	private suspend fun reconcilePurchases(reported: List<Purchase>): Boolean {
-		var inventory = queryAndQueueRecovery(reported)
-		var canBuy = true
-		var checkOwnership = false
-		for (purchase in reported) {
-			if (purchase.isPaidCoffee()) {
-				when (settlePurchase(purchase)) {
-					Settlement.SETTLED -> Unit
-					Settlement.CHECK_OWNERSHIP -> checkOwnership = true
-					Settlement.UNSETTLED -> canBuy = false
-				}
-			}
+		val initialInventory = queryAndQueueRecovery(reported)
+		val callbackSettlement = settlePurchases(reported, Purchase::isPaidCoffee)
+		val purchases = refreshInventory(initialInventory, reported, callbackSettlement.checkOwnership).ownedPurchases()
+		val callbacksSettled = purchases != null && callbackSettlement.confirmedBy { purchases.none { it.hasPaidCallback(reported) } }
+		val unconfirmedCallbacks = settleUnconfirmedCallbacks(reported, purchases)
+		val inventorySettlement = settlePurchases(purchases.orEmpty()) { it.isCoffee() && !it.hasPaidCallback(reported) }
+
+		return callbacksSettled && !unconfirmedCallbacks && inventorySettlement.confirmedBy {
+			queryAndQueueRecovery(reported).ownedPurchases()?.none(Purchase::isCoffee) == true
+		}
+	}
+
+	private suspend fun refreshInventory(initial: PurchasesResult, reported: List<Purchase>, checkOwnership: Boolean): PurchasesResult {
+		val retryInventory = initial.billingResult.responseCode.isRetryableCoffeeError()
+		if (retryInventory) {
+			delay(1.seconds)
 		}
 
-		val retryInventory = inventory.billingResult.responseCode.isRetryableCoffeeError()
-		if (retryInventory || checkOwnership) {
-			if (retryInventory) {
-				delay(1.seconds)
-			}
-
-			inventory = queryAndQueueRecovery(reported)
+		return if (retryInventory || checkOwnership) {
+			queryAndQueueRecovery(reported)
+		} else {
+			initial
 		}
+	}
 
-		val purchases = inventory.ownedPurchases()
-		canBuy = canBuy && purchases != null && (!checkOwnership || purchases.none { it.hasPaidCallback(reported) })
+	private suspend fun settleUnconfirmedCallbacks(reported: List<Purchase>, purchases: List<Purchase>?): Boolean {
+		var unconfirmed = false
 		for (purchase in reported) {
 			if (purchase.isCoffee() && !purchase.isPaidCoffee() && purchases?.none { it.purchaseToken == purchase.purchaseToken } != false) {
 				settlePurchase(purchase)
-				canBuy = false
+				unconfirmed = true
 			}
 		}
 
-		checkOwnership = false
-		for (purchase in purchases.orEmpty()) {
-			if (purchase.isCoffee() && !purchase.hasPaidCallback(reported)) {
-				when (settlePurchase(purchase)) {
-					Settlement.SETTLED -> Unit
-					Settlement.CHECK_OWNERSHIP -> checkOwnership = true
-					Settlement.UNSETTLED -> canBuy = false
-				}
+		return unconfirmed
+	}
+
+	private suspend inline fun settlePurchases(purchases: List<Purchase>, include: (Purchase) -> Boolean): Settlement {
+		var settlement = Settlement.SETTLED
+		for (purchase in purchases) {
+			if (include(purchase)) {
+				settlement = settlement.combine(settlePurchase(purchase))
 			}
 		}
 
-		return canBuy && (!checkOwnership || queryAndQueueRecovery(reported).ownedPurchases()?.none(Purchase::isCoffee) == true)
+		return settlement
 	}
 
 	private suspend fun queryAndQueueRecovery(reported: List<Purchase>) = client.queryCoffeeInventory().also { inventory ->
@@ -189,10 +193,25 @@ internal class CoffeeCheckout(
 		return CoffeeCheckoutState.Available(details, offerToken)
 	}
 
-	private enum class Settlement {
-		SETTLED,
-		CHECK_OWNERSHIP,
-		UNSETTLED
+	private enum class Settlement(val unsettled: Boolean, val checkOwnership: Boolean) {
+		SETTLED(false, false),
+		CHECK_OWNERSHIP(false, true),
+		UNSETTLED(true, false),
+		UNSETTLED_CHECK_OWNERSHIP(true, true);
+
+		fun combine(other: Settlement): Settlement {
+			val anyUnsettled = unsettled || other.unsettled
+			val anyCheckOwnership = checkOwnership || other.checkOwnership
+
+			return when {
+				anyUnsettled && anyCheckOwnership -> UNSETTLED_CHECK_OWNERSHIP
+				anyUnsettled -> UNSETTLED
+				anyCheckOwnership -> CHECK_OWNERSHIP
+				else -> SETTLED
+			}
+		}
+
+		inline fun confirmedBy(check: () -> Boolean) = !unsettled && (!checkOwnership || check())
 	}
 }
 
