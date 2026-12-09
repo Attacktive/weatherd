@@ -268,6 +268,61 @@ class CoffeeCheckoutTest {
 		assertEquals(listOf(pending, unrelated, newerOrder), play.purchases)
 	}
 
+	@Test
+	fun backgroundConsumptionReopensTheSameCheckoutOnResume() = runTest {
+		val play = Play()
+		var queuedKey: String? = null
+		val checkout = play.checkout(this) { queuedKey = it }
+		checkout.refresh()
+		advanceUntilIdle()
+		checkout.launch(onFailure = { fail("Play accepted checkout") }) { _, _ -> result(OK) }
+
+		val paid = purchase("buy_me_a_coffee", "paid-coffee", PURCHASED)
+		play.purchases += paid
+		play.consumeCode = SERVICE_UNAVAILABLE
+		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+		assertEquals(listOf(paid), play.purchases)
+
+		play.consumeCode = OK
+
+		assertEquals(Result.success(), play.client().recoverCoffeePurchases(checkNotNull(queuedKey)))
+		assertTrue(play.purchases.isEmpty())
+
+		play.inventoryCode = SERVICE_UNAVAILABLE
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+
+		play.inventoryCode = OK
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun delayedCallbackWithFailedConsumptionDoesNotReleaseNewerCheckout() = runTest {
+		val play = Play()
+		val checkout = play.checkout(this)
+		checkout.refresh()
+		advanceUntilIdle()
+		checkout.launch(onFailure = { fail("Play accepted checkout") }) { _, _ -> result(OK) }
+
+		val oldOrder = purchase("buy_me_a_coffee", "already-consumed", PURCHASED)
+		play.staleInventory = listOf(oldOrder)
+		play.consumeCode = SERVICE_UNAVAILABLE
+		play.listener.onPurchasesUpdated(result(OK), listOf(oldOrder))
+		advanceUntilIdle()
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+	}
+
 	private class Play {
 		var offers = listOf(coffeeDetails())
 		val purchases = mutableListOf<Purchase>()

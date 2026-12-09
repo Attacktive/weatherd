@@ -33,6 +33,7 @@ internal class CoffeeCheckout(
 ) {
 	private val checkoutState = MutableStateFlow<CoffeeCheckoutState>(CoffeeCheckoutState.Unavailable)
 	private var checkoutOpen = false
+	private var recoveringCheckoutToken: String? = null
 
 	private val client = createClient(PurchasesUpdatedListener(::onPurchasesUpdated))
 
@@ -50,7 +51,7 @@ internal class CoffeeCheckout(
 		scope.launch {
 			coffeeReconciliation.withLock {
 				if (checkoutFinished) {
-					checkoutOpen = false
+					finishCheckout()
 				}
 
 				if (checkoutState.value != CoffeeCheckoutState.Unavailable) {
@@ -79,13 +80,37 @@ internal class CoffeeCheckout(
 		checkoutState.value = CoffeeCheckoutState.Busy
 
 		if (open(client, offer).responseCode != OK) {
-			checkoutOpen = false
+			finishCheckout()
 			refresh()
 			onFailure()
 		}
 	}
 
 	fun close() = client.endConnection()
+
+	private fun finishCheckout() {
+		checkoutOpen = false
+		recoveringCheckoutToken = null
+	}
+
+	private fun releaseRecoveredCheckout(purchases: List<Purchase>?) {
+		val token = recoveringCheckoutToken ?: return
+		if (purchases?.none { it.purchaseToken == token } == true) {
+			finishCheckout()
+		}
+	}
+
+	private suspend fun rememberUnsettledCheckout(token: String) {
+		if (!checkoutOpen || recoveringCheckoutToken != null) {
+			return
+		}
+
+		// A delayed callback alone does not identify the open checkout.
+		val purchases = client.queryCoffeeInventory().ownedPurchases()
+		if (purchases?.any { it.isPaidCoffee() && it.purchaseToken == token } == true) {
+			recoveringCheckoutToken = token
+		}
+	}
 
 	private suspend fun reconcilePurchases(reported: List<Purchase>): Boolean {
 		val initialInventory = queryAndQueueRecovery(reported)
@@ -137,7 +162,9 @@ internal class CoffeeCheckout(
 	}
 
 	private suspend fun queryAndQueueRecovery(reported: List<Purchase>) = client.queryCoffeeInventory().also { inventory ->
-		for (purchase in inventory.ownedPurchases().orEmpty()) {
+		val purchases = inventory.ownedPurchases()
+		releaseRecoveredCheckout(purchases)
+		for (purchase in purchases.orEmpty()) {
 			if (purchase.isPaidCoffee() && !purchase.hasPaidCallback(reported)) {
 				queueRecovery(purchase.coffeeRecoveryKey())
 			}
@@ -149,7 +176,7 @@ internal class CoffeeCheckout(
 	private suspend fun settlePurchase(purchase: Purchase): Settlement {
 		if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
 			if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
-				checkoutOpen = false
+				finishCheckout()
 			}
 
 			return Settlement.UNSETTLED
@@ -161,7 +188,7 @@ internal class CoffeeCheckout(
 		while (true) {
 			val response = client.consumePurchase(params).billingResult.responseCode
 			if (response == OK) {
-				checkoutOpen = false
+				finishCheckout()
 
 				return Settlement.SETTLED
 			}
@@ -172,6 +199,8 @@ internal class CoffeeCheckout(
 			}
 
 			if (!response.isRetryableCoffeeError() || attempt == CONSUME_ATTEMPTS) {
+				rememberUnsettledCheckout(purchase.purchaseToken)
+
 				return Settlement.UNSETTLED
 			}
 
