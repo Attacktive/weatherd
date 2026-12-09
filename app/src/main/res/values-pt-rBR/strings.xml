@@ -5,8 +5,6 @@
 	<string name="set_as_live_wallpaper">Definir como plano de fundo animado</string>
 	<string name="wallpaper_chooser_unavailable">Não foi possível abrir o seletor de planos de fundo</string>
 	<string name="content_description_settings">Configurações</string>
-	<string name="content_description_buy_coffee">Ofereça um café</string>
-	<string name="coffee_checkout_unavailable">Não foi possível abrir o pagamento do Google Play</string>
 	<string name="scene_preview">Prévia da cena</string>
 	<string name="debug_mode_live">Ao vivo</string>
 	<string name="debug_mode_debug">Depuração</string>

@@ -6,11 +6,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.tappableElement
@@ -20,22 +18,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
 import xyz.attacktive.weatherd.diagnostics.Diagnostics
-import xyz.attacktive.weatherd.ui.home.CoffeeBillingViewModel
 import xyz.attacktive.weatherd.ui.home.HomeScreen
 import xyz.attacktive.weatherd.ui.settings.SettingsScreen
 import xyz.attacktive.weatherd.ui.theme.WeatherdTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-	private val coffeeBilling: CoffeeBillingViewModel by viewModels()
-
 	private val requestLocationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
 		// The wallpaper reads the granted permission on its next refresh, so there's nothing to do here.
 	}
@@ -70,13 +64,7 @@ class MainActivity : ComponentActivity() {
 
 				NavHost(navController = navController, startDestination = "home") {
 					composable("home") {
-						val coffeeCheckoutState by coffeeBilling.checkout.state.collectAsStateWithLifecycle()
-
-						HomeScreen(
-							onNavigateToSettings = { navController.navigate("settings") },
-							coffeeCheckoutState = coffeeCheckoutState,
-							onBuyCoffee = ::buyCoffee
-						)
+						HomeScreen(onNavigateToSettings = { navController.navigate("settings") })
 					}
 
 					composable("settings") {
@@ -100,11 +88,6 @@ class MainActivity : ComponentActivity() {
 	override fun onResume() {
 		super.onResume()
 		recordActivity("activity_resumed", intent)
-		coffeeBilling.checkout.refresh()
-	}
-
-	private fun buyCoffee() = coffeeBilling.launch(this) {
-		Toast.makeText(this, R.string.coffee_checkout_unavailable, Toast.LENGTH_SHORT).show()
 	}
 
 	private fun recordActivity(event: String, launchIntent: Intent?, restored: Boolean? = null) {

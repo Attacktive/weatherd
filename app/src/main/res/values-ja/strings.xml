@@ -5,8 +5,6 @@
 	<string name="set_as_live_wallpaper">ライブ壁紙に設定</string>
 	<string name="wallpaper_chooser_unavailable">壁紙選択画面を開けません</string>
 	<string name="content_description_settings">設定</string>
-	<string name="content_description_buy_coffee">コーヒー代で応援する</string>
-	<string name="coffee_checkout_unavailable">Google Play の購入画面を開けませんでした</string>
 	<string name="scene_preview">シーンプレビュー</string>
 	<string name="debug_mode_live">ライブ</string>
 	<string name="debug_mode_debug">デバッグ</string>
