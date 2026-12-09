@@ -3,10 +3,12 @@ package xyz.attacktive.weatherd.domain.render
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.pow
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 
@@ -15,6 +17,7 @@ internal class DistantAircraftLayer {
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
 	private val path = Path()
 	private val trailSegment = TrailSegmentGeometry()
+	private val softContrail by lazy(LazyThreadSafetyMode.NONE, ::SoftContrail)
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
 		val dayPhase = params.dayPhase
@@ -24,13 +27,12 @@ internal class DistantAircraftLayer {
 		}
 
 		if (frame.hasTrail && dayPhase != DayPhase.NIGHT) {
-			val widthScale = if (trailsOnly) {
-				TRAILS_ONLY_WIDTH_SCALE
+			val shortEdge = minOf(width, height)
+			if (trailsOnly) {
+				softContrail.draw(canvas, frame, shortEdge, dayPhase)
 			} else {
-				1f
+				drawClassicTrail(canvas, shortEdge, dayPhase)
 			}
-
-			drawTrail(canvas, minOf(width, height) * widthScale, dayPhase, trailsOnly && dayPhase == DayPhase.DUSK)
 		}
 
 		if (!trailsOnly && frame.planeOpacity > 0f) {
@@ -38,39 +40,17 @@ internal class DistantAircraftLayer {
 		}
 	}
 
-	private fun drawTrail(canvas: Canvas, shortEdge: Float, dayPhase: DayPhase, sunlit: Boolean) {
+	private fun drawClassicTrail(canvas: Canvas, shortEdge: Float, dayPhase: DayPhase) {
 		val normalX = -frame.directionY
 		val normalY = frame.directionX
-		val color = if (sunlit) {
-			SUNLIT_TRAIL_COLOR
-		} else {
-			trailColor(dayPhase)
-		}
-
-		val outerAlphaScale = if (sunlit) {
-			SUNLIT_OUTER_ALPHA_SCALE
-		} else {
-			OUTER_ALPHA_SCALE
-		}
-
-		val outerWidthScale = if (sunlit) {
-			SUNLIT_OUTER_WIDTH_SCALE
-		} else {
-			OUTER_WIDTH_SCALE
-		}
+		val color = trailColor(dayPhase)
 
 		for (segment in 0 until TRAIL_SEGMENTS) {
 			configureTrailSegment(segment, shortEdge, normalX, normalY)
 			val freshness = 1f - (trailSegment.averageAgeSeconds / TRAIL_LIFETIME_SECONDS).coerceIn(0f, 1f)
 			val fade = freshness.pow(2)
-			val classicAlpha = TRAIL_PEAK_ALPHA * fade
-			val coreAlpha = if (sunlit) {
-				SUNLIT_TRAIL_PEAK_ALPHA * fade * fade
-			} else {
-				classicAlpha
-			}
-
-			drawTrailSegment(canvas, color, classicAlpha * outerAlphaScale, outerWidthScale)
+			val coreAlpha = TRAIL_PEAK_ALPHA * fade
+			drawTrailSegment(canvas, color, coreAlpha * OUTER_ALPHA_SCALE, OUTER_WIDTH_SCALE)
 			drawTrailSegment(canvas, color, coreAlpha, 1f)
 		}
 	}
@@ -272,11 +252,7 @@ internal class DistantAircraftLayer {
 		canvas.drawOval(-length * 0.035f, length * 0.075f, length * 0.05f, length * 0.108f, paint)
 	}
 
-	private fun trailWidth(shortEdge: Float, ageSeconds: Float): Float {
-		val ageFraction = (ageSeconds / TRAIL_LIFETIME_SECONDS).coerceIn(0f, 1f)
-
-		return shortEdge * lerp(TRAIL_MIN_WIDTH_FRACTION, TRAIL_MAX_WIDTH_FRACTION, ageFraction)
-	}
+	private fun trailWidth(shortEdge: Float, ageSeconds: Float) = shortEdge * trailWidthAtAge(ageSeconds / TRAIL_LIFETIME_SECONDS)
 
 	private fun trailColor(dayPhase: DayPhase) = if (dayPhase == DayPhase.DAY) {
 		DAY_TRAIL_COLOR
@@ -334,6 +310,83 @@ internal class DistantAircraftLayer {
 	}
 }
 
+private class SoftContrail {
+	private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+	private val bounds = RectF()
+	private val dawnTexture by lazy(LazyThreadSafetyMode.NONE) { texture(LOW_SUN_TRAIL_COLOR, sunlit = false) }
+	private val dayTexture by lazy(LazyThreadSafetyMode.NONE) { texture(DAY_TRAIL_COLOR, sunlit = false) }
+	private val duskTexture by lazy(LazyThreadSafetyMode.NONE) { texture(SUNLIT_TRAIL_COLOR, sunlit = true) }
+
+	fun draw(canvas: Canvas, frame: DistantAircraftFrame, shortEdge: Float, dayPhase: DayPhase) {
+		val texture = when (dayPhase) {
+			DayPhase.DAWN -> dawnTexture
+			DayPhase.DAY -> dayTexture
+			DayPhase.DUSK -> duskTexture
+			DayPhase.NIGHT -> return
+		}
+
+		val oldest = frame.trailStartAgeSeconds
+		val newest = frame.trailEndAgeSeconds
+		val dx = frame.trailEndX - frame.trailStartX
+		val dy = frame.trailEndY - frame.trailStartY
+		val visibleLength = dx * frame.directionX + dy * frame.directionY
+		val fullLength = visibleLength * TRAIL_LIFETIME_SECONDS / (oldest - newest)
+		val height = shortEdge * TRAILS_ONLY_WIDTH_SCALE * SOFT_TRAIL_WIDTH_FRACTION
+		val start = fullLength * (oldest / TRAIL_LIFETIME_SECONDS - 1f)
+		bounds.set(start, -height / 2f, start + fullLength, height / 2f)
+
+		val save = canvas.save()
+		canvas.translate(frame.trailStartX, frame.trailStartY)
+		canvas.rotate(Math.toDegrees(atan2(frame.directionY, frame.directionX).toDouble()).toFloat())
+		// Crop the age profile to the emitted portion without restretching it at entry or exit.
+		if (oldest < TRAIL_LIFETIME_SECONDS || newest > 0f) {
+			canvas.clipRect(0f, bounds.top, visibleLength, bounds.bottom)
+		}
+
+		canvas.drawBitmap(texture, null, bounds, paint)
+		canvas.restoreToCount(save)
+	}
+
+	private fun texture(color: Int, sunlit: Boolean): Bitmap {
+		val pixels = IntArray(SOFT_TRAIL_TEXTURE_WIDTH * SOFT_TRAIL_TEXTURE_HEIGHT)
+		val outerWidth = if (sunlit) { SUNLIT_OUTER_WIDTH_SCALE } else { OUTER_WIDTH_SCALE }
+		val outerAlpha = if (sunlit) { SUNLIT_OUTER_ALPHA_SCALE } else { OUTER_ALPHA_SCALE }
+		val rgb = color and 0x00ffffff
+		for (x in 0 until SOFT_TRAIL_TEXTURE_WIDTH) {
+			val freshness = (x + 0.5f) / SOFT_TRAIL_TEXTURE_WIDTH
+			val fade = freshness * freshness
+			val tip = smoothstep((1f - freshness) / SOFT_TRAIL_TIP_FRACTION)
+			val core = if (sunlit) {
+				minOf(SUNLIT_TRAIL_PEAK_ALPHA * fade * fade, SUNLIT_TRAIL_TIP_ALPHA)
+			} else {
+				TRAIL_PEAK_ALPHA * fade
+			}
+
+			val glow = TRAIL_PEAK_ALPHA * fade * outerAlpha
+			val width = trailWidthAtAge(1f - freshness)
+			for (y in 0 until SOFT_TRAIL_TEXTURE_HEIGHT / 2) {
+				val distance = (1f - (2f * y + 1f) / SOFT_TRAIL_TEXTURE_HEIGHT) * SOFT_TRAIL_WIDTH_FRACTION / width
+				val coreAlpha = tip * core * smoothstep((SOFT_TRAIL_FEATHER_LIMIT - distance) / SOFT_TRAIL_FEATHER_WIDTH)
+				val glowAlpha = tip * glow * smoothstep((SOFT_TRAIL_FEATHER_LIMIT - distance / outerWidth) / SOFT_TRAIL_FEATHER_WIDTH)
+				val alpha = (coreAlpha + glowAlpha * (1f - coreAlpha / 255f)).toInt()
+				val pixel = (alpha shl 24) or rgb
+				pixels[y * SOFT_TRAIL_TEXTURE_WIDTH + x] = pixel
+				pixels[(SOFT_TRAIL_TEXTURE_HEIGHT - 1 - y) * SOFT_TRAIL_TEXTURE_WIDTH + x] = pixel
+			}
+		}
+
+		return Bitmap.createBitmap(pixels, SOFT_TRAIL_TEXTURE_WIDTH, SOFT_TRAIL_TEXTURE_HEIGHT, Bitmap.Config.ARGB_8888)
+	}
+}
+
+private fun trailWidthAtAge(ageFraction: Float) = lerp(TRAIL_MIN_WIDTH_FRACTION, TRAIL_MAX_WIDTH_FRACTION, ageFraction.coerceIn(0f, 1f))
+
+private fun smoothstep(value: Float): Float {
+	val t = value.coerceIn(0f, 1f)
+
+	return t * t * (3f - 2f * t)
+}
+
 private fun lerp(start: Float, end: Float, fraction: Float) = start + (end - start) * fraction
 
 private const val TRAIL_SEGMENTS = 8
@@ -347,6 +400,13 @@ private const val OUTER_WIDTH_SCALE = 2f
 private const val SUNLIT_TRAIL_PEAK_ALPHA = 185f
 private const val SUNLIT_OUTER_ALPHA_SCALE = 0.32f
 private const val SUNLIT_OUTER_WIDTH_SCALE = 2.7f
+private const val SUNLIT_TRAIL_TIP_ALPHA = 144f
+private const val SOFT_TRAIL_TIP_FRACTION = 0.024f
+private const val SOFT_TRAIL_FEATHER_LIMIT = 1.16f
+private const val SOFT_TRAIL_FEATHER_WIDTH = 0.44f
+private const val SOFT_TRAIL_WIDTH_FRACTION = TRAIL_MAX_WIDTH_FRACTION * SUNLIT_OUTER_WIDTH_SCALE * SOFT_TRAIL_FEATHER_LIMIT
+private const val SOFT_TRAIL_TEXTURE_WIDTH = 256
+private const val SOFT_TRAIL_TEXTURE_HEIGHT = 64
 private const val PLANE_VISUAL_SCALE = 3.45f
 private const val PLANE_PEAK_ALPHA = 205f
 private const val AIRCRAFT_SHADOW_ALPHA_SCALE = 0.72f

@@ -88,6 +88,27 @@ class DistantAircraftRenderingTest {
 	}
 
 	@Test
+	fun trailsOnlyDuskTrailBrightensWithoutStepsAndFeathersAtTheTip() {
+		val width = 1272
+		val height = 2768
+		val time = 11411.265f
+		val frame = DistantAircraftFrame()
+		assertTrue(frame.sample(width.toFloat(), height.toFloat(), time))
+
+		val params = fairWeatherParams().copy(dayPhase = DayPhase.DUSK, contrailStyle = ContrailStyle.TRAILS_ONLY)
+		val trail = renderAircraft(DistantAircraftLayer(), params, time, width, height)
+		try {
+			val brightness = (50..95).map { trailCoreAlpha(trail, frame, it / 100f) }
+			val largestJump = brightness.zipWithNext { before, after -> abs(after - before) }.max()
+			assertTrue("The dusk trail must brighten continuously; largest alpha jump: $largestJump", largestJump <= 10)
+			assertTrue("The tip must stay brighter than the trailing plume", brightness.last() > brightness.first() + 70)
+			assertTrue("The tip must feather before the trail ends", trailCoreAlpha(trail, frame, 0.995f) < brightness.last() / 2)
+		} finally {
+			trail.recycle()
+		}
+	}
+
+	@Test
 	fun trailsOnlyWidensTheTrailPerpendicularToItsPath() {
 		val width = 1080
 		val height = 1920
