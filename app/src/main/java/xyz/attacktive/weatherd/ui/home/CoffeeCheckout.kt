@@ -33,7 +33,7 @@ internal class CoffeeCheckout(
 ) {
 	private val checkoutState = MutableStateFlow<CoffeeCheckoutState>(CoffeeCheckoutState.Unavailable)
 	private var checkoutOpen = false
-	private var recoveringCheckoutToken: String? = null
+	private var checkoutRecoveries: MutableMap<String, CoffeeRecoveryReceipt>? = null
 
 	private val client = createClient(PurchasesUpdatedListener(::onPurchasesUpdated))
 
@@ -90,35 +90,41 @@ internal class CoffeeCheckout(
 
 	private fun finishCheckout() {
 		checkoutOpen = false
-		recoveringCheckoutToken = null
+		checkoutRecoveries = null
 	}
 
 	private fun releaseRecoveredCheckout(purchases: List<Purchase>?) {
-		val token = recoveringCheckoutToken ?: return
-		if (purchases?.none { it.purchaseToken == token } == true) {
+		val recoveries = checkoutRecoveries ?: return
+		if (recoveries.any { (token, receipt) -> receipt.consumed || receipt.confirmedOwned && purchases?.none { it.purchaseToken == token } == true }) {
 			finishCheckout()
 		}
 	}
 
-	private suspend fun rememberUnsettledCheckout(token: String) {
-		if (!checkoutOpen || recoveringCheckoutToken != null) {
+	private suspend fun rememberUnsettledCheckout(purchase: Purchase, priorInventory: List<Purchase>?) {
+		if (!checkoutOpen) {
 			return
 		}
 
-		// A delayed callback alone does not identify the open checkout.
-		val purchases = client.queryCoffeeInventory().ownedPurchases()
-		if (purchases?.any { it.isPaidCoffee() && it.purchaseToken == token } == true) {
-			recoveringCheckoutToken = token
+		val recoveries = checkoutRecoveries ?: mutableMapOf<String, CoffeeRecoveryReceipt>().also { checkoutRecoveries = it }
+		val token = purchase.purchaseToken
+		val receipt = recoveries.getOrPut(token) { CoffeeRecoveryReceipt.track(purchase.coffeeRecoveryKey()) }
+		val currentInventory = client.queryCoffeeInventory().ownedPurchases()
+		if (currentInventory != null) {
+			receipt.confirmedOwned = currentInventory.ownsPaidCoffee(token)
+		} else if (priorInventory?.ownsPaidCoffee(token) == true) {
+			receipt.confirmedOwned = true
 		}
 	}
 
+	private fun List<Purchase>.ownsPaidCoffee(token: String) = any { it.isPaidCoffee() && it.purchaseToken == token }
+
 	private suspend fun reconcilePurchases(reported: List<Purchase>): Boolean {
 		val initialInventory = queryAndQueueRecovery(reported)
-		val callbackSettlement = settlePurchases(reported, Purchase::isPaidCoffee)
+		val callbackSettlement = settlePurchases(reported, initialInventory.ownedPurchases(), Purchase::isPaidCoffee)
 		val purchases = refreshInventory(initialInventory, reported, callbackSettlement.checkOwnership).ownedPurchases()
 		val callbacksSettled = purchases != null && callbackSettlement.confirmedBy { purchases.none { it.hasPaidCallback(reported) } }
 		val unconfirmedCallbacks = settleUnconfirmedCallbacks(reported, purchases)
-		val inventorySettlement = settlePurchases(purchases.orEmpty()) { it.isCoffee() && !it.hasPaidCallback(reported) }
+		val inventorySettlement = settlePurchases(purchases.orEmpty(), purchases) { it.isCoffee() && !it.hasPaidCallback(reported) }
 
 		return callbacksSettled && !unconfirmedCallbacks && inventorySettlement.confirmedBy {
 			queryAndQueueRecovery(reported).ownedPurchases()?.none(Purchase::isCoffee) == true
@@ -150,11 +156,11 @@ internal class CoffeeCheckout(
 		return unconfirmed
 	}
 
-	private suspend inline fun settlePurchases(purchases: List<Purchase>, include: (Purchase) -> Boolean): Settlement {
+	private suspend inline fun settlePurchases(purchases: List<Purchase>, inventory: List<Purchase>?, include: (Purchase) -> Boolean): Settlement {
 		var settlement = Settlement.SETTLED
 		for (purchase in purchases) {
 			if (include(purchase)) {
-				settlement = settlement.combine(settlePurchase(purchase))
+				settlement = settlement.combine(settlePurchase(purchase, inventory))
 			}
 		}
 
@@ -173,7 +179,7 @@ internal class CoffeeCheckout(
 
 	private fun Purchase.hasPaidCallback(reported: List<Purchase>) = reported.any { it.isPaidCoffee() && it.purchaseToken == purchaseToken }
 
-	private suspend fun settlePurchase(purchase: Purchase): Settlement {
+	private suspend fun settlePurchase(purchase: Purchase, priorInventory: List<Purchase>? = null): Settlement {
 		if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
 			if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
 				finishCheckout()
@@ -199,7 +205,7 @@ internal class CoffeeCheckout(
 			}
 
 			if (!response.isRetryableCoffeeError() || attempt == CONSUME_ATTEMPTS) {
-				rememberUnsettledCheckout(purchase.purchaseToken)
+				rememberUnsettledCheckout(purchase, priorInventory)
 
 				return Settlement.UNSETTLED
 			}

@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.ui.home
 
 import java.security.MessageDigest
+import java.util.WeakHashMap
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
@@ -73,7 +74,11 @@ internal suspend fun BillingClient.recoverCoffeePurchases(purchaseKey: String) =
 	val response = consumePurchase(params).billingResult.responseCode
 
 	when (response) {
-		OK -> Result.success()
+		OK -> {
+			CoffeeRecoveryReceipt.recordConsumption(purchaseKey)
+			Result.success()
+		}
+
 		ITEM_NOT_OWNED -> Result.retry()
 		else -> response.recoveryFailure()
 	}
@@ -127,6 +132,30 @@ internal fun Int.isRetryableCoffeeError() = this == ERROR || this == NETWORK_ERR
 private fun Int.recoveryFailure() = if (isRetryableCoffeeError()) Result.retry() else Result.failure()
 
 internal val coffeeReconciliation = Mutex()
+
+internal class CoffeeRecoveryReceipt private constructor(val purchaseKey: String) {
+	var confirmedOwned = false
+	var consumed = false
+		private set
+
+	companion object {
+		// Receipts belong to live checkouts and are accessed only under coffeeReconciliation.
+		private val active = WeakHashMap<CoffeeRecoveryReceipt, Unit>()
+
+		fun track(purchaseKey: String) = CoffeeRecoveryReceipt(purchaseKey).also { active[it] = Unit }
+
+		fun recordConsumption(purchaseKey: String) {
+			active.keys.removeAll { receipt ->
+				if (receipt.purchaseKey == purchaseKey) {
+					receipt.consumed = true
+					true
+				} else {
+					false
+				}
+			}
+		}
+	}
+}
 
 internal const val COFFEE_PRODUCT_ID = "buy_me_a_coffee"
 private const val PURCHASE_KEY = "purchase_key"

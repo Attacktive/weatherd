@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -302,6 +303,59 @@ class CoffeeCheckoutTest {
 		advanceUntilIdle()
 
 		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun checkoutRetainsEarlierOwnershipWhenFinalLookupFails() = runTest {
+		assertCheckoutAfterInventoryOutage(initialLookupSucceeds = true, workerConsumes = false, expectedAvailable = true)
+	}
+
+	@Test
+	fun workerConsumptionRecoversCheckoutWhenAllForegroundLookupsFail() = runTest {
+		assertCheckoutAfterInventoryOutage(initialLookupSucceeds = false, workerConsumes = true, expectedAvailable = true)
+	}
+
+	@Test
+	fun workerFindingNoOrderDoesNotUnlockAnUnconfirmedCheckout() = runTest {
+		assertCheckoutAfterInventoryOutage(initialLookupSucceeds = false, workerConsumes = false, expectedAvailable = false)
+	}
+
+	private suspend fun TestScope.assertCheckoutAfterInventoryOutage(initialLookupSucceeds: Boolean, workerConsumes: Boolean, expectedAvailable: Boolean) {
+		val play = Play()
+		var queuedKey: String? = null
+		val checkout = play.checkout(this) { queuedKey = it }
+		checkout.refresh()
+		advanceUntilIdle()
+		checkout.launch(onFailure = { fail("Play accepted checkout") }) { _, _ -> result(OK) }
+
+		val paid = purchase("buy_me_a_coffee", "reported-paid", PURCHASED)
+		play.purchases += paid
+		play.consumeCode = SERVICE_UNAVAILABLE
+		if (!initialLookupSucceeds) {
+			play.inventoryCode = SERVICE_UNAVAILABLE
+		}
+
+		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
+		runCurrent()
+		play.inventoryCode = SERVICE_UNAVAILABLE
+		advanceUntilIdle()
+
+		assertSame(CoffeeCheckoutState.Busy, checkout.state.value)
+		assertEquals(listOf(paid), play.purchases)
+
+		play.inventoryCode = OK
+		play.consumeCode = OK
+		if (!workerConsumes) {
+			play.purchases.clear()
+		}
+
+		assertEquals(Result.success(), play.client().recoverCoffeePurchases(checkNotNull(queuedKey)))
+		assertTrue(play.purchases.isEmpty())
+
+		checkout.refresh()
+		advanceUntilIdle()
+
+		assertEquals(expectedAvailable, checkout.state.value is CoffeeCheckoutState.Available)
 	}
 
 	@Test
