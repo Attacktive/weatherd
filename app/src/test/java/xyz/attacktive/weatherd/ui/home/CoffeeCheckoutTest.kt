@@ -2,10 +2,14 @@ package xyz.attacktive.weatherd.ui.home
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import androidx.work.ListenableWorker.Result
 import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClient.BillingResponseCode.ERROR
 import com.android.billingclient.api.BillingClient.BillingResponseCode.ITEM_NOT_OWNED
 import com.android.billingclient.api.BillingClient.BillingResponseCode.OK
 import com.android.billingclient.api.BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
@@ -104,6 +108,7 @@ class CoffeeCheckoutTest {
 		advanceUntilIdle()
 
 		checkout.launch(onFailure = { fail("Play accepted checkout") }) { _, _ -> result(OK) }
+		play.staleInventory = listOf(paid)
 		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
 		advanceUntilIdle()
 
@@ -206,10 +211,61 @@ class CoffeeCheckoutTest {
 		assertEquals(listOf(paid), play.purchases)
 
 		play.consumeCode = OK
+		play.inventoryCode = OK
 		advanceUntilIdle()
 
 		assertEquals(listOf("just-paid", "just-paid"), play.consumptionAttempts)
 		assertTrue(play.purchases.isEmpty())
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun checkoutReopensWhenInventoryRecoversDuringDuplicateCallback() = runTest {
+		val play = Play().apply { inventoryCode = SERVICE_UNAVAILABLE }
+		val checkout = play.checkout(this)
+		val oldOrder = purchase("buy_me_a_coffee", "already-consumed", PURCHASED)
+
+		play.listener.onPurchasesUpdated(result(OK), listOf(oldOrder))
+		runCurrent()
+		play.inventoryCode = OK
+		advanceUntilIdle()
+
+		assertTrue(checkout.state.value is CoffeeCheckoutState.Available)
+	}
+
+	@Test
+	fun paidOrderRecoversWithoutPreviewAfterConsumptionRetriesFail() = runTest {
+		val play = Play().apply { consumeCode = SERVICE_UNAVAILABLE }
+		val paid = purchase("buy_me_a_coffee", "paid-coffee", PURCHASED)
+		val pending = purchase("buy_me_a_coffee", "pending-coffee", PENDING)
+		val unrelated = purchase("unrelated_product", "unrelated-order", PURCHASED)
+		play.purchases += listOf(paid, pending, unrelated)
+		val preview = CoroutineScope(coroutineContext + Job())
+		var queuedKey: String? = null
+		play.checkout(preview) { queuedKey = it }
+
+		play.listener.onPurchasesUpdated(result(OK), listOf(paid))
+		val recoveryKey = checkNotNull(queuedKey)
+
+		runCurrent()
+
+		assertEquals(listOf("paid-coffee"), play.consumptionAttempts)
+
+		advanceUntilIdle()
+		preview.cancel()
+
+		assertEquals(listOf(paid, pending, unrelated), play.purchases)
+
+		play.consumeCode = ERROR
+
+		assertEquals(Result.retry(), play.client().recoverCoffeePurchases(recoveryKey))
+
+		play.consumeCode = OK
+		val newerOrder = purchase("buy_me_a_coffee", "newer-order", PURCHASED)
+		play.purchases += newerOrder
+
+		assertEquals(Result.success(), play.client().recoverCoffeePurchases(recoveryKey))
+		assertEquals(listOf(pending, unrelated, newerOrder), play.purchases)
 	}
 
 	private class Play {
@@ -218,11 +274,12 @@ class CoffeeCheckoutTest {
 		val consumptionAttempts = mutableListOf<String>()
 		var ready = true
 		var inventoryCode = OK
+		var staleInventory: List<Purchase>? = null
 		var consumeCode = OK
 		lateinit var listener: PurchasesUpdatedListener
 		lateinit var connection: BillingClientStateListener
 
-		private val client = mockk<BillingClient> {
+		fun client() = mockk<BillingClient> {
 			every { isReady } answers { ready }
 			every { startConnection(any()) } answers { connection = firstArg() }
 
@@ -231,7 +288,9 @@ class CoffeeCheckoutTest {
 			}
 
 			every { queryPurchasesAsync(any<QueryPurchasesParams>(), any()) } answers {
-				secondArg<PurchasesResponseListener>().onQueryPurchasesResponse(result(inventoryCode), if (inventoryCode == OK) purchases.toList() else emptyList())
+				val snapshot = staleInventory ?: purchases.toList()
+				staleInventory = null
+				secondArg<PurchasesResponseListener>().onQueryPurchasesResponse(result(inventoryCode), if (inventoryCode == OK) snapshot else emptyList())
 			}
 
 			every { consumeAsync(any(), any()) } answers {
@@ -243,9 +302,9 @@ class CoffeeCheckoutTest {
 			}
 		}
 
-		fun checkout(scope: CoroutineScope) = CoffeeCheckout(scope) {
+		fun checkout(scope: CoroutineScope, queueRecovery: (String) -> Unit = {}) = CoffeeCheckout(scope, queueRecovery) {
 			listener = it
-			client
+			client()
 		}
 	}
 
