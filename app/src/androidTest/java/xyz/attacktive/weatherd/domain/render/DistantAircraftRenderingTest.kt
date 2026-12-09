@@ -100,9 +100,14 @@ class DistantAircraftRenderingTest {
 		try {
 			val brightness = (50..95).map { trailCoreAlpha(trail, frame, it / 100f) }
 			val largestJump = brightness.zipWithNext { before, after -> abs(after - before) }.max()
+			val tipAlpha = (980..995 step 5).map { trailCoreAlpha(trail, frame, it / 1000f) }
+			val tipPeak = brightness.last()
+			val intermediateAlpha = tipPeak / 5..4 * tipPeak / 5
+
 			assertTrue("The dusk trail must brighten continuously; largest alpha jump: $largestJump", largestJump <= 10)
-			assertTrue("The tip must stay brighter than the trailing plume", brightness.last() > brightness.first() + 70)
-			assertTrue("The tip must feather before the trail ends", trailCoreAlpha(trail, frame, 0.995f) < brightness.last() / 2)
+			assertTrue("The tip must stay brighter than the trailing plume", tipPeak > brightness.first() + 70)
+			assertTrue("The tip must fade through intermediate alpha levels: $tipAlpha", tipAlpha.filter { it in intermediateAlpha }.distinct().size >= 2)
+			assertTrue("The tip must feather before the trail ends", tipAlpha.last() < tipPeak / 2)
 		} finally {
 			trail.recycle()
 		}
