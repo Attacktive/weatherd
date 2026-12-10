@@ -44,16 +44,19 @@ def vapor(shape, spacing, seed):
 	field = np.empty(shape, dtype='f')
 	for row in range(shape[0]):
 		coords = [plane + row * 3 * c for plane, c in zip(planes, rotation[:, 2])]
-		ix, iy, iz = [np.floor(coord).astype('int32') for coord in coords]
-		fx, fy, fz = [f * f * (3 - 2 * f) for f in (coords[0] - ix, coords[1] - iy, coords[2] - iz)]
-		layer = field[row]
-		layer.fill(0)
-		for dz, wz in enumerate((1 - fz, fz)):
-			for dy, wy in enumerate((1 - fy, fy)):
-				for dx, wx in enumerate((1 - fx, fx)):
-					layer += grid[(iz + dz) % 64, (iy + dy) % 64, (ix + dx) % 64] * wx * wy * wz
+		sample_vapor_plane(field[row], grid, coords)
 
 	return field
+
+
+def sample_vapor_plane(layer, grid, coords):
+	ix, iy, iz = [np.floor(coord).astype('int32') for coord in coords]
+	fx, fy, fz = [f * f * (3 - 2 * f) for f in (coords[0] - ix, coords[1] - iy, coords[2] - iz)]
+	layer.fill(0)
+	for dz, wz in enumerate((1 - fz, fz)):
+		for dy, wy in enumerate((1 - fy, fy)):
+			for dx, wx in enumerate((1 - fx, fx)):
+				layer += grid[(iz + dz) % 64, (iy + dy) % 64, (ix + dx) % 64] * wx * wy * wz
 
 
 def ramp(value):
@@ -85,7 +88,7 @@ def refine_hero_opacity(opacity, left, top):
 	return (opacity + .60 * crown * (defined - opacity)) * (1 - edge * opening)
 
 
-def create_cloud(lobes, variant, target_width, refine_hero):
+def cloud_density(lobes, variant):
 	margin = 90
 	left = int(min(cx - rx for cx, _, _, rx, _, _ in lobes)) - margin
 	right = int(max(cx + rx for cx, _, _, rx, _, _ in lobes)) + margin
@@ -104,9 +107,12 @@ def create_cloud(lobes, variant, target_width, refine_hero):
 	for spacing, weight, seed in ((41, 18, 26), (19, 11, 18), (9, 6, 7), (4.5, 3.2, 2), (2.2, 1.6, 9)):
 		body += weight * vapor(body.shape, spacing, seed + variant)
 
-	density = np.clip((body + 3) / 15, 0, 1)
-	del body, u, v
-	ray = np.zeros((100, width), dtype='f')
+	return np.clip((body + 3) / 15, 0, 1), left, top
+
+
+def illuminate_cloud(density):
+	depth_count, height, width = density.shape
+	ray = np.zeros((depth_count, width), dtype='f')
 	light = np.empty_like(density)
 	for row in range(height):
 		ray = .60 * ray + .40 * np.roll(ray, 1, axis=1)
@@ -126,6 +132,14 @@ def create_cloud(lobes, variant, target_width, refine_hero):
 	opacity = 1 - trans
 	shade = (lum / np.maximum(.00001, opacity)).clip(0, 1) ** .83
 	rgb = np.array((140, 159, 180)) + shade[..., None] * np.array((112, 95, 75))
+
+	return rgb, opacity
+
+
+def create_cloud(lobes, variant, target_width, refine_hero):
+	density, left, top = cloud_density(lobes, variant)
+	rgb, opacity = illuminate_cloud(density)
+	height, width = opacity.shape
 	pixels = np.rint(np.dstack((rgb, 255 * opacity)).clip(0, 255)).astype('uint8')
 	image = Image.fromarray(pixels)
 	bounds = image.getchannel('A').getbbox()

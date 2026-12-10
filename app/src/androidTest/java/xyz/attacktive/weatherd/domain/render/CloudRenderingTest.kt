@@ -566,20 +566,7 @@ class CloudRenderingTest {
 						renderer.renderForeground(Canvas(far), width, height, params.copy(cloudLayers = SceneCloudLayers(0f, 0.7f, 0f)), time)
 						renderer.renderForeground(Canvas(both), width, height, params.copy(cloudLayers = SceneCloudLayers(0.3f, 0.7f, 0f)), time)
 
-						for (y in height / 2 until height * 3 / 4) {
-							for (x in 0 until width) {
-								val background = empty.getPixel(x, y)
-								val unshadowed = far.getPixel(x, y)
-								val shadowed = both.getPixel(x, y)
-								if (near.getPixel(x, y) == background && Color.alpha(background) == 0 && Color.alpha(unshadowed) > 0) {
-									assertEquals("A projected shadow must not change far-cloud alpha", Color.alpha(unshadowed), Color.alpha(shadowed))
-
-									if (luminance(shadowed) < luminance(unshadowed)) {
-										shadowedPixels++
-									}
-								}
-							}
-						}
+						shadowedPixels += countProjectedShadowPixels(empty, near, far, both)
 					} finally {
 						empty.recycle()
 						near.recycle()
@@ -591,6 +578,28 @@ class CloudRenderingTest {
 
 			assertTrue("Near clouds must darken visible far-cloud RGB at ${width}x$height without covering it", shadowedPixels > 0)
 		}
+	}
+
+	private fun countProjectedShadowPixels(empty: Bitmap, near: Bitmap, far: Bitmap, both: Bitmap): Int {
+		var count = 0
+		for (y in far.height / 2 until far.height * 3 / 4) {
+			for (x in 0 until far.width) {
+				val background = empty.getPixel(x, y)
+				val unshadowed = far.getPixel(x, y)
+				if (near.getPixel(x, y) != background || Color.alpha(background) != 0 || Color.alpha(unshadowed) == 0) {
+					continue
+				}
+
+				val shadowed = both.getPixel(x, y)
+				assertEquals("A projected shadow must not change far-cloud alpha", Color.alpha(unshadowed), Color.alpha(shadowed))
+
+				if (luminance(shadowed) < luminance(unshadowed)) {
+					count++
+				}
+			}
+		}
+
+		return count
 	}
 
 	@Test
