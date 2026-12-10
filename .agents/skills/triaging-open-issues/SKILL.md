@@ -16,7 +16,7 @@ Select the narrowest mode that matches the request, and read every required refe
 | **Roadmap triage** | Prioritizing work, deciding what to tackle next, or reconciling roadmap `#194` | Read [references/roadmap.md](references/roadmap.md) |
 | **Metadata audit** | Auditing or proposing native Type, Labels, Priority, Status, or lifecycle changes | Read [references/issue-metadata.md](references/issue-metadata.md) |
 | **Full triage** | Default for general backlog triage or scheduled runs | Read [references/roadmap.md](references/roadmap.md) and [references/issue-metadata.md](references/issue-metadata.md) |
-| **Approved execution** | Only after explicit maintainer approval of specific roadmap, metadata, or lifecycle proposals | Read [references/applying-changes.md](references/applying-changes.md) |
+| **Approved execution** | Only after explicit maintainer approval of specific roadmap, metadata, or lifecycle proposals | Read [references/applying-changes.md](references/applying-changes.md), plus [references/roadmap.md](references/roadmap.md) for roadmap execution and [references/issue-metadata.md](references/issue-metadata.md) for metadata or lifecycle execution (both when applicable) |
 
 Do not reconstruct the roadmap for a metadata-only request, and do not fetch per-issue native field values for a roadmap-only request.
 

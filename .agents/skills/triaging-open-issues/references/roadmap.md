@@ -1,6 +1,6 @@
 # Roadmap Triage and Queue Rules
 
-Use this reference for **Roadmap triage** and **Full triage** modes.
+Use this reference for **Roadmap triage**, **Full triage**, and **Approved execution** (when updating `#194`).
 
 ## 1. Gather and Verify Evidence
 

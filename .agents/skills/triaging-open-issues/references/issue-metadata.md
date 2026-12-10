@@ -1,19 +1,20 @@
 # Native Issue Metadata Audit
 
-Use this reference for **Metadata audit** and **Full triage** modes.
+Use this reference for **Metadata audit**, **Full triage**, and **Approved execution** (when applying metadata or lifecycle changes).
 
 ## Scope
 
-Audit **open backlog issues only**. Exclude roadmap `#194` and pull requests from ordinary metadata proposals.
+Audit **open backlog issues only**, except when the maintainer specifically requests a reopening assessment for a closed issue (which remains subject to separate lifecycle approval). Exclude roadmap `#194`, pull requests, and routine closed-issue sweeps from metadata proposals.
 
-## 1. Live Discovery via Gremlin
+## 1. Evidence Gathering and Live Discovery via Gremlin
 
-1. Inspect the current Gremlin tool schemas (`update_issue`, `get_issue`, `list_issue_types`, `list_labels`, `list_issue_fields`, `list_issue_field_values`).
-2. Discover enabled types (`list_issue_types`), repository labels (`list_labels`), and native field definitions (`list_issue_fields`), paginating all results.
-3. Locate the single unambiguous single-select field named `Priority` and its exact allowed option names. Use the field definition's numeric `id` as `field_id` and the option's exact `name` string as `value`.
-4. Discover supported `Status` names from the current `update_issue` schema.
-5. For each open backlog issue, read its current type, labels, native `status.name`, `state`, `state_reason`, and every page of `list_issue_field_values`.
-6. Use `get_issue` to distinguish an explicit `null` Status (**unset**) from a missing or unreadable Status (**unknown**).
+1. Paginate all open backlog issues in `Attacktive/weatherd` (plus any closed issue specifically requested for reopening). Read each issue's full body and reporter replies (especially for generic titles such as "Request"), check linked open, closed, and merged PRs and releases, and state explicitly when evidence is unknown. In metadata-only mode, gather this issue/PR/release evidence without reconstructing roadmap `#194` or the decision queue.
+2. Inspect the current Gremlin tool schemas (`update_issue`, `get_issue`, `list_issue_types`, `list_labels`, `list_issue_fields`, `list_issue_field_values`).
+3. Discover enabled types (`list_issue_types`), repository labels (`list_labels`), and native field definitions (`list_issue_fields`), paginating all results.
+4. Locate the single unambiguous single-select field named `Priority` and its exact allowed option names. Use the field definition's numeric `id` as `field_id` and the option's exact `name` string as `value`.
+5. Discover supported `Status` names from the current `update_issue` schema.
+6. For each audited issue, read its current type, labels, native `status.name`, `state`, `state_reason`, and every page of `list_issue_field_values`.
+7. Use `get_issue` to distinguish an explicit `null` Status (**unset**) from a missing or unreadable Status (**unknown**).
 
 ### Discovery Guardrails
 
@@ -66,7 +67,10 @@ Propose metadata independently of the decision queue, grounded in issue bodies, 
 
 ## 3. Output Templates
 
-Assign every proposal a stable ID (`M01`, `M02`, ... for ordinary metadata; `L01`, `L02`, ... for lifecycle changes) bound to its exact target, property, before-value, and after-value.
+Assign every proposal a stable ID (`M01`, `M02`, ... for ordinary metadata; `L01`, `L02`, ... for lifecycle changes) scoped to the report and approval workflow, bound to its exact target, property, before-value, and after-value.
+
+- Never reassign an existing ID to a different delta when regenerating or refreshing a report.
+- Give revised proposals **new** IDs and require fresh approval; retain existing IDs and approvals for unchanged proposals; never re-execute previously applied proposals.
 
 ### Ordinary Metadata Proposals
 

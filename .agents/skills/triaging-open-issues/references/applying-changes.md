@@ -1,13 +1,13 @@
 # Applying Approved Triage Changes
 
-Use this reference **only** in **Approved execution** mode, after the maintainer explicitly approves specific roadmap, metadata (`M##`), or lifecycle (`L##`) proposals.
+Use this reference **only** in **Approved execution** mode, after the maintainer explicitly approves specific roadmap, metadata (`M##`), or lifecycle (`L##`) proposals. Also load [roadmap.md](roadmap.md) for roadmap execution and [issue-metadata.md](issue-metadata.md) for metadata or lifecycle execution (both when applicable) so evidence refresh and recomputation follow the domain rules even in a fresh or compacted context.
 
 ## 1. Pre-Flight Refresh
 
 Before writing anything:
 
 1. Refresh roadmap `#194`, the issue/PR/release evidence behind any approved queue, and the current values and catalog definitions for every approved `M##` / `L##` proposal.
-2. Confirm every approved proposal's material evidence, before-values, and allowed definitions still hold (except when already satisfied — see §5). If any changed, show the revised proposals and obtain fresh approval before writing. Never overwrite intervening maintainer edits.
+2. Confirm every approved proposal's material evidence, before-values, and allowed definitions still hold (or, if a target's entire intended effect is already satisfied, that all other material evidence and applicable catalog definitions remain consistent — see §5). If any changed, show the revised proposals with new IDs (retaining existing IDs and approvals for unchanged proposals and never re-executing previously applied proposals) and obtain fresh approval for the revised proposals before writing. Never overwrite intervening maintainer edits.
 
 ## 2. Broker Smoke-Test Gate (Native Type, Priority, and Status)
 
@@ -39,7 +39,7 @@ Process approved changes **one at a time**, verifying each before starting the n
 Before each write:
 - Inspect the current Gremlin schema.
 - For native Type, Priority, or Status writes, recheck `get_deployment_info` and halt if the deployment identity changed or became unavailable.
-- Re-read the target issue (`get_issue`), its relevant `list_issue_field_values` pages, and any affected catalog definitions; confirm the approved evidence and before-values still match the approved proposal (except when already satisfied — see §5).
+- Re-read the target issue (`get_issue`), its relevant `list_issue_field_values` pages, and any affected catalog definitions; confirm the approved evidence, catalog definitions, and before-values still match the approved proposal (except when already satisfied with no evidence or catalog drift — see §5).
 
 ### Mutation Rules and Safety Invariants
 
@@ -64,9 +64,9 @@ After every write:
 
 | Condition | Required Action |
 | --- | --- |
-| **Already satisfied** (live value already matches approved after-value) | Skip without writing, record as skipped, and continue the batch. |
+| **Already satisfied** (entire intended effect is already present and all other material evidence and applicable catalog definitions remain consistent) | Skip without writing, record as skipped, and continue the batch. If material evidence or catalog definitions drifted, treat as **Pre-write drift or conflict** and halt the entire batch. |
 | **Smoke-test gate missing, stale, or incomplete for a native operation** (pre-execution, §2) | Keep the affected native Type, Priority, or Status proposal(s) read-only and report the blocker. Ungated approved operations (such as `add_labels` or `#194`) may still proceed. |
-| **Pre-write drift or conflict** (live before-value, catalog definition, mid-batch deployment identity, or material evidence no longer matches the approved proposal) | **Halt the entire batch immediately** before mutating that target. Report completed changes, the conflicting proposal, and remaining unapplied proposals, and request fresh approval. |
+| **Pre-write drift or conflict** (live before-value — including an already-satisfied value accompanied by conflicting evidence — catalog definition, mid-batch deployment identity, or material evidence no longer matches the approved proposal) | **Halt the entire batch immediately** before mutating that target. Report completed changes, the conflicting proposal, and remaining unapplied proposals; assign new IDs to revised proposals (retaining existing IDs and approvals for unchanged ones, never re-executing applied ones) and request fresh approval for the revised proposals. |
 | **Write failure, readback mismatch, or unavailable/unverified attribution** | **Halt the entire batch immediately.** Report the exact target/error (or attribution limitation) plus completed, possibly applied, and remaining changes. Never retry automatically, roll back automatically, or fall back to personal credentials. Wait for the maintainer's decision before any further metadata writes. |
 
 ## 6. Publishing Roadmap `#194`
