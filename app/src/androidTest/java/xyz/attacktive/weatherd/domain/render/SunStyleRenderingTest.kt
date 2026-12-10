@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.domain.render
 
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -380,6 +381,61 @@ class SunStyleRenderingTest {
 				enabled.recycle()
 				moved.recycle()
 				disabledMoved.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun softGlowKeepsReflectionsWithoutDrawingTheRainbowArc() {
+		val renderer = renderer()
+		val params = clearParams().copy(sunStyle = SunStyle.SOFT_GLOW, sunbeamMode = SunbeamMode.OFF, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
+		val withoutFlare = render(params, renderer)
+		val withFlare = render(params.copy(lensFlareEnabled = true), renderer)
+		val largerRainbow = render(params.copy(lensFlareEnabled = true, rainbowSizeScale = 1.4f), renderer)
+		val classic = render(params.copy(sunStyle = SunStyle.CLASSIC), renderer)
+		try {
+			assertFalse("Lens flare must add visible reflections", withoutFlare.sameAs(withFlare))
+			assertTrue("The Rainbow size preference must not change Soft glow reflections", withFlare.sameAs(largerRainbow))
+			assertFalse("Soft glow must remain distinct from Classic with Lens flare off", withoutFlare.sameAs(classic))
+
+			if (InstrumentationRegistry.getArguments().getString("softGlowEvidence") == "true") {
+				val context = InstrumentationRegistry.getInstrumentation().targetContext
+				for (style in listOf(SunStyle.CLASSIC, SunStyle.SOFT_GLOW)) {
+					val image = createBitmap(WIDTH, HEIGHT)
+					try {
+						val scene = params.copy(sunStyle = style, lensFlareEnabled = true)
+						val canvas = Canvas(image)
+						renderer.renderBackdrop(canvas, WIDTH, HEIGHT, scene)
+						renderer.renderForeground(canvas, WIDTH, HEIGHT, scene, 0f)
+						File(context.getExternalFilesDir(null), "issue-526-$style.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+					} finally {
+						image.recycle()
+					}
+				}
+			}
+		} finally {
+			withoutFlare.recycle()
+			withFlare.recycle()
+			largerRainbow.recycle()
+			classic.recycle()
+		}
+	}
+
+	@Test
+	fun largeSoftGlowReflectionsStayVisibleAcrossTheOpticalCenter() {
+		val renderer = renderer()
+		val large = clearParams().copy(dayPhase = DayPhase.DAWN, sunStyle = SunStyle.SOFT_GLOW, sunSizeScale = 2f, sunbeamMode = SunbeamMode.OFF, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
+		for (progress in listOf(0.24f, 0.26f)) {
+			val params = large.copy(celestialProgress = progress)
+			val withoutFlare = render(params, renderer, width = HEIGHT, height = WIDTH)
+			val withFlare = render(params.copy(lensFlareEnabled = true), renderer, width = HEIGHT, height = WIDTH)
+			try {
+				val x = 315
+				val y = 180
+				assertTrue("The far reflection must stay away from the Sun at dawn progress $progress", Color.alpha(withFlare.getPixel(x, y)) - Color.alpha(withoutFlare.getPixel(x, y)) >= 8)
+			} finally {
+				withoutFlare.recycle()
+				withFlare.recycle()
 			}
 		}
 	}

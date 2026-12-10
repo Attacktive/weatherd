@@ -25,7 +25,7 @@ import xyz.attacktive.weatherd.domain.render.SceneParams
 import xyz.attacktive.weatherd.domain.render.backdropSignature
 import xyz.attacktive.weatherd.domain.render.sceneParamsFor
 import xyz.attacktive.weatherd.domain.render.showsDirectSun
-import xyz.attacktive.weatherd.domain.render.showsRainbow
+import xyz.attacktive.weatherd.domain.render.showsLensFlare
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_DRIZZLE
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STEADY
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STORM
@@ -635,7 +635,7 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `prismatic optics require enabled lens flare and unobstructed daylight`() {
+	fun `camera optics require enabled lens flare and unobstructed daylight`() {
 		val clearDay = SceneParams(
 			dayPhase = DayPhase.DAY,
 			cloudiness = 0.2f,
@@ -661,13 +661,13 @@ class SceneParamsTest {
 		for (cloudiness in listOf(0.55f, 0.56f, 0.70f, 0.75f)) {
 			val params = clearDay.copy(cloudiness = cloudiness)
 			assertTrue("Dry blue gaps at $cloudiness must retain a direct sun", showsDirectSun(params))
-			assertTrue("Dry blue gaps at $cloudiness must retain lens flare", showsRainbow(params))
+			assertTrue("Dry blue gaps at $cloudiness must retain lens flare", showsLensFlare(params))
 		}
 
-		assertTrue(showsRainbow(clearDay))
-		assertTrue(showsRainbow(partlyCloudyDusk))
+		assertTrue(showsLensFlare(clearDay))
+		assertTrue(showsLensFlare(partlyCloudyDusk))
 		assertTrue("More drawn clouds must not hide the direct sun from a dry partly cloudy sky", showsDirectSun(clearDay.copy(cloudiness = 0.7f, cloudCountScale = 2f)))
-		assertTrue("Blue gaps must retain their lens flare when Cloud Count is raised", showsRainbow(clearDay.copy(cloudiness = 0.7f, cloudCountScale = 2f)))
+		assertTrue("Blue gaps must retain their lens flare when Cloud Count is raised", showsLensFlare(clearDay.copy(cloudiness = 0.7f, cloudCountScale = 2f)))
 		assertFalse("Reducing Cloud Count must not turn observed overcast into direct sunlight", showsDirectSun(overcastDay.copy(cloudCountScale = 0.5f)))
 		for ((reason, params) in mapOf(
 			"overcast" to overcastDay,
@@ -678,11 +678,11 @@ class SceneParamsTest {
 			"hidden sun" to clearDay.copy(sunVisible = false)
 		)) {
 			assertFalse("$reason must suppress direct sunlight", showsDirectSun(params))
-			assertFalse("$reason must suppress lens flare", showsRainbow(params))
+			assertFalse("$reason must suppress lens flare", showsLensFlare(params))
 		}
 
 		assertTrue("Disabling lens flare must not hide the Sun", showsDirectSun(clearDay.copy(lensFlareEnabled = false)))
-		assertFalse(showsRainbow(clearDay.copy(lensFlareEnabled = false)))
+		assertFalse(showsLensFlare(clearDay.copy(lensFlareEnabled = false)))
 	}
 
 	@Test

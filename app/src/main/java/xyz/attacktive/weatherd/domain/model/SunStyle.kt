@@ -4,5 +4,6 @@ enum class SunStyle {
 	CLASSIC,
 	RADIANT,
 	STARBURST,
-	EDGE_RAYS
+	EDGE_RAYS,
+	SOFT_GLOW
 }

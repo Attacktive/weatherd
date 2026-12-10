@@ -308,7 +308,7 @@ class SceneRenderer private constructor(
 	fun prewarmMoonPhase(moonPhase: Float) = moonLayer.prewarm(moonPhase)
 
 	fun isSunTextureReady(style: SunStyle, color: SunColorPreset) = when (style) {
-		SunStyle.CLASSIC, SunStyle.EDGE_RAYS -> true
+		SunStyle.CLASSIC, SunStyle.EDGE_RAYS, SunStyle.SOFT_GLOW -> true
 		SunStyle.RADIANT -> radiantSun.textureReady
 		SunStyle.STARBURST -> starburstSun.isTextureReady(color == SunColorPreset.SOFT_YELLOW)
 	}
@@ -316,7 +316,7 @@ class SceneRenderer private constructor(
 	/** Decodes only the selected sun artwork off the render thread after the user opts in. */
 	fun prewarmSunTexture(style: SunStyle, color: SunColorPreset = SunColorPreset.NATURAL) {
 		when (style) {
-			SunStyle.CLASSIC, SunStyle.EDGE_RAYS -> Unit
+			SunStyle.CLASSIC, SunStyle.EDGE_RAYS, SunStyle.SOFT_GLOW -> Unit
 			SunStyle.RADIANT -> radiantSun.prewarm()
 			SunStyle.STARBURST -> starburstSun.prewarm(color == SunColorPreset.SOFT_YELLOW)
 		}
@@ -1778,13 +1778,12 @@ class SceneRenderer private constructor(
 
 		val radius = sun.span * SUN_RADIUS_FRACTION * sun.params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 		val core = sunColor(sun.params.dayPhase, sun.params.sunColorPreset)
-		val halo = tile("sunHalo", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, core) }
-
 		val atmosphere = tile("sunAtmosphere", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildSunAtmosphereSprite(it, core) }
 
 		val drawsShafts = canDrawSunLightShafts(sun.params)
 		val moteStrength = sunlitMoteStrength(sun.params)
-		val cloudSampled = if (drawsShafts || showsRainbow(sun.params) || moteStrength > 0f) {
+		val lensFlare = showsLensFlare(sun.params)
+		val cloudSampled = if (drawsShafts || lensFlare || moteStrength > 0f) {
 			sampleSunCloudEdgeProfile(sun, radius, drawsShafts)
 		} else {
 			false
@@ -1800,8 +1799,15 @@ class SceneRenderer private constructor(
 
 		sunlitMotes.draw(canvas, sun.span, sun.centerX, sun.centerY, radius, sun.timeSeconds, moteStrength * sunOpticalTransmission)
 
-		if (showsRainbow(sun.params)) {
+		if (lensFlare) {
 			drawSunLensFlare(canvas, sun, radius, core)
+		}
+
+		if (sun.params.sunStyle == SunStyle.SOFT_GLOW) {
+			val glow = tile("softSun", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildSoftSunSprite(it, core, sun.params) }
+			blitSprite(canvas, glow, sun.centerX, sun.centerY, radius * SOFT_SUN_REACH, sunAlpha(255f, sun.visibility))
+
+			return
 		}
 
 		val directRadius = radius * SUN_DIRECT_BODY_SCALE
@@ -1833,6 +1839,7 @@ class SceneRenderer private constructor(
 			return
 		}
 
+		val halo = tile("sunHalo", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildHaloSprite(it, core) }
 		drawDirectSunGlow(canvas, sun, directRadius, core, halo, atmosphere)
 
 		val disc = tile("sunDisc", SUN_SPRITE_SIZE, SUN_SPRITE_SIZE) { buildSunSprite(it, core, sun.params.sunColorPreset) }
@@ -1957,45 +1964,60 @@ class SceneRenderer private constructor(
 		val opticalCenterY = sun.height / 2f + displacementY
 		val axisX = opticalCenterX - sun.centerX
 		val axisY = opticalCenterY - sun.centerY
-		val haloCenterX = sun.centerX + axisX * SUN_LENS_HALO_AXIS_OFFSET
-		val haloCenterY = sun.centerY + axisY * SUN_LENS_HALO_AXIS_OFFSET
-		val haloAlphaScale = if (sun.params.sunStyle == SunStyle.RADIANT && !sun.params.thunder) {
-			RADIANT_LENS_HALO_ALPHA_SCALE
-		} else {
-			1f
+		val softGlow = sun.params.sunStyle == SunStyle.SOFT_GLOW
+		if (!softGlow) {
+			val haloCenterX = sun.centerX + axisX * SUN_LENS_HALO_AXIS_OFFSET
+			val haloCenterY = sun.centerY + axisY * SUN_LENS_HALO_AXIS_OFFSET
+			val haloAlphaScale = if (sun.params.sunStyle == SunStyle.RADIANT && !sun.params.thunder) {
+				RADIANT_LENS_HALO_ALPHA_SCALE
+			} else {
+				1f
+			}
+
+			val haloPhaseStrength = lensHaloPhaseStrength(sun.params.dayPhase, sun.params.celestialProgress) * haloAlphaScale
+			val lensHalo = tile("sunLensHalo-reference", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildLensHaloSprite(it) }
+			val lensHaloAlpha = SUN_LENS_HALO_ALPHA * haloPhaseStrength
+			blitCoveredSunSprite(canvas, lensHalo, haloCenterX, haloCenterY, radius * SUN_LENS_HALO_REACH, sunAlpha(lensHaloAlpha, visibility), glowPaint)
+
+			val rainbowCenterX = sun.centerX + displacementX * LENS_FLARE_RAINBOW_SHIFT_FACTOR
+			val rainbowCenterY = sun.centerY + displacementY * LENS_FLARE_RAINBOW_SHIFT_FACTOR
+			rainbow.draw(canvas, rainbowCenterX, rainbowCenterY, sun.params.dayPhase, visibility, sun.params.rainbowSizeScale)
+
+			val streak = tile("sunStreak", SUN_STREAK_SPRITE_WIDTH, SUN_STREAK_SPRITE_HEIGHT) { buildSunStreakSprite(it, core) }
+			val streakHalfWidth = radius * SUN_STREAK_REACH
+			blitGlowRect(canvas, streak, sun.centerX, sun.centerY, streakHalfWidth, streakHalfWidth * SUN_STREAK_ASPECT, sunAlpha(SUN_STREAK_ALPHA * (0.9f + 0.1f * sun.pulse), visibility))
 		}
 
-		val haloPhaseStrength = lensHaloPhaseStrength(sun.params.dayPhase, sun.params.celestialProgress) * haloAlphaScale
-		val lensHalo = tile("sunLensHalo-reference", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildLensHaloSprite(it) }
-
-		val lensHaloAlpha = SUN_LENS_HALO_ALPHA * haloPhaseStrength
-		blitCoveredSunSprite(canvas, lensHalo, haloCenterX, haloCenterY, radius * SUN_LENS_HALO_REACH, sunAlpha(lensHaloAlpha, visibility), glowPaint)
-
-		val rainbowCenterX = sun.centerX + displacementX * LENS_FLARE_RAINBOW_SHIFT_FACTOR
-		val rainbowCenterY = sun.centerY + displacementY * LENS_FLARE_RAINBOW_SHIFT_FACTOR
-		rainbow.draw(canvas, rainbowCenterX, rainbowCenterY, sun.params.dayPhase, visibility, sun.params.rainbowSizeScale)
-
-		val streak = tile("sunStreak", SUN_STREAK_SPRITE_WIDTH, SUN_STREAK_SPRITE_HEIGHT) { buildSunStreakSprite(it, core) }
-
-		val streakHalfWidth = radius * SUN_STREAK_REACH
-		blitGlowRect(canvas, streak, sun.centerX, sun.centerY, streakHalfWidth, streakHalfWidth * SUN_STREAK_ASPECT, sunAlpha(SUN_STREAK_ALPHA * (0.9f + 0.1f * sun.pulse), visibility))
+		val ghosts = if (softGlow) { SOFT_SUN_GHOSTS } else { LENS_GHOSTS }
 		// Keep the complete train above the lower quarter while preserving its optical axis and relative spacing.
-		val lastGhost = LENS_GHOSTS.last()
+		val lastGhost = ghosts.last()
+		val ghostRadius = if (softGlow) {
+			min(radius, sun.height * SOFT_GHOST_MAX_HEIGHT_FRACTION / lastGhost.scale)
+		} else {
+			radius
+		}
+
 		val ghostAxisScale = if (axisY > 0f) {
-			((sun.height * LENS_GHOST_MAX_HEIGHT_FRACTION - sun.centerY - radius * lastGhost.scale) / (axisY * lastGhost.distance)).coerceIn(0f, 1f)
+			((sun.height * LENS_GHOST_MAX_HEIGHT_FRACTION - sun.centerY - ghostRadius * lastGhost.scale) / (axisY * lastGhost.distance)).coerceIn(0f, 1f)
 		} else {
 			1f
 		}
 
 		val ghostAxisX = axisX * ghostAxisScale
 		val ghostAxisY = axisY * ghostAxisScale
-		for (index in LENS_GHOSTS.indices) {
-			val ghost = LENS_GHOSTS[index]
+		for (index in ghosts.indices) {
+			val ghost = ghosts[index]
 			val centerX = sun.centerX + ghostAxisX * ghost.distance
 			val centerY = sun.centerY + ghostAxisY * ghost.distance
-			val tint = tile("sunGhost-$index", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildLensGhostSprite(it, ghost.tint) }
+			val sprite = tile(ghost.spriteKey, HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) {
+				if (ghost.soft) {
+					buildSoftSunGhostSprite(it, ghost.tint)
+				} else {
+					buildLensGhostSprite(it, ghost.tint)
+				}
+			}
 
-			blitGlow(canvas, tint, centerX, centerY, radius * ghost.scale, sunAlpha(ghost.strength * 255f, visibility))
+			blitGlow(canvas, sprite, centerX, centerY, ghostRadius * ghost.scale, sunAlpha(ghost.strength * 255f, visibility))
 		}
 	}
 
@@ -3248,6 +3270,38 @@ class SceneRenderer private constructor(
 
 		val brush = Paint(Paint.ANTI_ALIAS_FLAG)
 		brush.shader = RadialGradient(center, center, center, intArrayOf(core, withAlpha(core, 0)), floatArrayOf(0.25f, 1f), Shader.TileMode.CLAMP)
+		canvas.drawCircle(center, center, center, brush)
+	}
+
+	private fun buildSoftSunSprite(canvas: Canvas, tint: Int, params: SceneParams) {
+		val center = HALO_SPRITE_SIZE / 2f
+		val source = if (params.sunColorPreset == SunColorPreset.ORANGE) { tint } else { Color.WHITE }
+		val shoulder = if (params.dayPhase == DayPhase.DAY && params.sunColorPreset == SunColorPreset.NATURAL) { lighten(tint, 0.55f) } else { tint }
+		val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+		brush.shader = RadialGradient(
+			center,
+			center,
+			center,
+			intArrayOf(source, source, withAlpha(lighten(shoulder, 0.30f), 227), withAlpha(shoulder, 142), withAlpha(shoulder, 67), withAlpha(shoulder, 16), withAlpha(shoulder, 0)),
+			floatArrayOf(0f, 0.10f, 0.17f, 0.26f, 0.43f, 0.70f, 1f),
+			Shader.TileMode.CLAMP
+		)
+
+		canvas.drawCircle(center, center, center, brush)
+	}
+
+	private fun buildSoftSunGhostSprite(canvas: Canvas, tint: Int) {
+		val center = HALO_SPRITE_SIZE / 2f
+		val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+		brush.shader = RadialGradient(
+			center,
+			center,
+			center,
+			intArrayOf(tint, withAlpha(tint, 192), withAlpha(tint, 70), withAlpha(tint, 0)),
+			floatArrayOf(0f, 0.36f, 0.68f, 1f),
+			Shader.TileMode.CLAMP
+		)
+
 		canvas.drawCircle(center, center, center, brush)
 	}
 
@@ -4576,8 +4630,8 @@ internal fun sunShaftDeckFade(cloudiness: Float) = unlerp(CLOUD_DECK_THRESHOLD, 
 /** Dry scattered clouds obscure the direct sun by their silhouettes, not by graying every open gap. */
 internal fun showsDirectSun(params: SceneParams) = params.sunVisible && params.dayPhase != DayPhase.NIGHT && params.precipitation == null && params.fogDensity <= 0f && !params.thunder && observedOpaqueCloudiness(params) <= DIRECT_SUN_MAX_CLOUDINESS
 
-/** Prismatic optics require the lens-flare preference and a direct, fair-weather sun. */
-internal fun showsRainbow(params: SceneParams) = params.sunStyle != SunStyle.EDGE_RAYS && params.lensFlareEnabled && showsDirectSun(params)
+/** Camera optics require the lens-flare preference and a direct, fair-weather sun. */
+internal fun showsLensFlare(params: SceneParams) = params.sunStyle != SunStyle.EDGE_RAYS && params.lensFlareEnabled && showsDirectSun(params)
 
 /**
  * Whether sensor-driven lens flare reflections can currently be drawn.
@@ -4585,7 +4639,7 @@ internal fun showsRainbow(params: SceneParams) = params.sunStyle != SunStyle.EDG
  */
 internal fun lensFlareMotionActive(params: SceneParams) =
 	params.lensFlareMotionEnabled &&
-		showsRainbow(params) &&
+		showsLensFlare(params) &&
 		sunVisibility(params.dayPhase, params.celestialProgress) > 0f
 
 /** Helicopters fly in weather birds won't — night included, that's when the blinking light pays off — but storms, fog, and a heavy deck still ground them. */
@@ -4836,9 +4890,13 @@ private data class HelicopterPass(val x: Float, val y: Float, val direction: Flo
  * One reflection in the lens flare.
  * [distance] walks the axis from the sun toward the frame's center, [scale] multiplies the disc radius, [strength] is peak opacity, and [tint] is the color that element passes.
  */
-private data class LensGhost(val distance: Float, val scale: Float, val strength: Float, val tint: Int)
+private data class LensGhost(val distance: Float, val scale: Float, val strength: Float, val tint: Int, val soft: Boolean = false) {
+	val spriteKey = "sunGhost-$soft-$tint"
+}
 
 private const val LENS_GHOST_MAX_HEIGHT_FRACTION = 0.75f
+private const val SOFT_SUN_REACH = 3.2f
+private const val SOFT_GHOST_MAX_HEIGHT_FRACTION = 0.16f
 
 /**
  * The ghosts, ordered along the optical axis away from the sun.
@@ -4849,6 +4907,13 @@ private val LENS_GHOSTS = listOf(
 	LensGhost(0.78f, 0.46f, 0.17f, Color.rgb(218, 238, 255)),
 	LensGhost(1.12f, 0.24f, 0.09f, Color.rgb(188, 236, 226)),
 	LensGhost(1.48f, 0.34f, 0.12f, Color.rgb(202, 226, 244))
+)
+
+private val SOFT_SUN_GHOSTS = listOf(
+	LensGhost(0.36f, 0.27f, 0.22f, Color.rgb(255, 218, 163), soft = true),
+	LensGhost(0.73f, 0.69f, 0.13f, Color.rgb(179, 255, 231), soft = true),
+	LensGhost(0.96f, 0.31f, 0.15f, Color.rgb(255, 227, 182), soft = true),
+	LensGhost(1.44f, 1.38f, 0.10f, Color.rgb(222, 215, 244), soft = true)
 )
 
 internal fun darken(color: Int, factor: Float) =

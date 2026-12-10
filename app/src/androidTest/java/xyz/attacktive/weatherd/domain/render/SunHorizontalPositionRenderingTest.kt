@@ -167,7 +167,7 @@ class SunHorizontalPositionRenderingTest {
 		val expectedX = PORTRAIT_WIDTH * position
 		val expectedY = PORTRAIT_HEIGHT * celestialHeightFraction(DayPhase.DAY, 0.5f)
 
-		for (style in listOf(SunStyle.CLASSIC, SunStyle.RADIANT, SunStyle.STARBURST)) {
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(
 				sunStyle = style,
 				sunHorizontalPosition = position,

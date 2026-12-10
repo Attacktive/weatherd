@@ -5,6 +5,8 @@
 	<string name="sun_style_radiant">Strahlend</string>
 	<string name="sun_style_starburst">Sternstrahlen</string>
 	<string name="sun_style_edge_rays">Strahlen am Rand</string>
+	<string name="sun_style_soft_glow">Sanfter Schimmer</string>
+	<string name="subtitle_soft_glow_flare">Sanfte Reflexionen ohne Regenbogen</string>
 	<string name="hint_radiant_sun">Das Bild enthält festes Leuchten und Reflexionen. Lens Flare steuert zusätzliche Effekte.</string>
 	<string name="hint_edge_rays">Die Strahlen wandern je nach Tageszeit am Bildschirmrand entlang. Die Sonnenscheibe bleibt unsichtbar.</string>
 </resources>

@@ -5,6 +5,8 @@
 	<string name="sun_style_radiant">Radiante</string>
 	<string name="sun_style_starburst">Brilho estelar</string>
 	<string name="sun_style_edge_rays">Raios na borda</string>
+	<string name="sun_style_soft_glow">Brilho suave</string>
+	<string name="subtitle_soft_glow_flare">Reflexos suaves sem arco-íris</string>
 	<string name="hint_radiant_sun">A imagem inclui brilho e reflexos fixos. O reflexo de lente controla os efeitos adicionais.</string>
 	<string name="hint_edge_rays">Os raios se movem pela borda da tela conforme a hora do dia, sem mostrar o disco solar.</string>
 </resources>
