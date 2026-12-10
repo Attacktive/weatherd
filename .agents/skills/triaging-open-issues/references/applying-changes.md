@@ -37,6 +37,7 @@ Before applying any native Type, Priority, or Status write (including lifecycle 
 Process approved changes **one at a time**, verifying each before starting the next. Never combine independent changes into an opaque bulk mutation.
 
 Before each write:
+
 - Inspect the current Gremlin schema.
 - For native Type, Priority, or Status writes, recheck `get_deployment_info` and halt if the deployment identity changed or became unavailable.
 - Re-read the target issue (`get_issue`), its relevant `list_issue_field_values` pages, and any affected catalog definitions; confirm the approved evidence, catalog definitions, and before-values still match the approved proposal (except when already satisfied with no evidence or catalog drift — see §5).
@@ -78,6 +79,7 @@ After every write:
 ## 7. Final Delivery Report
 
 Separately report:
+
 - Applied metadata and lifecycle changes (by proposal ID)
 - Skipped, unapproved, and blocked proposals
 - Any attribution verification limits
