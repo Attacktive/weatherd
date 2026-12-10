@@ -130,25 +130,23 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
-	fun `version 31 restores soft glow and preserves the separate solar controls`() = runTest {
+	fun `soft glow round trips through preset storage with separate solar controls`() = runTest {
 		val store = dataStore()
 		val settings = SettingsRepository(store)
 		val presets = AppearancePresetRepository(store)
 		val bankKey = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
-		val source = AppSettings(sunStyle = SunStyle.EDGE_RAYS, sunHorizontalPosition = 0.25f, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO, lensFlareEnabled = false, rainbowSizeScale = 1.3f)
+		val source = AppSettings(sunStyle = SunStyle.SOFT_GLOW, sunHorizontalPosition = 0.25f, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO, lensFlareEnabled = false, rainbowSizeScale = 1.3f)
 		assertTrue(presets.create("Soft glow", source.toAppearancePresetSnapshot()).isSuccess)
 
-		store.edit {
-			it[bankKey] = it[bankKey]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":31")
-				.replace("\"sunStyle\":\"EDGE_RAYS\"", "\"sunStyle\":\"SOFT_GLOW\"")
-		}
+		val stored = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
+		assertEquals(31, stored.getValue("schemaVersion").jsonPrimitive.int)
 
 		val bank = AppearancePresetRepository(store).state.first()
 		assertTrue("A version 31 bank must be readable", bank is AppearancePresetStorageState.Ready)
 
 		settings.applyAppearancePreset((bank as AppearancePresetStorageState.Ready).presets.single().snapshot)
 		val restored = SettingsRepository(store).settings.first()
-		assertEquals("SOFT_GLOW", restored.sunStyle.name)
+		assertEquals(SunStyle.SOFT_GLOW, restored.sunStyle)
 		assertEquals(0.25f, restored.sunHorizontalPosition, 0.0001f)
 		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, restored.sunbeamMode)
 		assertFalse(restored.lensFlareEnabled)
