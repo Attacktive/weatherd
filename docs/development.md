@@ -53,6 +53,14 @@ Instrumentation can leave the system wallpaper picker's existing preview activit
 
 Run the existing **Release** workflow manually against the desired branch, or push a commit to a branch named `build-only/<purpose>`. Both paths build and verify a signed AAB using the normal release signing and artwork preparation, then retain it as a downloadable Actions artifact for 14 days. Neither path creates a GitHub Release or uploads to Google Play; only tag pushes publish. Reserve a unique version code before uploading a test bundle to Play, and do not reuse an already-uploaded code for a different bundle.
 
+### Coffee Support in Google Play
+
+The preview coffee button opens Google Play checkout for an optional one-time purchase. It is hidden when Play does not offer the product. No features unlock and the app never sets a price.
+
+For the first billing-enabled version, [publish to the internal test track](https://developer.android.com/google/play/billing/getting-ready) before configuring the product. In Play Console, create `weatherd_coffee_tip` under **Monetize with Play → Products → One-time products**, with the title **Buy me a coffee** and a description that says it is optional support and unlocks nothing. Set the localized prices and activate one standard **Buy** option; keep it backward compatible and do not enable rental, preorders, or additional offers.
+
+Use a [license tester and test payment methods](https://developer.android.com/google/play/billing/test) before enabling the feature in a public release. Verify that the localized price appears in Play's sheet, canceling leaves the option available, a pending payment does not clear it for repurchase, and a completed purchase can be repeated after acknowledgment. Confirm pending-to-completed recovery after a restart. Ordinary instrumentation does not place or verify orders. A non-license tester on a test track can be charged.
+
 ### Test Workflow Profiling
 
 The required `Test` job runs JVM tests, Android lint, Detekt, and both debug APK builds, with **no emulator or connected instrumentation**. Android instrumentation must be run locally before opening a pull request, following the ordinary-suite exclusion and disposable-device preflight above. An all-green Test job does not mean any connected tests ran.

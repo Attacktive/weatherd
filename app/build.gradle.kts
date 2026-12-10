@@ -45,7 +45,7 @@ android {
 		applicationId = "xyz.attacktive.weatherd"
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 188
+		versionCode = 189
 		versionName = "3.12.12"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 		testInstrumentationRunnerArguments["notClass"] = "xyz.attacktive.weatherd.data.provider.ProviderEvaluationCaptureTest,xyz.attacktive.weatherd.domain.render.LakeWallpaperCaptureSetup"
@@ -189,6 +189,7 @@ dependencies {
 	implementation(libs.androidx.activity.compose)
 	implementation(libs.androidx.exifinterface)
 	implementation(libs.androidx.work.runtime.ktx)
+	implementation(libs.play.billing.ktx)
 
 	testImplementation(libs.junit)
 	testImplementation(libs.kotlinx.coroutines.test)
