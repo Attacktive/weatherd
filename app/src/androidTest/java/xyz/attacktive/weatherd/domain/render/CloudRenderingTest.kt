@@ -130,6 +130,52 @@ class CloudRenderingTest {
 	}
 
 	@Test
+	fun higherFairWeatherCoverAddsUpperCloudsWithoutReplacingTheBaseline() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		renderer.prewarmCloudTextures()
+		val params = SceneParams(
+			dayPhase = DayPhase.DAY,
+			cloudiness = 0.7f,
+			fogDensity = 0f,
+			precipitation = null,
+			thunder = false,
+			windFactor = 0f,
+			sunVisible = false,
+			moonVisible = false,
+			distantAircraftEnabled = false,
+			birdFlockSize = BirdFlockSize.OFF
+		)
+
+		val partly = createBitmap(WIDTH, HEIGHT)
+		val mostly = createBitmap(WIDTH, HEIGHT)
+		try {
+			renderer.renderForeground(Canvas(partly), WIDTH, HEIGHT, params, 0f)
+			renderer.renderForeground(Canvas(mostly), WIDTH, HEIGHT, params.copy(cloudiness = 0.74f), 0f)
+			var addedPixels = 0
+			var lostPixels = 0
+			for (y in 0 until HEIGHT / 2) {
+				for (x in 0 until WIDTH) {
+					val before = Color.alpha(partly.getPixel(x, y))
+					val after = Color.alpha(mostly.getPixel(x, y))
+					if (after > before + 16) {
+						addedPixels++
+					}
+
+					if (before > after + 16) {
+						lostPixels++
+					}
+				}
+			}
+
+			assertTrue("Mostly cloudy must add visible upper formations: $addedPixels", addedPixels > 100)
+			assertTrue("The existing partly-cloudy masses must remain: $lostPixels lost", lostPixels < addedPixels / 10)
+		} finally {
+			partly.recycle()
+			mostly.recycle()
+		}
+	}
+
+	@Test
 	fun reducingCloudCountInObservedOvercastChangesArtworkNotBackdrop() {
 		val renderer = SceneRenderer(resources, epochDay = 20_000L)
 		renderer.prewarmCloudTextures()
@@ -439,27 +485,111 @@ class CloudRenderingTest {
 
 	@Test
 	fun cloudFormationsLeaveTheLowerPortraitSkyOpen() {
-		for (cloudiness in listOf(0.4f, 0.7f, 0.9f)) {
+		for (cloudiness in listOf(0.4f, 0.7f, 0.742f, 0.9f)) {
 			val withoutClouds = renderForeground(cloudiness = cloudiness, cloudScale = 0f)
 			val withClouds = renderForeground(cloudiness = cloudiness, cloudScale = 1f)
 			val bounds = differenceBounds(withoutClouds, withClouds)
 
 			try {
-				assertTrue(
-					"Cloud formations must leave the lower portrait sky clear above the scenery at cover $cloudiness, but reached ${bounds.bottom}",
-					bounds.bottom < (HEIGHT * 0.60f).roundToInt()
-				)
-
 				if (cloudiness == 0.9f) {
 					assertTrue(
-						"Overcast must still occupy the mid-sky rather than collapse into a top strip",
-						bounds.bottom >= (HEIGHT * 0.40f).roundToInt()
+						"Overcast must reach the mid-sky and leave the lower sky open, saw bottom ${bounds.bottom}",
+						bounds.bottom in (HEIGHT * 0.40f).roundToInt() until (HEIGHT * 0.60f).roundToInt()
 					)
+				} else {
+					assertTrue(
+						"Fair-weather clouds must leave the bottom of the portrait clear at cover $cloudiness, saw bottom ${bounds.bottom}",
+						bounds.bottom < (HEIGHT * 0.80f).roundToInt()
+					)
+
+					if (cloudiness >= 0.7f) {
+						var middlePixels = 0
+						val farOnly = renderForeground(cloudiness = cloudiness, cloudScale = 1f, cloudLayers = SceneCloudLayers(low = 0f, mid = cloudiness, high = 0f))
+						val withoutFar = renderForeground(cloudiness = cloudiness, cloudScale = 0f, cloudLayers = SceneCloudLayers(low = 0f, mid = cloudiness, high = 0f))
+						var horizonPixels = 0
+						for (y in HEIGHT / 4 until HEIGHT * 3 / 4) {
+							for (x in 0 until WIDTH) {
+								if (withoutClouds.getPixel(x, y) != withClouds.getPixel(x, y)) {
+									if (y < HEIGHT / 2) {
+										middlePixels++
+									}
+								}
+
+								if (y >= HEIGHT / 2 && withoutFar.getPixel(x, y) != farOnly.getPixel(x, y)) {
+									horizonPixels++
+								}
+							}
+						}
+
+						farOnly.recycle()
+						withoutFar.recycle()
+
+						assertTrue("Fair-weather formations must occupy the middle sky at cover $cloudiness", middlePixels > 100)
+						assertTrue("Distant clouds must be visible toward the horizon at cover $cloudiness", horizonPixels > 100)
+					}
 				}
 			} finally {
 				withoutClouds.recycle()
 				withClouds.recycle()
 			}
+		}
+	}
+
+	@Test
+	fun nearCloudsCastShadowsOnFarCloudsWithoutChangingTheirAlpha() {
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			var shadowedPixels = 0
+			for (epochDay in 20_000L..20_003L) {
+				val renderer = SceneRenderer(resources, epochDay = epochDay)
+				renderer.prewarmCloudTextures()
+				val params = SceneParams(
+					dayPhase = DayPhase.DAY,
+					cloudiness = 0.7f,
+					fogDensity = 0f,
+					precipitation = null,
+					thunder = false,
+					windFactor = 0.2f,
+					sunVisible = false,
+					moonVisible = false,
+					distantAircraftEnabled = false,
+					birdFlockSize = BirdFlockSize.OFF
+				)
+
+				for (time in listOf(TIME_SECONDS, TIME_SECONDS + 60f)) {
+					val empty = createBitmap(width, height)
+					val near = createBitmap(width, height)
+					val far = createBitmap(width, height)
+					val both = createBitmap(width, height)
+					try {
+						renderer.renderForeground(Canvas(empty), width, height, params.copy(cloudLayers = SceneCloudLayers(0f, 0f, 0f)), time)
+						renderer.renderForeground(Canvas(near), width, height, params.copy(cloudLayers = SceneCloudLayers(0.3f, 0f, 0f)), time)
+						renderer.renderForeground(Canvas(far), width, height, params.copy(cloudLayers = SceneCloudLayers(0f, 0.7f, 0f)), time)
+						renderer.renderForeground(Canvas(both), width, height, params.copy(cloudLayers = SceneCloudLayers(0.3f, 0.7f, 0f)), time)
+
+						for (y in height / 2 until height * 3 / 4) {
+							for (x in 0 until width) {
+								val background = empty.getPixel(x, y)
+								val unshadowed = far.getPixel(x, y)
+								val shadowed = both.getPixel(x, y)
+								if (near.getPixel(x, y) == background && Color.alpha(background) == 0 && Color.alpha(unshadowed) > 0) {
+									assertEquals("A projected shadow must not change far-cloud alpha", Color.alpha(unshadowed), Color.alpha(shadowed))
+
+									if (luminance(shadowed) < luminance(unshadowed)) {
+										shadowedPixels++
+									}
+								}
+							}
+						}
+					} finally {
+						empty.recycle()
+						near.recycle()
+						far.recycle()
+						both.recycle()
+					}
+				}
+			}
+
+			assertTrue("Near clouds must darken visible far-cloud RGB at ${width}x$height without covering it", shadowedPixels > 0)
 		}
 	}
 

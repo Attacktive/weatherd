@@ -152,7 +152,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			period = period,
 			style = opacityStyleFor(kind, width, height, sizeScale),
 			placements = placements,
-			compositionAlpha = nearCompositionAlpha(kind, alpha)
+			compositionAlpha = alpha
 		)
 
 		return opacitySampler
@@ -226,11 +226,11 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			val variant = HERO_VARIANTS[placement.spriteIndex % HERO_VARIANTS.size]
 			for (part in variant.parts) {
 				val sprite = cumulusBitmaps[part.spriteIndex]
-				val spriteHeight = style.baseHeight * placement.scale * style.scale.height * part.scale * part.heightScale
-				val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat() * style.scale.width * part.widthScale
+				val spriteHeight = style.baseHeight * placement.scale * part.scale
+				val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat()
 				val centerX = baseCenterX + mirrorDirection * part.offsetX * style.baseHeight * placement.scale
 				val centerY = baseCenterY + part.offsetY * style.baseHeight * placement.scale
-				val spriteAlpha = (compositionAlpha * style.scale.alpha * placement.alphaScale * part.alphaScale).toInt().coerceIn(0, 255)
+				val spriteAlpha = (compositionAlpha * style.alphaScale * placement.alphaScale * part.alphaScale).toInt().coerceIn(0, 255)
 				if (spriteAlpha <= 0) {
 					continue
 				}
@@ -249,11 +249,11 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 
 		private fun farPlacementOpacityAt(placement: CumulusPlacement): Float {
 			val sprite = cumulusBitmaps[placement.spriteIndex % cumulusBitmaps.size]
-			val spriteHeight = style.baseHeight * placement.scale * style.scale.height
-			val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat() * style.scale.width
+			val spriteHeight = style.baseHeight * placement.scale
+			val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat()
 			val centerY = top - style.topOffset + height * placement.yFraction
 			val centerX = positiveModulo(offset + period * placement.xFraction, period)
-			val spriteAlpha = (compositionAlpha * style.scale.alpha * placement.alphaScale).toInt().coerceIn(0, 255)
+			val spriteAlpha = (compositionAlpha * style.alphaScale * placement.alphaScale).toInt().coerceIn(0, 255)
 			if (spriteAlpha <= 0) {
 				return 0f
 			}
@@ -303,25 +303,24 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			return
 		}
 
-		val compositionAlpha = nearCompositionAlpha(kind, alpha)
 		val wrappedOffset = positiveModulo(geometry.offset, period)
 
 		for (placement in placements) {
 			if (kind == CumulusKind.FAR) {
-				drawFarPlacement(canvas, geometry, style, placement, compositionAlpha, wrappedOffset, period, grade, shadow, contrast)
+				drawFarPlacement(canvas, geometry, style, placement, alpha, wrappedOffset, period, grade, shadow, contrast)
 			} else {
-				drawHeroPlacement(canvas, geometry, style, placement, compositionAlpha, wrappedOffset, period, grade, contrast)
+				drawHeroPlacement(canvas, geometry, style, placement, alpha, wrappedOffset, period, grade, contrast)
 			}
 		}
 	}
 
 	private fun drawFarPlacement(canvas: Canvas, geometry: CloudDrawGeometry, style: CumulusStyle, placement: CumulusPlacement, compositionAlpha: Int, wrappedOffset: Float, period: Float, grade: CloudColorGrade, shadow: CumulusShadow?, contrast: Float) {
 		val sprite = cumulusBitmaps[placement.spriteIndex % cumulusBitmaps.size]
-		val spriteHeight = style.baseHeight * placement.scale * style.scale.height
-		val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat() * style.scale.width
+		val spriteHeight = style.baseHeight * placement.scale
+		val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat()
 		val centerY = geometry.top - style.topOffset + geometry.height * placement.yFraction
 		val centerX = positiveModulo(wrappedOffset + period * placement.xFraction, period)
-		val spriteAlpha = (compositionAlpha * style.scale.alpha * placement.alphaScale).toInt().coerceIn(0, 255)
+		val spriteAlpha = (compositionAlpha * style.alphaScale * placement.alphaScale).toInt().coerceIn(0, 255)
 		if (spriteAlpha <= 0) {
 			return
 		}
@@ -349,11 +348,11 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 
 		for (part in variant.parts) {
 			val sprite = cumulusBitmaps[part.spriteIndex]
-			val spriteHeight = style.baseHeight * placement.scale * style.scale.height * part.scale * part.heightScale
-			val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat() * style.scale.width * part.widthScale
+			val spriteHeight = style.baseHeight * placement.scale * part.scale
+			val spriteWidth = spriteHeight * sprite.width.toFloat() / sprite.height.toFloat()
 			val centerX = baseCenterX + mirrorDirection * part.offsetX * style.baseHeight * placement.scale
 			val centerY = baseCenterY + part.offsetY * style.baseHeight * placement.scale
-			val spriteAlpha = (compositionAlpha * style.scale.alpha * placement.alphaScale * part.alphaScale).toInt().coerceIn(0, 255)
+			val spriteAlpha = (compositionAlpha * style.alphaScale * placement.alphaScale * part.alphaScale).toInt().coerceIn(0, 255)
 			if (spriteAlpha <= 0) {
 				continue
 			}
@@ -387,23 +386,17 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 				tint = liftTowardWhite(tint, FAR_CUMULUS_TINT_LIFT),
 				baseHeight = min(width * FAR_BASE_HEIGHT_TO_WIDTH, height * FAR_BASE_HEIGHT_TO_DECK) * sizeScale,
 				topOffset = height * FAR_CUMULUS_RISE,
-				scale = CumulusScale(
-					width = FAR_VEIL_WIDTH_SCALE,
-					height = FAR_VEIL_HEIGHT_SCALE,
-					alpha = FAR_CUMULUS_ALPHA_SCALE * FAR_VEIL_ALPHA_SCALE
-				)
+				alphaScale = FAR_CUMULUS_ALPHA_SCALE * FAR_VEIL_ALPHA_SCALE
 			)
 		}
 
+		val widthScale = if (kind == CumulusKind.PARTLY || kind == CumulusKind.BROKEN) { 0.319f } else { 0.22f }
+
 		return CumulusStyle(
 			tint = tint,
-			baseHeight = min(width * 0.22f, height * 0.48f) * sizeScale,
+			baseHeight = min(width * widthScale, height * 0.48f) * sizeScale,
 			topOffset = 0f,
-			scale = CumulusScale(
-				width = 1f,
-				height = 1f,
-				alpha = HERO_CUMULUS_ALPHA_SCALE
-			)
+			alphaScale = HERO_CUMULUS_ALPHA_SCALE
 		)
 	}
 
@@ -429,7 +422,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		CumulusKind.SPARSE -> NearPlacementConfig(SPARSE_ANCHORS, SPARSE_LAYOUT_SEED_SALT, NEAR_PLACEMENT_TUNING)
 		CumulusKind.SCATTERED -> NearPlacementConfig(SCATTERED_ANCHORS, SCATTERED_LAYOUT_SEED_SALT, NEAR_PLACEMENT_TUNING)
 		CumulusKind.PARTLY -> NearPlacementConfig(PARTLY_ANCHORS, PARTLY_LAYOUT_SEED_SALT, PARTLY_PLACEMENT_TUNING)
-		CumulusKind.BROKEN -> NearPlacementConfig(BROKEN_ANCHORS, BROKEN_LAYOUT_SEED_SALT, NEAR_PLACEMENT_TUNING)
+		CumulusKind.BROKEN -> NearPlacementConfig(BROKEN_ANCHORS, BROKEN_LAYOUT_SEED_SALT, PARTLY_PLACEMENT_TUNING)
 		CumulusKind.FAR -> error("Far cumulus uses its own placement cache")
 	}
 
@@ -438,7 +431,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		val seedSalt: Int,
 		val tuning: PlacementTuning
 	)
-
 
 	private fun farPlacementsFor(): List<CumulusPlacement> {
 		val epochDay = this.epochDay ?: (System.currentTimeMillis() / MILLIS_PER_DAY)
@@ -460,19 +452,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		return cachedFarPlacements
 	}
 
-	private fun nearCompositionAlpha(kind: CumulusKind, alpha: Int): Int {
-		if (kind == CumulusKind.FAR || kind == CumulusKind.SPARSE) {
-			return alpha
-		}
-
-		val floor = (255f * NEAR_COMPOSITION_BLEND_START).toInt()
-		if (alpha <= floor) {
-			return 0
-		}
-
-		return ((alpha - floor) / (1f - NEAR_COMPOSITION_BLEND_START)).toInt().coerceIn(0, 255)
-	}
-
 	private fun drawSprite(canvas: Canvas, sprite: Bitmap, placement: CumulusPlacement, centerX: Float, centerY: Float) {
 		if (!placement.mirror) {
 			canvas.drawBitmap(sprite, null, spriteDest, paint)
@@ -484,7 +463,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			canvas.drawBitmap(sprite, null, spriteDest, paint)
 		}
 	}
-
 
 	private fun updateColorFilter(multiplyColor: Int, contrast: Float, grade: CloudColorGrade) {
 		val clampedContrast = contrast.coerceIn(CLOUD_CONTRAST_SCALE_RANGE.start, CLOUD_CONTRAST_SCALE_RANGE.endInclusive)
@@ -533,7 +511,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		}
 
 		private const val MILLIS_PER_DAY = 86_400_000L
-		private const val NEAR_COMPOSITION_BLEND_START = 0.50f
 		private const val SPARSE_LAYOUT_SEED_SALT = 0x21A7F1
 		private const val SCATTERED_LAYOUT_SEED_SALT = 0x53C4D2
 		private const val PARTLY_LAYOUT_SEED_SALT = 0x6D28B4
@@ -548,45 +525,43 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		private const val HERO_CUMULUS_ALPHA_SCALE = 0.92f
 		private const val FAR_CUMULUS_ALPHA_SCALE = 1.18f
 		private const val FAR_VEIL_ALPHA_SCALE = 1.12f
-		private const val FAR_VEIL_HEIGHT_SCALE = 0.52f
-		private const val FAR_VEIL_WIDTH_SCALE = 1.72f
 		private const val FAR_CUMULUS_TINT_LIFT = 0.16f
 		private const val FAR_CUMULUS_RISE = 0.12f
 		private const val FAR_BASE_HEIGHT_TO_WIDTH = 0.082f
 		private const val FAR_BASE_HEIGHT_TO_DECK = 0.24f
 
 		private val NEAR_PLACEMENT_TUNING = PlacementTuning(0.035f, 0.045f, 0.10f, 0.06f, 0.16f, 0.64f)
-		private val PARTLY_PLACEMENT_TUNING = PlacementTuning(0.030f, 0.040f, 0.09f, 0.05f, 0.14f, 0.78f)
-		private val FAR_PLACEMENT_TUNING = PlacementTuning(0.022f, 0.040f, 0.10f, 0.06f, 0.20f, 0.66f)
+		private val PARTLY_PLACEMENT_TUNING = PlacementTuning(0.012f, 0.035f, 0.09f, 0.05f, 0.05f, 1.28f)
+		private val FAR_PLACEMENT_TUNING = PlacementTuning(0.008f, 0.035f, 0.10f, 0.06f, 0.70f, 1.65f)
 
 		/*
 		 * Seven visual variants come from four source bitmaps.
-		 * The composites add genuinely different silhouettes without adding decoded bitmap memory: tall crowns, flat banks and torn fragments are assembled from the same repository-owned sprites.
-		 * Their order deliberately alternates morphology families because buildPlacements cycles through neighboring variants before repeating.
+		 * The composites add silhouettes without adding decoded bitmap memory.
+		 * Their order alternates morphology families because buildPlacements cycles through neighboring variants before repeating.
 		 */
 		private val HERO_VARIANTS = listOf(
 			HeroVariant(listOf(HeroPart(HERO_BROAD))),
 			HeroVariant(
 				listOf(
-					HeroPart(HERO_BROAD, offsetY = 0.06f, scale = 0.92f, widthScale = 0.96f, heightScale = 0.98f),
-					HeroPart(HERO_SOFT_BROAD, offsetX = -0.08f, offsetY = -0.30f, scale = 0.58f, widthScale = 0.84f, heightScale = 1.16f, alphaScale = 0.92f)
+					HeroPart(HERO_BROAD, offsetY = 0.06f, scale = 0.92f),
+					HeroPart(HERO_SOFT_BROAD, offsetX = -0.08f, offsetY = -0.30f, scale = 0.58f, alphaScale = 0.92f)
 				)
 			),
-			HeroVariant(listOf(HeroPart(HERO_SOFT_BROAD, scale = 0.84f, alphaScale = 0.82f))),
+			HeroVariant(listOf(HeroPart(HERO_SOFT_BROAD))),
 			HeroVariant(
 				listOf(
-					HeroPart(HERO_BROAD_ALT, scale = 0.90f, widthScale = 1.24f, heightScale = 0.72f),
-					HeroPart(HERO_SOFT_BROAD_ALT, offsetX = 0.30f, offsetY = 0.08f, scale = 0.62f, widthScale = 1.16f, heightScale = 0.68f, alphaScale = 0.72f)
+					HeroPart(HERO_BROAD_ALT, scale = 0.90f),
+					HeroPart(HERO_SOFT_BROAD_ALT, offsetX = 0.30f, offsetY = 0.08f, scale = 0.62f, alphaScale = 0.90f)
 				)
 			),
 			HeroVariant(listOf(HeroPart(HERO_BROAD_ALT))),
 			HeroVariant(
 				listOf(
-					HeroPart(HERO_SOFT_BROAD, offsetX = -0.20f, offsetY = 0.02f, scale = 0.70f, widthScale = 0.90f, heightScale = 0.86f, alphaScale = 0.78f),
-					HeroPart(HERO_SOFT_BROAD_ALT, offsetX = 0.24f, offsetY = -0.07f, scale = 0.64f, widthScale = 0.88f, heightScale = 0.82f, alphaScale = 0.74f)
+					HeroPart(HERO_SOFT_BROAD, offsetX = -0.20f, offsetY = 0.02f, scale = 0.92f),
+					HeroPart(HERO_SOFT_BROAD_ALT, offsetX = 0.24f, offsetY = -0.07f, scale = 0.70f, alphaScale = 0.90f)
 				)
 			),
-			HeroVariant(listOf(HeroPart(HERO_SOFT_BROAD_ALT, scale = 0.84f, alphaScale = 0.82f)))
+			HeroVariant(listOf(HeroPart(HERO_SOFT_BROAD_ALT)))
 		)
 
 		private val SPARSE_ANCHORS = listOf(
@@ -608,58 +583,61 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		)
 
 		private val PARTLY_ANCHORS = listOf(
-			CumulusAnchor(0.03f, 0.29f, 0.88f, alphaScale = 0.94f),
-			CumulusAnchor(0.085f, 0.65f, 0.74f, alphaScale = 0.90f),
-			CumulusAnchor(0.125f, 0.39f, 0.76f, alphaScale = 0.92f),
-			CumulusAnchor(0.17f, 0.55f, 0.92f),
-			CumulusAnchor(0.24f, 0.31f, 0.80f, alphaScale = 0.93f),
-			CumulusAnchor(0.31f, 0.73f, 0.78f, alphaScale = 0.86f),
-			CumulusAnchor(0.38f, 0.51f, 0.76f, alphaScale = 0.90f),
-			CumulusAnchor(0.415f, 0.21f, 0.72f, alphaScale = 0.90f),
-			CumulusAnchor(0.46f, 0.38f, 0.96f),
-			CumulusAnchor(0.535f, 0.75f, 0.72f, alphaScale = 0.88f),
-			CumulusAnchor(0.60f, 0.64f, 0.84f, alphaScale = 0.90f),
-			CumulusAnchor(0.665f, 0.43f, 0.78f, alphaScale = 0.92f),
-			CumulusAnchor(0.73f, 0.24f, 0.80f, alphaScale = 0.92f),
-			CumulusAnchor(0.795f, 0.63f, 0.74f, alphaScale = 0.90f),
-			CumulusAnchor(0.86f, 0.49f, 0.92f),
-			CumulusAnchor(0.925f, 0.29f, 0.77f, alphaScale = 0.90f),
-			CumulusAnchor(0.955f, 0.55f, 0.73f, alphaScale = 0.89f),
-			CumulusAnchor(0.985f, 0.70f, 0.80f, alphaScale = 0.88f)
+			CumulusAnchor(0.205f, 0.47f, 1.05f),
+			CumulusAnchor(0.395f, 0.76f, 1.50f),
+			CumulusAnchor(0.205f, 1.04f, 0.94f),
+			CumulusAnchor(0.39f, 1.23f, 0.72f),
+			CumulusAnchor(0.075f, 0.59f, 1.00f),
+			CumulusAnchor(0.115f, 1.12f, 0.82f),
+			CumulusAnchor(0.57f, 0.46f, 1.10f),
+			CumulusAnchor(0.69f, 0.90f, 1.23f),
+			CumulusAnchor(0.53f, 1.22f, 0.75f),
+			CumulusAnchor(0.81f, 0.53f, 1.10f),
+			CumulusAnchor(0.95f, 0.88f, 1.20f),
+			CumulusAnchor(0.86f, 1.23f, 0.77f)
 		)
 
 		private val BROKEN_ANCHORS = listOf(
-			CumulusAnchor(0.02f, 0.42f, 0.86f),
-			CumulusAnchor(0.08f, 0.23f, 0.68f, alphaScale = 0.96f),
-			CumulusAnchor(0.115f, 0.64f, 0.74f, alphaScale = 0.93f),
-			CumulusAnchor(0.15f, 0.58f, 0.78f),
-			CumulusAnchor(0.22f, 0.34f, 0.92f),
-			CumulusAnchor(0.29f, 0.18f, 0.65f, alphaScale = 0.94f),
-			CumulusAnchor(0.325f, 0.62f, 0.71f, alphaScale = 0.92f),
-			CumulusAnchor(0.36f, 0.50f, 0.82f),
-			CumulusAnchor(0.43f, 0.29f, 0.72f, alphaScale = 0.94f),
-			CumulusAnchor(0.50f, 0.61f, 0.76f, alphaScale = 0.90f),
-			CumulusAnchor(0.57f, 0.40f, 0.88f),
-			CumulusAnchor(0.64f, 0.25f, 0.69f, alphaScale = 0.94f),
-			CumulusAnchor(0.675f, 0.37f, 0.79f, alphaScale = 0.94f),
-			CumulusAnchor(0.71f, 0.54f, 0.80f),
-			CumulusAnchor(0.78f, 0.17f, 0.64f, alphaScale = 0.92f),
-			CumulusAnchor(0.85f, 0.46f, 0.84f),
-			CumulusAnchor(0.885f, 0.18f, 0.70f, alphaScale = 0.92f),
-			CumulusAnchor(0.91f, 0.31f, 0.70f, alphaScale = 0.92f),
-			CumulusAnchor(0.96f, 0.59f, 0.73f, alphaScale = 0.90f),
-			CumulusAnchor(0.995f, 0.38f, 0.77f, alphaScale = 0.92f)
+			CumulusAnchor(0.205f, 0.09f, 1.35f),
+			CumulusAnchor(0.385f, 0.12f, 1.40f),
+			CumulusAnchor(0.31f, 0.35f, 1.15f),
+			CumulusAnchor(0.22f, 0.67f, 1.32f),
+			CumulusAnchor(0.36f, 0.91f, 0.94f),
+			CumulusAnchor(0.29f, 1.19f, 0.72f),
+			CumulusAnchor(0.10f, 0.18f, 1.32f),
+			CumulusAnchor(0.06f, 0.78f, 1.15f),
+			CumulusAnchor(0.54f, 0.14f, 1.26f),
+			CumulusAnchor(0.65f, 0.40f, 1.28f),
+			CumulusAnchor(0.58f, 0.87f, 1.10f),
+			CumulusAnchor(0.74f, 1.16f, 0.80f),
+			CumulusAnchor(0.85f, 0.12f, 1.35f),
+			CumulusAnchor(0.96f, 0.38f, 1.20f),
+			CumulusAnchor(0.88f, 0.84f, 1.12f),
+			CumulusAnchor(0.265f, 0.50f, 1.18f),
+			CumulusAnchor(0.415f, 0.51f, 1.12f)
 		)
 
 		private val FAR_ANCHORS = listOf(
-			CumulusAnchor(0.06f, 0.38f, 0.92f, alphaScale = 0.94f),
-			CumulusAnchor(0.14f, 0.51f, 0.72f, alphaScale = 0.78f),
-			CumulusAnchor(0.23f, 0.56f, 0.78f, alphaScale = 0.88f),
-			CumulusAnchor(0.42f, 0.30f, 0.84f, alphaScale = 0.92f),
-			CumulusAnchor(0.61f, 0.61f, 0.74f, alphaScale = 0.86f),
-			CumulusAnchor(0.70f, 0.54f, 0.70f, alphaScale = 0.80f),
-			CumulusAnchor(0.79f, 0.43f, 0.90f, alphaScale = 0.94f),
-			CumulusAnchor(0.95f, 0.27f, 0.70f, alphaScale = 0.84f)
+			CumulusAnchor(0.15f, 1.25f, 1.65f),
+			CumulusAnchor(0.22f, 1.42f, 1.10f),
+			CumulusAnchor(0.30f, 1.46f, 1.05f),
+			CumulusAnchor(0.33f, 1.55f, 0.70f),
+			CumulusAnchor(0.40f, 1.44f, 0.85f),
+			CumulusAnchor(0.47f, 1.57f, 0.44f),
+			CumulusAnchor(0.52f, 1.39f, 0.98f),
+			CumulusAnchor(0.59f, 1.50f, 0.64f),
+			CumulusAnchor(0.68f, 1.34f, 1.32f),
+			CumulusAnchor(0.75f, 1.55f, 0.54f),
+			CumulusAnchor(0.83f, 1.43f, 0.80f),
+			CumulusAnchor(0.92f, 1.52f, 0.58f),
+			CumulusAnchor(0.98f, 1.31f, 1.18f),
+			CumulusAnchor(0.245f, 1.48f, 0.76f),
+			CumulusAnchor(0.275f, 1.39f, 0.86f),
+			CumulusAnchor(0.315f, 1.52f, 0.64f),
+			CumulusAnchor(0.37f, 1.50f, 0.62f),
+			CumulusAnchor(0.415f, 1.53f, 0.54f),
+			CumulusAnchor(0.70f, 1.43f, 0.84f),
+			CumulusAnchor(0.88f, 1.51f, 0.66f)
 		)
 
 		private var sharedHeroBitmaps: List<Bitmap>? = null
@@ -773,9 +751,7 @@ internal class CloudDrawGeometry {
 
 private data class PlacementTuning(val xJitter: Float, val yJitter: Float, val scaleJitter: Float, val alphaJitter: Float, val minY: Float, val maxY: Float)
 
-internal data class CumulusStyle(val tint: Int, val baseHeight: Float, val topOffset: Float, val scale: CumulusScale)
-
-internal data class CumulusScale(val width: Float, val height: Float, val alpha: Float)
+internal data class CumulusStyle(val tint: Int, val baseHeight: Float, val topOffset: Float, val alphaScale: Float)
 
 private data class CumulusAnchor(val xFraction: Float, val yFraction: Float, val scale: Float, val alphaScale: Float = 1f)
 
@@ -783,4 +759,4 @@ internal data class CumulusPlacement(val spriteIndex: Int, val xFraction: Float,
 
 private data class HeroVariant(val parts: List<HeroPart>)
 
-private data class HeroPart(val spriteIndex: Int, val offsetX: Float = 0f, val offsetY: Float = 0f, val scale: Float = 1f, val widthScale: Float = 1f, val heightScale: Float = 1f, val alphaScale: Float = 1f)
+private data class HeroPart(val spriteIndex: Int, val offsetX: Float = 0f, val offsetY: Float = 0f, val scale: Float = 1f, val alphaScale: Float = 1f)

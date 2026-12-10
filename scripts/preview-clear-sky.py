@@ -34,16 +34,13 @@ DECK_THRESHOLD = 0.75
 SCATTERED_FLOOR = 0.1
 CLOUD_FORMATION_PORTRAIT_LIFT = 0.12
 
-# Mirrors CloudLayer.cumulusStyle and nearCompositionAlpha.
+# Mirrors CloudLayer.cumulusStyle.
 NEAR_BASE_HEIGHT_TO_WIDTH = 0.22
 NEAR_BASE_HEIGHT_TO_DECK = 0.48
 NEAR_ALPHA = 248
 NEAR_ALPHA_SCALE = 0.92
-NEAR_BLEND_START = 0.50
 FAR_BASE_HEIGHT_TO_WIDTH = 0.082
 FAR_BASE_HEIGHT_TO_DECK = 0.24
-FAR_WIDTH_SCALE = 1.72
-FAR_HEIGHT_SCALE = 0.52
 FAR_ALPHA_SCALE = 1.18 * 1.12
 FAR_RISE = 0.12
 FAR_TINT_LIFT = 0.16
@@ -162,8 +159,9 @@ PARTLY_BANK_TOP = 0.27
 PARTLY_BANK_PHASE = 0.34
 PARTLY_BANK_HAZE = 0.34
 PARTLY_BANK_ALPHA = 0.055
-BROKEN_BLEND_START = 0.90
-BROKEN_MAX_BLEND = 0.90
+BROKEN_BLEND_START = 0.925
+BROKEN_BLEND_FULL = 0.98
+BROKEN_MAX_BLEND = 0.99
 
 CIRRUS_SPRITES = ('cloud_cirrus_sparse.webp', 'cloud_cirrus_scattered.webp', 'cloud_cirrus_broken.webp')
 CIRRUS_FLOOR = 0.1
@@ -176,8 +174,8 @@ CIRRUS_ALPHA = 230
 # Runtime cycles through neighboring morphology variants from a daily random offset; these fixed sequences exercise the same vocabulary in a stable preview.
 REPRESENTATIVE_SPARSE_VARIANTS = (0, 1)
 REPRESENTATIVE_SCATTERED_VARIANTS = (2, 3, 4, 5, 6, 0, 1, 2, 3, 4)
-REPRESENTATIVE_PARTLY_VARIANTS = (4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0)
-REPRESENTATIVE_BROKEN_VARIANTS = (5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3)
+REPRESENTATIVE_PARTLY_VARIANTS = (4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1)
+REPRESENTATIVE_BROKEN_VARIANTS = (5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0)
 
 # Nominal CloudLayer anchors before its small seeded day-to-day jitter.
 SPARSE_ANCHORS = (
@@ -199,58 +197,61 @@ SCATTERED_ANCHORS = (
 )
 
 PARTLY_ANCHORS = (
-	(0.03, 0.29, 0.88, 0.94),
-	(0.085, 0.65, 0.74, 0.90),
-	(0.125, 0.39, 0.76, 0.92),
-	(0.17, 0.55, 0.92, 1.00),
-	(0.24, 0.31, 0.80, 0.93),
-	(0.31, 0.73, 0.78, 0.86),
-	(0.38, 0.51, 0.76, 0.90),
-	(0.415, 0.21, 0.72, 0.90),
-	(0.46, 0.38, 0.96, 1.00),
-	(0.535, 0.75, 0.72, 0.88),
-	(0.60, 0.64, 0.84, 0.90),
-	(0.665, 0.43, 0.78, 0.92),
-	(0.73, 0.24, 0.80, 0.92),
-	(0.795, 0.63, 0.74, 0.90),
-	(0.86, 0.49, 0.92, 1.00),
-	(0.925, 0.29, 0.77, 0.90),
-	(0.955, 0.55, 0.73, 0.89),
-	(0.985, 0.70, 0.80, 0.88),
+	(0.205, 0.47, 1.05, 1.0),
+	(0.395, 0.76, 1.50, 1.0),
+	(0.205, 1.04, 0.94, 1.0),
+	(0.39, 1.23, 0.72, 1.0),
+	(0.075, 0.59, 1.00, 1.0),
+	(0.115, 1.12, 0.82, 1.0),
+	(0.57, 0.46, 1.10, 1.0),
+	(0.69, 0.90, 1.23, 1.0),
+	(0.53, 1.22, 0.75, 1.0),
+	(0.81, 0.53, 1.10, 1.0),
+	(0.95, 0.88, 1.20, 1.0),
+	(0.86, 1.23, 0.77, 1.0),
 )
 
 BROKEN_ANCHORS = (
-	(0.02, 0.42, 0.86, 1.00),
-	(0.08, 0.23, 0.68, 0.96),
-	(0.115, 0.64, 0.74, 0.93),
-	(0.15, 0.58, 0.78, 1.00),
-	(0.22, 0.34, 0.92, 1.00),
-	(0.29, 0.18, 0.65, 0.94),
-	(0.325, 0.62, 0.71, 0.92),
-	(0.36, 0.50, 0.82, 1.00),
-	(0.43, 0.29, 0.72, 0.94),
-	(0.50, 0.61, 0.76, 0.90),
-	(0.57, 0.40, 0.88, 1.00),
-	(0.64, 0.25, 0.69, 0.94),
-	(0.675, 0.37, 0.79, 0.94),
-	(0.71, 0.54, 0.80, 1.00),
-	(0.78, 0.17, 0.64, 0.92),
-	(0.85, 0.46, 0.84, 1.00),
-	(0.885, 0.18, 0.70, 0.92),
-	(0.91, 0.31, 0.70, 0.92),
-	(0.96, 0.59, 0.73, 0.90),
-	(0.995, 0.38, 0.77, 0.92),
+	(0.205, 0.09, 1.35, 1.0),
+	(0.385, 0.12, 1.40, 1.0),
+	(0.31, 0.35, 1.15, 1.0),
+	(0.22, 0.67, 1.32, 1.0),
+	(0.36, 0.91, 0.94, 1.0),
+	(0.29, 1.19, 0.72, 1.0),
+	(0.10, 0.18, 1.32, 1.0),
+	(0.06, 0.78, 1.15, 1.0),
+	(0.54, 0.14, 1.26, 1.0),
+	(0.65, 0.40, 1.28, 1.0),
+	(0.58, 0.87, 1.10, 1.0),
+	(0.74, 1.16, 0.80, 1.0),
+	(0.85, 0.12, 1.35, 1.0),
+	(0.96, 0.38, 1.20, 1.0),
+	(0.88, 0.84, 1.12, 1.0),
+	(0.265, 0.50, 1.18, 1.0),
+	(0.415, 0.51, 1.12, 1.0),
 )
 
 FAR_ANCHORS = (
-	(0.06, 0.38, 0.92, 0.94),
-	(0.14, 0.51, 0.72, 0.78),
-	(0.23, 0.56, 0.78, 0.88),
-	(0.42, 0.30, 0.84, 0.92),
-	(0.61, 0.61, 0.74, 0.86),
-	(0.70, 0.54, 0.70, 0.80),
-	(0.79, 0.43, 0.90, 0.94),
-	(0.95, 0.27, 0.70, 0.84),
+	(0.15, 1.25, 1.65, 1.0),
+	(0.22, 1.42, 1.10, 1.0),
+	(0.30, 1.46, 1.05, 1.0),
+	(0.33, 1.55, 0.70, 1.0),
+	(0.40, 1.44, 0.85, 1.0),
+	(0.47, 1.57, 0.44, 1.0),
+	(0.52, 1.39, 0.98, 1.0),
+	(0.59, 1.50, 0.64, 1.0),
+	(0.68, 1.34, 1.32, 1.0),
+	(0.75, 1.55, 0.54, 1.0),
+	(0.83, 1.43, 0.80, 1.0),
+	(0.92, 1.52, 0.58, 1.0),
+	(0.98, 1.31, 1.18, 1.0),
+	(0.245, 1.48, 0.76, 1.0),
+	(0.275, 1.39, 0.86, 1.0),
+	(0.315, 1.52, 0.64, 1.0),
+	(0.37, 1.50, 0.62, 1.0),
+	(0.415, 1.53, 0.54, 1.0),
+	(0.70, 1.43, 0.84, 1.0),
+	(0.88, 1.51, 0.66, 1.0),
 )
 @dataclass(frozen=True)
 class CumulusProfile:
@@ -283,8 +284,6 @@ class HeroPart:
 	offset_x: float = 0.0
 	offset_y: float = 0.0
 	scale: float = 1.0
-	width_scale: float = 1.0
-	height_scale: float = 1.0
 	alpha_scale: float = 1.0
 
 
@@ -296,20 +295,20 @@ class HeroVariant:
 HERO_VARIANTS = (
 	HeroVariant((HeroPart(0),)),
 	HeroVariant((
-		HeroPart(0, offset_y=0.06, scale=0.92, width_scale=0.96, height_scale=0.98),
-		HeroPart(2, offset_x=-0.08, offset_y=-0.30, scale=0.58, width_scale=0.84, height_scale=1.16, alpha_scale=0.92),
+		HeroPart(0, offset_y=0.06, scale=0.92),
+		HeroPart(2, offset_x=-0.08, offset_y=-0.30, scale=0.58, alpha_scale=0.92),
 	)),
-	HeroVariant((HeroPart(2, scale=0.84, alpha_scale=0.82),)),
+	HeroVariant((HeroPart(2),)),
 	HeroVariant((
-		HeroPart(1, scale=0.90, width_scale=1.24, height_scale=0.72),
-		HeroPart(3, offset_x=0.30, offset_y=0.08, scale=0.62, width_scale=1.16, height_scale=0.68, alpha_scale=0.72),
+		HeroPart(1, scale=0.90),
+		HeroPart(3, offset_x=0.30, offset_y=0.08, scale=0.62, alpha_scale=0.90),
 	)),
 	HeroVariant((HeroPart(1),)),
 	HeroVariant((
-		HeroPart(2, offset_x=-0.20, offset_y=0.02, scale=0.70, width_scale=0.90, height_scale=0.86, alpha_scale=0.78),
-		HeroPart(3, offset_x=0.24, offset_y=-0.07, scale=0.64, width_scale=0.88, height_scale=0.82, alpha_scale=0.74),
+		HeroPart(2, offset_x=-0.20, offset_y=0.02, scale=0.92),
+		HeroPart(3, offset_x=0.24, offset_y=-0.07, scale=0.70, alpha_scale=0.90),
 	)),
-	HeroVariant((HeroPart(3, scale=0.84, alpha_scale=0.82),)),
+	HeroVariant((HeroPart(3),)),
 )
 
 
@@ -349,7 +348,7 @@ def near_cumulus_step(coverage):
 	if coverage <= BROKEN_BLEND_START:
 		return partly_index
 
-	return partly_index + BROKEN_MAX_BLEND * float(np.clip((coverage - BROKEN_BLEND_START) / (1.0 - BROKEN_BLEND_START), 0, 1))
+	return partly_index + BROKEN_MAX_BLEND * float(np.clip((coverage - BROKEN_BLEND_START) / (BROKEN_BLEND_FULL - BROKEN_BLEND_START), 0, 1))
 
 
 def sky(cloudiness):
@@ -383,15 +382,6 @@ def sky(cloudiness):
 	return np.repeat(column[:, None, :], WIDTH, axis=1), top, bottom
 
 
-def near_composition_alpha(kind, alpha):
-	if kind == 'sparse':
-		return alpha
-
-	floor = int(255 * NEAR_BLEND_START)
-	if alpha <= floor:
-		return 0
-
-	return min(int((alpha - floor) / (1 - NEAR_BLEND_START)), 255)
 
 def apply_sprite_lighting(patch_rgb, multiply, grade):
 	if grade is not None and grade[2] > 0:
@@ -492,11 +482,12 @@ def cumulus_style(profile, geometry, multiply, alpha):
 	if profile.kind == 'far':
 		base_height = min(WIDTH * FAR_BASE_HEIGHT_TO_WIDTH, geometry.deck_height * FAR_BASE_HEIGHT_TO_DECK) * geometry.size_scale
 
-		return base_height, geometry.deck_height * FAR_RISE, FAR_WIDTH_SCALE, FAR_HEIGHT_SCALE, FAR_ALPHA_SCALE, lift_toward_white(multiply, FAR_TINT_LIFT), alpha
+		return base_height, geometry.deck_height * FAR_RISE, FAR_ALPHA_SCALE, lift_toward_white(multiply, FAR_TINT_LIFT)
 
-	base_height = min(WIDTH * NEAR_BASE_HEIGHT_TO_WIDTH, geometry.deck_height * NEAR_BASE_HEIGHT_TO_DECK) * geometry.size_scale
+	width_scale = 0.319 if profile.kind in ('partly', 'broken') else NEAR_BASE_HEIGHT_TO_WIDTH
+	base_height = min(WIDTH * width_scale, geometry.deck_height * NEAR_BASE_HEIGHT_TO_DECK) * geometry.size_scale
 
-	return base_height, 0, 1.0, 1.0, NEAR_ALPHA_SCALE, multiply, near_composition_alpha(profile.kind, alpha)
+	return base_height, 0, NEAR_ALPHA_SCALE, multiply
 
 
 def cumulus_variant_parts(profile, index, sprite_count):
@@ -511,8 +502,8 @@ def cumulus_variant_parts(profile, index, sprite_count):
 
 def draw_cumulus(destination, profile, geometry, multiply, alpha):
 	"""Mirror CloudLayer's center-preserving sprite geometry; size changes each body, never the repeat span or anchor centers."""
-	base_height, top_offset, width_scale, height_scale, style_alpha, tint, comp_alpha = cumulus_style(profile, geometry, multiply, alpha)
-	if comp_alpha <= 0:
+	base_height, top_offset, style_alpha, tint = cumulus_style(profile, geometry, multiply, alpha)
+	if alpha <= 0:
 		return
 
 	period = WIDTH * profile.viewports
@@ -525,11 +516,11 @@ def draw_cumulus(destination, profile, geometry, multiply, alpha):
 
 		for part in parts:
 			sprite = sprites[part.sprite_index]
-			sprite_height = base_height * placement_scale * height_scale * part.scale * part.height_scale
-			sprite_width = sprite_height * sprite.width / sprite.height * width_scale * part.width_scale
+			sprite_height = base_height * placement_scale * part.scale
+			sprite_width = sprite_height * sprite.width / sprite.height
 			center_x = base_center_x + part.offset_x * base_height * placement_scale
 			center_y = base_center_y + part.offset_y * base_height * placement_scale
-			sprite_alpha = int(comp_alpha * style_alpha * alpha_scale * part.alpha_scale)
+			sprite_alpha = int(alpha * style_alpha * alpha_scale * part.alpha_scale)
 
 			for shift in (-1, 0, 1):
 				wrapped_x = center_x + shift * period

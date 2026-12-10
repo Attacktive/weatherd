@@ -164,22 +164,25 @@ class CloudLayerTest {
 
 	@Test
 	fun aDeckWrapsOnItsOwnRepeatSpan() {
-		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_far)
-		val before = render(layer, offset = -17.25f, viewports = 2f)
-		val after = render(layer, offset = 540f * 2f - 17.25f, viewports = 2f)
+		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_far, epochDay = 20_000L)
+		val before = render(layer, offset = -17.25f, viewports = 2f, top = -240f)
+		val after = render(layer, offset = 540f * 2f - 17.25f, viewports = 2f, top = -240f)
+		val shifted = render(layer, offset = 540f - 17.25f, viewports = 2f, top = -240f)
 
-		// A deck that asks for its own span has to wrap on that span, not on the default one, or its drift jumps every time it crosses the seam.
+		assertTrue("The far-cloud deck must be visible", opaqueArea(before) > 0)
 		assertTrue("A two-viewport deck must repeat every two viewport widths", before.sameAs(after))
+		assertFalse("Half a repeat must reveal a different visible population", before.sameAs(shifted))
 
 		before.recycle()
 		after.recycle()
+		shifted.recycle()
 	}
 
 	@Test
 	fun farCumulusOpacitySamplingHonorsItsCustomRepeatSpan() {
 		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_far, epochDay = 20_000L)
-		val bitmap = render(layer, offset = -17.25f, viewports = 2f)
-		val sampler = checkNotNull(layer.opacitySampler(540f, 320f, -17.25f, 0f, 255, viewports = 2f))
+		val bitmap = render(layer, offset = -17.25f, viewports = 2f, top = -240f)
+		val sampler = checkNotNull(layer.opacitySampler(540f, 320f, -17.25f, -240f, 255, viewports = 2f))
 		var totalDifference = 0f
 		var samples = 0
 		var visibleSamples = 0
@@ -232,28 +235,6 @@ class CloudLayerTest {
 	}
 
 	@Test
-	fun aShorterRepeatSpanSamplesFinerDetail() {
-		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_far)
-		val wide = render(layer, viewports = 4f)
-		val narrow = render(layer, viewports = 2f)
-
-		/*
-		 * Halving the span halves the horizontal scale, so the same screen covers twice as much texture and the masses come out smaller.
-		 * Measuring how much neighboring columns differ says that without depending on where bilinear sampling lands a given pixel.
-		 */
-		val wideDetail = horizontalDetail(wide)
-		val narrowDetail = horizontalDetail(narrow)
-
-		assertTrue(
-			"A shorter span must sample finer detail, saw $wideDetail at four viewports and $narrowDetail at two",
-			narrowDetail > wideDetail
-		)
-
-		wide.recycle()
-		narrow.recycle()
-	}
-
-	@Test
 	fun largerCumulusScaleOccupiesMorePixels() {
 		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_sparse)
 		val small = render(layer, sizeScale = 0.5f)
@@ -266,32 +247,41 @@ class CloudLayerTest {
 	}
 
 	@Test
-	fun partlyCumulusPopulatesMoreOfTheLowerSkyThanScattered() {
-		val scattered = render(CloudLayer(resources, R.drawable.cloud_cumulus_scattered), viewports = 1f)
-		val partly = render(CloudLayer.partlyCumulus(resources), viewports = 1f)
-		val scatteredLowerArea = opaqueAreaBelow(scattered, 0.55f)
-		val partlyLowerArea = opaqueAreaBelow(partly, 0.55f)
+	fun partlyCumulusRemainsVisibleAtHalfOpacity() {
+		val layer = CloudLayer.partlyCumulus(resources, epochDay = 20_000L)
+		val bitmap = render(layer, alpha = 124, viewports = 1f)
+		val sampler = checkNotNull(layer.opacitySampler(540f, 320f, 0f, 0f, 124, viewports = 1f))
+		var visibleSamples = 0
+		var difference = 0f
+		for (y in 4 until bitmap.height step 8) {
+			for (x in 4 until bitmap.width step 8) {
+				val rendered = Color.alpha(bitmap.getPixel(x, y)) / 255f
+				val sampled = sampler.opacityAt(x.toFloat(), y.toFloat())
+				if (rendered > 0.05f) {
+					visibleSamples++
+				}
 
-		assertTrue(
-			"The partly-cloudy profile must add meaningful mid/lower-sky cloud area, saw $scatteredLowerArea scattered pixels and $partlyLowerArea partly pixels",
-			partlyLowerArea > scatteredLowerArea
-		)
+				difference += abs(rendered - sampled)
+			}
+		}
 
-		scattered.recycle()
-		partly.recycle()
+		assertTrue("Half opacity must retain visible partly-cloudy masses", visibleSamples > 20)
+		assertTrue("Opacity sampling must follow the drawn masses", difference / (68 * 40) < 0.05f)
+
+		bitmap.recycle()
 	}
 
 	@Test
 	fun cumulusShadowDarkensCloudsWithoutChangingTheirAlphaMask() {
 		val destination = CloudLayer(resources, R.drawable.cloud_cumulus_far)
 		val blocker = CloudLayer(resources, R.drawable.cloud_cumulus_far)
-		val baseline = render(destination)
+		val baseline = render(destination, top = -240f)
 		val blockerSampler = checkNotNull(
 			blocker.opacitySampler(
 				540f,
 				320f,
 				0f,
-				0f,
+				-240f,
 				255
 			)
 		)
@@ -304,7 +294,8 @@ class CloudLayerTest {
 				sourceOffsetX = 0f,
 				sourceOffsetY = 0f,
 				strength = 0.35f
-			)
+			),
+			top = -240f
 		)
 
 		val before = IntArray(baseline.width * baseline.height)
@@ -328,9 +319,9 @@ class CloudLayerTest {
 	@Test
 	fun gradePreservesAlphaAcrossNearFarAndBankSourcesAndOpacityContrastExtremes() {
 		val sources = listOf(
-			CloudLayer(resources, R.drawable.cloud_cumulus_sparse),
-			CloudLayer(resources, R.drawable.cloud_cumulus_far),
-			CloudLayer(resources, R.drawable.cloud_overcast_hero)
+			CloudLayer(resources, R.drawable.cloud_cumulus_sparse, epochDay = 20_000L) to 0f,
+			CloudLayer(resources, R.drawable.cloud_cumulus_far, epochDay = 20_000L) to -240f,
+			CloudLayer(resources, R.drawable.cloud_overcast_hero) to 0f
 		)
 
 		val testGrades = listOf(
@@ -338,15 +329,16 @@ class CloudLayerTest {
 			cloudColorGradeFor(DayPhase.DUSK, 0.5f)
 		)
 
-		for (layer in sources) {
+		for ((layer, top) in sources) {
 			for (alpha in listOf(64, 255)) {
 				for (contrast in listOf(0.5f, 1.5f)) {
-					val ungraded = render(layer, alpha = alpha, contrast = contrast, grade = CloudColorGrade.IDENTITY)
+					val ungraded = render(layer, alpha = alpha, contrast = contrast, grade = CloudColorGrade.IDENTITY, top = top)
 					val ungradedPixels = IntArray(ungraded.width * ungraded.height)
 					ungraded.getPixels(ungradedPixels, 0, ungraded.width, 0, 0, ungraded.width, ungraded.height)
+					assertTrue("The source must have visible material before comparing grade masks", ungradedPixels.any { Color.alpha(it) > 0 })
 
 					for (grade in testGrades) {
-						val graded = render(layer, alpha = alpha, contrast = contrast, grade = grade)
+						val graded = render(layer, alpha = alpha, contrast = contrast, grade = grade, top = top)
 						val gradedPixels = IntArray(graded.width * graded.height)
 						graded.getPixels(gradedPixels, 0, graded.width, 0, 0, graded.width, graded.height)
 
@@ -377,8 +369,13 @@ class CloudLayerTest {
 
 	@Test
 	fun lowSunGradingProducesWarmerHighlightsAndCoolerShadows() {
-		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_sparse)
+		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_sparse, epochDay = 20_000L)
 		val grade = cloudColorGradeFor(DayPhase.DAWN, 0.5f)
+		val day = render(layer)
+		val material = IntArray(day.width * day.height)
+		day.getPixels(material, 0, day.width, 0, 0, day.width, day.height)
+		day.recycle()
+
 		val bitmap = render(layer, tint = cumulusTint(DayPhase.DAWN, 0.5f), grade = grade)
 		val pixels = IntArray(bitmap.width * bitmap.height)
 		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
@@ -386,21 +383,21 @@ class CloudLayerTest {
 		var highlightChecked = false
 		var shadowChecked = false
 
-		for (pixel in pixels) {
+		for ((index, pixel) in pixels.withIndex()) {
 			val a = Color.alpha(pixel)
 			if (a < 128) {
 				continue
 			}
 
 			val r = Color.red(pixel)
-			val g = Color.green(pixel)
+			val source = material[index]
 			val b = Color.blue(pixel)
-			val luminance = (0.2126f * r + 0.7152f * g + 0.0722f * b).toInt()
-			if (luminance >= 220) {
-				assertTrue("Highlights should be warm (R >= B): r=$r, b=$b", r >= b)
+			val sourceLuma = (2126 * Color.red(source) + 7152 * Color.green(source) + 722 * Color.blue(source)) / 10_000
+			if (sourceLuma >= 232) {
+				assertTrue("Bright crowns must warm at dawn: r=$r, b=$b", r > b && r - b > Color.red(source) - Color.blue(source))
 				highlightChecked = true
-			} else if (luminance in 60..140) {
-				assertTrue("Shadows should be cooler than highlights: r=$r, b=$b", b > r || (b.toFloat() / r.coerceAtLeast(1).toFloat()) > 0.85f)
+			} else if (sourceLuma <= 172) {
+				assertTrue("Shaded cloud bases must remain cool at dawn: r=$r, b=$b", b > r)
 				shadowChecked = true
 			}
 		}
@@ -439,19 +436,6 @@ class CloudLayerTest {
 	private fun opaqueArea(bitmap: Bitmap): Int {
 		val pixels = IntArray(bitmap.width * bitmap.height)
 		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-
-		return pixels.count { Color.alpha(it) > 0 }
-	}
-
-	private fun opaqueAreaBelow(bitmap: Bitmap, topFraction: Float): Int {
-		val top = (bitmap.height * topFraction).toInt().coerceIn(0, bitmap.height)
-		val height = bitmap.height - top
-		if (height <= 0) {
-			return 0
-		}
-
-		val pixels = IntArray(bitmap.width * height)
-		bitmap.getPixels(pixels, 0, bitmap.width, 0, top, bitmap.width, height)
 
 		return pixels.count { Color.alpha(it) > 0 }
 	}
@@ -500,22 +484,6 @@ class CloudLayerTest {
 		}
 	}
 
-	private fun horizontalDetail(bitmap: Bitmap): Double {
-		val pixels = IntArray(bitmap.width * bitmap.height)
-		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-		var total = 0L
-		for (y in 0 until bitmap.height) {
-			for (x in 1 until bitmap.width) {
-				total += channelDistance(pixels[y * bitmap.width + x], pixels[y * bitmap.width + x - 1])
-			}
-		}
-
-		return total.toDouble() / (bitmap.height * (bitmap.width - 1))
-	}
-
-	private fun channelDistance(a: Int, b: Int) =
-		abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) + abs(Color.alpha(a) - Color.alpha(b))
-
 	private fun render(
 		layer: CloudLayer,
 		offset: Float = 0f,
@@ -525,10 +493,11 @@ class CloudLayerTest {
 		viewports: Float = CLOUD_TEXTURE_VIEWPORTS,
 		shadow: CloudLayer.CumulusShadow? = null,
 		sizeScale: Float = 1f,
-		contrast: Float = 1f
+		contrast: Float = 1f,
+		top: Float = 0f
 	): Bitmap {
 		val bitmap = createBitmap(540, 320)
-		val geometry = CloudDrawGeometry().configure(bitmap.width.toFloat(), bitmap.height.toFloat(), offset, viewports = viewports, sizeScale = sizeScale)
+		val geometry = CloudDrawGeometry().configure(bitmap.width.toFloat(), bitmap.height.toFloat(), offset, top = top, viewports = viewports, sizeScale = sizeScale)
 		layer.draw(Canvas(bitmap), geometry, tint, alpha, grade, shadow, contrast)
 
 		return bitmap

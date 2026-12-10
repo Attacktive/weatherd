@@ -261,12 +261,14 @@ class SunRenderingTest {
 	@Test
 	fun cloudsAttenuateTheSunAndAvoidSaturatedYellowSlices() {
 		val params = clearParams(cloudiness = 0.5f, cloudScale = 1.4f)
-		val clear = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams())
-		val cloudy = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params)
+		val renderer = SceneRenderer(resources, epochDay = 20_000L).apply { prewarmCloudTextures() }
+		val clear = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams(), renderer = renderer)
+		val cloudy = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params, renderer = renderer)
 		val cloudOnly = renderForeground(
 			PORTRAIT_WIDTH,
 			PORTRAIT_HEIGHT,
-			params.copy(sunVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
+			params.copy(sunVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF),
+			renderer = renderer
 		)
 
 		try {
@@ -646,10 +648,10 @@ class SunRenderingTest {
 		return bitmap
 	}
 
-	private fun renderForeground(width: Int, height: Int, params: SceneParams, timeSeconds: Float = 0f, offsetY: Float = 0f): Bitmap {
+	private fun renderForeground(width: Int, height: Int, params: SceneParams, timeSeconds: Float = 0f, offsetY: Float = 0f, renderer: SceneRenderer = SceneRenderer(resources)): Bitmap {
 		val bitmap = createBitmap(width, height)
 
-		SceneRenderer(resources).apply { lensFlareOffsetY = offsetY }
+		renderer.apply { lensFlareOffsetY = offsetY }
 			.renderForeground(Canvas(bitmap), width, height, params, timeSeconds)
 
 		return bitmap

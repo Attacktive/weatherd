@@ -412,6 +412,7 @@ class MoonRenderingTest {
 		renderer.prewarmCloudTextures()
 		layer.prewarm(params.moonPhase)
 		val prepared = checkNotNull(layer.preparedFor(layer.phaseIndexFor(params.moonPhase)))
+		assertDarkSideCloudFixture(renderer, params, prepared.cloudSamples)
 		val opacity = renderer.moonCloudOpacity(
 			width,
 			height,
@@ -419,7 +420,7 @@ class MoonRenderingTest {
 			height * celestialHeightFraction(params.dayPhase, params.celestialProgress),
 			radius,
 			params,
-			96f,
+			170f,
 			prepared.cloudSamples
 		)
 
@@ -434,11 +435,12 @@ class MoonRenderingTest {
 		val layer = MoonLayer(resources)
 		val width = 540
 		val height = 960
-		val timeSeconds = 96f
+		val timeSeconds = 170f
 		renderer.prewarmCloudTextures()
 		renderer.prewarmMoonPhase(params.moonPhase)
 		layer.prewarm(params.moonPhase)
 		val prepared = checkNotNull(layer.preparedFor(layer.phaseIndexFor(params.moonPhase)))
+		assertDarkSideCloudFixture(renderer, params, prepared.cloudSamples)
 		val cloudyMoon = renderForegroundOnNightSky(width, height, params, timeSeconds, renderer)
 		val cloudyWithoutMoon = renderForegroundOnNightSky(width, height, params.copy(moonVisible = false), timeSeconds, renderer)
 		val clear = params.copy(cloudiness = 0f, cloudLayers = null)
@@ -484,13 +486,13 @@ class MoonRenderingTest {
 			renderer.prewarmMoonPhase(phase)
 			lunarArtwork.prewarm(phase)
 			val surface = checkNotNull(lunarArtwork.spriteFor(lunarArtwork.phaseIndexFor(phase)))
-			val cloudy = renderForegroundOnNightSky(540, 960, params, 96f, renderer)
-			val clear = renderForegroundOnNightSky(540, 960, clearParams, 96f, renderer)
+			val cloudy = renderForegroundOnNightSky(540, 960, params, 170f, renderer)
+			val clear = renderForegroundOnNightSky(540, 960, clearParams, 170f, renderer)
 			val cloudOnly = renderCachedForeground(
 				540,
 				960,
 				params.copy(dayPhase = DayPhase.DAY, sunVisible = false, moonVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF),
-				96f,
+				170f,
 				renderer
 			)
 
@@ -704,6 +706,43 @@ class MoonRenderingTest {
 		bitmap50.recycle()
 		bitmap100.recycle()
 		bitmap200.recycle()
+	}
+
+	private fun assertDarkSideCloudFixture(renderer: SceneRenderer, params: SceneParams, samples: FloatArray) {
+		val cloudOnly = renderCachedForeground(
+			540,
+			960,
+			params.copy(dayPhase = DayPhase.DAY, sunVisible = false, moonVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF),
+			170f,
+			renderer
+		)
+
+		try {
+			val center = celestialCenter(540, 960)
+			val radius = 540 * MOON_RADIUS_FRACTION
+			var darkCovered = 0
+			for (y in center.y - 46..center.y + 46 step 4) {
+				for (x in center.x + 4..center.x + 46 step 4) {
+					val dx = x - center.x
+					val dy = y - center.y
+					if (dx * dx + dy * dy < 46 * 46 && Color.alpha(cloudOnly.getPixel(x, y)) >= 32) {
+						darkCovered++
+					}
+				}
+			}
+
+			var litCloudAlpha = 0f
+			for (index in samples.indices step 3) {
+				val x = (center.x + samples[index] * radius).roundToInt()
+				val y = (center.y + samples[index + 1] * radius).roundToInt()
+				litCloudAlpha += samples[index + 2] * Color.alpha(cloudOnly.getPixel(x, y))
+			}
+
+			assertTrue("The dark hemisphere must actually be cloud-covered; covered samples=$darkCovered", darkCovered >= 20)
+			assertTrue("The illuminated crescent must be cloud-free; weighted cloud alpha=$litCloudAlpha", litCloudAlpha < 16f)
+		} finally {
+			cloudOnly.recycle()
+		}
 	}
 
 	/** Isolate a low-cloud edge without a distant veil or the partly-cloudy support bank crossing the exposed lunar pixels. */

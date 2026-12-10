@@ -2430,7 +2430,7 @@ class SceneRenderer private constructor(
 			return partlyIndex
 		}
 
-		return partlyIndex + CUMULUS_BROKEN_MAX_BLEND * unlerp(CUMULUS_BROKEN_BLEND_START, 1f, coverage)
+		return partlyIndex + CUMULUS_BROKEN_MAX_BLEND * unlerp(CUMULUS_BROKEN_BLEND_START, CUMULUS_BROKEN_BLEND_FULL, coverage)
 	}
 
 	/**
@@ -2588,7 +2588,7 @@ class SceneRenderer private constructor(
 
 	/**
 	 * The near deck: full-size masses at the coverage the weather asks for.
-	 * The steps share a noise field, so drawing the next one over the current at partial alpha grows each mass rather than dissolving it into a different sky.
+	 * The next population grows over the current one without reducing the opacity of the existing masses.
 	 */
 	private fun drawNearCumulus(canvas: Canvas, width: Float, params: SceneParams, cloudTop: Float, state: NearCumulusState, grade: CloudColorGrade = cloudGradeFor(params)) {
 		val tint = cumulusTint(params.dayPhase, params.celestialProgress)
@@ -4131,9 +4131,10 @@ class SceneRenderer private constructor(
 		/** Cross-fade weights below this draw nothing, so the common case stays at two deck draws rather than three. */
 		private const val CUMULUS_BLEND_FLOOR = 0.02f
 		private const val CUMULUS_PARTLY_INDEX = 2
-		private const val CUMULUS_BROKEN_BLEND_START = 0.90f
-		/** The last scattered-cloud frame must retain its partly-cloudy population rather than drop it for the new broken layout. */
-		private const val CUMULUS_BROKEN_MAX_BLEND = 0.90f
+		private const val CUMULUS_BROKEN_BLEND_START = 0.925f
+		private const val CUMULUS_BROKEN_BLEND_FULL = 0.98f
+		/** Keep the partly-cloudy population beneath the added broken formations. */
+		private const val CUMULUS_BROKEN_MAX_BLEND = 0.99f
 
 		private const val CLOUD_FORMATION_PORTRAIT_LIFT = 0.12f
 		private const val CLOUD_FORMATION_LANDSCAPE_LIFT = 0.04f
@@ -4164,10 +4165,10 @@ class SceneRenderer private constructor(
 		private const val OVERCAST_HERO_TOP = 0.30f
 		private const val OVERCAST_BRIDGE_TOP = 0.47f
 
-		/** The upper deck is sampled slightly toward the sun and upward, projecting its cover onto the lower cloud plane. */
+		/** The upper deck is sampled toward the sun and upward across the spacing between the near and far formations. */
 		private const val CUMULUS_CAST_SHADOW_HORIZONTAL_PROJECTION = 0.18f
-		private const val CUMULUS_CAST_SHADOW_SOURCE_Y_PORTRAIT = 0.14f
-		private const val CUMULUS_CAST_SHADOW_SOURCE_Y_LANDSCAPE = 0.12f
+		private const val CUMULUS_CAST_SHADOW_SOURCE_Y_PORTRAIT = 0.48f
+		private const val CUMULUS_CAST_SHADOW_SOURCE_Y_LANDSCAPE = 0.41f
 
 		/** Maximum lower-cloud darkening from a fully opaque upper cloud. */
 		private const val CUMULUS_CAST_SHADOW_DAY_STRENGTH = 0.22f

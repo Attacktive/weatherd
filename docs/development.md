@@ -353,6 +353,8 @@ This raises formations toward the upper sky while preserving cloud artwork, body
 Keep cloud drawing, cast-shadow sampling, sun-edge sampling, and lunar transmission/halo sampling on the same translated geometry.
 Cirrus, fog veils, the sky gradient and overcast ceiling, celestial positions, and scenery remain in place; do not translate the entire canvas or change weather classification to reposition clouds.
 The shared renderer applies this composition to preview, live wallpaper, simulator, and fallback without a new setting or preset field.
+Partly cloudy leaves blue gaps between large foreground formations. The cloudier end of the dry range fills some of those gaps with overlapping cumulus rather than darkening the sky. Smaller, irregular groups form the horizon; keep their sprite proportions intact instead of stretching them into a veil.
+The [matched Android comparison](images/issue-528-fair-weather.jpg) shows both looks in the system wallpaper picker. For a comparable daylight check, use the Partly cloudy simulator scene with Cloud Count at 100% and 106%, holding cloud size and opacity at their defaults.
 Mirror clear-sky placement changes into `scripts/preview-clear-sky.py`; Android rendering remains authoritative.
 
 ### Cloud Size Limits
@@ -373,6 +375,7 @@ The corollaries:
 
 - `CUMULUS_NEAR_ALPHA` stays near 255. `params.cloudScale` is the user's opacity preference and is the only scene-level control that should pull it down.
 - Near morphology variants come from one shared four-bitmap hero source set. Prefer transformed or composite variants of that set before adding another decoded bitmap family; the seeded daily layout cycles through neighboring morphology variants before repeating so one coverage profile does not randomly collapse back to one shape.
+- Regenerate the four foreground and two horizon sprites with `uv run scripts/generate-cumulus-sprites.py`. Their lighting and soft transparent edges are generated offline from first-party cloud volumes, not cropped from a wallpaper. Sparse skies use the same artwork with their own placement profile.
 - Sparse, scattered, partly cloudy, and broken describe placement populations. Cross-fading draws the lower population at full alpha and grows the next population above the blend floor; do not replace that with a single population whose alpha tracks cloudiness.
 - The far deck is the exception because distance is carried by haze, size, and a dedicated pair of veil sprites; it also thickens with coverage.
 - The hero sprites bake their own sunlit-to-shadow ramp, so `cumulusTint(DayPhase.DAY)` is pure white. Tinting daylight applies the shading twice and grays the crowns.

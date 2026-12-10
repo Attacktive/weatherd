@@ -87,11 +87,17 @@ class SunbeamRenderingTest {
 	@Test
 	fun partialCloudOpeningsProduceLightAndRespondToCloudMovement() {
 		val params = clearParams().copy(cloudiness = 0.7f)
-		val active = render(params, time = 180f)
-		val off = render(params.copy(sunbeamMode = SunbeamMode.OFF), time = 180f)
-		val moved = render(params, time = 330f)
-		val movedOff = render(params.copy(sunbeamMode = SunbeamMode.OFF), time = 330f)
+		val active = render(params, time = 190f)
+		val off = render(params.copy(sunbeamMode = SunbeamMode.OFF), time = 190f)
+		val moved = render(params, time = 210f)
+		val movedOff = render(params.copy(sunbeamMode = SunbeamMode.OFF), time = 210f)
+		val clouds = render(params.copy(sunVisible = false), time = 190f)
+		val movedClouds = render(params.copy(sunVisible = false), time = 210f)
 		try {
+			val firstSource = sourceOpacityRange(clouds)
+			val movedSource = sourceOpacityRange(movedClouds)
+			assertTrue("Both solar sources must contain cloud and an opening: first=$firstSource moved=$movedSource", firstSource.first == 0 && firstSource.last > 0 && movedSource.first == 0 && movedSource.last > 0)
+
 			val firstEnergy = beamEnergy(active, off)
 			val movedEnergy = beamEnergy(moved, movedOff)
 			assertTrue("Partial cloud openings must transmit sunlight (firstEnergy=$firstEnergy, movedEnergy=$movedEnergy, cloudiness=${params.cloudiness})", firstEnergy > 0L)
@@ -101,19 +107,33 @@ class SunbeamRenderingTest {
 			off.recycle()
 			moved.recycle()
 			movedOff.recycle()
+			clouds.recycle()
+			movedClouds.recycle()
 		}
 	}
 
 	@Test
 	fun passingCloudEdgesDoNotIgniteShaftsInASingleFrame() {
 		val params = clearParams().copy(cloudiness = 0.7f)
+		val initialClouds = render(params.copy(sunVisible = false), time = 180f)
+		val finalClouds = render(params.copy(sunVisible = false), time = 200f)
+		try {
+			val initialSource = sourceOpacityRange(initialClouds)
+			val finalSource = sourceOpacityRange(finalClouds)
+			assertTrue("A cloud edge must pass the solar source: initial=$initialSource final=$finalSource", initialSource.first == 0 && finalSource.first == 0 && finalSource.last > 0 && initialSource != finalSource)
+			assertTrue("The passing cloud must move during the measured interval", !initialClouds.sameAs(finalClouds))
+		} finally {
+			initialClouds.recycle()
+			finalClouds.recycle()
+		}
+
 		val activeRenderer = renderer()
 		val controlRenderer = renderer()
 		var previousEnergy = 0L
 		var largestJump = 0L
 		var peakEnergy = 0L
 		for (frame in 0..600) {
-			val time = 160f + frame / 30f
+			val time = 180f + frame / 30f
 			val active = render(params, renderer = activeRenderer, time = time)
 			val off = render(params.copy(sunbeamMode = SunbeamMode.OFF), renderer = controlRenderer, time = time)
 			try {
