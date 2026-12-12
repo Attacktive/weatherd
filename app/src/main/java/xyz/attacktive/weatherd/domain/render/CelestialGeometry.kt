@@ -3,8 +3,10 @@ package xyz.attacktive.weatherd.domain.render
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
+import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
 import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
 import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
+import xyz.attacktive.weatherd.domain.weather.nightProgress
 import xyz.attacktive.weatherd.domain.weather.withSolarOffsets
 
 private const val NIGHT_ARC_START_X = 0.10f
@@ -26,6 +28,15 @@ internal fun snapshotSceneTiming(nowEpochSeconds: Long, snapshot: WeatherSnapsho
 
 		sceneTimingFor(nowEpochSeconds, phase, sunrise, sunset, celestialArcEnabled, edgeRaysVisible, !snapshot.isDayAuthoritativeWithoutCompleteSolarTimes, snapshot.locationLongitude)
 	}
+
+internal fun localSceneTiming(nowEpochSeconds: Long, times: LocalSolarTimes, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean): SceneTiming {
+	val phase = dayPhaseFor(nowEpochSeconds, times.sunriseEpochSeconds, times.sunsetEpochSeconds, times.isDay)
+	if (phase == DayPhase.NIGHT && celestialArcEnabled) {
+		return SceneTiming(phase, times.nightProgress(nowEpochSeconds))
+	}
+
+	return sceneTimingFor(nowEpochSeconds, phase, times.sunriseEpochSeconds, times.sunsetEpochSeconds, celestialArcEnabled, edgeRaysVisible, allowsClockFallback = false)
+}
 
 internal fun sceneTimingFor(nowEpochSeconds: Long, phase: DayPhase, sunrise: Long?, sunset: Long?, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean, allowsClockFallback: Boolean, fallbackLongitude: Double? = null): SceneTiming {
 	val hasSolarTimes = sunrise != null && sunset != null

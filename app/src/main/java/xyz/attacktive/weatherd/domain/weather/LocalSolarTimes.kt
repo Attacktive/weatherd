@@ -8,9 +8,47 @@ import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /** [isDay] is authoritative only when polar conditions leave both solar events absent. */
-internal data class LocalSolarTimes(val sunriseEpochSeconds: Long?, val sunsetEpochSeconds: Long?, val isDay: Boolean)
+internal data class LocalSolarTimes(
+	val sunriseEpochSeconds: Long?,
+	val sunsetEpochSeconds: Long?,
+	val isDay: Boolean,
+	val previousSunsetEpochSeconds: Long? = null,
+	val followingSunriseEpochSeconds: Long? = null
+)
 
-/** Cache the local solar date and at most one neighbor for twilight that crosses midnight. */
+/** The two events bounding one night must agree on both sides of solar midnight. */
+private data class SolarNight(val sunset: Long?, val sunrise: Long?)
+
+private data class SolarDate(val automatic: LocalSolarTimes, val adjusted: LocalSolarTimes) {
+	fun nightUntil(next: SolarDate): SolarNight {
+		val sunset = adjusted.sunsetEpochSeconds
+		val sunrise = next.adjusted.sunriseEpochSeconds
+		if (sunset != null && sunrise != null && sunrise - sunset <= 2 * TWILIGHT_SECONDS) {
+			return SolarNight(automatic.sunsetEpochSeconds, next.automatic.sunriseEpochSeconds)
+		}
+
+		return SolarNight(sunset, sunrise)
+	}
+}
+
+private class SolarSchedule(val previous: LocalSolarTimes, val current: LocalSolarTimes, val following: LocalSolarTimes) {
+	fun activeDay(nowEpochSeconds: Long): LocalSolarTimes {
+		val sunrise = current.sunriseEpochSeconds ?: return current
+		val previousSunset = current.previousSunsetEpochSeconds
+		if (previousSunset != null && nowEpochSeconds <= previousSunset + TWILIGHT_SECONDS && nowEpochSeconds < sunrise - TWILIGHT_SECONDS) {
+			return previous
+		}
+
+		val sunset = current.sunsetEpochSeconds ?: return current
+		if (following.sunriseEpochSeconds != null && nowEpochSeconds > sunset + TWILIGHT_SECONDS) {
+			return following
+		}
+
+		return current
+	}
+}
+
+/** Cache adjacent events only when adjusting local twilight or tracing the Moon's overnight arc. */
 internal class LocalSolarTimesCache {
 	private var cachedSolarDay = Long.MIN_VALUE
 	private var cachedLatitude = Double.NaN
@@ -18,24 +56,33 @@ internal class LocalSolarTimesCache {
 	private var cachedTimes: LocalSolarTimes? = null
 	private var cachedSunriseOffset = 0
 	private var cachedSunsetOffset = 0
-	private var adjacentSolarDay = Long.MIN_VALUE
-	private var adjacentTimes: LocalSolarTimes? = null
+	private var schedule: SolarSchedule? = null
 
 	@Synchronized
-	fun forLocation(nowEpochSeconds: Long, latitude: Double, longitude: Double, sunriseOffsetMinutes: Int = 0, sunsetOffsetMinutes: Int = 0): LocalSolarTimes? {
-		if (!latitude.isFinite() || !longitude.isFinite() || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+	fun forLocation(nowEpochSeconds: Long, latitude: Double, longitude: Double, sunriseOffsetMinutes: Int = 0, sunsetOffsetMinutes: Int = 0, celestialArcEnabled: Boolean = false): LocalSolarTimes? {
+		if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
 			return null
 		}
 
 		val longitudeOffsetSeconds = (longitude / 360.0 * SECONDS_PER_DAY).roundToLong()
 		val solarDay = Math.floorDiv(nowEpochSeconds + longitudeOffsetSeconds, SECONDS_PER_DAY)
 		val today = timesForDate(solarDay, latitude, longitude, sunriseOffsetMinutes, sunsetOffsetMinutes)
-
-		if (sunriseOffsetMinutes == 0 && sunsetOffsetMinutes == 0) {
+		if (today.sunriseEpochSeconds == null) {
 			return today
 		}
 
-		return activeSolarDay(nowEpochSeconds, today)
+		return eventsAt(nowEpochSeconds, today, celestialArcEnabled)
+	}
+
+	private fun eventsAt(nowEpochSeconds: Long, today: LocalSolarTimes, celestialArcEnabled: Boolean): LocalSolarTimes {
+		val automatic = cachedSunriseOffset == 0 && cachedSunsetOffset == 0
+		if (automatic && !celestialArcEnabled) {
+			return today
+		}
+
+		val days = schedule ?: solarSchedule(today).also { schedule = it }
+
+		return if (automatic) { days.current } else { days.activeDay(nowEpochSeconds) }
 	}
 
 	private fun timesForDate(solarDay: Long, latitude: Double, longitude: Double, sunriseOffsetMinutes: Int, sunsetOffsetMinutes: Int): LocalSolarTimes {
@@ -45,53 +92,40 @@ internal class LocalSolarTimesCache {
 			cachedLongitude = longitude
 			cachedSunriseOffset = sunriseOffsetMinutes
 			cachedSunsetOffset = sunsetOffsetMinutes
-			cachedTimes = timesOn(solarDay)
-			adjacentTimes = null
+			cachedTimes = calculateSolarTimes(solarDay, latitude, longitude)
+			schedule = null
 		}
 
 		return checkNotNull(cachedTimes)
 	}
 
-	private fun activeSolarDay(nowEpochSeconds: Long, today: LocalSolarTimes): LocalSolarTimes {
-		val sunrise = today.sunriseEpochSeconds ?: return today
-		val sunset = today.sunsetEpochSeconds ?: return today
+	private fun solarSchedule(times: LocalSolarTimes): SolarSchedule {
+		val yesterday = solarDate(calculateSolarTimes(cachedSolarDay - 1, cachedLatitude, cachedLongitude))
+		val today = solarDate(times)
+		val tomorrow = solarDate(calculateSolarTimes(cachedSolarDay + 1, cachedLatitude, cachedLongitude))
+		val before = yesterday.nightUntil(today)
+		val after = today.nightUntil(tomorrow)
 
-		return when {
-			nowEpochSeconds < sunrise - TWILIGHT_SECONDS -> {
-				val yesterday = adjacentDay(cachedSolarDay - 1)
-				val previousSunset = yesterday.sunsetEpochSeconds ?: return today
-
-				if (nowEpochSeconds <= previousSunset + TWILIGHT_SECONDS) { yesterday } else { today }
-			}
-
-			nowEpochSeconds > sunset + TWILIGHT_SECONDS -> {
-				val tomorrow = adjacentDay(cachedSolarDay + 1)
-
-				if (tomorrow.sunriseEpochSeconds != null) { tomorrow } else { today }
-			}
-
-			else -> today
-		}
+		return SolarSchedule(
+			previous = yesterday.adjusted.copy(sunsetEpochSeconds = before.sunset),
+			current = times.copy(
+				sunriseEpochSeconds = before.sunrise,
+				sunsetEpochSeconds = after.sunset,
+				previousSunsetEpochSeconds = before.sunset,
+				followingSunriseEpochSeconds = after.sunrise
+			),
+			following = tomorrow.adjusted.copy(sunriseEpochSeconds = after.sunrise, previousSunsetEpochSeconds = after.sunset)
+		)
 	}
 
-	private fun adjacentDay(day: Long): LocalSolarTimes {
-		if (day != adjacentSolarDay || adjacentTimes == null) {
-			adjacentTimes = timesOn(day)
-			adjacentSolarDay = day
-		}
-
-		return checkNotNull(adjacentTimes)
-	}
-
-	private fun timesOn(day: Long): LocalSolarTimes {
-		val times = calculateSolarTimes(day, cachedLatitude, cachedLongitude)
-		if (cachedSunriseOffset == 0 && cachedSunsetOffset == 0) {
-			return times
-		}
-
-		return withSolarOffsets(times.sunriseEpochSeconds, times.sunsetEpochSeconds, cachedSunriseOffset, cachedSunsetOffset) { sunrise, sunset ->
+	private fun solarDate(times: LocalSolarTimes) = withSolarOffsets(times.sunriseEpochSeconds, times.sunsetEpochSeconds, cachedSunriseOffset, cachedSunsetOffset) { sunrise, sunset ->
+		val adjusted = if (sunrise == times.sunriseEpochSeconds && sunset == times.sunsetEpochSeconds) {
+			times
+		} else {
 			times.copy(sunriseEpochSeconds = sunrise, sunsetEpochSeconds = sunset)
 		}
+
+		SolarDate(times, adjusted)
 	}
 }
 

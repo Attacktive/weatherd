@@ -60,7 +60,6 @@ import xyz.attacktive.weatherd.domain.repository.WeatherCacheRepository
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
-import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.util.AppLogger
@@ -631,19 +630,20 @@ class WeatherSceneProvider @Inject constructor(
 				latitude,
 				longitude,
 				normalizeSolarOffsetMinutes(settings.sunriseOffsetMinutes),
-				normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes)
+				normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes),
+				settings.celestialArcEnabled
 			)
 		} else {
 			null
 		}
 
-		val phase = if (solarTimes != null) {
-			dayPhaseFor(nowEpochSeconds, solarTimes.sunriseEpochSeconds, solarTimes.sunsetEpochSeconds, solarTimes.isDay)
-		} else {
-			clockDayPhase(nowEpochSeconds)
+		val edgeRaysVisible = settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS
+
+		if (solarTimes == null) {
+			return sceneTimingFor(nowEpochSeconds, clockDayPhase(nowEpochSeconds), null, null, settings.celestialArcEnabled, edgeRaysVisible, allowsClockFallback = true)
 		}
 
-		return sceneTimingFor(nowEpochSeconds, phase, solarTimes?.sunriseEpochSeconds, solarTimes?.sunsetEpochSeconds, settings.celestialArcEnabled, settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS, allowsClockFallback = solarTimes == null)
+		return localSceneTiming(nowEpochSeconds, solarTimes, settings.celestialArcEnabled, edgeRaysVisible)
 	}
 
 	private fun simulatorTiming(nowEpochSeconds: Long, state: WeatherSceneState, manualWeather: Boolean): SceneTiming {

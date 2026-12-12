@@ -149,11 +149,29 @@ private fun solarPhaseProgress(nowEpochSeconds: Long, sunriseEpochSeconds: Long,
 		DayPhase.DAY -> (sunrise + TWILIGHT_SECONDS)..(sunset - TWILIGHT_SECONDS)
 	}
 
-	if (window.last <= window.first) {
+	return solarWindowProgress(nowEpochSeconds, window.first, window.last)
+}
+
+internal fun LocalSolarTimes.nightProgress(nowEpochSeconds: Long): Float {
+	val sunset = sunsetEpochSeconds ?: return 0.5f
+	if (nowEpochSeconds > sunset + TWILIGHT_SECONDS) {
+		val nextSunrise = followingSunriseEpochSeconds ?: return 0.5f
+
+		return solarWindowProgress(nowEpochSeconds, sunset + TWILIGHT_SECONDS, nextSunrise - TWILIGHT_SECONDS)
+	}
+
+	val previousSunset = previousSunsetEpochSeconds ?: return 0.5f
+	val sunrise = sunriseEpochSeconds ?: return 0.5f
+
+	return solarWindowProgress(nowEpochSeconds, previousSunset + TWILIGHT_SECONDS, sunrise - TWILIGHT_SECONDS)
+}
+
+private fun solarWindowProgress(nowEpochSeconds: Long, start: Long, end: Long): Float {
+	if (end <= start) {
 		return 0.5f
 	}
 
-	val raw = (nowEpochSeconds - window.first).toFloat() / (window.last - window.first).toFloat()
+	val raw = (nowEpochSeconds - start).toFloat() / (end - start).toFloat()
 	val stepped = (raw * PROGRESS_STEPS).toInt().toFloat() / PROGRESS_STEPS
 
 	return stepped.coerceIn(0f, 1f)
