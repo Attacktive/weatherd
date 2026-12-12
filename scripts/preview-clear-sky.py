@@ -150,6 +150,7 @@ NEAR_SPRITES = (
 
 FAR_SPRITES = ('cloud_cumulus_far_veil_broad.png', 'cloud_cumulus_far_veil_layered.png')
 PARTLY_BANK_SPRITE = 'cloud_overcast_hero.webp'
+REAR_BANK_SPRITE = 'cloud_cumulus_rear_bank.webp'
 # These thresholds use effective low-cloud cover, not the normalized scattered-cumulus population weight.
 PARTLY_BANK_START_COVERAGE = 0.70
 PARTLY_BANK_FULL_COVERAGE = 0.75
@@ -159,9 +160,6 @@ PARTLY_BANK_TOP = 0.27
 PARTLY_BANK_PHASE = 0.34
 PARTLY_BANK_HAZE = 0.34
 PARTLY_BANK_ALPHA = 0.055
-BROKEN_BLEND_START = 0.925
-BROKEN_BLEND_FULL = 0.98
-BROKEN_MAX_BLEND = 0.99
 
 CIRRUS_SPRITES = ('cloud_cirrus_sparse.webp', 'cloud_cirrus_scattered.webp', 'cloud_cirrus_broken.webp')
 CIRRUS_FLOOR = 0.1
@@ -174,8 +172,7 @@ CIRRUS_ALPHA = 230
 # Runtime cycles through neighboring morphology variants from a daily random offset; these fixed sequences exercise the same vocabulary in a stable preview.
 REPRESENTATIVE_SPARSE_VARIANTS = (0, 1)
 REPRESENTATIVE_SCATTERED_VARIANTS = (2, 3, 4, 5, 6, 0, 1, 2, 3, 4)
-REPRESENTATIVE_PARTLY_VARIANTS = (4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1)
-REPRESENTATIVE_BROKEN_VARIANTS = (5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0)
+REPRESENTATIVE_PARTLY_VARIANTS = (4, 0, 2, 6, 1, 2, 3, 4, 5, 6, 0, 1)
 
 # Nominal CloudLayer anchors before its small seeded day-to-day jitter.
 SPARSE_ANCHORS = (
@@ -197,10 +194,10 @@ SCATTERED_ANCHORS = (
 )
 
 PARTLY_ANCHORS = (
-	(0.205, 0.47, 1.05, 1.0),
-	(0.395, 0.76, 1.50, 1.0),
-	(0.205, 1.04, 0.94, 1.0),
-	(0.39, 1.23, 0.72, 1.0),
+	(0.30, 0.525, 0.94, 1.0),
+	(0.363, 0.897, 1.16, 1.0),
+	(0.343, 1.26, 0.54, 1.0),
+	(0.302, 1.27, 0.44, 1.0),
 	(0.075, 0.59, 1.00, 1.0),
 	(0.115, 1.12, 0.82, 1.0),
 	(0.57, 0.46, 1.10, 1.0),
@@ -211,25 +208,6 @@ PARTLY_ANCHORS = (
 	(0.86, 1.23, 0.77, 1.0),
 )
 
-BROKEN_ANCHORS = (
-	(0.205, 0.09, 1.35, 1.0),
-	(0.385, 0.12, 1.40, 1.0),
-	(0.31, 0.35, 1.15, 1.0),
-	(0.22, 0.67, 1.32, 1.0),
-	(0.36, 0.91, 0.94, 1.0),
-	(0.29, 1.19, 0.72, 1.0),
-	(0.10, 0.18, 1.32, 1.0),
-	(0.06, 0.78, 1.15, 1.0),
-	(0.54, 0.14, 1.26, 1.0),
-	(0.65, 0.40, 1.28, 1.0),
-	(0.58, 0.87, 1.10, 1.0),
-	(0.74, 1.16, 0.80, 1.0),
-	(0.85, 0.12, 1.35, 1.0),
-	(0.96, 0.38, 1.20, 1.0),
-	(0.88, 0.84, 1.12, 1.0),
-	(0.265, 0.50, 1.18, 1.0),
-	(0.415, 0.51, 1.12, 1.0),
-)
 
 FAR_ANCHORS = (
 	(0.15, 1.25, 1.65, 1.0),
@@ -317,7 +295,6 @@ COVERAGE_STEPS = (
 	CumulusProfile('sparse', NEAR_SPRITES, SPARSE_ANCHORS, NEAR_VIEWPORTS, REPRESENTATIVE_SPARSE_VARIANTS),
 	CumulusProfile('scattered', NEAR_SPRITES, SCATTERED_ANCHORS, NEAR_VIEWPORTS, REPRESENTATIVE_SCATTERED_VARIANTS),
 	CumulusProfile('partly', NEAR_SPRITES, PARTLY_ANCHORS, NEAR_VIEWPORTS, REPRESENTATIVE_PARTLY_VARIANTS),
-	CumulusProfile('broken', NEAR_SPRITES, BROKEN_ANCHORS, NEAR_VIEWPORTS, REPRESENTATIVE_BROKEN_VARIANTS),
 )
 
 
@@ -340,15 +317,7 @@ def effective_cloudiness(cloudiness, cloud_count_scale):
 
 
 def near_cumulus_step(coverage):
-	partly_index = 2.0
-	linear_step = coverage * (len(COVERAGE_STEPS) - 1)
-	if linear_step <= partly_index:
-		return linear_step
-
-	if coverage <= BROKEN_BLEND_START:
-		return partly_index
-
-	return partly_index + BROKEN_MAX_BLEND * float(np.clip((coverage - BROKEN_BLEND_START) / (BROKEN_BLEND_FULL - BROKEN_BLEND_START), 0, 1))
+	return min(coverage * 3, 2.0)
 
 
 def sky(cloudiness):
@@ -404,6 +373,7 @@ class BankPlacement:
 	height: float
 	offset: float
 	top: float
+	size_scale: float = 1.0
 
 
 
@@ -440,16 +410,13 @@ def composite_sprite(destination, source, geometry, multiply, alpha, grade=None)
 
 def draw_bank(destination, sprite_name, placement, multiply, alpha, grade=None):
 	period = WIDTH * placement.viewports
-	wrapped_offset = placement.offset % period
+	body_width = period * placement.size_scale
+	left = (placement.offset + (period - body_width) * 0.5 + body_width) % period - body_width
 	sprite = Image.open(DRAWABLE / sprite_name).convert('RGBA')
-	for shift in (-1, 0, 1):
-		left = wrapped_offset + shift * period
-		center_x = left + period * 0.5
-		if left >= WIDTH or left + period <= 0:
-			continue
-
-		geometry = SpriteGeometry(center_x, placement.top + placement.height * 0.5, period, placement.height)
+	while left < WIDTH:
+		geometry = SpriteGeometry(left + body_width * 0.5, placement.top + placement.height * 0.5, body_width, placement.height)
 		composite_sprite(destination, sprite, geometry, multiply, alpha, grade)
+		left += period
 
 def draw_cirrus(destination, high_cloudiness, cloud_scale):
 	if high_cloudiness <= CIRRUS_FLOOR or cloud_scale <= 0:
@@ -484,7 +451,7 @@ def cumulus_style(profile, geometry, multiply, alpha):
 
 		return base_height, geometry.deck_height * FAR_RISE, FAR_ALPHA_SCALE, lift_toward_white(multiply, FAR_TINT_LIFT)
 
-	width_scale = 0.319 if profile.kind in ('partly', 'broken') else NEAR_BASE_HEIGHT_TO_WIDTH
+	width_scale = 0.319 if profile.kind == 'partly' else NEAR_BASE_HEIGHT_TO_WIDTH
 	base_height = min(WIDTH * width_scale, geometry.deck_height * NEAR_BASE_HEIGHT_TO_DECK) * geometry.size_scale
 
 	return base_height, 0, NEAR_ALPHA_SCALE, multiply
@@ -498,6 +465,13 @@ def cumulus_variant_parts(profile, index, sprite_count):
 
 	return HERO_VARIANTS[variant_index].parts
 
+
+
+def placement_sprite(sprite, profile, index):
+	if profile.kind == 'partly' and index == 2:
+		return sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+	return sprite
 
 
 def draw_cumulus(destination, profile, geometry, multiply, alpha):
@@ -515,7 +489,8 @@ def draw_cumulus(destination, profile, geometry, multiply, alpha):
 		parts = cumulus_variant_parts(profile, index, len(sprites))
 
 		for part in parts:
-			sprite = sprites[part.sprite_index]
+			sprite = placement_sprite(sprites[part.sprite_index], profile, index)
+
 			sprite_height = base_height * placement_scale * part.scale
 			sprite_width = sprite_height * sprite.width / sprite.height
 			center_x = base_center_x + part.offset_x * base_height * placement_scale
@@ -573,6 +548,26 @@ def draw_preview_partly_bank(destination, low_cloudiness, cloud_scale, top):
 	)
 
 
+def draw_preview_rear_bank(destination, low_cloudiness, cloud_scale, size_scale, cloud_top):
+	weight = float(np.clip((low_cloudiness - PARTLY_BANK_START_COVERAGE) / (PARTLY_BANK_FULL_COVERAGE - PARTLY_BANK_START_COVERAGE), 0, 1))
+	if weight <= 0:
+		return
+
+	deck_height = HEIGHT * 0.46
+	basis = min(WIDTH, deck_height * 0.48 / 0.319)
+	viewports = basis * (16 / 9) / WIDTH
+	bank_height = basis * (7 / 6) * size_scale
+	center_y = cloud_top + deck_height * 0.715
+	draw_bank(
+		destination,
+		REAR_BANK_SPRITE,
+		BankPlacement(viewports, bank_height, WIDTH * 0.5 - WIDTH * viewports * 0.5, center_y - bank_height * 0.5, size_scale),
+		CUMULUS_TINT,
+		kotlin_round(NEAR_ALPHA * 0.92 * weight * cloud_scale),
+		MATERIAL_GRADE
+	)
+
+
 def draw_preview_near_clouds(destination, low_cloudiness, coverage, cloud_scale, size_scale, cloud_top):
 	step = near_cumulus_step(coverage)
 	lower = int(np.floor(step))
@@ -605,6 +600,7 @@ def clear_sky(cloudiness, cloud_scale=1.0, cloud_size_scale=1.0, cloud_count_sca
 
 	draw_cirrus(canvas, high, cloud_scale)
 	draw_preview_far_clouds(canvas, mid, cloud_scale, size_scale, far_color, cloud_top)
+	draw_preview_rear_bank(canvas, low, cloud_scale, size_scale, cloud_top)
 	draw_preview_partly_bank(canvas, low, cloud_scale, top)
 	lower, blend = draw_preview_near_clouds(canvas, low, coverage, cloud_scale, size_scale, cloud_top)
 

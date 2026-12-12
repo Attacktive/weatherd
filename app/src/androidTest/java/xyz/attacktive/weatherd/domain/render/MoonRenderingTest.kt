@@ -420,7 +420,7 @@ class MoonRenderingTest {
 			height * celestialHeightFraction(params.dayPhase, params.celestialProgress),
 			radius,
 			params,
-			170f,
+			DARK_SIDE_CLOUD_TIME,
 			prepared.cloudSamples
 		)
 
@@ -435,7 +435,7 @@ class MoonRenderingTest {
 		val layer = MoonLayer(resources)
 		val width = 540
 		val height = 960
-		val timeSeconds = 170f
+		val timeSeconds = DARK_SIDE_CLOUD_TIME
 		renderer.prewarmCloudTextures()
 		renderer.prewarmMoonPhase(params.moonPhase)
 		layer.prewarm(params.moonPhase)
@@ -713,7 +713,7 @@ class MoonRenderingTest {
 			540,
 			960,
 			params.copy(dayPhase = DayPhase.DAY, sunVisible = false, moonVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF),
-			170f,
+			DARK_SIDE_CLOUD_TIME,
 			renderer
 		)
 
@@ -937,6 +937,7 @@ class MoonRenderingTest {
 		const val OPAQUE_ALPHA_THRESHOLD = 245
 		const val HALO_MAX_ALPHA = 100
 		const val POSITION_TOLERANCE_PIXELS = 2
+		const val DARK_SIDE_CLOUD_TIME = 220f
 		val MOON_RADIUS_RANGE = 0.08f..0.12f
 	}
 }

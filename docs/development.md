@@ -353,8 +353,8 @@ This raises formations toward the upper sky while preserving cloud artwork, body
 Keep cloud drawing, cast-shadow sampling, sun-edge sampling, and lunar transmission/halo sampling on the same translated geometry.
 Cirrus, fog veils, the sky gradient and overcast ceiling, celestial positions, and scenery remain in place; do not translate the entire canvas or change weather classification to reposition clouds.
 The shared renderer applies this composition to preview, live wallpaper, simulator, and fallback without a new setting or preset field.
-Partly cloudy leaves blue gaps between large foreground formations. The cloudier end of the dry range fills some of those gaps with overlapping cumulus rather than darkening the sky. Smaller, irregular groups form the horizon; keep their sprite proportions intact instead of stretching them into a veil.
-The [matched Android comparison](images/issue-528-fair-weather.jpg) shows both looks in the system wallpaper picker. For a comparable daylight check, use the Partly cloudy simulator scene with Cloud Count at 100% and 106%, holding cloud size and opacity at their defaults.
+Partly cloudy leaves irregular blue gaps between the sunlit foreground formations, with smaller, paler banks toward the horizon. Mostly cloudy fills more of the middle sky with a slower bank behind the foreground; it does not dim the crowns or darken the sky. Keep enough blue visible between layers to see their relative motion.
+The [Android comparison](images/issue-528-fair-weather.jpg) shows both skies in the app preview and on the Home screen with the live wallpaper applied. Select the Partly cloudy daylight simulator scene and change Cloud Count from 100% to 106%, leaving cloud size and opacity at their defaults. The stills use a test-only zero wind scale to align the formations across captures; the Wind intensity slider starts at 10%. At the default 100% wind intensity, the layers drift at different speeds.
 Mirror clear-sky placement changes into `scripts/preview-clear-sky.py`; Android rendering remains authoritative.
 
 ### Cloud Size Limits
@@ -374,9 +374,9 @@ The 150% limit prevents the previous 200% extreme but does not establish accepta
 The corollaries:
 
 - `CUMULUS_NEAR_ALPHA` stays near 255. `params.cloudScale` is the user's opacity preference and is the only scene-level control that should pull it down.
-- Near morphology variants come from one shared four-bitmap hero source set. Prefer transformed or composite variants of that set before adding another decoded bitmap family; the seeded daily layout cycles through neighboring morphology variants before repeating so one coverage profile does not randomly collapse back to one shape.
-- Regenerate the four foreground and two horizon sprites with `uv run scripts/generate-cumulus-sprites.py`. Their lighting and soft transparent edges are generated offline from first-party cloud volumes, not cropped from a wallpaper. Sparse skies use the same artwork with their own placement profile.
-- Sparse, scattered, partly cloudy, and broken describe placement populations. Cross-fading draws the lower population at full alpha and grows the next population above the blend floor; do not replace that with a single population whose alpha tracks cloudiness.
+- Near formations share four hero sprites. The partly cloudy anchors retain their distinct crown, broad bank, and middle-distance shapes as cover increases; use seeded position and scale variation rather than changing their identities at the transition to mostly cloudy.
+- Regenerate the fair-weather sprites with `uv run scripts/generate-cumulus-sprites.py`. Their crown lighting, blue-gray undersides, and translucent fringe come from first-party procedural artwork; do not sample reference photos or bake a sky background into the sprites. Sparse skies use the shared foreground artwork with their own placement profile.
+- Sparse, scattered, and partly cloudy describe near placement populations. Keep the lower population at full alpha as the next grows; at the cloudiest dry end introduce the rear bank instead of another near population.
 - The far deck is the exception because distance is carried by haze, size, and a dedicated pair of veil sprites; it also thickens with coverage.
 - The hero sprites bake their own sunlit-to-shadow ramp, so `cumulusTint(DayPhase.DAY)` is pure white. Tinting daylight applies the shading twice and grays the crowns.
 - Low-sun cloud lighting uses luminance-aware RGB grading (`CloudColorGrade`) at the `ColorMatrix` boundary during dawn and dusk, providing warm cream/golden highlights and cool slate-blue shadows without altering source or rendered alpha.

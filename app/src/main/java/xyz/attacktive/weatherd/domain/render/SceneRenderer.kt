@@ -106,7 +106,7 @@ class SceneRenderer private constructor(
 	private var overlayDrawnTop = Float.POSITIVE_INFINITY
 	private var overlayDrawnBottom = Float.NEGATIVE_INFINITY
 	private var frameMoon: MoonLayer.PreparedPhase? = null
-	private var moonMaskBankReady = false
+	private var moonMaskBankReadiness = 0
 	private val birdPath = Path()
 	private val birdFrame = BirdFlockFrame()
 	private val butterflies = ButterflyLayer()
@@ -167,9 +167,11 @@ class SceneRenderer private constructor(
 	private val farOvercastBankDelegate = lazy { CloudLayer(resources, R.drawable.cloud_overcast_veil) }
 	private val supportOvercastBankDelegate = lazy { CloudLayer(resources, R.drawable.cloud_overcast_support) }
 	private val heroOvercastBankDelegate = lazy { CloudLayer(resources, R.drawable.cloud_overcast_hero) }
+	private val rearCumulusBankDelegate = lazy { CloudLayer(resources, R.drawable.cloud_cumulus_rear_bank) }
 	private val farOvercastBank by farOvercastBankDelegate
 	private val supportOvercastBank by supportOvercastBankDelegate
 	private val heroOvercastBank by heroOvercastBankDelegate
+	private val rearCumulusBank by rearCumulusBankDelegate
 	private val farCumulusDeck by lazy(LazyThreadSafetyMode.NONE) { CloudLayer(resources, R.drawable.cloud_cumulus_far, epochDay) }
 	private val cirrusLayerDelegates = listOf(
 		lazy { CloudLayer(resources, R.drawable.cloud_cirrus_sparse) },
@@ -177,6 +179,7 @@ class SceneRenderer private constructor(
 		lazy { CloudLayer(resources, R.drawable.cloud_cirrus_broken) }
 	)
 	private val cloudDrawGeometry = CloudDrawGeometry()
+	private val rearCloudGeometry = CloudDrawGeometry()
 
 	private var cloudGrade = CloudColorGrade.IDENTITY
 	private var previousGradePhase: DayPhase? = null
@@ -186,13 +189,12 @@ class SceneRenderer private constructor(
 
 	/*
 	 * The clear-sky placement profiles, ordered from fewest masses to most.
-	 * Each lazy layer owns a seeded daily layout while CloudLayer shares the decoded source sprites across all four profiles.
+	 * Each lazy layer owns a seeded daily layout while CloudLayer shares the decoded source sprites across all profiles.
 	 */
 	private val cumulusSteps = listOf(
 		lazy(LazyThreadSafetyMode.NONE) { CloudLayer(resources, R.drawable.cloud_cumulus_sparse, epochDay) },
 		lazy(LazyThreadSafetyMode.NONE) { CloudLayer(resources, R.drawable.cloud_cumulus_scattered, epochDay) },
-		lazy(LazyThreadSafetyMode.NONE) { CloudLayer.partlyCumulus(resources, epochDay) },
-		lazy(LazyThreadSafetyMode.NONE) { CloudLayer(resources, R.drawable.cloud_cumulus_broken, epochDay) }
+		lazy(LazyThreadSafetyMode.NONE) { CloudLayer.partlyCumulus(resources, epochDay) }
 	)
 
 	private val rainbow by lazy(LazyThreadSafetyMode.NONE) { RainbowLayer() }
@@ -271,6 +273,7 @@ class SceneRenderer private constructor(
 		farOvercastBankDelegate.value
 		supportOvercastBankDelegate.value
 		heroOvercastBankDelegate.value
+		rearCumulusBankDelegate.value
 		cirrusLayerDelegates.forEach { it.value }
 
 		stormCloudPrototype.prewarm()
@@ -1462,9 +1465,11 @@ class SceneRenderer private constructor(
 			return
 		}
 
-		val bankReady = heroOvercastBankDelegate.isInitialized()
-		if (bankReady != moonMaskBankReady) {
-			moonMaskBankReady = bankReady
+		val bankReadiness = (if (heroOvercastBankDelegate.isInitialized()) { 1 } else { 0 }) or
+			(if (rearCumulusBankDelegate.isInitialized()) { 2 } else { 0 })
+
+		if (bankReadiness != moonMaskBankReadiness) {
+			moonMaskBankReadiness = bankReadiness
 			moonOcclusion.clearCloudMask()
 		}
 
@@ -1729,7 +1734,10 @@ class SceneRenderer private constructor(
 			null
 		}
 
-		if (lowerSampler == null && upperSampler == null && farSampler == null && bankGeometry == null) {
+		val rearAlpha = rearCumulusBankAlpha(params)
+		val rearGeometry = rearCumulusBankGeometry(width, height, params, timeSeconds, rearAlpha)
+
+		if (lowerSampler == null && upperSampler == null && farSampler == null && bankGeometry == null && rearGeometry == null) {
 			return 0f
 		}
 
@@ -1741,8 +1749,9 @@ class SceneRenderer private constructor(
 			val nearOpacity = 1f - (1f - (lowerSampler?.opacityAt(sampleX, sampleY) ?: 0f)) * (1f - (upperSampler?.opacityAt(sampleX, sampleY) ?: 0f))
 			val farOpacity = farSampler?.opacityAt(sampleX, sampleY) ?: 0f
 			val bankOpacity = if (bankGeometry != null) { heroOvercastBank.textureOpacityAt(sampleX, sampleY, bankGeometry, bankAlpha) } else { 0f }
+			val rearOpacity = if (rearGeometry != null) { rearCumulusBank.textureOpacityAt(sampleX, sampleY, rearGeometry, rearAlpha) } else { 0f }
 
-			val combinedOpacity = 1f - (1f - nearOpacity) * (1f - farOpacity) * (1f - bankOpacity)
+			val combinedOpacity = 1f - (1f - nearOpacity) * (1f - farOpacity) * (1f - bankOpacity) * (1f - rearOpacity)
 			opacitySum += combinedOpacity * weight
 		}
 
@@ -2064,6 +2073,10 @@ class SceneRenderer private constructor(
 			mask = mask or 16
 		}
 
+		if (rearCumulusBankDelegate.isInitialized()) {
+			mask = mask or 32
+		}
+
 		return mask
 	}
 
@@ -2316,7 +2329,7 @@ class SceneRenderer private constructor(
 			null
 		}
 
-		val castShadow = nearState?.let { cumulusCastShadow(width, height, params, cloudTop, it) }
+		val castShadow = nearState?.let { cumulusCastShadow(width, height, params, timeSeconds, cloudTop, it) }
 
 		val grade = cloudGradeFor(params)
 
@@ -2326,6 +2339,7 @@ class SceneRenderer private constructor(
 		}
 
 		if (nearState != null) {
+			drawRearCumulusBank(canvas, width, height, params, timeSeconds, grade)
 			drawPartlyCloudBank(canvas, width, height, params, timeSeconds, grade)
 			drawNearCumulus(canvas, width, params, cloudTop, nearState, grade)
 		}
@@ -2419,25 +2433,13 @@ class SceneRenderer private constructor(
 		)
 	}
 
-	private fun nearCumulusStep(coverage: Float): Float {
-		val partlyIndex = CUMULUS_PARTLY_INDEX.toFloat()
-		val linearStep = coverage * (cumulusSteps.size - 1)
-		if (linearStep <= partlyIndex) {
-			return linearStep
-		}
-
-		if (coverage <= CUMULUS_BROKEN_BLEND_START) {
-			return partlyIndex
-		}
-
-		return partlyIndex + CUMULUS_BROKEN_MAX_BLEND * unlerp(CUMULUS_BROKEN_BLEND_START, CUMULUS_BROKEN_BLEND_FULL, coverage)
-	}
+	private fun nearCumulusStep(coverage: Float) = (coverage * 3f).coerceAtMost(CUMULUS_PARTLY_INDEX.toFloat())
 
 	/**
 	 * Samples the upper deck along the incoming light direction, then lets the far deck darken only the lower cloud sprites whose projected points are covered.
 	 * This keeps cast shadows on cloud material instead of painting translated silhouettes into the blue sky.
 	 */
-	private fun cumulusCastShadow(width: Float, height: Float, params: SceneParams, cloudTop: Float, nearState: NearCumulusState): CloudLayer.CumulusShadow? {
+	private fun cumulusCastShadow(width: Float, height: Float, params: SceneParams, timeSeconds: Float, cloudTop: Float, nearState: NearCumulusState): CloudLayer.CumulusShadow? {
 		val strength = cumulusCastShadowStrength(params)
 		if (strength <= 0f) {
 			return null
@@ -2450,6 +2452,10 @@ class SceneRenderer private constructor(
 			return null
 		}
 
+		val rearAlpha = rearCumulusBankAlpha(params)
+		val rearGeometry = rearCumulusBankGeometry(width, height, params, timeSeconds, rearAlpha)
+		val rear = if (rearGeometry != null) { rearCumulusBank } else { null }
+
 		val sunX = if (params.sunVisible && params.sunStyle == SunStyle.EDGE_RAYS) {
 			edgeRaySourceX(edgeRayProgress(params))
 		} else {
@@ -2461,7 +2467,10 @@ class SceneRenderer private constructor(
 			upper = upper,
 			sourceOffsetX = width * (sunX - 0.5f) * CUMULUS_CAST_SHADOW_HORIZONTAL_PROJECTION,
 			sourceOffsetY = cumulusCastShadowOffsetY(width, height),
-			strength = strength
+			strength = strength,
+			rear = rear,
+			rearGeometry = rearGeometry,
+			rearAlpha = rearAlpha
 		)
 	}
 
@@ -2546,6 +2555,35 @@ class SceneRenderer private constructor(
 		)
 
 		farCumulusDeck.draw(canvas, geometry, tint, alpha, grade, shadow = castShadow, contrast = params.cloudContrastScale)
+	}
+
+	private fun rearCumulusBankAlpha(params: SceneParams): Int {
+		val weight = unlerp(PARTLY_BANK_START_COVERAGE, PARTLY_BANK_FULL_COVERAGE, effectiveLowCloudiness(params))
+
+		return (CUMULUS_NEAR_ALPHA * 0.92f * weight * params.cloudScale).roundToInt().coerceIn(0, 255)
+	}
+
+	private fun rearCumulusBankGeometry(width: Float, height: Float, params: SceneParams, timeSeconds: Float, alpha: Int): CloudDrawGeometry? {
+		if (alpha <= 0 || !rearCumulusBankDelegate.isInitialized()) {
+			return null
+		}
+
+		val deckHeight = if (width < height) { height * 0.46f } else { height * 0.40f }
+		val basis = min(width, deckHeight * 0.48f / 0.319f)
+		val sizeScale = cloudSizeScale(params)
+		val viewports = basis * (16f / 9f) / width
+		val period = width * viewports
+		val offset = cumulusOffset(width, params, timeSeconds, 0.0053f + params.windFactor * 0.0107f, 0.83f, 0f, viewports) + width * 0.5f - period * 0.5f
+		val bankHeight = basis * (7f / 6f) * sizeScale
+		val centerY = scatteredCloudTop(width, height) + deckHeight * 0.715f
+
+		return rearCloudGeometry.configure(width, bankHeight, offset, centerY - bankHeight * 0.5f, viewports, sizeScale)
+	}
+
+	internal fun drawRearCumulusBank(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float, grade: CloudColorGrade = cloudGradeFor(params)) {
+		val alpha = rearCumulusBankAlpha(params)
+		val geometry = rearCumulusBankGeometry(width, height, params, timeSeconds, alpha) ?: return
+		rearCumulusBank.draw(canvas, geometry, cumulusTint(params.dayPhase, params.celestialProgress), alpha, grade, contrast = params.cloudContrastScale)
 	}
 
 	/**
@@ -3548,13 +3586,15 @@ class SceneRenderer private constructor(
 		}
 
 		val upperSampler = if (upperAlpha > 0 && upperIndex < cumulusSteps.size) { cumulusSteps[upperIndex].value.opacitySampler(sun.width, deckHeight, offset, cloudTop, upperAlpha, sizeScale) } else { null }
+		val rearAlpha = rearCumulusBankAlpha(sun.params)
+		val rearGeometry = rearCumulusBankGeometry(sun.width, sun.height, sun.params, sun.timeSeconds, rearAlpha)
 
-		sunOpticalTransmission = 1f - sampleSunCloudOpacity(lowerSampler, upperSampler, sun.centerX, sun.centerY)
+		sunOpticalTransmission = 1f - sampleSunCloudOpacity(lowerSampler, upperSampler, rearGeometry, rearAlpha, sun.centerX, sun.centerY)
 		if (!sampleEdges) {
 			return false
 		}
 
-		val strongestOpacity = sampleSunCloudRows(sun, radius, lowerSampler, upperSampler)
+		val strongestOpacity = sampleSunCloudRows(sun, radius, lowerSampler, upperSampler, rearGeometry, rearAlpha)
 		strongestSunCloudOpacity = strongestOpacity
 		val strongestEdge = computeSunCloudEdgeEnergy()
 
@@ -3572,7 +3612,7 @@ class SceneRenderer private constructor(
 		return (CUMULUS_NEAR_ALPHA * blend * cloudScale).roundToInt().coerceIn(0, 255)
 	}
 
-	private fun sampleSunCloudRows(sun: SunRenderContext, radius: Float, lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?): Float {
+	private fun sampleSunCloudRows(sun: SunRenderContext, radius: Float, lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?, rearGeometry: CloudDrawGeometry?, rearAlpha: Int): Float {
 		val sampleSpan = radius * SUN_SHAFT_SAMPLE_SPAN
 		val upperY = sun.centerY - radius * SUN_SHAFT_SAMPLE_VERTICAL_OFFSET
 		val lowerY = sun.centerY + radius * SUN_SHAFT_SAMPLE_VERTICAL_OFFSET
@@ -3580,8 +3620,8 @@ class SceneRenderer private constructor(
 		for (index in 0 until SUN_SHAFT_PROFILE_SAMPLES) {
 			val t = index / (SUN_SHAFT_PROFILE_SAMPLES - 1f)
 			val x = sun.centerX - sampleSpan + sampleSpan * 2f * t
-			val upperOpacity = sampleSunCloudOpacity(lowerSampler, upperSampler, x, upperY)
-			val lowerOpacity = sampleSunCloudOpacity(lowerSampler, upperSampler, x, lowerY)
+			val upperOpacity = sampleSunCloudOpacity(lowerSampler, upperSampler, rearGeometry, rearAlpha, x, upperY)
+			val lowerOpacity = sampleSunCloudOpacity(lowerSampler, upperSampler, rearGeometry, rearAlpha, x, lowerY)
 			sunCloudUpperSamples[index] = upperOpacity
 			sunCloudLowerSamples[index] = lowerOpacity
 			strongestOpacity = maxOf(strongestOpacity, upperOpacity, lowerOpacity)
@@ -3590,11 +3630,12 @@ class SceneRenderer private constructor(
 		return strongestOpacity
 	}
 
-	private fun sampleSunCloudOpacity(lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?, x: Float, y: Float): Float {
+	private fun sampleSunCloudOpacity(lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?, rearGeometry: CloudDrawGeometry?, rearAlpha: Int, x: Float, y: Float): Float {
 		val lowerOpacity = lowerSampler.opacityAt(x, y)
 		val upperOpacity = upperSampler?.opacityAt(x, y) ?: 0f
+		val rearOpacity = if (rearGeometry != null) { rearCumulusBank.textureOpacityAt(x, y, rearGeometry, rearAlpha) } else { 0f }
 
-		return 1f - (1f - lowerOpacity) * (1f - upperOpacity)
+		return 1f - (1f - lowerOpacity) * (1f - upperOpacity) * (1f - rearOpacity)
 	}
 
 	private fun computeSunCloudEdgeEnergy(): Float {
@@ -4131,10 +4172,6 @@ class SceneRenderer private constructor(
 		/** Cross-fade weights below this draw nothing, so the common case stays at two deck draws rather than three. */
 		private const val CUMULUS_BLEND_FLOOR = 0.02f
 		private const val CUMULUS_PARTLY_INDEX = 2
-		private const val CUMULUS_BROKEN_BLEND_START = 0.925f
-		private const val CUMULUS_BROKEN_BLEND_FULL = 0.98f
-		/** Keep the partly-cloudy population beneath the added broken formations. */
-		private const val CUMULUS_BROKEN_MAX_BLEND = 0.99f
 
 		private const val CLOUD_FORMATION_PORTRAIT_LIFT = 0.12f
 		private const val CLOUD_FORMATION_LANDSCAPE_LIFT = 0.04f

@@ -85,6 +85,12 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		}
 
 		val source = checkNotNull(bitmap)
+		if (geometry.sizeScale != 1f) {
+			drawScaledBanks(canvas, source, geometry, tint, alpha, grade, contrast)
+
+			return
+		}
+
 		val shader = checkNotNull(cloudShader)
 
 		val period = geometry.width * geometry.viewports
@@ -103,29 +109,58 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		canvas.drawRect(0f, geometry.top, geometry.width, geometry.top + geometry.height, paint)
 	}
 
-	/** Samples a predecoded shader cloud's exact scrolling texture at a screen coordinate, preserving its drawn alpha. */
-	fun textureOpacityAt(x: Float, y: Float, geometry: CloudDrawGeometry, alpha: Int): Float {
-		val source = bitmap ?: return 0f
-		if (alpha <= 0 || !containsTextureCoordinate(x, y, geometry)) {
-			return 0f
-		}
-
+	private fun drawScaledBanks(canvas: Canvas, source: Bitmap, geometry: CloudDrawGeometry, tint: Int, alpha: Int, grade: CloudColorGrade, contrast: Float) {
 		val period = geometry.width * geometry.viewports
-		if (period <= 0f || geometry.height <= 0f) {
-			return 0f
+		val bodyWidth = period * geometry.sizeScale
+		var left = positiveModulo(geometry.offset + (period - bodyWidth) * 0.5f + bodyWidth, period) - bodyWidth
+		paint.shader = null
+		updateColorFilter(tint, contrast, grade)
+		paint.alpha = alpha.coerceIn(0, 255)
+		while (left < geometry.width) {
+			spriteDest.set(left, geometry.top, left + bodyWidth, geometry.top + geometry.height)
+			canvas.drawBitmap(source, null, spriteDest, paint)
+			left += period
 		}
-
-		val offset = positiveModulo(geometry.offset, period)
-		val u = positiveModulo(x - offset, period) / period
-		val v = (y - geometry.top) / geometry.height
-		val pixelX = (u * source.width).toInt().coerceIn(0, source.width - 1)
-		val pixelY = (v * source.height).toInt().coerceIn(0, source.height - 1)
-
-		return Color.alpha(source.getPixel(pixelX, pixelY)) / 255f * (alpha.coerceIn(0, 255) / 255f)
 	}
 
-	private fun containsTextureCoordinate(x: Float, y: Float, geometry: CloudDrawGeometry) =
-		x >= 0f && x < geometry.width && y >= geometry.top && y < geometry.top + geometry.height
+	fun textureOpacityAt(x: Float, y: Float, geometry: CloudDrawGeometry, alpha: Int): Float {
+		if (x < 0f || x >= geometry.width) {
+			return 0f
+		}
+
+		return wrappedTextureOpacityAt(x, y, geometry, alpha)
+	}
+
+	private fun wrappedTextureOpacityAt(x: Float, y: Float, geometry: CloudDrawGeometry, alpha: Int): Float {
+		val source = bitmap ?: return 0f
+		val period = geometry.width * geometry.viewports
+		if (alpha <= 0 || period <= 0f || y < geometry.top || y >= geometry.top + geometry.height) {
+			return 0f
+		}
+
+		val bodyWidth = period * geometry.sizeScale
+		val left = geometry.offset + (period - bodyWidth) * 0.5f
+		val distance = positiveModulo(x - left, period)
+		val pixelY = ((y - geometry.top) / geometry.height * source.height).toInt().coerceIn(0, source.height - 1)
+		val opacity = alpha.coerceAtMost(255) / 255f
+		val primary = bankOpacity(source, pixelY, distance / bodyWidth) * opacity
+		// With Cloud Size capped at 150%, at most one neighbor overlaps.
+		if (distance + period >= bodyWidth) {
+			return primary
+		}
+
+		val neighbor = bankOpacity(source, pixelY, (distance + period) / bodyWidth) * opacity
+
+		return primary + (1f - primary) * neighbor
+	}
+
+	private fun bankOpacity(source: Bitmap, pixelY: Int, u: Float): Float {
+		if (u >= 1f) {
+			return 0f
+		}
+
+		return Color.alpha(source.getPixel((u * source.width).toInt(), pixelY)) / 255f
+	}
 
 	/**
 	 * Prepares a reusable opacity sampler using the same sprite placement math as [drawCumulus].
@@ -390,7 +425,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			)
 		}
 
-		val widthScale = if (kind == CumulusKind.PARTLY || kind == CumulusKind.BROKEN) { 0.319f } else { 0.22f }
+		val widthScale = if (kind == CumulusKind.PARTLY) { 0.319f } else { 0.22f }
 
 		return CumulusStyle(
 			tint = tint,
@@ -422,7 +457,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		CumulusKind.SPARSE -> NearPlacementConfig(SPARSE_ANCHORS, SPARSE_LAYOUT_SEED_SALT, NEAR_PLACEMENT_TUNING)
 		CumulusKind.SCATTERED -> NearPlacementConfig(SCATTERED_ANCHORS, SCATTERED_LAYOUT_SEED_SALT, NEAR_PLACEMENT_TUNING)
 		CumulusKind.PARTLY -> NearPlacementConfig(PARTLY_ANCHORS, PARTLY_LAYOUT_SEED_SALT, PARTLY_PLACEMENT_TUNING)
-		CumulusKind.BROKEN -> NearPlacementConfig(BROKEN_ANCHORS, BROKEN_LAYOUT_SEED_SALT, PARTLY_PLACEMENT_TUNING)
 		CumulusKind.FAR -> error("Far cumulus uses its own placement cache")
 	}
 
@@ -484,18 +518,18 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		FAR,
 		SPARSE,
 		SCATTERED,
-		PARTLY,
-		BROKEN
+		PARTLY
 	}
 
-	class CumulusShadow(private val lower: OpacitySampler?, private val upper: OpacitySampler?, private val sourceOffsetX: Float, private val sourceOffsetY: Float, val strength: Float) {
+	class CumulusShadow(private val lower: OpacitySampler?, private val upper: OpacitySampler?, private val sourceOffsetX: Float, private val sourceOffsetY: Float, val strength: Float, private val rear: CloudLayer? = null, private val rearGeometry: CloudDrawGeometry? = null, private val rearAlpha: Int = 0) {
 		fun opacityAt(x: Float, y: Float): Float {
 			val sourceX = x + sourceOffsetX
 			val sourceY = y + sourceOffsetY
 			val lowerOpacity = lower?.opacityAt(sourceX, sourceY) ?: 0f
 			val upperOpacity = upper?.opacityAt(sourceX, sourceY) ?: 0f
+			val rearOpacity = if (rear != null && rearGeometry != null) { rear.wrappedTextureOpacityAt(sourceX, sourceY, rearGeometry, rearAlpha) } else { 0f }
 
-			return lowerOpacity + upperOpacity * (1f - lowerOpacity)
+			return 1f - (1f - lowerOpacity) * (1f - upperOpacity) * (1f - rearOpacity)
 		}
 	}
 
@@ -506,7 +540,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			R.drawable.cloud_cumulus_far -> CumulusKind.FAR
 			R.drawable.cloud_cumulus_sparse -> CumulusKind.SPARSE
 			R.drawable.cloud_cumulus_scattered -> CumulusKind.SCATTERED
-			R.drawable.cloud_cumulus_broken -> CumulusKind.BROKEN
 			else -> null
 		}
 
@@ -514,7 +547,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		private const val SPARSE_LAYOUT_SEED_SALT = 0x21A7F1
 		private const val SCATTERED_LAYOUT_SEED_SALT = 0x53C4D2
 		private const val PARTLY_LAYOUT_SEED_SALT = 0x6D28B4
-		private const val BROKEN_LAYOUT_SEED_SALT = 0x7B19E5
 		private const val FAR_LAYOUT_SEED_SALT = 0x46A2D9
 
 		private const val HERO_BROAD = 0
@@ -583,10 +615,10 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		)
 
 		private val PARTLY_ANCHORS = listOf(
-			CumulusAnchor(0.205f, 0.47f, 1.05f),
-			CumulusAnchor(0.395f, 0.76f, 1.50f),
-			CumulusAnchor(0.205f, 1.04f, 0.94f),
-			CumulusAnchor(0.39f, 1.23f, 0.72f),
+			CumulusAnchor(0.30f, 0.525f, 0.94f, variantIndex = 4, mirror = false),
+			CumulusAnchor(0.363f, 0.897f, 1.16f, variantIndex = 0, mirror = false),
+			CumulusAnchor(0.343f, 1.26f, 0.54f, variantIndex = 2, mirror = true),
+			CumulusAnchor(0.302f, 1.27f, 0.44f, variantIndex = 6, mirror = false),
 			CumulusAnchor(0.075f, 0.59f, 1.00f),
 			CumulusAnchor(0.115f, 1.12f, 0.82f),
 			CumulusAnchor(0.57f, 0.46f, 1.10f),
@@ -595,26 +627,6 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 			CumulusAnchor(0.81f, 0.53f, 1.10f),
 			CumulusAnchor(0.95f, 0.88f, 1.20f),
 			CumulusAnchor(0.86f, 1.23f, 0.77f)
-		)
-
-		private val BROKEN_ANCHORS = listOf(
-			CumulusAnchor(0.205f, 0.09f, 1.35f),
-			CumulusAnchor(0.385f, 0.12f, 1.40f),
-			CumulusAnchor(0.31f, 0.35f, 1.15f),
-			CumulusAnchor(0.22f, 0.67f, 1.32f),
-			CumulusAnchor(0.36f, 0.91f, 0.94f),
-			CumulusAnchor(0.29f, 1.19f, 0.72f),
-			CumulusAnchor(0.10f, 0.18f, 1.32f),
-			CumulusAnchor(0.06f, 0.78f, 1.15f),
-			CumulusAnchor(0.54f, 0.14f, 1.26f),
-			CumulusAnchor(0.65f, 0.40f, 1.28f),
-			CumulusAnchor(0.58f, 0.87f, 1.10f),
-			CumulusAnchor(0.74f, 1.16f, 0.80f),
-			CumulusAnchor(0.85f, 0.12f, 1.35f),
-			CumulusAnchor(0.96f, 0.38f, 1.20f),
-			CumulusAnchor(0.88f, 0.84f, 1.12f),
-			CumulusAnchor(0.265f, 0.50f, 1.18f),
-			CumulusAnchor(0.415f, 0.51f, 1.12f)
 		)
 
 		private val FAR_ANCHORS = listOf(
@@ -711,13 +723,14 @@ private fun buildPlacements(tuning: PlacementTuning, anchors: List<CumulusAnchor
 		val yDelta = random.nextFloat() * tuning.yJitter * 2f - tuning.yJitter
 		val scaleDelta = 1f + random.nextFloat() * tuning.scaleJitter * 2f - tuning.scaleJitter
 		val alphaDelta = 1f - random.nextFloat() * tuning.alphaJitter
+		val mirror = random.nextBoolean()
 
 		CumulusPlacement(
-			spriteIndex = (variantOffset + index) % variantCount,
+			spriteIndex = base.variantIndex ?: (variantOffset + index) % variantCount,
 			xFraction = wrapFraction(base.xFraction + xDelta),
 			yFraction = (base.yFraction + yDelta).coerceIn(tuning.minY, tuning.maxY),
 			scale = base.scale * scaleDelta,
-			mirror = random.nextBoolean(),
+			mirror = base.mirror ?: mirror,
 			alphaScale = base.alphaScale * alphaDelta
 		)
 	}
@@ -753,7 +766,7 @@ private data class PlacementTuning(val xJitter: Float, val yJitter: Float, val s
 
 internal data class CumulusStyle(val tint: Int, val baseHeight: Float, val topOffset: Float, val alphaScale: Float)
 
-private data class CumulusAnchor(val xFraction: Float, val yFraction: Float, val scale: Float, val alphaScale: Float = 1f)
+private data class CumulusAnchor(val xFraction: Float, val yFraction: Float, val scale: Float, val alphaScale: Float = 1f, val variantIndex: Int? = null, val mirror: Boolean? = null)
 
 internal data class CumulusPlacement(val spriteIndex: Int, val xFraction: Float, val yFraction: Float, val scale: Float, val mirror: Boolean, val alphaScale: Float)
 

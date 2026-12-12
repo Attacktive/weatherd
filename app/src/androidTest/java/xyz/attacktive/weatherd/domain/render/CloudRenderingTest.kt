@@ -176,6 +176,190 @@ class CloudRenderingTest {
 	}
 
 	@Test
+	fun mostlyCloudyPreservesPartlyForegroundOutsideTheRearBank() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		renderer.prewarmCloudTextures()
+		val params = SceneParams(
+			dayPhase = DayPhase.DAY,
+			cloudiness = 0.7f,
+			cloudLayers = SceneCloudLayers(low = 0.7f, mid = 0f, high = 0f),
+			fogDensity = 0f,
+			precipitation = null,
+			thunder = false,
+			windFactor = 0.2f,
+			sunVisible = false,
+			moonVisible = false,
+			distantAircraftEnabled = false,
+			birdFlockSize = BirdFlockSize.OFF
+		)
+
+		val partly = createBitmap(WIDTH, HEIGHT)
+		val mostly = createBitmap(WIDTH, HEIGHT)
+		val rear = createBitmap(WIDTH, HEIGHT)
+		val mostlyParams = params.copy(cloudiness = 0.75f, cloudLayers = SceneCloudLayers(low = 0.75f, mid = 0f, high = 0f))
+		try {
+			renderer.renderForeground(Canvas(partly), WIDTH, HEIGHT, params, TIME_SECONDS)
+			renderer.renderForeground(Canvas(mostly), WIDTH, HEIGHT, mostlyParams, TIME_SECONDS)
+			renderer.drawRearCumulusBank(Canvas(rear), WIDTH.toFloat(), HEIGHT.toFloat(), mostlyParams, TIME_SECONDS)
+			var openSamples = 0
+			for (y in 0 until HEIGHT step 4) {
+				for (x in 0 until WIDTH step 4) {
+					if (Color.alpha(rear.getPixel(x, y)) == 0) {
+						val before = Color.alpha(partly.getPixel(x, y))
+						val after = Color.alpha(mostly.getPixel(x, y))
+						assertTrue("Only the faint transition bank may change pixels outside the rear formation", abs(before - after) <= 14)
+
+						openSamples++
+					}
+				}
+			}
+
+			assertTrue("The fixture must include open sky beyond the rear bank", openSamples > 100)
+		} finally {
+			partly.recycle()
+			mostly.recycle()
+			rear.recycle()
+		}
+	}
+
+	@Test
+	fun rearBankRespectsLowCoverAndCloudOpacity() {
+		val renderer = SceneRenderer(resources)
+		renderer.prewarmCloudTextures()
+		val params = SceneParams(
+			dayPhase = DayPhase.DAY,
+			cloudiness = 0.75f,
+			fogDensity = 0f,
+			precipitation = null,
+			thunder = false,
+			windFactor = 0.2f
+		)
+
+		val full = createBitmap(WIDTH, HEIGHT)
+		val sparse = createBitmap(WIDTH, HEIGHT)
+		val hidden = createBitmap(WIDTH, HEIGHT)
+		try {
+			renderer.drawRearCumulusBank(Canvas(full), WIDTH.toFloat(), HEIGHT.toFloat(), params, TIME_SECONDS)
+			renderer.drawRearCumulusBank(Canvas(sparse), WIDTH.toFloat(), HEIGHT.toFloat(), params.copy(cloudiness = 0.65f), TIME_SECONDS)
+			renderer.drawRearCumulusBank(Canvas(hidden), WIDTH.toFloat(), HEIGHT.toFloat(), params.copy(cloudScale = 0f), TIME_SECONDS)
+			assertFalse("Mostly cloudy must add a visible rear formation", full.sameAs(sparse))
+			assertTrue("Sparse cover and disabled clouds must leave the rear formation absent", sparse.sameAs(hidden))
+		} finally {
+			full.recycle()
+			sparse.recycle()
+			hidden.recycle()
+		}
+	}
+
+	@Test
+	fun changingCloudSizePreservesRearBankSpacing() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		renderer.prewarmCloudTextures()
+		// This landscape viewport spans two 512-pixel repeats at default size.
+		val bank = createBitmap(1024, 479)
+		try {
+			for (size in listOf(0.75f, 1f, 1.5f)) {
+				bank.eraseColor(Color.TRANSPARENT)
+				renderer.drawRearCumulusBank(Canvas(bank), 1024f, 478.5f, rearBankNightParams().copy(cloudSizeScale = size), 17f)
+				var difference = 0
+				var opacity = 0
+				for (y in 0 until bank.height step 8) {
+					for (x in 0 until 512 step 8) {
+						val alpha = Color.alpha(bank.getPixel(x, y))
+						opacity += alpha
+						difference += abs(alpha - Color.alpha(bank.getPixel(x + 512, y)))
+					}
+				}
+
+				assertTrue("Repeat must contain clouds at size $size", opacity > 0)
+				assertTrue("Cloud Size must not move repeated banks at $size: $difference / $opacity", difference < opacity * 0.02f)
+			}
+		} finally {
+			bank.recycle()
+		}
+	}
+
+	@Test
+	fun rearBankDriftsAtEachSizeAndOrientation() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		renderer.prewarmCloudTextures()
+		val params = rearBankNightParams()
+
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			for (size in listOf(0.5f, 1f, 1.5f)) {
+				val scene = params.copy(cloudSizeScale = size)
+				val rear = createBitmap(width, height)
+				val moved = createBitmap(width, height)
+				try {
+					renderer.drawRearCumulusBank(Canvas(rear), width.toFloat(), height.toFloat(), scene, 17f)
+					renderer.drawRearCumulusBank(Canvas(moved), width.toFloat(), height.toFloat(), scene, 57f)
+					assertFalse("Rear cloud must drift at size $size", rear.sameAs(moved))
+				} finally {
+					rear.recycle()
+					moved.recycle()
+				}
+			}
+		}
+	}
+
+	@Test
+	fun lunarSamplingTracksRearBankOpacityWhileItDrifts() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		renderer.prewarmCloudTextures()
+		val params = rearBankNightParams()
+
+		val partly = params.copy(cloudiness = 0.7f, cloudLayers = SceneCloudLayers(low = 0.7f, mid = 0f, high = 0f))
+		val probe = floatArrayOf(0f, 0f, 1f)
+		for (time in listOf(17f, 57f)) {
+			val rear = createBitmap(WIDTH, HEIGHT)
+			try {
+				renderer.drawRearCumulusBank(Canvas(rear), WIDTH.toFloat(), HEIGHT.toFloat(), params, time)
+				val samples = IntArray(2)
+				for (y in 0 until HEIGHT step 4) {
+					for (x in 0 until WIDTH step 4) {
+						val alpha = Color.alpha(rear.getPixel(x, y))
+						val category = when {
+							alpha in 40..150 -> 0
+							alpha > 180 -> 1
+							else -> continue
+						}
+
+						if (samples[category] >= 8) {
+							continue
+						}
+
+						val base = renderer.moonCloudOpacity(WIDTH.toFloat(), HEIGHT.toFloat(), x + 0.5f, y + 0.5f, 1f, partly, time, probe)
+						val combined = renderer.moonCloudOpacity(WIDTH.toFloat(), HEIGHT.toFloat(), x + 0.5f, y + 0.5f, 1f, params, time, probe)
+						val expected = base + (1f - base) * alpha / 255f
+						assertTrue("Lunar opacity must follow the rear bank at $x,$y and $time s: $combined vs $expected", abs(combined - expected) < 0.15f)
+
+						samples[category]++
+					}
+				}
+
+				assertTrue("The fixture must sample translucent rear material", samples[0] > 0)
+				assertTrue("The fixture must sample dense rear material", samples[1] > 0)
+			} finally {
+				rear.recycle()
+			}
+		}
+	}
+
+	private fun rearBankNightParams() = SceneParams(
+		dayPhase = DayPhase.NIGHT,
+		cloudiness = 0.75f,
+		cloudLayers = SceneCloudLayers(low = 0.75f, mid = 0f, high = 0f),
+		fogDensity = 0f,
+		precipitation = null,
+		thunder = false,
+		windFactor = 0.2f,
+		sunVisible = false,
+		moonVisible = false,
+		distantAircraftEnabled = false,
+		birdFlockSize = BirdFlockSize.OFF
+	)
+
+	@Test
 	fun reducingCloudCountInObservedOvercastChangesArtworkNotBackdrop() {
 		val renderer = SceneRenderer(resources, epochDay = 20_000L)
 		renderer.prewarmCloudTextures()

@@ -48,6 +48,38 @@ class CloudLayerTest {
 	}
 
 	@Test
+	fun rearBankCastsShadowsFromOutsideBothViewportEdges() {
+		val layer = CloudLayer(resources, R.drawable.cloud_cumulus_rear_bank)
+		val geometry = CloudDrawGeometry().configure(640f, 420f, 0f, viewports = 1f)
+		val expected = layer.textureOpacityAt(320f, 240f, geometry, 180)
+		assertTrue("Probe must land inside the bank", expected > 0.4f)
+
+		for (offset in listOf(-640f, 640f)) {
+			val shadow = CloudLayer.CumulusShadow(null, null, offset, 0f, 1f, layer, geometry, 180)
+			assertEquals(expected, shadow.opacityAt(320f, 240f), 0.001f)
+			assertEquals(0f, layer.textureOpacityAt(320f + offset, 240f, geometry, 180), 0f)
+		}
+	}
+
+	@Test
+	fun rearCumulusBankHasNoVisibleTileCut() {
+		val bitmap = decode(R.drawable.cloud_cumulus_rear_bank)
+		try {
+			for (x in 0 until bitmap.width) {
+				assertEquals("Rear bank must dissolve at its top edge", 0, Color.alpha(bitmap.getPixel(x, 0)))
+				assertEquals("Rear bank must dissolve at its bottom edge", 0, Color.alpha(bitmap.getPixel(x, bitmap.height - 1)))
+			}
+
+			for (y in 0 until bitmap.height) {
+				assertEquals("Rear bank must dissolve at its left edge", 0, Color.alpha(bitmap.getPixel(0, y)))
+				assertEquals("Rear bank must dissolve at its right edge", 0, Color.alpha(bitmap.getPixel(bitmap.width - 1, y)))
+			}
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	@Test
 	fun cirrusPopulationsFeatherSmoothlyWithProgressiveWispStructure() {
 		var previousPeakAlpha = 0
 		for (texture in CIRRUS_TEXTURES) {

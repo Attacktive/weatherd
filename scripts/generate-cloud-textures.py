@@ -29,12 +29,11 @@ AMBIENT = 0.34
 # The coverage gain is normalized against it so every cut produces cloud of the same solidity.
 FIELD_PEAK = 0.85
 
-# The three coverage steps baked for the near deck, from a few isolated masses to a broken sheet.
-# They share one seed on purpose: a lower cut takes more of the same field, so a mass grows rather than dissolving when the renderer cross-fades between two of them.
+# These resources identify the sparse and scattered near-deck placement profiles.
 CUMULUS_SEED = 4021
-CUMULUS_COVERAGE = (('cloud_cumulus_sparse', 0.56), ('cloud_cumulus_scattered', 0.44), ('cloud_cumulus_broken', 0.30))
+CUMULUS_COVERAGE = (('cloud_cumulus_sparse', 0.56), ('cloud_cumulus_scattered', 0.44))
 
-# The far deck is one texture rather than three: it reads as distance, and distance is carried by haze and size, not by how much of it there is.
+# The far deck uses its own texture: distance is carried by haze and size.
 # Its own seed is what keeps it from ghosting the near deck, and its finer cells put more, smaller masses down by the horizon.
 CUMULUS_FAR_SEED = 7703
 CUMULUS_FAR_CELLS = (21, 7)
