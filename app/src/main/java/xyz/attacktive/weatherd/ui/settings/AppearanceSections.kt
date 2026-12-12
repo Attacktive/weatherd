@@ -444,15 +444,6 @@ private fun IntensitySlider(label: String, value: Float, defaultValue: Float, on
 
 @Composable
 internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit, onSunriseOffset: (Int) -> Unit, onSunsetOffset: (Int) -> Unit) {
-	val context = LocalContext.current
-	val motionSupported = remember(context) { lensFlareMotionSupported(context) }
-
-	val motionSubtitle = if (motionSupported) {
-		stringResource(R.string.subtitle_lens_flare_motion)
-	} else {
-		stringResource(R.string.subtitle_lens_flare_motion_unsupported)
-	}
-
 	SectionLabel(stringResource(R.string.section_sun_effects))
 
 	ToggleSetting(
@@ -533,16 +524,29 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 					}
 				}
 
-				ToggleSetting(
-					label = stringResource(R.string.label_lens_flare_motion),
-					subtitle = motionSubtitle,
-					checked = settings.lensFlareMotionEnabled,
-					onToggle = { onSave(settings.copy(lensFlareMotionEnabled = it)) },
-					enabled = motionSupported && settings.lensFlareEnabled
-				)
+				LensFlareMotionToggle(settings, onSave)
 			}
 		}
 	}
+}
+
+@Composable
+private fun LensFlareMotionToggle(settings: AppSettings, onSave: (AppSettings) -> Unit) {
+	val context = LocalContext.current
+	val motionSupported = remember(context) { lensFlareMotionSupported(context) }
+	val subtitle = if (motionSupported) {
+		stringResource(R.string.subtitle_lens_flare_motion)
+	} else {
+		stringResource(R.string.subtitle_lens_flare_motion_unsupported)
+	}
+
+	ToggleSetting(
+		label = stringResource(R.string.label_lens_flare_motion),
+		subtitle = subtitle,
+		checked = settings.lensFlareMotionEnabled,
+		onToggle = { onSave(settings.copy(lensFlareMotionEnabled = it)) },
+		enabled = motionSupported && settings.lensFlareEnabled
+	)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

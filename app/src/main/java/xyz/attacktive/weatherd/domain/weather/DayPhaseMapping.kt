@@ -23,7 +23,7 @@ internal inline fun <T> withSolarOffsets(
 		val shiftedSunrise = sunrise + sunriseOffsetMinutes * 60L
 		val shiftedSunset = sunset + sunsetOffsetMinutes * 60L
 		val daylight = shiftedSunset - shiftedSunrise
-		if (daylight > 2 * TWILIGHT_SECONDS && SECONDS_PER_DAY - daylight > 2 * TWILIGHT_SECONDS) {
+		if (daylight in VALID_DAYLIGHT_SECONDS) {
 			// Only a single provider pair repeats. Offline dates use their own adjacent solar events.
 			val rewind = if (repeatAt != null && repeatAt <= shiftedSunset + TWILIGHT_SECONDS - SECONDS_PER_DAY) { SECONDS_PER_DAY } else { 0L }
 
@@ -223,6 +223,7 @@ private fun solarDayOffsetSeconds(nowEpochSeconds: Long, sunsetEpochSeconds: Lon
 
 private const val SECONDS_PER_DAY = 24L * 60L * 60L
 internal const val TWILIGHT_SECONDS = 45L * 60L
+private val VALID_DAYLIGHT_SECONDS = (2 * TWILIGHT_SECONDS + 1) until (SECONDS_PER_DAY - 2 * TWILIGHT_SECONDS)
 private const val MISSING_SOLAR_IS_DAY_FRESHNESS_SECONDS = TWILIGHT_SECONDS
 private const val FULL_CIRCLE_DEGREES = 360.0
 private const val MIN_LONGITUDE = -180.0
