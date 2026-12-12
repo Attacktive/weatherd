@@ -338,6 +338,40 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun solarOffsetsSnapAndResetIndependentlyWithTheSunHidden() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		val sunrise = context.getString(R.string.label_sunrise_offset, text(R.string.solar_time_automatic))
+		val sunset = context.getString(R.string.label_sunset_offset, text(R.string.solar_time_automatic))
+
+		try {
+			repository.save(original.copy(sunVisible = false, sunriseOffsetMinutes = 0, sunsetOffsetMinutes = 0))
+			clickText(R.string.appearance_category_sun)
+			scrollToSlider(sunrise)
+			setSliderProgress(sunrise, -29f)
+			waitUntil("Sunrise snapped to 30 minutes earlier") { runBlocking { repository.settings.first().sunriseOffsetMinutes == -30 } }
+
+			scrollToSlider(sunset)
+			setSliderProgress(sunset, 45f)
+			waitUntil("Sunset persisted at 45 minutes later") { runBlocking { repository.settings.first().sunsetOffsetMinutes == 45 } }
+
+			scenario.recreate()
+			val earlier = context.getString(R.string.label_sunrise_offset, context.getString(R.string.solar_time_earlier, 30))
+			scrollToSlider(earlier)
+			val reset = context.getString(R.string.content_description_reset_to_default, earlier)
+			click(waitForNode("Sunrise reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Only sunrise reset") { runBlocking { repository.settings.first().sunriseOffsetMinutes == 0 } }
+
+			scrollToSlider(context.getString(R.string.label_sunset_offset, context.getString(R.string.solar_time_later, 45)))
+			assertEquals(45, repository.settings.first().sunsetOffsetMinutes)
+			assertFalse(repository.settings.first().sunVisible)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun celestialPathChoiceRetainsSunPositionAcrossRecreation() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

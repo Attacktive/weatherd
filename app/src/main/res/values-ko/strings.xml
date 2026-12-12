@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">왼쪽</string>
 	<string name="sun_horizontal_position_right">오른쪽</string>
 	<string name="label_celestial_path">태양과 달 이동 경로</string>
+	<string name="label_sunrise_offset">일출: %1$s</string>
+	<string name="label_sunset_offset">일몰: %1$s</string>
+	<string name="solar_time_automatic">자동</string>
+	<string name="solar_time_earlier">%1$d분 일찍</string>
+	<string name="solar_time_later">%1$d분 늦게</string>
+	<string name="hint_solar_offsets">현지 일출과 일몰을 기준으로 하늘이 밝아지고 어두워지는 시각을 조절합니다. 조절한 뒤에도 계절에 따라 시각이 달라집니다.</string>
 	<string name="celestial_path_fixed">수평 위치 고정</string>
 	<string name="celestial_path_arc">하늘에서 호를 그리며 이동</string>
 	<string name="label_sun_color">태양 색상</string>

@@ -31,6 +31,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_DRIZZLE
@@ -112,6 +113,8 @@ fun debugSceneParams(
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	celestialArcEnabled: Boolean = false,
+	sunriseOffsetMinutes: Int = 0,
+	sunsetOffsetMinutes: Int = 0,
 	moonOpacity: Float = 1f,
 	sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,
 	sunStyle: SunStyle = SunStyle.CLASSIC,
@@ -167,6 +170,8 @@ fun debugSceneParams(
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 	celestialArcEnabled = celestialArcEnabled,
+	sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
+	sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 	moonOpacity = normalizeMoonOpacity(moonOpacity),
 	sunColorPreset = sunColorPreset,
 	sunStyle = sunStyle,

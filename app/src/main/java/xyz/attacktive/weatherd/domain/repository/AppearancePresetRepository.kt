@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 
@@ -212,6 +213,8 @@ private data class StoredSnapshot(
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val celestialArcEnabled: Boolean = false,
+	val sunriseOffsetMinutes: Int = 0,
+	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,
 	val moonOpacity: Float = 1f,
 	val sunColorPreset: String,
@@ -258,6 +261,8 @@ private data class StoredSnapshot(
 		sunOpacity = normalizeSunOpacity(sunOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 		celestialArcEnabled = celestialArcEnabled,
+		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
+		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunColorPreset = enumValue(sunColorPreset, SunColorPreset.entries),
@@ -312,6 +317,8 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 	celestialArcEnabled = celestialArcEnabled,
+	sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
+	sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 	moonOpacity = normalizeMoonOpacity(moonOpacity),
 	sunColorPreset = sunColorPreset.name,
 	sunStyle = sunStyle.name,
@@ -373,7 +380,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 31
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 32
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

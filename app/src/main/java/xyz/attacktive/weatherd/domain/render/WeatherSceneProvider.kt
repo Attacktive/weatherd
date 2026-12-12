@@ -46,6 +46,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
@@ -58,9 +59,7 @@ import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 import xyz.attacktive.weatherd.domain.repository.WeatherCacheRepository
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
-import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
-import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.util.AppLogger
@@ -296,6 +295,8 @@ class WeatherSceneProvider @Inject constructor(
 			moonVisible = moonVisible,
 			sunSizeScale = sunSizeScale,
 			sunOpacity = sunOpacity,
+			sunriseOffsetMinutes = sunriseOffsetMinutes,
+			sunsetOffsetMinutes = sunsetOffsetMinutes,
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = sunHorizontalPosition,
@@ -623,11 +624,26 @@ class WeatherSceneProvider @Inject constructor(
 
 		val longitude = if (usesDeviceLocation) { state.deviceLocation?.longitude } else { settings.manualLongitude }
 
-		val solarTimes = if (latitude != null && longitude != null) { localSolarTimes.forLocation(nowEpochSeconds, latitude, longitude) } else { null }
+		val solarTimes = if (latitude != null && longitude != null) {
+			localSolarTimes.forLocation(
+				nowEpochSeconds,
+				latitude,
+				longitude,
+				normalizeSolarOffsetMinutes(settings.sunriseOffsetMinutes),
+				normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes),
+				settings.celestialArcEnabled
+			)
+		} else {
+			null
+		}
 
-		val phase = fallbackDayPhase(nowEpochSeconds, solarTimes)
+		val edgeRaysVisible = settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS
 
-		return sceneTimingFor(nowEpochSeconds, phase, solarTimes?.sunriseEpochSeconds, solarTimes?.sunsetEpochSeconds, settings.celestialArcEnabled, settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS, allowsClockFallback = solarTimes == null)
+		if (solarTimes == null) {
+			return sceneTimingFor(nowEpochSeconds, clockDayPhase(nowEpochSeconds), null, null, settings.celestialArcEnabled, edgeRaysVisible, allowsClockFallback = true)
+		}
+
+		return localSceneTiming(nowEpochSeconds, solarTimes, settings.celestialArcEnabled, edgeRaysVisible)
 	}
 
 	private fun simulatorTiming(nowEpochSeconds: Long, state: WeatherSceneState, manualWeather: Boolean): SceneTiming {
@@ -639,7 +655,14 @@ class WeatherSceneProvider @Inject constructor(
 
 		val settings = state.settings
 
-		return snapshotSceneTiming(nowEpochSeconds, snapshot, settings.celestialArcEnabled, settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS)
+		return snapshotSceneTiming(
+			nowEpochSeconds,
+			snapshot,
+			settings.celestialArcEnabled,
+			settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS,
+			normalizeSolarOffsetMinutes(settings.sunriseOffsetMinutes),
+			normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes)
+		)
 	}
 
 	/** The persisted simulator scene, carrying the same display preferences as live weather while replacing its meteorological fields. */
@@ -676,6 +699,8 @@ class WeatherSceneProvider @Inject constructor(
 			moonVisible = moonVisible,
 			sunSizeScale = sunSizeScale,
 			sunOpacity = sunOpacity,
+			sunriseOffsetMinutes = sunriseOffsetMinutes,
+			sunsetOffsetMinutes = sunsetOffsetMinutes,
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunColorPreset = sunColorPreset,
@@ -952,15 +977,11 @@ class WeatherSceneProvider @Inject constructor(
 	/** A cheap signature of the effective location source; changing device↔manual or choosing a new city triggers a refetch even mid-interval. */
 	private fun locationKey(settings: AppSettings) = selectedManualLocation(settings)?.let(::locationFixKey) ?: "device"
 
-	private fun fallbackDayPhase(nowEpochSeconds: Long, solarTimes: LocalSolarTimes?) = if (solarTimes != null) {
-		dayPhaseFor(nowEpochSeconds, solarTimes.sunriseEpochSeconds, solarTimes.sunsetEpochSeconds, solarTimes.isDay)
-	} else {
-		when (Instant.ofEpochSecond(nowEpochSeconds).atZone(ZoneId.systemDefault()).hour) {
-			in DAWN_HOUR until DAY_HOUR -> DayPhase.DAWN
-			in DAY_HOUR until DUSK_HOUR -> DayPhase.DAY
-			in DUSK_HOUR until NIGHT_HOUR -> DayPhase.DUSK
-			else -> DayPhase.NIGHT
-		}
+	private fun clockDayPhase(nowEpochSeconds: Long) = when (Instant.ofEpochSecond(nowEpochSeconds).atZone(ZoneId.systemDefault()).hour) {
+		in DAWN_HOUR until DAY_HOUR -> DayPhase.DAWN
+		in DAY_HOUR until DUSK_HOUR -> DayPhase.DAY
+		in DUSK_HOUR until NIGHT_HOUR -> DayPhase.DUSK
+		else -> DayPhase.NIGHT
 	}
 
 	/** Derives offline lighting from the captured location; only an unknown location needs a coarse local-clock approximation. */
@@ -997,6 +1018,8 @@ class WeatherSceneProvider @Inject constructor(
 			moonVisible = moonVisible,
 			sunSizeScale = sunSizeScale,
 			sunOpacity = normalizeSunOpacity(sunOpacity),
+			sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
+			sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),

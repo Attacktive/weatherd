@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import android.app.Application
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,7 +30,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.GeoPlace
@@ -51,6 +55,9 @@ import xyz.attacktive.weatherd.domain.repository.settingsMutationsBetween
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
+	@get:Rule
+	val temporaryFolder = TemporaryFolder()
+
 	private val settingsRepository = mockk<SettingsRepository>()
 	private val appearancePresetRepository = mockk<AppearancePresetRepository>()
 	private val geocodingRepository = mockk<GeocodingRepository>()
@@ -77,13 +84,13 @@ class SettingsViewModelTest {
 	 * Builds the view model with the test's own scheduler behind both scopes, so that [advanceUntilIdle] drives the application-scoped work too.
 	 * The application scope is a scope of the test's making rather than the view model's, which is the whole point of the arrangement under test.
 	 */
-	private fun TestScope.viewModel(): SettingsViewModel {
+	private fun TestScope.viewModel(repository: SettingsRepository = settingsRepository): SettingsViewModel {
 		val dispatcher = StandardTestDispatcher(testScheduler)
 		Dispatchers.setMain(dispatcher)
 
 		return SettingsViewModel(
 			application = mockk<Application>(relaxed = true),
-			settingsRepository = settingsRepository,
+			settingsRepository = repository,
 			appearancePresetRepository = appearancePresetRepository,
 			geocodingRepository = geocodingRepository,
 			photoBackgroundRepository = photoBackgroundRepository,
@@ -94,6 +101,28 @@ class SettingsViewModelTest {
 		}
 	}
 
+
+	@Test
+	fun `solar reset wins when the previous change has not reached the settings screen`() = runTest {
+		val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+			temporaryFolder.newFile("solar.preferences_pb")
+		}
+
+		val repository = SettingsRepository(store)
+		val viewModel = viewModel(repository)
+		try {
+			viewModel.setSunriseOffsetMinutes(30)
+			viewModel.setSunsetOffsetMinutes(-15)
+			viewModel.setSunriseOffsetMinutes(0)
+			runCurrent()
+
+			val saved = repository.settings.first()
+			assertEquals(0, saved.sunriseOffsetMinutes)
+			assertEquals(-15, saved.sunsetOffsetMinutes)
+		} finally {
+			viewModel.viewModelScope.cancel()
+		}
+	}
 
 	@Test
 	fun `manual refresh forces weather and location status resolution`() = runTest {

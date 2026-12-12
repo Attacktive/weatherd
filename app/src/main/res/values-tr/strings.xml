@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">Sol</string>
 	<string name="sun_horizontal_position_right">Sağ</string>
 	<string name="label_celestial_path">Güneş ve ay yolu</string>
+	<string name="label_sunrise_offset">Gün doğumu · %1$s</string>
+	<string name="label_sunset_offset">Gün batımı · %1$s</string>
+	<string name="solar_time_automatic">Otomatik</string>
+	<string name="solar_time_earlier">%1$d dk önce</string>
+	<string name="solar_time_later">%1$d dk sonra</string>
+	<string name="hint_solar_offsets">Gökyüzünün ne zaman aydınlanıp kararacağını yerel gün doğumu ve gün batımı saatlerine göre ayarlayın. Saatler mevsimlere göre değişmeye devam eder.</string>
 	<string name="celestial_path_fixed">Sabit yatay konum</string>
 	<string name="celestial_path_arc">Gökyüzünde yay çizerek hareket</string>
 	<string name="label_sun_color">Güneş rengi</string>

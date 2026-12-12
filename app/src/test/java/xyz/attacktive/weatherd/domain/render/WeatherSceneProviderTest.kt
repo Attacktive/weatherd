@@ -105,6 +105,97 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `live and manual weather move both twilight windows without shifting the real clock or pinned simulation`() {
+		val sunrise = Instant.parse("2026-06-01T06:00:00Z").epochSecond
+		val sunset = sunrise + 12 * 3600
+		val snapshot = snapshotWith(0).copy(sunriseEpochSeconds = sunrise, sunsetEpochSeconds = sunset)
+		val settings = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 0.0,
+			manualLongitude = 0.0,
+			sunriseOffsetMinutes = -60,
+			sunsetOffsetMinutes = 120,
+			sunVisible = false,
+			celestialArcEnabled = true
+		)
+
+		val state = WeatherSceneState(settings, snapshot, WeatherSceneTarget.from(settings))
+
+		for (mode in listOf(SceneMode.LIVE, SceneMode.WEATHER_OVERRIDE)) {
+			val captured = state.copy(settings = settings.copy(sceneMode = mode))
+			val dawn = provider.paramsFor(sunrise - 3600, captured)
+			val dusk = provider.paramsFor(sunset + 7200, captured)
+			assertEquals(DayPhase.DAWN, dawn.dayPhase)
+			assertEquals(0.5f, dawn.celestialProgress, 0f)
+			assertEquals(DayPhase.DUSK, dusk.dayPhase)
+			assertEquals(0.5f, dusk.celestialProgress, 0f)
+			assertEquals(moonPhaseFor(sunset + 7200), dusk.moonPhase, 0f)
+			assertEquals(DayPhase.DAY, provider.paramsFor(sunset, captured).dayPhase)
+			assertEquals(dawn.celestialProgress, provider.paramsFor(sunrise - 3600 + 86400, captured).celestialProgress, 0f)
+			assertEquals(DayPhase.DAWN, provider.paramsFor(sunrise - 3600 + 86400, captured).dayPhase)
+			assertEquals(0.5f, provider.paramsFor(sunset + 23400, captured).celestialProgress, 0f)
+		}
+
+		val simulation = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = DayPhase.NIGHT, sceneSimulatorCelestialProgress = 0.25f)
+		val pinned = provider.paramsFor(sunrise - 3600, state.copy(settings = simulation))
+		assertEquals(DayPhase.NIGHT, pinned.dayPhase)
+		assertEquals(0.25f, pinned.celestialProgress, 0f)
+		assertEquals(-60, pinned.sunriseOffsetMinutes)
+		assertEquals(120, pinned.sunsetOffsetMinutes)
+		assertEquals(DayPhase.DAWN, provider.paramsFor(sunrise, state.copy(settings = AppSettings())).dayPhase)
+	}
+
+	@Test
+	fun `a single adjustment preserves the opposite twilight and handles dusk extending into tomorrow`() {
+		val midnight = Instant.parse("2026-06-01T00:00:00Z").epochSecond
+		val snapshot = snapshotWith(0).copy(sunriseEpochSeconds = midnight + 4 * 3600, sunsetEpochSeconds = midnight + 22 * 3600)
+		val dawn = sceneParamsFor(snapshot, midnight + 4 * 3600, sunsetOffsetMinutes = 120)
+		val dusk = sceneParamsFor(snapshot, midnight + 22 * 3600, sunriseOffsetMinutes = -120)
+		assertEquals(DayPhase.DAWN, dawn.dayPhase)
+		assertEquals(0.5f, dawn.celestialProgress, 0f)
+		assertEquals(DayPhase.DUSK, dusk.dayPhase)
+		assertEquals(0.5f, dusk.celestialProgress, 0f)
+
+		for (day in 0..1) {
+			val lateDusk = sceneParamsFor(snapshot, midnight + day * 86400, sunsetOffsetMinutes = 120)
+			assertEquals(DayPhase.DUSK, lateDusk.dayPhase)
+			assertEquals(0.5f, lateDusk.celestialProgress, 0f)
+		}
+	}
+
+	@Test
+	fun `overlapping twilight windows leave both automatic events intact on short days and short nights`() {
+		val sunrise = 1_000_000L
+
+		for ((hours, adjustment) in listOf(5 to 120, 19 to -120)) {
+			val sunset = sunrise + hours * 3600
+			val snapshot = snapshotWith(0).copy(sunriseEpochSeconds = sunrise, sunsetEpochSeconds = sunset)
+			val dawn = sceneParamsFor(snapshot, sunrise, sunriseOffsetMinutes = adjustment, sunsetOffsetMinutes = -adjustment)
+			val dusk = sceneParamsFor(snapshot, sunset, sunriseOffsetMinutes = adjustment, sunsetOffsetMinutes = -adjustment)
+			assertEquals(DayPhase.DAWN, dawn.dayPhase)
+			assertEquals(0.5f, dawn.celestialProgress, 0f)
+			assertEquals(DayPhase.DUSK, dusk.dayPhase)
+			assertEquals(0.5f, dusk.celestialProgress, 0f)
+			assertEquals(adjustment, dawn.sunriseOffsetMinutes)
+			assertEquals(-adjustment, dawn.sunsetOffsetMinutes)
+		}
+	}
+
+	@Test
+	fun `incomplete solar events do not invent twilight or move the fallback clock`() {
+		val now = 1_000_000L
+		val night = snapshotWith(0, isDay = false)
+
+		for (snapshot in listOf(night, night.copy(sunriseEpochSeconds = now + 3600), night.copy(sunsetEpochSeconds = now - 3600))) {
+			val automatic = sceneParamsFor(snapshot, now, celestialArcEnabled = true)
+			val adjusted = sceneParamsFor(snapshot, now, celestialArcEnabled = true, sunriseOffsetMinutes = -60, sunsetOffsetMinutes = 60)
+			assertEquals(DayPhase.NIGHT, adjusted.dayPhase)
+			assertEquals(automatic.celestialProgress, adjusted.celestialProgress, 0f)
+			assertEquals(backdropSignature(automatic), backdropSignature(adjusted))
+		}
+	}
+
+	@Test
 	fun `manual weather retains matching provider solar timing when live weather is replaced`() {
 		val now = Instant.parse("2026-06-01T12:00:00Z").epochSecond
 		val settings = AppSettings(

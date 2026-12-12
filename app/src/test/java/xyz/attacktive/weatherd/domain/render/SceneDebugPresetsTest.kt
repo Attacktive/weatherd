@@ -425,6 +425,18 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `simulation carries normalized solar settings without moving the pinned twilight or rebuilding its backdrop`() {
+		val automatic = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, celestialProgress = 0.75f)
+		val adjusted = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, celestialProgress = 0.75f, sunriseOffsetMinutes = -28, sunsetOffsetMinutes = 150)
+
+		assertEquals(-30, adjusted.sunriseOffsetMinutes)
+		assertEquals(120, adjusted.sunsetOffsetMinutes)
+		assertEquals(DayPhase.DUSK, adjusted.dayPhase)
+		assertEquals(0.75f, adjusted.celestialProgress, 0f)
+		assertEquals(backdropSignature(automatic), backdropSignature(adjusted))
+	}
+
+	@Test
 	fun `arc mode can be enabled independently of the debug preset`() {
 		val preset = SCENE_PRESETS.first()
 		assertEquals(false, debugSceneParams(preset, DayPhase.NIGHT).celestialArcEnabled)

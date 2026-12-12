@@ -61,7 +61,14 @@ internal fun AppearanceSettingsTab(viewModel: SettingsViewModel, category: Appea
 			}
 
 			AppearanceCategory.CLOUDS -> CloudAppearanceSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
-			AppearanceCategory.SUN -> SunEffectsSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
+			AppearanceCategory.SUN -> SunEffectsSection(
+				settings = settings,
+				defaults = viewModel.defaults,
+				onSave = onSave,
+				onSunriseOffset = viewModel::setSunriseOffsetMinutes,
+				onSunsetOffset = viewModel::setSunsetOffsetMinutes
+			)
+
 			AppearanceCategory.WEATHER_EFFECTS -> WeatherEffectsSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
 			AppearanceCategory.TEXT -> LabelsSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
 			AppearanceCategory.READABILITY -> ReadabilitySection(settings = settings, defaults = viewModel.defaults, onSave = onSave)

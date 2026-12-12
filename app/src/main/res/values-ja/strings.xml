@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">左</string>
 	<string name="sun_horizontal_position_right">右</string>
 	<string name="label_celestial_path">太陽と月の軌道</string>
+	<string name="label_sunrise_offset">日の出：%1$s</string>
+	<string name="label_sunset_offset">日の入り：%1$s</string>
+	<string name="solar_time_automatic">自動</string>
+	<string name="solar_time_earlier">%1$d 分早く</string>
+	<string name="solar_time_later">%1$d 分遅く</string>
+	<string name="hint_solar_offsets">現地の日の出と日の入りを基準に、空が明るくなる時刻と暗くなる時刻を調整します。調整後も時刻は季節に応じて変わります。</string>
 	<string name="celestial_path_fixed">水平位置を固定</string>
 	<string name="celestial_path_arc">空に弧を描いて移動</string>
 	<string name="label_sun_color">太陽の色</string>

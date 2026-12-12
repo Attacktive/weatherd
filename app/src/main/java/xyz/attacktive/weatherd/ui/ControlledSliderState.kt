@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
 @Composable
-internal fun rememberControlledSliderState(value: Float, trackRange: ClosedFloatingPointRange<Float> = 0f..1f): SliderState {
-	val state = remember(trackRange) { SliderState(value = value, trackRange = trackRange) }
+internal fun rememberControlledSliderState(value: Float, trackRange: ClosedFloatingPointRange<Float> = 0f..1f, steps: Int = 0): SliderState {
+	val state = remember(trackRange, steps) { SliderState(value = value, trackRange = trackRange, steps = steps) }
 
 	state.value = value
 

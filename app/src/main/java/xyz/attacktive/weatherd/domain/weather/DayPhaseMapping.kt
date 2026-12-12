@@ -7,6 +7,34 @@ import java.time.ZonedDateTime
 import kotlin.math.roundToLong
 import xyz.attacktive.weatherd.domain.model.DayPhase
 
+/** Use one pair for both phase and progress without changing the cached solar events. */
+internal inline fun <T> withSolarOffsets(
+	sunrise: Long?,
+	sunset: Long?,
+	sunriseOffsetMinutes: Int,
+	sunsetOffsetMinutes: Int,
+	repeatAt: Long? = null,
+	resolve: (Long?, Long?) -> T
+): T {
+	var dawn = sunrise
+	var dusk = sunset
+
+	if (sunrise != null && sunset != null && (sunriseOffsetMinutes != 0 || sunsetOffsetMinutes != 0)) {
+		val shiftedSunrise = sunrise + sunriseOffsetMinutes * 60L
+		val shiftedSunset = sunset + sunsetOffsetMinutes * 60L
+		val daylight = shiftedSunset - shiftedSunrise
+		if (daylight in VALID_DAYLIGHT_SECONDS) {
+			// Only a single provider pair repeats. Offline dates use their own adjacent solar events.
+			val rewind = if (repeatAt != null && repeatAt <= shiftedSunset + TWILIGHT_SECONDS - SECONDS_PER_DAY) { SECONDS_PER_DAY } else { 0L }
+
+			dawn = shiftedSunrise - rewind
+			dusk = shiftedSunset - rewind
+		}
+	}
+
+	return resolve(dawn, dusk)
+}
+
 /**
  * Classifies a moment into a lighting phase from the sun times, with a twilight window straddling sunrise and sunset.
  * Falls back to [isDay] when sun times are unavailable.
@@ -121,11 +149,29 @@ private fun solarPhaseProgress(nowEpochSeconds: Long, sunriseEpochSeconds: Long,
 		DayPhase.DAY -> (sunrise + TWILIGHT_SECONDS)..(sunset - TWILIGHT_SECONDS)
 	}
 
-	if (window.last <= window.first) {
+	return solarWindowProgress(nowEpochSeconds, window.first, window.last)
+}
+
+internal fun LocalSolarTimes.nightProgress(nowEpochSeconds: Long): Float {
+	val sunset = sunsetEpochSeconds ?: return 0.5f
+	if (nowEpochSeconds > sunset + TWILIGHT_SECONDS) {
+		val nextSunrise = followingSunriseEpochSeconds ?: return 0.5f
+
+		return solarWindowProgress(nowEpochSeconds, sunset + TWILIGHT_SECONDS, nextSunrise - TWILIGHT_SECONDS)
+	}
+
+	val previousSunset = previousSunsetEpochSeconds ?: return 0.5f
+	val sunrise = sunriseEpochSeconds ?: return 0.5f
+
+	return solarWindowProgress(nowEpochSeconds, previousSunset + TWILIGHT_SECONDS, sunrise - TWILIGHT_SECONDS)
+}
+
+private fun solarWindowProgress(nowEpochSeconds: Long, start: Long, end: Long): Float {
+	if (end <= start) {
 		return 0.5f
 	}
 
-	val raw = (nowEpochSeconds - window.first).toFloat() / (window.last - window.first).toFloat()
+	val raw = (nowEpochSeconds - start).toFloat() / (end - start).toFloat()
 	val stepped = (raw * PROGRESS_STEPS).toInt().toFloat() / PROGRESS_STEPS
 
 	return stepped.coerceIn(0f, 1f)
@@ -194,7 +240,8 @@ private fun solarDayOffsetSeconds(nowEpochSeconds: Long, sunsetEpochSeconds: Lon
 }
 
 private const val SECONDS_PER_DAY = 24L * 60L * 60L
-private const val TWILIGHT_SECONDS = 45L * 60L
+internal const val TWILIGHT_SECONDS = 45L * 60L
+private val VALID_DAYLIGHT_SECONDS = (2 * TWILIGHT_SECONDS + 1) until (SECONDS_PER_DAY - 2 * TWILIGHT_SECONDS)
 private const val MISSING_SOLAR_IS_DAY_FRESHNESS_SECONDS = TWILIGHT_SECONDS
 private const val FULL_CIRCLE_DEGREES = 360.0
 private const val MIN_LONGITUDE = -180.0

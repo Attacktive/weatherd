@@ -31,6 +31,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
@@ -101,6 +102,8 @@ data class SceneParams(
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val celestialArcEnabled: Boolean = false,
+	val sunriseOffsetMinutes: Int = 0,
+	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,
 	val moonOpacity: Float = 1f,
 	val sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,
@@ -173,6 +176,8 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		edgeRayPhaseProgress = null,
 		sunHorizontalPosition = backdropSunHorizontalPosition,
 		celestialArcEnabled = glowFollowsPosition && params.celestialArcEnabled,
+		sunriseOffsetMinutes = 0,
+		sunsetOffsetMinutes = 0,
 		customSkyGradient = backdropCustomSkyGradient,
 		overlayLabels = null,
 		weatherNotice = null,
@@ -294,6 +299,8 @@ fun sceneParamsFor(
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	celestialArcEnabled: Boolean = false,
+	sunriseOffsetMinutes: Int = 0,
+	sunsetOffsetMinutes: Int = 0,
 	moonOpacity: Float = 1f,
 	sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,
 	sunStyle: SunStyle = SunStyle.CLASSIC,
@@ -320,7 +327,9 @@ fun sceneParamsFor(
 ): SceneParams {
 	val observation = snapshot.observation
 	val condition = observation.condition
-	val timing = snapshotSceneTiming(nowEpochSeconds, snapshot, celestialArcEnabled, sunVisible && sunStyle == SunStyle.EDGE_RAYS)
+	val sunriseOffset = normalizeSolarOffsetMinutes(sunriseOffsetMinutes)
+	val sunsetOffset = normalizeSolarOffsetMinutes(sunsetOffsetMinutes)
+	val timing = snapshotSceneTiming(nowEpochSeconds, snapshot, celestialArcEnabled, sunVisible && sunStyle == SunStyle.EDGE_RAYS, sunriseOffset, sunsetOffset)
 	val dayPhase = timing.phase
 
 	val cloudLayers = observation.cloudCover.layers?.let {
@@ -365,6 +374,8 @@ fun sceneParamsFor(
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 		celestialArcEnabled = celestialArcEnabled,
+		sunriseOffsetMinutes = sunriseOffset,
+		sunsetOffsetMinutes = sunsetOffset,
 		sunColorPreset = sunColorPreset,
 		sunStyle = sunStyle,
 		sunbeamMode = sunbeamMode,

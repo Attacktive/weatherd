@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">Sinistra</string>
 	<string name="sun_horizontal_position_right">Destra</string>
 	<string name="label_celestial_path">Percorso del sole e della luna</string>
+	<string name="label_sunrise_offset">Alba · %1$s</string>
+	<string name="label_sunset_offset">Tramonto · %1$s</string>
+	<string name="solar_time_automatic">Automatico</string>
+	<string name="solar_time_earlier">%1$d min prima</string>
+	<string name="solar_time_later">%1$d min dopo</string>
+	<string name="hint_solar_offsets">Regola quando il cielo si schiarisce e si oscura rispetto all’alba e al tramonto locali. Gli orari continuano a seguire le stagioni.</string>
 	<string name="celestial_path_fixed">Posizione orizzontale fissa</string>
 	<string name="celestial_path_arc">Arco nel cielo</string>
 	<string name="label_sun_color">Colore del sole</string>
