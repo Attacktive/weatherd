@@ -2417,11 +2417,7 @@ class SceneRenderer private constructor(
 		val upper = lower + 1
 		val blend = step - lower
 		val alpha = (CUMULUS_NEAR_ALPHA * params.cloudScale).roundToInt().coerceIn(0, 255)
-		val growth = if (upper < cumulusSteps.size && blend >= CUMULUS_BLEND_FLOOR) {
-			(CUMULUS_NEAR_ALPHA * blend * params.cloudScale).roundToInt().coerceIn(0, 255)
-		} else {
-			0
-		}
+		val growth = nearCumulusGrowthAlpha(upper, blend, params.cloudScale)
 
 		return NearCumulusState(
 			deckHeight = deckHeight,
@@ -2433,7 +2429,20 @@ class SceneRenderer private constructor(
 		)
 	}
 
-	private fun nearCumulusStep(coverage: Float) = (coverage * 3f).coerceAtMost(CUMULUS_PARTLY_INDEX.toFloat())
+	private fun nearCumulusStep(coverage: Float): Float {
+		val step = (coverage * 3f).coerceAtMost(CUMULUS_PARTLY_INDEX.toFloat())
+
+		// Keep the first half of the sparse interval clear of the incoming scattered population.
+		return if (step < 1f) { unlerp(0.5f, 1f, step) } else { step }
+	}
+
+	private fun nearCumulusGrowthAlpha(upperIndex: Int, blend: Float, cloudScale: Float): Int {
+		if (upperIndex >= cumulusSteps.size || blend < CUMULUS_BLEND_FLOOR) {
+			return 0
+		}
+
+		return (CUMULUS_NEAR_ALPHA * blend * cloudScale).roundToInt().coerceIn(0, 255)
+	}
 
 	/**
 	 * Samples the upper deck along the incoming light direction, then lets the far deck darken only the lower cloud sprites whose projected points are covered.
@@ -3566,7 +3575,7 @@ class SceneRenderer private constructor(
 			return false
 		}
 
-		val coverage = ((effectiveLowCloudiness(sun.params) - SCATTERED_CLOUD_FLOOR) / (CLOUD_DECK_THRESHOLD - SCATTERED_CLOUD_FLOOR)).coerceIn(0f, 1f)
+		val coverage = scatteredCloudCoverage(effectiveLowCloudiness(sun.params))
 		val cloudTop = scatteredCloudTop(sun.width, sun.height)
 		val offset = cumulusOffset(sun.width, sun.params, sun.timeSeconds, 0.008f + sun.params.windFactor * 0.016f, 1.5f, 0.78f, CLOUD_TEXTURE_VIEWPORTS)
 		val deckHeight = if (sun.width < sun.height) { sun.height * 0.46f } else { sun.height * 0.40f }
@@ -3576,7 +3585,7 @@ class SceneRenderer private constructor(
 		val blend = step - lowerIndex
 		val lowerAlpha = (CUMULUS_NEAR_ALPHA * sun.params.cloudScale).roundToInt().coerceIn(0, 255)
 		val upperIndex = lowerIndex + 1
-		val upperAlpha = sunCloudUpperAlpha(upperIndex, blend, sun.params.cloudScale)
+		val upperAlpha = nearCumulusGrowthAlpha(upperIndex, blend, sun.params.cloudScale)
 		val sizeScale = cloudSizeScale(sun.params)
 		val lowerSampler = cumulusSteps[lowerIndex].value.opacitySampler(sun.width, deckHeight, offset, cloudTop, lowerAlpha, sizeScale)
 		if (lowerSampler == null) {
@@ -3604,14 +3613,6 @@ class SceneRenderer private constructor(
 	private fun canSampleSunCloudProfile(params: SceneParams) =
 		params.precipitation == null && effectiveLowCloudiness(params) > SCATTERED_CLOUD_FLOOR && observedOpaqueCloudiness(params) <= CLOUD_DECK_THRESHOLD && params.cloudScale > 0f
 
-	private fun sunCloudUpperAlpha(upperIndex: Int, blend: Float, cloudScale: Float): Int {
-		if (upperIndex >= cumulusSteps.size || blend < CUMULUS_BLEND_FLOOR) {
-			return 0
-		}
-
-		return (CUMULUS_NEAR_ALPHA * blend * cloudScale).roundToInt().coerceIn(0, 255)
-	}
-
 	private fun sampleSunCloudRows(sun: SunRenderContext, radius: Float, lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?, rearGeometry: CloudDrawGeometry?, rearAlpha: Int): Float {
 		val sampleSpan = radius * SUN_SHAFT_SAMPLE_SPAN
 		val upperY = sun.centerY - radius * SUN_SHAFT_SAMPLE_VERTICAL_OFFSET
@@ -3633,7 +3634,7 @@ class SceneRenderer private constructor(
 	private fun sampleSunCloudOpacity(lowerSampler: CloudLayer.OpacitySampler, upperSampler: CloudLayer.OpacitySampler?, rearGeometry: CloudDrawGeometry?, rearAlpha: Int, x: Float, y: Float): Float {
 		val lowerOpacity = lowerSampler.opacityAt(x, y)
 		val upperOpacity = upperSampler?.opacityAt(x, y) ?: 0f
-		val rearOpacity = if (rearGeometry != null) { rearCumulusBank.textureOpacityAt(x, y, rearGeometry, rearAlpha) } else { 0f }
+		val rearOpacity = if (rearGeometry != null) { rearCumulusBank.wrappedTextureOpacityAt(x, y, rearGeometry, rearAlpha) } else { 0f }
 
 		return 1f - (1f - lowerOpacity) * (1f - upperOpacity) * (1f - rearOpacity)
 	}

@@ -131,7 +131,7 @@ internal class CloudLayer private constructor(resources: Resources, @DrawableRes
 		return wrappedTextureOpacityAt(x, y, geometry, alpha)
 	}
 
-	private fun wrappedTextureOpacityAt(x: Float, y: Float, geometry: CloudDrawGeometry, alpha: Int): Float {
+	fun wrappedTextureOpacityAt(x: Float, y: Float, geometry: CloudDrawGeometry, alpha: Int): Float {
 		val source = bitmap ?: return 0f
 		val period = geometry.width * geometry.viewports
 		if (alpha <= 0 || period <= 0f || y < geometry.top || y >= geometry.top + geometry.height) {

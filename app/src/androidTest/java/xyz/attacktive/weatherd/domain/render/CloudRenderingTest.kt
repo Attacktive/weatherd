@@ -176,6 +176,38 @@ class CloudRenderingTest {
 	}
 
 	@Test
+	fun mostlyClearKeepsOnlyTheSparsePopulationRegardlessOfOpacity() {
+		for (opacity in listOf(1f, 2f)) {
+			val sparse = renderForeground(0.101f, opacity, SceneCloudLayers(low = 0.101f, mid = 0f, high = 0f))
+			val mostlyClear = renderForeground(0.2f, opacity, SceneCloudLayers(low = 0.2f, mid = 0f, high = 0f))
+			val scattered = renderForeground(0.27f, opacity, SceneCloudLayers(low = 0.27f, mid = 0f, high = 0f))
+			try {
+				assertTrue("The sparse fixture must contain clouds", totalAlpha(sparse) > 0)
+				assertTrue("Mostly clear must not introduce scattered clouds at opacity $opacity", sparse.sameAs(mostlyClear))
+				assertTrue("Higher cover must add scattered clouds", totalAlpha(scattered) > totalAlpha(sparse))
+			} finally {
+				sparse.recycle()
+				mostlyClear.recycle()
+				scattered.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun halfOpacityKeepsPartlyCloudyVisible() {
+		val layers = SceneCloudLayers(low = 0.7f, mid = 0f, high = 0f)
+		val half = renderForeground(0.7f, 0.5f, layers)
+		val full = renderForeground(0.7f, 1f, layers)
+		try {
+			val ratio = totalAlpha(half).toFloat() / totalAlpha(full)
+			assertTrue("Half opacity must attenuate, not remove, the partly cloudy population: $ratio", ratio in 0.45f..0.65f)
+		} finally {
+			half.recycle()
+			full.recycle()
+		}
+	}
+
+	@Test
 	fun mostlyCloudyPreservesPartlyForegroundOutsideTheRearBank() {
 		val renderer = SceneRenderer(resources, epochDay = 20_000L)
 		renderer.prewarmCloudTextures()

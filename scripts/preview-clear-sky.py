@@ -317,7 +317,9 @@ def effective_cloudiness(cloudiness, cloud_count_scale):
 
 
 def near_cumulus_step(coverage):
-	return min(coverage * 3, 2.0)
+	step = min(coverage * 3, 2.0)
+
+	return max(0.0, (step - 0.5) * 2) if step < 1.0 else step
 
 
 def sky(cloudiness):
@@ -563,7 +565,7 @@ def draw_preview_rear_bank(destination, low_cloudiness, cloud_scale, size_scale,
 		REAR_BANK_SPRITE,
 		BankPlacement(viewports, bank_height, WIDTH * 0.5 - WIDTH * viewports * 0.5, center_y - bank_height * 0.5, size_scale),
 		CUMULUS_TINT,
-		kotlin_round(NEAR_ALPHA * 0.92 * weight * cloud_scale),
+		min(max(kotlin_round(NEAR_ALPHA * 0.92 * weight * cloud_scale), 0), 255),
 		MATERIAL_GRADE
 	)
 

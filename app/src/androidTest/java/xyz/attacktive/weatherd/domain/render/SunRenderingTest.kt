@@ -288,6 +288,52 @@ class SunRenderingTest {
 	}
 
 	@Test
+	fun rearBankAttenuatesLensFlareThroughTheRightEndpoint() {
+		val renderer = SceneRenderer(resources, epochDay = 20_000L)
+		renderer.prewarmCloudTextures()
+		val params = clearParams(cloudiness = 0.75f).copy(
+			cloudLayers = SceneCloudLayers(low = 0.75f, mid = 0f, high = 0f),
+			sunHorizontalPosition = 1f,
+			birdFlockSize = BirdFlockSize.OFF,
+			distantAircraftEnabled = false
+		)
+
+		val partly = params.copy(cloudiness = 0.7f, cloudLayers = SceneCloudLayers(low = 0.7f, mid = 0f, high = 0f))
+		val x = PORTRAIT_WIDTH - 1
+		val y = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY).y
+		val foreground = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, partly.copy(sunVisible = false), renderer = renderer)
+		val rear = createBitmap(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
+		try {
+			renderer.drawRearCumulusBank(Canvas(rear), PORTRAIT_WIDTH.toFloat(), PORTRAIT_HEIGHT.toFloat(), params, 0f)
+			assertEquals("Foreground must leave the source clear", 0, Color.alpha(foreground.getPixel(x, y)))
+			assertTrue("The rear bank must cover the source", Color.alpha(rear.getPixel(x, y)) > 200)
+		} finally {
+			foreground.recycle()
+			rear.recycle()
+		}
+
+		val unobstructed = flareAlpha(renderer, partly)
+		val inside = flareAlpha(renderer, params.copy(sunHorizontalPosition = x.toFloat() / PORTRAIT_WIDTH))
+		val endpoint = flareAlpha(renderer, params)
+		assertTrue("The bank must attenuate visible flare one pixel inside the viewport", inside > 0 && inside < unobstructed / 2)
+		assertTrue("Flare must not jump at 100%: inside=$inside, endpoint=$endpoint", abs(endpoint - inside) < inside / 5)
+	}
+
+	private fun flareAlpha(renderer: SceneRenderer, params: SceneParams): Long {
+		val enabled = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params, renderer = renderer)
+		val disabled = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params.copy(lensFlareEnabled = false), renderer = renderer)
+		try {
+			val before = pixels(disabled)
+			val after = pixels(enabled)
+
+			return before.indices.sumOf { (Color.alpha(after[it]) - Color.alpha(before[it])).toLong() }
+		} finally {
+			enabled.recycle()
+			disabled.recycle()
+		}
+	}
+
+	@Test
 	fun dryPartlyCloudyKeepsADirectSunAndLensFlareInBlueGaps() {
 		val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
 		for (cloudiness in listOf(0.55f, 0.70f, 0.75f)) {
