@@ -6,7 +6,9 @@
 	<string name="sun_style_starburst">星形の光</string>
 	<string name="sun_style_edge_rays">画面端からの光</string>
 	<string name="sun_style_soft_glow">やわらかな光</string>
-	<string name="subtitle_soft_glow_flare">虹の弧を出さず、やわらかな反射だけを表示</string>
+	<string name="subtitle_soft_glow_flare">太陽の周りにやわらかな反射を表示</string>
+	<string name="label_rainbow">虹</string>
+	<string name="subtitle_rainbow">この太陽のスタイルで虹を表示</string>
 	<string name="hint_radiant_sun">画像には固定の光と反射が含まれています。レンズフレアで追加のエフェクトを調整できます。</string>
 	<string name="hint_edge_rays">太陽本体は表示されず、光の筋が時刻に合わせて画面の端を移動します。</string>
 </resources>

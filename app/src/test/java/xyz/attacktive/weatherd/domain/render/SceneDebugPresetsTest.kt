@@ -328,6 +328,15 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `simulator allows a soft glow rainbow without enabling classic`() {
+		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val params = debugSceneParams(preset, DayPhase.DAY, sunStyle = SunStyle.SOFT_GLOW, rainbowStyles = setOf(SunStyle.SOFT_GLOW))
+
+		assertTrue(params.sunStyle in params.rainbowStyles)
+		assertFalse(SunStyle.CLASSIC in params.rainbowStyles)
+	}
+
+	@Test
 	fun `rainbow size scale clamps and non-finite values resolve to one in debug scene params`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
 

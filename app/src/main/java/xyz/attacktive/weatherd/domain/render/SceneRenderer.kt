@@ -1987,11 +1987,15 @@ class SceneRenderer private constructor(
 			val lensHalo = tile("sunLensHalo-reference", HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) { buildLensHaloSprite(it) }
 			val lensHaloAlpha = SUN_LENS_HALO_ALPHA * haloPhaseStrength
 			blitCoveredSunSprite(canvas, lensHalo, haloCenterX, haloCenterY, radius * SUN_LENS_HALO_REACH, sunAlpha(lensHaloAlpha, visibility), glowPaint)
+		}
 
+		if (sun.params.sunStyle in sun.params.rainbowStyles) {
 			val rainbowCenterX = sun.centerX + displacementX * LENS_FLARE_RAINBOW_SHIFT_FACTOR
 			val rainbowCenterY = sun.centerY + displacementY * LENS_FLARE_RAINBOW_SHIFT_FACTOR
 			rainbow.draw(canvas, rainbowCenterX, rainbowCenterY, sun.params.dayPhase, visibility, sun.params.rainbowSizeScale)
+		}
 
+		if (!softGlow) {
 			val streak = tile("sunStreak", SUN_STREAK_SPRITE_WIDTH, SUN_STREAK_SPRITE_HEIGHT) { buildSunStreakSprite(it, core) }
 			val streakHalfWidth = radius * SUN_STREAK_REACH
 			blitGlowRect(canvas, streak, sun.centerX, sun.centerY, streakHalfWidth, streakHalfWidth * SUN_STREAK_ASPECT, sunAlpha(SUN_STREAK_ALPHA * (0.9f + 0.1f * sun.pulse), visibility))

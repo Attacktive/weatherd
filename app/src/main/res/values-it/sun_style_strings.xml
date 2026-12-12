@@ -6,7 +6,9 @@
 	<string name="sun_style_starburst">Raggi stellati</string>
 	<string name="sun_style_edge_rays">Raggi dal bordo</string>
 	<string name="sun_style_soft_glow">Bagliore morbido</string>
-	<string name="subtitle_soft_glow_flare">Riflessi delicati senza arcobaleno</string>
+	<string name="subtitle_soft_glow_flare">Riflessi delicati intorno al sole</string>
+	<string name="label_rainbow">Arcobaleno</string>
+	<string name="subtitle_rainbow">Mostra un arcobaleno per questo stile del sole</string>
 	<string name="hint_radiant_sun">L’immagine include bagliore e riflessi fissi. Il riflesso lente controlla gli effetti aggiuntivi.</string>
 	<string name="hint_edge_rays">I raggi si spostano lungo il bordo dello schermo a seconda dell’ora del giorno, senza mostrare il disco solare.</string>
 </resources>

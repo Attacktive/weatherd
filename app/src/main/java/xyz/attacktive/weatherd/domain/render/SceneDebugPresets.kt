@@ -10,6 +10,7 @@ import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
+import xyz.attacktive.weatherd.domain.model.DEFAULT_RAINBOW_STYLES
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
@@ -117,6 +118,7 @@ fun debugSceneParams(
 	sunStyle: SunStyle = SunStyle.CLASSIC,
 	sunbeamMode: SunbeamMode = SunbeamMode.THROUGH_CLOUDS,
 	lensFlareEnabled: Boolean = true,
+	rainbowStyles: Set<SunStyle> = DEFAULT_RAINBOW_STYLES,
 	rainbowSizeScale: Float = 1f,
 	celestialProgress: Float = 0.5f,
 	lensFlareMotionEnabled: Boolean = false,
@@ -172,6 +174,7 @@ fun debugSceneParams(
 	sunStyle = sunStyle,
 	sunbeamMode = sunbeamMode,
 	lensFlareEnabled = lensFlareEnabled,
+	rainbowStyles = rainbowStyles,
 	rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 	celestialProgress = celestialProgress,
 	edgeRayPhaseProgress = edgeRayPhaseProgress,

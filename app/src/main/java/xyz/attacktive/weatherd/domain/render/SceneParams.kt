@@ -9,6 +9,7 @@ import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
+import xyz.attacktive.weatherd.domain.model.DEFAULT_RAINBOW_STYLES
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
@@ -58,7 +59,7 @@ private val DEFAULT_CUSTOM_SKY_GRADIENT = CustomSkyGradient()
  * [sunHorizontalPosition] anchors the Sun when [celestialArcEnabled] is off; the saved anchor is ignored during arc travel.
  * [sunbeamMode] controls atmospheric shafts independently of sun artwork and lens flare; partial-cloud openings are the default and clear-sky rays are opt-in.
  * [lensFlareEnabled] is a display preference for camera-style streaks and optical ghosts around the sun; it does not disable the physical corona or atmospheric light shafts.
- * [rainbowSizeScale] scales the destination reach of the procedural prismatic arc when [lensFlareEnabled] is active.
+ * [rainbowStyles] selects which Sun styles add a prismatic arc when [lensFlareEnabled] is active; [rainbowSizeScale] is shared.
  * [lensFlareMotionEnabled] allows device tilt and motion sensors to subtly deflect camera optical reflections when [lensFlareEnabled] and direct sun are visible.
  * [distantAircraftEnabled] controls the optional procedural aircraft and contrail foreground detail without changing weather classification.
  * [birdFlockSize] and [birdAppearanceInterval] customize foreground flocks without changing their fair-weather daylight eligibility.
@@ -107,6 +108,7 @@ data class SceneParams(
 	val sunStyle: SunStyle = SunStyle.CLASSIC,
 	val sunbeamMode: SunbeamMode = SunbeamMode.THROUGH_CLOUDS,
 	val lensFlareEnabled: Boolean = true,
+	val rainbowStyles: Set<SunStyle> = DEFAULT_RAINBOW_STYLES,
 	val rainbowSizeScale: Float = 1f,
 	val lensFlareMotionEnabled: Boolean = false,
 	val humidityHazeDensity: Float = 0f,
@@ -189,6 +191,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		sunStyle = if (unpositionedSunStyle) { SunStyle.EDGE_RAYS } else { SunStyle.CLASSIC },
 		sunbeamMode = SunbeamMode.THROUGH_CLOUDS,
 		lensFlareEnabled = true,
+		rainbowStyles = DEFAULT_RAINBOW_STYLES,
 		rainbowSizeScale = 1f,
 		lensFlareMotionEnabled = false,
 		distantAircraftEnabled = true,
@@ -299,6 +302,7 @@ fun sceneParamsFor(
 	sunStyle: SunStyle = SunStyle.CLASSIC,
 	sunbeamMode: SunbeamMode = SunbeamMode.THROUGH_CLOUDS,
 	lensFlareEnabled: Boolean = true,
+	rainbowStyles: Set<SunStyle> = DEFAULT_RAINBOW_STYLES,
 	rainbowSizeScale: Float = 1f,
 	lensFlareMotionEnabled: Boolean = false,
 	distantAircraftEnabled: Boolean = true,
@@ -376,6 +380,7 @@ fun sceneParamsFor(
 		overlayLabels = overlayLabels,
 		weatherNotice = weatherNotice,
 		lensFlareEnabled = lensFlareEnabled,
+		rainbowStyles = rainbowStyles,
 		rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 		lensFlareMotionEnabled = lensFlareMotionEnabled,
 		humidityHazeDensity = humidityHazeDensityFor(observation.relativeHumidityPercent, condition.fog),

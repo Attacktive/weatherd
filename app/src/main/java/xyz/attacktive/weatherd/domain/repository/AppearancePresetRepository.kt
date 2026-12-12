@@ -25,6 +25,7 @@ import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
+import xyz.attacktive.weatherd.domain.model.DEFAULT_RAINBOW_STYLES
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
 import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
@@ -218,6 +219,7 @@ private data class StoredSnapshot(
 	val sunStyle: String = SunStyle.CLASSIC.name,
 	val sunbeamMode: String = SunbeamMode.THROUGH_CLOUDS.name,
 	val lensFlareEnabled: Boolean,
+	val rainbowStyles: Set<SunStyle> = DEFAULT_RAINBOW_STYLES,
 	val rainbowSizeScale: Float = 1f,
 	val lensFlareMotionEnabled: Boolean,
 	val distantAircraftEnabled: Boolean = true,
@@ -264,6 +266,7 @@ private data class StoredSnapshot(
 		sunStyle = enumValue(sunStyle, SunStyle.entries),
 		sunbeamMode = enumValue(sunbeamMode, SunbeamMode.entries),
 		lensFlareEnabled = lensFlareEnabled,
+		rainbowStyles = rainbowStyles,
 		rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 		lensFlareMotionEnabled = lensFlareMotionEnabled,
 		distantAircraftEnabled = distantAircraftEnabled,
@@ -317,6 +320,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	sunStyle = sunStyle.name,
 	sunbeamMode = sunbeamMode.name,
 	lensFlareEnabled = lensFlareEnabled,
+	rainbowStyles = rainbowStyles,
 	rainbowSizeScale = normalizeRainbowSizeScale(rainbowSizeScale),
 	lensFlareMotionEnabled = lensFlareMotionEnabled,
 	distantAircraftEnabled = distantAircraftEnabled,
@@ -373,7 +377,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 31
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 32
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION
