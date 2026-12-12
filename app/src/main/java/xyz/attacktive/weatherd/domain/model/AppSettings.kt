@@ -2,6 +2,7 @@ package xyz.attacktive.weatherd.domain.model
 
 import java.time.MonthDay
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class AppSettings(
 	val weatherProvider: WeatherProviderType = WeatherProviderType.OPEN_METEO,
@@ -37,6 +38,8 @@ data class AppSettings(
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val celestialArcEnabled: Boolean = false,
+	val sunriseOffsetMinutes: Int = 0,
+	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,
 	val moonOpacity: Float = 1f,
 	val sunColorPreset: SunColorPreset = SunColorPreset.NATURAL,
@@ -124,6 +127,15 @@ fun normalizeMoonOpacity(value: Float) = if (value.isFinite()) {
 	value.coerceIn(MOON_OPACITY_RANGE.start, MOON_OPACITY_RANGE.endInclusive)
 } else {
 	1f
+}
+
+internal const val SOLAR_OFFSET_LIMIT_MINUTES = 120
+internal const val SOLAR_OFFSET_STEP_MINUTES = 5
+
+internal fun normalizeSolarOffsetMinutes(minutes: Int): Int {
+	val bounded = minutes.coerceIn(-SOLAR_OFFSET_LIMIT_MINUTES, SOLAR_OFFSET_LIMIT_MINUTES)
+
+	return (bounded.toFloat() / SOLAR_OFFSET_STEP_MINUTES).roundToInt() * SOLAR_OFFSET_STEP_MINUTES
 }
 
 val SUN_OPACITY_RANGE = 0.25f..1f

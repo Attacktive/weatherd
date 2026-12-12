@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">Esquerda</string>
 	<string name="sun_horizontal_position_right">Direita</string>
 	<string name="label_celestial_path">Trajetória do sol e da lua</string>
+	<string name="label_sunrise_offset">Nascer do sol · %1$s</string>
+	<string name="label_sunset_offset">Pôr do sol · %1$s</string>
+	<string name="solar_time_automatic">Automático</string>
+	<string name="solar_time_earlier">%1$d min antes</string>
+	<string name="solar_time_later">%1$d min depois</string>
+	<string name="hint_solar_offsets">Ajuste quando o céu clareia e escurece em relação ao nascer e ao pôr do sol locais. Os horários continuam a variar com as estações.</string>
 	<string name="celestial_path_fixed">Posição horizontal fixa</string>
 	<string name="celestial_path_arc">Arco pelo céu</string>
 	<string name="label_sun_color">Cor do sol</string>

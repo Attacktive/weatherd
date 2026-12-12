@@ -5,25 +5,27 @@ import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
 import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
+import xyz.attacktive.weatherd.domain.weather.withSolarOffsets
 
 private const val NIGHT_ARC_START_X = 0.10f
 private const val NIGHT_ARC_WIDTH = 0.80f
 
 internal data class SceneTiming(val phase: DayPhase, val progress: Float, val edgeRayPhaseProgress: Float? = null)
 
-internal fun snapshotSceneTiming(nowEpochSeconds: Long, snapshot: WeatherSnapshot, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean): SceneTiming {
-	val phase = dayPhaseFor(
-		nowEpochSeconds,
-		snapshot.sunriseEpochSeconds,
-		snapshot.sunsetEpochSeconds,
-		snapshot.observation.isDay,
-		snapshot.observedAtEpochSeconds,
-		snapshot.locationLongitude,
-		snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
-	)
+internal fun snapshotSceneTiming(nowEpochSeconds: Long, snapshot: WeatherSnapshot, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean, sunriseOffsetMinutes: Int, sunsetOffsetMinutes: Int) =
+	withSolarOffsets(snapshot.sunriseEpochSeconds, snapshot.sunsetEpochSeconds, sunriseOffsetMinutes, sunsetOffsetMinutes, repeatAt = nowEpochSeconds) { sunrise, sunset ->
+		val phase = dayPhaseFor(
+			nowEpochSeconds,
+			sunrise,
+			sunset,
+			snapshot.observation.isDay,
+			snapshot.observedAtEpochSeconds,
+			snapshot.locationLongitude,
+			snapshot.isDayAuthoritativeWithoutCompleteSolarTimes
+		)
 
-	return sceneTimingFor(nowEpochSeconds, phase, snapshot.sunriseEpochSeconds, snapshot.sunsetEpochSeconds, celestialArcEnabled, edgeRaysVisible, !snapshot.isDayAuthoritativeWithoutCompleteSolarTimes, snapshot.locationLongitude)
-}
+		sceneTimingFor(nowEpochSeconds, phase, sunrise, sunset, celestialArcEnabled, edgeRaysVisible, !snapshot.isDayAuthoritativeWithoutCompleteSolarTimes, snapshot.locationLongitude)
+	}
 
 internal fun sceneTimingFor(nowEpochSeconds: Long, phase: DayPhase, sunrise: Long?, sunset: Long?, celestialArcEnabled: Boolean, edgeRaysVisible: Boolean, allowsClockFallback: Boolean, fallbackLongitude: Double? = null): SceneTiming {
 	val hasSolarTimes = sunrise != null && sunset != null

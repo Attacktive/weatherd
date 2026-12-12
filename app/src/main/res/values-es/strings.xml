@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">Izquierda</string>
 	<string name="sun_horizontal_position_right">Derecha</string>
 	<string name="label_celestial_path">Trayectoria del sol y la luna</string>
+	<string name="label_sunrise_offset">Amanecer · %1$s</string>
+	<string name="label_sunset_offset">Atardecer · %1$s</string>
+	<string name="solar_time_automatic">Automático</string>
+	<string name="solar_time_earlier">%1$d min antes</string>
+	<string name="solar_time_later">%1$d min después</string>
+	<string name="hint_solar_offsets">Ajusta cuándo se aclara y se oscurece el cielo según la salida y la puesta del sol locales. Las horas siguen cambiando con las estaciones.</string>
 	<string name="celestial_path_fixed">Posición horizontal fija</string>
 	<string name="celestial_path_arc">Arco por el cielo</string>
 	<string name="label_sun_color">Color del sol</string>

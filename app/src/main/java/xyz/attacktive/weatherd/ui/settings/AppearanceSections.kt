@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.ui.settings
 
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import android.app.Activity
 import android.content.ClipData
@@ -47,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +81,8 @@ import xyz.attacktive.weatherd.domain.model.RAINBOW_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.SOLAR_OFFSET_LIMIT_MINUTES
+import xyz.attacktive.weatherd.domain.model.SOLAR_OFFSET_STEP_MINUTES
 import xyz.attacktive.weatherd.domain.model.SUN_HORIZONTAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_OPACITY_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
@@ -91,6 +95,7 @@ import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.drawsScenery
+import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.platform.lensFlareMotionSupported
 import xyz.attacktive.weatherd.ui.rememberControlledSliderState
 
@@ -438,7 +443,7 @@ private fun IntensitySlider(label: String, value: Float, defaultValue: Float, on
 }
 
 @Composable
-internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit, onSunriseOffset: (Int) -> Unit, onSunsetOffset: (Int) -> Unit) {
 	val context = LocalContext.current
 	val motionSupported = remember(context) { lensFlareMotionSupported(context) }
 
@@ -466,6 +471,10 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 
 	Spacer(modifier = Modifier.height(12.dp))
 	CelestialPathPicker(settings = settings, defaults = defaults, onSave = onSave)
+	Spacer(modifier = Modifier.height(12.dp))
+	SolarOffsetSlider(R.string.label_sunrise_offset, settings.sunriseOffsetMinutes, onSunriseOffset)
+	SolarOffsetSlider(R.string.label_sunset_offset, settings.sunsetOffsetMinutes, onSunsetOffset)
+	HintText(stringResource(R.string.hint_solar_offsets))
 
 	AnimatedVisibility(visible = settings.moonVisible) {
 		Column {
@@ -658,6 +667,42 @@ private fun SunbeamsPicker(settings: AppSettings, defaults: AppSettings, onSave:
 				)
 			}
 		}
+	}
+}
+
+private val solarOffsetRange = -SOLAR_OFFSET_LIMIT_MINUTES.toFloat()..SOLAR_OFFSET_LIMIT_MINUTES.toFloat()
+private const val SOLAR_OFFSET_STEPS = 2 * SOLAR_OFFSET_LIMIT_MINUTES / SOLAR_OFFSET_STEP_MINUTES - 1
+
+@Composable
+private fun SolarOffsetSlider(label: Int, minutes: Int, onCommit: (Int) -> Unit) {
+	var position by remember(minutes) { mutableIntStateOf(minutes) }
+
+	val adjustment = when {
+		position < 0 -> stringResource(R.string.solar_time_earlier, abs(position))
+		position > 0 -> stringResource(R.string.solar_time_later, position)
+		else -> stringResource(R.string.solar_time_automatic)
+	}
+
+	val labelText = stringResource(label, adjustment)
+	ResettableSectionLabel(
+		text = labelText,
+		isDefault = position == 0,
+		onReset = {
+			position = 0
+			onCommit(0)
+		}
+	)
+
+	Slider(
+		state = rememberControlledSliderState(position.toFloat(), solarOffsetRange, SOLAR_OFFSET_STEPS),
+		modifier = Modifier.semantics { stateDescription = labelText },
+		onValueChange = { position = normalizeSolarOffsetMinutes(it.roundToInt()) },
+		onValueChangeFinished = { onCommit(position) }
+	)
+
+	Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+		HintText(stringResource(R.string.solar_time_earlier, SOLAR_OFFSET_LIMIT_MINUTES))
+		HintText(stringResource(R.string.solar_time_later, SOLAR_OFFSET_LIMIT_MINUTES))
 	}
 }
 

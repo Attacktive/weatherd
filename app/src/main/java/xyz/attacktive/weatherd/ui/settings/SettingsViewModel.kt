@@ -97,6 +97,15 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.SceneSimulatorEnabled(enabled))) }
 	}
 
+	// A reset can arrive before the last slider commit has reached the collected settings.
+	fun setSunriseOffsetMinutes(minutes: Int) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.SunriseOffsetMinutes(minutes))) }
+	}
+
+	fun setSunsetOffsetMinutes(minutes: Int) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.SunsetOffsetMinutes(minutes))) }
+	}
+
 	private val _appearancePresetMutationState = MutableStateFlow<AppearancePresetMutationState>(AppearancePresetMutationState.Idle)
 	val appearancePresetMutationState = _appearancePresetMutationState.asStateFlow()
 

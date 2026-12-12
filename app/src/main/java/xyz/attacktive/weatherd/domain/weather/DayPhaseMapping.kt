@@ -7,6 +7,34 @@ import java.time.ZonedDateTime
 import kotlin.math.roundToLong
 import xyz.attacktive.weatherd.domain.model.DayPhase
 
+/** Use one pair for both phase and progress without changing the cached solar events. */
+internal inline fun <T> withSolarOffsets(
+	sunrise: Long?,
+	sunset: Long?,
+	sunriseOffsetMinutes: Int,
+	sunsetOffsetMinutes: Int,
+	repeatAt: Long? = null,
+	resolve: (Long?, Long?) -> T
+): T {
+	var dawn = sunrise
+	var dusk = sunset
+
+	if (sunrise != null && sunset != null && (sunriseOffsetMinutes != 0 || sunsetOffsetMinutes != 0)) {
+		val shiftedSunrise = sunrise + sunriseOffsetMinutes * 60L
+		val shiftedSunset = sunset + sunsetOffsetMinutes * 60L
+		val daylight = shiftedSunset - shiftedSunrise
+		if (daylight > 2 * TWILIGHT_SECONDS && SECONDS_PER_DAY - daylight > 2 * TWILIGHT_SECONDS) {
+			// Only a single provider pair repeats. Offline dates use their own adjacent solar events.
+			val rewind = if (repeatAt != null && repeatAt <= shiftedSunset + TWILIGHT_SECONDS - SECONDS_PER_DAY) { SECONDS_PER_DAY } else { 0L }
+
+			dawn = shiftedSunrise - rewind
+			dusk = shiftedSunset - rewind
+		}
+	}
+
+	return resolve(dawn, dusk)
+}
+
 /**
  * Classifies a moment into a lighting phase from the sun times, with a twilight window straddling sunrise and sunset.
  * Falls back to [isDay] when sun times are unavailable.
@@ -194,7 +222,7 @@ private fun solarDayOffsetSeconds(nowEpochSeconds: Long, sunsetEpochSeconds: Lon
 }
 
 private const val SECONDS_PER_DAY = 24L * 60L * 60L
-private const val TWILIGHT_SECONDS = 45L * 60L
+internal const val TWILIGHT_SECONDS = 45L * 60L
 private const val MISSING_SOLAR_IS_DAY_FRESHNESS_SECONDS = TWILIGHT_SECONDS
 private const val FULL_CIRCLE_DEGREES = 360.0
 private const val MIN_LONGITUDE = -180.0

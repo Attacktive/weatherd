@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">Links</string>
 	<string name="sun_horizontal_position_right">Rechts</string>
 	<string name="label_celestial_path">Bahn von Sonne und Mond</string>
+	<string name="label_sunrise_offset">Sonnenaufgang · %1$s</string>
+	<string name="label_sunset_offset">Sonnenuntergang · %1$s</string>
+	<string name="solar_time_automatic">Automatisch</string>
+	<string name="solar_time_earlier">%1$d Min. früher</string>
+	<string name="solar_time_later">%1$d Min. später</string>
+	<string name="hint_solar_offsets">Lege fest, wie lange vor oder nach dem örtlichen Sonnenaufgang und Sonnenuntergang der Himmel heller oder dunkler wird. Die Zeiten passen sich weiterhin den Jahreszeiten an.</string>
 	<string name="celestial_path_fixed">Feste horizontale Position</string>
 	<string name="celestial_path_arc">Bogen über den Himmel</string>
 	<string name="label_sun_color">Sonnenfarbe</string>

@@ -91,6 +91,12 @@
 	<string name="sun_horizontal_position_left">左</string>
 	<string name="sun_horizontal_position_right">右</string>
 	<string name="label_celestial_path">太阳和月亮的轨迹</string>
+	<string name="label_sunrise_offset">日出：%1$s</string>
+	<string name="label_sunset_offset">日落：%1$s</string>
+	<string name="solar_time_automatic">自动</string>
+	<string name="solar_time_earlier">提前 %1$d 分钟</string>
+	<string name="solar_time_later">推迟 %1$d 分钟</string>
+	<string name="hint_solar_offsets">以当地日出和日落时间为基准，调整天空变亮和变暗的时间。调整后的时间仍会随季节变化。</string>
 	<string name="celestial_path_fixed">固定水平位置</string>
 	<string name="celestial_path_arc">沿弧线划过天空</string>
 	<string name="label_sun_color">太阳颜色</string>
