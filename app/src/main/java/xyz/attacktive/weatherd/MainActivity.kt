@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
 					}
 
 					composable("settings") {
-						SettingsScreen(onNavigateBack = { navController.popBackStack() })
+						SettingsScreen(onNavigateBack = { navController.popBackStack("home", inclusive = false) })
 					}
 				}
 			}

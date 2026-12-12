@@ -14,6 +14,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
@@ -688,6 +689,35 @@ class SettingsNavigationTest {
 		assertVisible(R.string.settings_tab_weather)
 		clickDescription(R.string.content_description_back)
 		waitForNode("Home Settings button") { it.contentDescription == text(R.string.content_description_settings) }
+	}
+
+	@Test
+	fun rapidToolbarBackTapsKeepThePreviewUsable() {
+		val back = waitForNode("Settings Back button") { it.contentDescription == text(R.string.content_description_back) }
+		val bounds = Rect().also { back.getBoundsInScreen(it) }
+
+		// Deliver both taps before the outgoing toolbar can be removed by the next frame.
+		scenario.onActivity { activity ->
+			val origin = IntArray(2)
+			activity.window.decorView.getLocationOnScreen(origin)
+			val x = bounds.exactCenterX() - origin[0]
+			val y = bounds.exactCenterY() - origin[1]
+			repeat(2) {
+				val now = SystemClock.uptimeMillis()
+				val event = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0)
+				try {
+					activity.dispatchTouchEvent(event)
+					event.action = MotionEvent.ACTION_UP
+					activity.dispatchTouchEvent(event)
+				} finally {
+					event.recycle()
+				}
+			}
+		}
+
+		waitUntil("Settings closed") { !isVisible(R.string.settings_title) }
+		clickDescription(R.string.content_description_settings)
+		assertVisible(R.string.settings_title)
 	}
 
 	@Test
