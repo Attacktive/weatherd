@@ -43,6 +43,7 @@ data class AppSettings(
 	val sunStyle: SunStyle = SunStyle.CLASSIC,
 	val sunbeamMode: SunbeamMode = SunbeamMode.THROUGH_CLOUDS,
 	val lensFlareEnabled: Boolean = true,
+	val rainbowStyles: Set<SunStyle> = DEFAULT_RAINBOW_STYLES,
 	val rainbowSizeScale: Float = 1f,
 	val lensFlareMotionEnabled: Boolean = false,
 	val distantAircraftEnabled: Boolean = true,
@@ -71,7 +72,9 @@ data class AppSettings(
 	val seasonalCelebrationsEnabled: Boolean = true,
 	val forceHolidayCelebration: Boolean = false,
 	val forcedHolidayCelebration: HolidayCelebration = HolidayCelebration.HALLOWEEN
-)
+) {
+	fun withRainbowEnabled(style: SunStyle, enabled: Boolean) = copy(rainbowStyles = if (enabled) { rainbowStyles + style } else { rainbowStyles - style })
+}
 
 /** Fresh-install settings, with region-sensitive choices resolved before persistence supplies any overrides. */
 fun defaultAppSettings(locale: Locale = Locale.getDefault(Locale.Category.FORMAT)) = AppSettings(

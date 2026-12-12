@@ -498,6 +498,29 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `rainbow choices follow captured settings in fallback and every scene mode without redrawing the backdrop`() = runTest {
+		val now = 1_000_000L
+		val softGlow = AppSettings(useDeviceLocation = true, sunStyle = SunStyle.SOFT_GLOW, rainbowStyles = setOf(SunStyle.SOFT_GLOW))
+		persistedSettings.value = softGlow
+		assertEquals(setOf(SunStyle.SOFT_GLOW), provider.paramsFor(now).rainbowStyles)
+
+		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+		provider.refresh(now)
+		for (mode in SceneMode.entries) {
+			persistedSettings.value = softGlow.copy(sceneMode = mode, sceneSimulatorEnabled = true)
+			val captured = provider.sceneState.value
+			persistedSettings.value = persistedSettings.value.copy(rainbowStyles = emptySet())
+			val enabled = provider.paramsFor(now, captured)
+			val disabled = provider.paramsFor(now)
+
+			assertTrue(mode.name, enabled.sunStyle in enabled.rainbowStyles)
+			assertFalse(mode.name, disabled.sunStyle in disabled.rainbowStyles)
+			assertEquals(mode.name, backdropSignature(enabled), backdropSignature(disabled))
+		}
+	}
+
+	@Test
 	fun `sun opacity follows captured settings across scene modes without invalidating the backdrop`() = runTest {
 		val now = 1_000_000L
 		persistedSettings.value = AppSettings(useDeviceLocation = true, sunOpacity = 0.45f)

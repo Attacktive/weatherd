@@ -6,7 +6,9 @@
 	<string name="sun_style_starburst">Starburst</string>
 	<string name="sun_style_edge_rays">Edge rays</string>
 	<string name="sun_style_soft_glow">Soft glow</string>
-	<string name="subtitle_soft_glow_flare">Soft reflections without a rainbow arc</string>
+	<string name="subtitle_soft_glow_flare">Soft reflections around the sun</string>
+	<string name="label_rainbow">Rainbow</string>
+	<string name="subtitle_rainbow">Show a rainbow arc for this Sun style</string>
 	<string name="hint_radiant_sun">The image includes fixed glow and reflections. Lens flare controls additional effects.</string>
 	<string name="hint_edge_rays">Rays move along the screen edge with the time of day, without a visible sun disc.</string>
 </resources>

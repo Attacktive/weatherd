@@ -390,6 +390,7 @@ class SettingsNavigationTest {
 
 			scrollTo(R.string.label_sun_color)
 			assertAbsent(R.string.label_lens_flare)
+			assertAbsent(R.string.label_rainbow)
 
 			scrollTo(R.string.sun_style_edge_rays)
 			clickText(R.string.sun_style_edge_rays)
@@ -518,9 +519,13 @@ class SettingsNavigationTest {
 
 		val original = repository.settings.first()
 		try {
-			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.LensFlareEnabled(true), SettingsMutation.RainbowSize(1f)))
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.SOFT_GLOW, lensFlareEnabled = true, rainbowStyles = setOf(SunStyle.RADIANT), rainbowSizeScale = 1f))
 			clickText(R.string.appearance_category_sun)
 			waitUntil("Sun detail") { !isVisible(R.string.settings_tab_weather) }
+
+			scrollTo(R.string.label_rainbow)
+			clickSettingSwitch(R.string.label_rainbow)
+			waitUntil("Soft glow rainbow enabled") { runBlocking { repository.settings.first().rainbowStyles == setOf(SunStyle.RADIANT, SunStyle.SOFT_GLOW) } }
 
 			scrollToRainbowSize(100)
 			setRainbowProgress(1.4f, 100)
@@ -538,12 +543,23 @@ class SettingsNavigationTest {
 				}
 			}
 
-			scrollTo(R.string.label_lens_flare)
+			scrollTo(R.string.label_rainbow, direction = AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+			clickSettingSwitch(R.string.label_rainbow)
+			waitUntil("Rainbow hidden without disabling reflections") {
+				val settings = runBlocking { repository.settings.first() }
+
+				settings.rainbowStyles == setOf(SunStyle.RADIANT) && settings.lensFlareEnabled && findNode(automation.rootInActiveWindow) { matchesText(it, rainbowSizeText(140)) } == null
+			}
+
+			clickSettingSwitch(R.string.label_rainbow)
+			scrollToRainbowSize(140)
+			scrollTo(R.string.label_lens_flare, direction = AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
 			clickLensFlareSwitch()
 			waitUntil("Lens flare disabled") { runBlocking { !repository.settings.first().lensFlareEnabled } }
 
 			waitUntil("Rainbow size hidden") { findNode(automation.rootInActiveWindow) { matchesText(it, rainbowSizeText(140)) } == null }
 
+			assertAbsent(R.string.label_rainbow)
 			assertEquals(1.4f, repository.settings.first().rainbowSizeScale, 0.0001f)
 			clickLensFlareSwitch()
 			scrollToRainbowSize(140)
@@ -559,7 +575,7 @@ class SettingsNavigationTest {
 
 			scrollToRainbowSize(60)
 		} finally {
-			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.LensFlareEnabled(original.lensFlareEnabled), SettingsMutation.RainbowSize(original.rainbowSizeScale)))
+			repository.save(original)
 		}
 	}
 
@@ -1006,11 +1022,11 @@ class SettingsNavigationTest {
 		assertTrue(automation.injectInputEvent(KeyEvent(downTime, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0), true))
 	}
 
-	private fun scrollTo(@StringRes label: Int, prefix: Boolean = false) = waitUntil("reachable ${text(label)}") {
+	private fun scrollTo(@StringRes label: Int, prefix: Boolean = false, direction: Int = AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) = waitUntil("reachable ${text(label)}") {
 		if (isVisible(label, prefix)) {
 			true
 		} else {
-			verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+			verticalScroller()?.performAction(direction)
 			false
 		}
 	}

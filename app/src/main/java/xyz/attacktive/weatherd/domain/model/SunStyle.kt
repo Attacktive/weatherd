@@ -7,3 +7,5 @@ enum class SunStyle {
 	EDGE_RAYS,
 	SOFT_GLOW
 }
+
+val DEFAULT_RAINBOW_STYLES = setOf(SunStyle.CLASSIC, SunStyle.RADIANT, SunStyle.STARBURST)

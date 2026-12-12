@@ -508,7 +508,17 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 					onToggle = { onSave(settings.copy(lensFlareEnabled = it)) }
 				)
 
-				AnimatedVisibility(visible = settings.lensFlareEnabled && settings.sunStyle != SunStyle.SOFT_GLOW) {
+				val rainbowEnabled = settings.sunStyle in settings.rainbowStyles
+				AnimatedVisibility(visible = settings.lensFlareEnabled) {
+					ToggleSetting(
+						label = stringResource(R.string.label_rainbow),
+						subtitle = stringResource(R.string.subtitle_rainbow),
+						checked = rainbowEnabled,
+						onToggle = { onSave(settings.withRainbowEnabled(settings.sunStyle, it)) }
+					)
+				}
+
+				AnimatedVisibility(visible = settings.lensFlareEnabled && rainbowEnabled) {
 					Column {
 						Spacer(modifier = Modifier.height(12.dp))
 

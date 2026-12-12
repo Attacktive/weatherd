@@ -1,7 +1,10 @@
 package xyz.attacktive.weatherd.domain.repository
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -19,6 +22,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,6 +32,49 @@ class RainbowSizeSettingsRepositoryTest {
 
 	private fun TestScope.dataStore(name: String = "rainbow-size-settings.preferences_pb") = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile(name)
+	}
+
+	@Test
+	fun `separate style changes from the same snapshot preserve each other and the shared size`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		repository.update(listOf(SettingsMutation.RainbowSize(1.35f)))
+		val initial = repository.settings.first()
+		assertEquals(setOf(SunStyle.CLASSIC, SunStyle.RADIANT, SunStyle.STARBURST), initial.rainbowStyles)
+
+		repository.update(settingsMutationsBetween(initial, initial.withRainbowEnabled(SunStyle.CLASSIC, false)))
+		repository.update(settingsMutationsBetween(initial, initial.withRainbowEnabled(SunStyle.SOFT_GLOW, true)))
+		repository.update(listOf(SettingsMutation.SunStyle(SunStyle.EDGE_RAYS), SettingsMutation.LensFlareEnabled(false)))
+
+		val reopened = SettingsRepository(store).settings.first()
+		assertEquals(setOf(SunStyle.RADIANT, SunStyle.STARBURST, SunStyle.SOFT_GLOW), reopened.rainbowStyles)
+		assertEquals(1.35f, reopened.rainbowSizeScale, 0.0001f)
+	}
+
+	@Test
+	fun `disabling every rainbow survives reopening and restoring a preset`() = runTest {
+		val file = temporaryFolder.newFile("all-off.preferences_pb")
+		val writer = Job(backgroundScope.coroutineContext[Job])
+		try {
+			val initial = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope + writer) { file })
+			initial.save(AppSettings(rainbowStyles = setOf(SunStyle.STARBURST)))
+			initial.update(listOf(SettingsMutation.RainbowEnabled(SunStyle.STARBURST, false)))
+		} finally {
+			writer.cancelAndJoin()
+		}
+
+		val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+		val settings = SettingsRepository(store)
+		val disabled = settings.settings.first()
+		assertTrue(disabled.rainbowStyles.isEmpty())
+
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("No rainbows", disabled.toAppearancePresetSnapshot()).isSuccess)
+
+		settings.save(AppSettings())
+		val saved = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		assertTrue(settings.settings.first().rainbowStyles.isEmpty())
 	}
 
 	@Test

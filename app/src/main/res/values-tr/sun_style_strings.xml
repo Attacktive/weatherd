@@ -6,7 +6,9 @@
 	<string name="sun_style_starburst">Yıldız ışınları</string>
 	<string name="sun_style_edge_rays">Kenardan gelen ışınlar</string>
 	<string name="sun_style_soft_glow">Yumuşak ışıltı</string>
-	<string name="subtitle_soft_glow_flare">Gökkuşağı yayı olmadan yumuşak yansımalar</string>
+	<string name="subtitle_soft_glow_flare">Güneşin etrafında yumuşak yansımalar</string>
+	<string name="label_rainbow">Gökkuşağı</string>
+	<string name="subtitle_rainbow">Bu güneş stili için gökkuşağı göster</string>
 	<string name="hint_radiant_sun">Görüntü sabit parıltı ve yansımalar içerir. Lens parlaması ek efektleri kontrol eder.</string>
 	<string name="hint_edge_rays">Güneş diski görünmez; ışınlar günün saatine göre ekranın kenarında hareket eder.</string>
 </resources>
