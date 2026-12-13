@@ -67,7 +67,7 @@ class SunlitMoteRenderingTest {
 		val scene = createBitmap(360, 780)
 		val unoccluded = createBitmap(360, 780)
 		val layer = SunlitMoteLayer()
-		val sunY = clouds.height * celestialYFraction(params)
+		val sunY = clouds.height * celestialYFraction(params, clouds.width.toFloat(), clouds.height.toFloat())
 		var unoccludedContrast = 0L
 		var samples = 0
 		var totalContrast = 0L

@@ -201,6 +201,23 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
+	fun maximumLandscapeStarburstKeepsItsBrightCenterBelowTheTopEdge() {
+		val params = clearParams().copy(sunStyle = SunStyle.STARBURST, sunSizeScale = SUN_SIZE_SCALE_RANGE.endInclusive)
+		val renderer = renderer()
+		val image = createBitmap(780, 360)
+		try {
+			val canvas = Canvas(image)
+			renderer.renderBackdrop(canvas, image.width, image.height, params)
+			renderer.renderForeground(canvas, image.width, image.height, params, 0f)
+			val core = whiteCoreBounds(image, Color.rgb(253, 253, 253))
+			assertTrue("The bright center must be visible", core.width > 0 && core.height > 0)
+			assertTrue("Only outer rays may reach the top edge", core.top > 0)
+		} finally {
+			image.recycle()
+		}
+	}
+
+	@Test
 	fun imageSunStylesPreserveOpacityAcrossColorPresets() {
 		for (style in listOf(SunStyle.RADIANT, SunStyle.STARBURST)) {
 			for (size in listOf(0.5f, 1f, 2f)) {

@@ -23,9 +23,9 @@ class CelestialArcGeometryTest {
 		val sun = params(DayPhase.DAWN, 0.25f, false)
 		val moon = params(DayPhase.NIGHT, 0.25f, false)
 		assertEquals(0.31f, celestialXFraction(sun), 0.0001f)
-		assertEquals(0.5f, celestialYFraction(sun), 0.0001f)
+		assertEquals(0.5f, celestialYFraction(sun, 360f, 780f), 0.0001f)
 		assertEquals(0.72f, celestialXFraction(moon), 0.0001f)
-		assertEquals(0.24f, celestialYFraction(moon), 0.0001f)
+		assertEquals(0.24f, celestialYFraction(moon, 360f, 780f), 0.0001f)
 	}
 
 	@Test
@@ -39,20 +39,37 @@ class CelestialArcGeometryTest {
 		val duskEnd = params(DayPhase.DUSK, 1f)
 		assertTrue(celestialXFraction(dawnStart) < celestialXFraction(dawnEnd))
 		assertEquals(celestialXFraction(dawnEnd), celestialXFraction(dayStart), 0.0001f)
-		assertEquals(celestialYFraction(dawnEnd), celestialYFraction(dayStart), 0.0001f)
+		assertEquals(celestialYFraction(dawnEnd, 360f, 780f), celestialYFraction(dayStart, 360f, 780f), 0.0001f)
 		assertTrue(celestialXFraction(dayStart) < celestialXFraction(dayMiddle))
 		assertTrue(celestialXFraction(dayMiddle) < celestialXFraction(dayEnd))
 		assertEquals(celestialXFraction(dayEnd), celestialXFraction(duskStart), 0.0001f)
-		assertEquals(celestialYFraction(dayEnd), celestialYFraction(duskStart), 0.0001f)
+		assertEquals(celestialYFraction(dayEnd, 360f, 780f), celestialYFraction(duskStart, 360f, 780f), 0.0001f)
 		assertTrue(celestialXFraction(duskStart) < celestialXFraction(duskEnd))
 	}
 
 	@Test
-	fun sunPeaksAtTheSameHeightOnBothPathsWithoutMovingTwilightJoins() {
+	fun sunPeaksAtTheSameHeightOnBothPathsWhenTheCoreFits() {
 		for (enabled in listOf(false, true)) {
-			assertEquals(0.26f, celestialYFraction(params(DayPhase.DAY, 0f, enabled)), 0.0001f)
-			assertEquals(0.12f, celestialYFraction(params(DayPhase.DAY, 0.5f, enabled)), 0.0001f)
-			assertEquals(0.26f, celestialYFraction(params(DayPhase.DAY, 1f, enabled)), 0.0001f)
+			val noon = params(DayPhase.DAY, 0.5f, enabled)
+			assertEquals(0.26f, celestialYFraction(noon.copy(celestialProgress = 0f), 360f, 780f), 0.0001f)
+			assertEquals(0.26f, celestialYFraction(noon.copy(celestialProgress = 1f), 360f, 780f), 0.0001f)
+			assertEquals(0.12f, celestialYFraction(noon, 360f, 780f), 0.0001f)
+			assertEquals(0.12f, celestialYFraction(noon, 780f, 360f), 0.0001f)
+			assertEquals(0.12f, celestialYFraction(noon.copy(sunSizeScale = 2f), 360f, 780f), 0.0001f)
+		}
+	}
+
+	@Test
+	fun largeLandscapeSunKeepsRisingSmoothlyThroughTheClearanceZone() {
+		for (enabled in listOf(false, true)) {
+			val large = params(DayPhase.DAY, 0.5f, enabled).copy(sunSizeScale = 2f)
+			fun heightAt(progress: Float) = celestialYFraction(large.copy(celestialProgress = progress), 780f, 360f)
+
+			assertEquals(0.26f, heightAt(0f), 0.0001f)
+			assertEquals(0.17f, heightAt(0.5f), 0.0001f)
+			assertEquals(0.26f, heightAt(1f), 0.0001f)
+			assertTrue(heightAt(0.4f) > heightAt(0.5f))
+			assertEquals(heightAt(0.4f), heightAt(0.6f), 0.0001f)
 		}
 	}
 
@@ -63,7 +80,7 @@ class CelestialArcGeometryTest {
 		val setting = params(DayPhase.NIGHT, 1f)
 		assertTrue(celestialXFraction(rising) < celestialXFraction(overhead))
 		assertTrue(celestialXFraction(overhead) < celestialXFraction(setting))
-		assertEquals(celestialYFraction(rising), celestialYFraction(setting), 0.0001f)
-		assertTrue(celestialYFraction(overhead) < celestialYFraction(rising))
+		assertEquals(celestialYFraction(rising, 360f, 780f), celestialYFraction(setting, 360f, 780f), 0.0001f)
+		assertTrue(celestialYFraction(overhead, 360f, 780f) < celestialYFraction(rising, 360f, 780f))
 	}
 }

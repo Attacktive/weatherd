@@ -172,7 +172,7 @@ internal class LakeLayer(private val resources: Resources) {
 	}
 
 	private fun drawGlints(canvas: Canvas, width: Float, waterTop: Float, waterHeight: Float, params: SceneParams, timeSeconds: Float, wind: Float) {
-		val visibility = glintVisibility(params)
+		val visibility = glintVisibility(params, width, waterTop + waterHeight)
 		if (visibility <= 0f) {
 			return
 		}
@@ -203,12 +203,12 @@ internal class LakeLayer(private val resources: Resources) {
 		}
 	}
 
-	private fun glintVisibility(params: SceneParams): Float {
+	private fun glintVisibility(params: SceneParams, width: Float, height: Float): Float {
 		if (params.sunStyle == SunStyle.EDGE_RAYS || !params.sunVisible || params.dayPhase == DayPhase.NIGHT || params.precipitation != null || params.thunder || params.fogDensity > 0f) {
 			return 0f
 		}
 
-		val sunY = celestialYFraction(params)
+		val sunY = celestialYFraction(params, width, height)
 		if (celestialXFraction(params) !in 0f..1f || sunY !in 0f..LAKE_WATER_START) {
 			return 0f
 		}

@@ -64,7 +64,7 @@ class BirdRenderingTest {
 		val width = 360
 		val height = 780
 		val params = clearParams().copy(sunVisible = true, birdFlockSize = BirdFlockSize.LARGE, celestialProgress = 0.092f)
-		val sunY = height * celestialYFraction(params)
+		val sunY = height * celestialYFraction(params, width.toFloat(), height.toFloat())
 		var crossings = 0
 		var discPixels = 0
 		for (time in 5..16) {

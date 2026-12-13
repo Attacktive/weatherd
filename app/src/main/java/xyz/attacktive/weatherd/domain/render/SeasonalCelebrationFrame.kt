@@ -232,7 +232,7 @@ internal class SeasonalCelebrationFrame {
 			// Reserve more than the rendered 0.10f Moon disc for the edge glow and the full-width greeting.
 			val radius = minOf(width, height) * (0.145f * params.moonSizeScale.coerceIn(0.5f, 2f) + 0.015f)
 			// Reserve the entire arc so a pass has the same band even when a surface joins midway.
-			val moonTopFraction = if (params.celestialArcEnabled) { nightArcYFraction(0.5f) } else { celestialYFraction(params) }
+			val moonTopFraction = if (params.celestialArcEnabled) { nightArcYFraction(0.5f) } else { celestialYFraction(params, width, height) }
 
 			val moonBottomFraction = if (params.celestialArcEnabled) { nightArcYFraction(0f) } else { moonTopFraction }
 

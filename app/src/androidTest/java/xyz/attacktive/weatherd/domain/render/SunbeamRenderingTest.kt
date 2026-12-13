@@ -60,7 +60,7 @@ class SunbeamRenderingTest {
 				assertTrue("Through clouds must not add rays to a clear sky: $style", off.sameAs(through))
 				assertTrue("Clear skies too must add light below the sun: $style", beamEnergy(clear, off) > 0L)
 
-				val sunY = (off.height * celestialYFraction(params)).roundToInt()
+				val sunY = (off.height * celestialYFraction(params, off.width.toFloat(), off.height.toFloat())).roundToInt()
 				assertTrue("Off must retain the solar core: $style", Color.alpha(off.getPixel(259, sunY)) >= 245)
 				assertTrue("Beams must not alter the solar core: $style", off.getPixel(259, sunY) == clear.getPixel(259, sunY))
 			} finally {
@@ -355,7 +355,7 @@ class SunbeamRenderingTest {
 	private fun sourceOpacityRange(bitmap: Bitmap, params: SceneParams): IntRange {
 		var minimum = 255
 		var maximum = 0
-		val sunY = (bitmap.height * celestialYFraction(params)).roundToInt()
+		val sunY = (bitmap.height * celestialYFraction(params, bitmap.width.toFloat(), bitmap.height.toFloat())).roundToInt()
 		for (y in sunY - 14..sunY + 14 step 3) {
 			for (x in 208..310 step 3) {
 				val alpha = Color.alpha(bitmap.getPixel(x, y))

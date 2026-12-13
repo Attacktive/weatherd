@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.domain.render
 
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
@@ -11,6 +12,8 @@ import xyz.attacktive.weatherd.domain.weather.withSolarOffsets
 
 private const val NIGHT_ARC_START_X = 0.10f
 private const val NIGHT_ARC_WIDTH = 0.80f
+// At maximum size the brightest Starburst core needs the former 17% landscape clearance.
+private const val SUN_CORE_CLEARANCE = 0.085f
 
 internal data class SceneTiming(val phase: DayPhase, val progress: Float, val edgeRayPhaseProgress: Float? = null)
 
@@ -88,12 +91,18 @@ internal fun celestialXFraction(params: SceneParams): Float {
 	}
 }
 
-internal fun celestialYFraction(params: SceneParams): Float {
-	if (!params.celestialArcEnabled || params.dayPhase != DayPhase.NIGHT) {
-		return celestialHeightFraction(params.dayPhase, params.celestialProgress)
+internal fun celestialYFraction(params: SceneParams, width: Float, height: Float): Float {
+	if (params.dayPhase == DayPhase.NIGHT && params.celestialArcEnabled) {
+		return nightArcYFraction(params.celestialProgress.coerceIn(0f, 1f))
 	}
 
-	val progress = params.celestialProgress.coerceIn(0f, 1f)
+	val clearance = if (params.dayPhase == DayPhase.DAY && params.sunStyle != SunStyle.EDGE_RAYS) {
+		val size = params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 
-	return nightArcYFraction(progress)
+		SUN_CORE_CLEARANCE * size * minOf(width, height) / height
+	} else {
+		0f
+	}
+
+	return celestialHeightFraction(params.dayPhase, params.celestialProgress, clearance)
 }

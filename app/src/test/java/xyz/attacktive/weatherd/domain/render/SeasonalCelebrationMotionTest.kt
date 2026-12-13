@@ -192,7 +192,7 @@ class SeasonalCelebrationMotionTest {
 							0f
 						)
 
-						val moonY = height * celestialYFraction(current)
+						val moonY = height * celestialYFraction(current, width, height)
 						val moonRadius = minOf(width, height) * 0.16f
 						assertTrue("Celebration must clear the Moon", y + extent <= moonY - moonRadius || y - extent >= moonY + moonRadius)
 						if (labelPosition == 0.09f) {
@@ -358,7 +358,7 @@ class SeasonalCelebrationMotionTest {
 			val current = params.copy(celestialProgress = progress)
 			assertTrue("Firework must remain visible at $progress", frame.sample(width, height, current, start + 1200L))
 			val moonX = width * celestialXFraction(current)
-			val moonY = height * celestialYFraction(current)
+			val moonY = height * celestialYFraction(current, width, height)
 			val burst = frame.getActiveBurst(0)
 			val clearance = minOf(width, height) * 0.10f + burst.maximumRadius * 1.25f
 			assertTrue("Firework must clear the moon at $progress", hypot(burst.apexX - moonX, burst.apexY - moonY) > clearance)
@@ -411,7 +411,7 @@ class SeasonalCelebrationMotionTest {
 				assertEquals(x, burst.apexX, 0f)
 				assertEquals(y, burst.apexY, 0f)
 				val moonX = width * celestialXFraction(current)
-				val moonY = height * celestialYFraction(current)
+				val moonY = height * celestialYFraction(current, width, height)
 				val clearance = minOf(width, height) * 0.20f + burst.maximumRadius * 1.25f
 				assertTrue("Firework must clear the Moon at $progress", hypot(burst.apexX - moonX, burst.apexY - moonY) > clearance)
 				assertTrue(burst.apexY - burst.maximumRadius * 1.25f >= height * 0.156f)

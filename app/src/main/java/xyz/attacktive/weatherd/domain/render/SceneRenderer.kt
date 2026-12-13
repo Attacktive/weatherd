@@ -385,7 +385,8 @@ class SceneRenderer private constructor(
 		val observedCover = observedOpaqueCloudiness(params)
 		val renderedCover = effectiveOpaqueCloudiness(params)
 		val celestialCenterX = w * celestialXFraction(params)
-		val celestialCenterY = h * celestialYFraction(params)
+		val celestialHeight = celestialYFraction(params, w, h)
+		val celestialCenterY = h * celestialHeight
 		val precipKey = params.precipitation?.let { "${it.kind}-${(it.severity * 100f).toInt()}" } ?: "dry"
 
 		// Wind and cloud rendering are foreground concerns: they do not change cached tile pixels, so a refresh must not discard them.
@@ -429,7 +430,7 @@ class SceneRenderer private constructor(
 		drawCirrus(canvas, w, h, params, timeSeconds)
 
 		if (showsBirds(params)) {
-			drawBirds(canvas, w, h, timeSeconds, params)
+			drawBirds(canvas, w, h, timeSeconds, params, celestialHeight)
 		}
 
 		drawLowCloudDecks(canvas, w, h, params, timeSeconds, observedCover, renderedCover)
@@ -662,7 +663,7 @@ class SceneRenderer private constructor(
 			val glow = sunColor(params.dayPhase, SunColorPreset.NATURAL)
 			if (!params.sunVisible || params.sunStyle != SunStyle.EDGE_RAYS) {
 				val centerX = width * celestialXFraction(params)
-				val centerY = height * celestialYFraction(params)
+				val centerY = height * celestialYFraction(params, width, height)
 				val radius = min(width, height) * TWILIGHT_SKY_GLOW_RADIUS
 
 				paint.shader = RadialGradient(
@@ -2163,7 +2164,7 @@ class SceneRenderer private constructor(
 	 * The shared animation clock drives both natural and explicit appearance intervals without background timers.
 	 * Drawn behind the cloud sheets for depth.
 	 */
-	private fun drawBirds(canvas: Canvas, width: Float, height: Float, timeSeconds: Float, params: SceneParams) {
+	private fun drawBirds(canvas: Canvas, width: Float, height: Float, timeSeconds: Float, params: SceneParams, sunHeight: Float) {
 		if (!birdFrame.sample(timeSeconds, params.birdFlockSize, params.birdAppearanceInterval)) {
 			return
 		}
@@ -2172,7 +2173,6 @@ class SceneRenderer private constructor(
 		val direction = birdFrame.direction
 		val flockSize = birdFrame.flockSize
 		val originalY = height * birdFrame.heightFraction
-		val sunHeight = celestialYFraction(params)
 		val visibility = if (params.sunVisible && params.sunStyle != SunStyle.EDGE_RAYS) {
 			sunVisibility(params.dayPhase, params.celestialProgress)
 		} else {
@@ -2401,7 +2401,7 @@ class SceneRenderer private constructor(
 			canvas,
 			atmosphere,
 			width * celestialXFraction(params),
-			height * celestialYFraction(params),
+			height * celestialYFraction(params, width, height),
 			min(width, height) * SUN_RADIUS_FRACTION * params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive) * SUN_CUMULUS_VEIL_REACH,
 			veilAlpha
 		)
@@ -4796,8 +4796,8 @@ private fun unlerp(from: Float, to: Float, value: Float) = ((value - from) / (to
  * Where the sun/moon hangs, as a fraction of screen height.
  * Dawn starts in the lower horizon band and dusk returns there; daylight still sweeps a shallow parabola whose endpoints meet the twilight arc exactly.
  */
-internal fun celestialHeightFraction(dayPhase: DayPhase, progress: Float) = when (dayPhase) {
-	DayPhase.DAY -> 0.26f - 0.14f * (4f * progress * (1f - progress))
+internal fun celestialHeightFraction(dayPhase: DayPhase, progress: Float, clearance: Float = 0f) = when (dayPhase) {
+	DayPhase.DAY -> 0.26f - minOf(0.14f, 0.26f - clearance) * (4f * progress * (1f - progress))
 	DayPhase.DAWN -> lerp(TWILIGHT_HORIZON_HEIGHT_FRACTION, 0.26f, progress)
 	DayPhase.DUSK -> lerp(0.26f, TWILIGHT_HORIZON_HEIGHT_FRACTION, progress)
 	DayPhase.NIGHT -> 0.24f
