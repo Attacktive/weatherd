@@ -45,7 +45,15 @@ class CelestialArcGeometryTest {
 		assertEquals(celestialXFraction(dayEnd), celestialXFraction(duskStart), 0.0001f)
 		assertEquals(celestialYFraction(dayEnd), celestialYFraction(duskStart), 0.0001f)
 		assertTrue(celestialXFraction(duskStart) < celestialXFraction(duskEnd))
-		assertTrue(celestialYFraction(dayMiddle) < celestialYFraction(dayStart))
+	}
+
+	@Test
+	fun sunPeaksAtTheSameHeightOnBothPathsWithoutMovingTwilightJoins() {
+		for (enabled in listOf(false, true)) {
+			assertEquals(0.26f, celestialYFraction(params(DayPhase.DAY, 0f, enabled)), 0.0001f)
+			assertEquals(0.12f, celestialYFraction(params(DayPhase.DAY, 0.5f, enabled)), 0.0001f)
+			assertEquals(0.26f, celestialYFraction(params(DayPhase.DAY, 1f, enabled)), 0.0001f)
+		}
 	}
 
 	@Test

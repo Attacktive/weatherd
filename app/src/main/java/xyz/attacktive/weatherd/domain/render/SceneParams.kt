@@ -41,7 +41,7 @@ private val DEFAULT_CUSTOM_SKY_GRADIENT = CustomSkyGradient()
 
 /**
  * Everything the renderer needs, as orthogonal features rather than a scene taxonomy: lighting phase, continuous cloud cover, fog, what precipitates (if anything), lightning, wind, and the day-quantized synodic moon phase (0 = new, 0.5 = full — the default keeps previews and fallbacks on a full moon).
- * [celestialProgress] eases the sun/moon along its arc through the current phase; the midpoint default reproduces the old fixed heights.
+ * [celestialProgress] eases the sun/moon along its arc through the current phase.
  * [backdropScene] is the user's horizon scenery choice — a setting, not weather, so it defaults to the bare sky.
  * [treesEnabled] adds optional foreground trees independently of the selected backdrop; [treeStyle] chooses their morphology, while [treeSeason] optionally recolors their foliage.
  * [photoRevision] counts changes to the user's stored photos, which are otherwise invisible to these params: picking a new photo for a bucket that already had one leaves every other field identical, and the wallpaper's backdrop cache would go on drawing the old one until the next phase flip.

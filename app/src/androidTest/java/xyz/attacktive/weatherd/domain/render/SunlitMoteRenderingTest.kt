@@ -67,6 +67,7 @@ class SunlitMoteRenderingTest {
 		val scene = createBitmap(360, 780)
 		val unoccluded = createBitmap(360, 780)
 		val layer = SunlitMoteLayer()
+		val sunY = clouds.height * celestialYFraction(params)
 		var unoccludedContrast = 0L
 		var samples = 0
 		var totalContrast = 0L
@@ -75,8 +76,9 @@ class SunlitMoteRenderingTest {
 			for (second in 0..360 step 15) {
 				clouds.eraseColor(Color.TRANSPARENT)
 				renderer.renderForeground(Canvas(clouds), 360, 780, params.copy(sunVisible = false), second.toFloat())
-				maximumSourceOpacity = maxOf(maximumSourceOpacity, Color.alpha(clouds.getPixel(259, 133)))
-				if (Color.alpha(clouds.getPixel(259, 133)) < 180) {
+				val sourceOpacity = Color.alpha(clouds.getPixel(259, sunY.roundToInt()))
+				maximumSourceOpacity = maxOf(maximumSourceOpacity, sourceOpacity)
+				if (sourceOpacity < 180) {
 					continue
 				}
 
@@ -85,8 +87,8 @@ class SunlitMoteRenderingTest {
 				renderer.renderForeground(canvas, 360, 780, params, second.toFloat())
 				val unoccludedCanvas = Canvas(unoccluded)
 				renderer.renderBackdrop(unoccludedCanvas, 360, 780, params)
-				layer.draw(unoccludedCanvas, 360f, 259.2f, 132.6f, 38.88f, second.toFloat(), sunlitMoteStrength(params))
-				field.update(360f, 259.2f, 132.6f, 38.88f, second.toFloat())
+				layer.draw(unoccludedCanvas, 360f, 259.2f, sunY, 38.88f, second.toFloat(), sunlitMoteStrength(params))
+				field.update(360f, 259.2f, sunY, 38.88f, second.toFloat())
 				for (index in field.x.indices) {
 					val x = field.x[index].roundToInt()
 					val y = field.y[index].roundToInt()

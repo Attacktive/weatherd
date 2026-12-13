@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.domain.render
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -58,8 +59,10 @@ class SunbeamRenderingTest {
 			try {
 				assertTrue("Through clouds must not add rays to a clear sky: $style", off.sameAs(through))
 				assertTrue("Clear skies too must add light below the sun: $style", beamEnergy(clear, off) > 0L)
-				assertTrue("Off must retain the solar core: $style", Color.alpha(off.getPixel(259, 133)) >= 245)
-				assertTrue("Beams must not alter the solar core: $style", off.getPixel(259, 133) == clear.getPixel(259, 133))
+
+				val sunY = (off.height * celestialYFraction(params)).roundToInt()
+				assertTrue("Off must retain the solar core: $style", Color.alpha(off.getPixel(259, sunY)) >= 245)
+				assertTrue("Beams must not alter the solar core: $style", off.getPixel(259, sunY) == clear.getPixel(259, sunY))
 			} finally {
 				off.recycle()
 				through.recycle()
@@ -86,7 +89,7 @@ class SunbeamRenderingTest {
 
 	@Test
 	fun partialCloudOpeningsProduceLightAndRespondToCloudMovement() {
-		val params = clearParams().copy(cloudiness = 0.7f)
+		val params = clearParams().copy(cloudiness = 0.7f, celestialProgress = 0.2f)
 		val active = render(params, time = 190f)
 		val off = render(params.copy(sunbeamMode = SunbeamMode.OFF), time = 190f)
 		val moved = render(params, time = 210f)
@@ -94,8 +97,8 @@ class SunbeamRenderingTest {
 		val clouds = render(params.copy(sunVisible = false), time = 190f)
 		val movedClouds = render(params.copy(sunVisible = false), time = 210f)
 		try {
-			val firstSource = sourceOpacityRange(clouds)
-			val movedSource = sourceOpacityRange(movedClouds)
+			val firstSource = sourceOpacityRange(clouds, params)
+			val movedSource = sourceOpacityRange(movedClouds, params)
 			assertTrue("Both solar sources must contain cloud and an opening: first=$firstSource moved=$movedSource", firstSource.first == 0 && firstSource.last > 0 && movedSource.first == 0 && movedSource.last > 0)
 
 			val firstEnergy = beamEnergy(active, off)
@@ -114,12 +117,12 @@ class SunbeamRenderingTest {
 
 	@Test
 	fun passingCloudEdgesDoNotIgniteShaftsInASingleFrame() {
-		val params = clearParams().copy(cloudiness = 0.7f)
+		val params = clearParams().copy(cloudiness = 0.7f, celestialProgress = 0.2f)
 		val initialClouds = render(params.copy(sunVisible = false), time = 180f)
 		val finalClouds = render(params.copy(sunVisible = false), time = 200f)
 		try {
-			val initialSource = sourceOpacityRange(initialClouds)
-			val finalSource = sourceOpacityRange(finalClouds)
+			val initialSource = sourceOpacityRange(initialClouds, params)
+			val finalSource = sourceOpacityRange(finalClouds, params)
 			assertTrue("A cloud edge must pass the solar source: initial=$initialSource final=$finalSource", initialSource.first == 0 && finalSource.first == 0 && finalSource.last > 0 && initialSource != finalSource)
 			assertTrue("The passing cloud must move during the measured interval", !initialClouds.sameAs(finalClouds))
 		} finally {
@@ -331,7 +334,7 @@ class SunbeamRenderingTest {
 		var emptyFrames = 0
 		for (second in 0..360 step 15) {
 			val clouds = render(params.copy(sunVisible = false), renderer = shared, time = second.toFloat())
-			val empty = sourceOpacityRange(clouds).last <= 3
+			val empty = sourceOpacityRange(clouds, params).last <= 3
 			clouds.recycle()
 			if (empty) {
 				emptyFrames++
@@ -349,10 +352,11 @@ class SunbeamRenderingTest {
 		assertTrue("The fixture must include an unobstructed solar patch", emptyFrames > 0)
 	}
 
-	private fun sourceOpacityRange(bitmap: Bitmap): IntRange {
+	private fun sourceOpacityRange(bitmap: Bitmap, params: SceneParams): IntRange {
 		var minimum = 255
 		var maximum = 0
-		for (y in 119..147 step 3) {
+		val sunY = (bitmap.height * celestialYFraction(params)).roundToInt()
+		for (y in sunY - 14..sunY + 14 step 3) {
 			for (x in 208..310 step 3) {
 				val alpha = Color.alpha(bitmap.getPixel(x, y))
 				minimum = minOf(minimum, alpha)

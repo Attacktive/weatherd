@@ -4797,7 +4797,7 @@ private fun unlerp(from: Float, to: Float, value: Float) = ((value - from) / (to
  * Dawn starts in the lower horizon band and dusk returns there; daylight still sweeps a shallow parabola whose endpoints meet the twilight arc exactly.
  */
 internal fun celestialHeightFraction(dayPhase: DayPhase, progress: Float) = when (dayPhase) {
-	DayPhase.DAY -> 0.26f - 0.09f * (4f * progress * (1f - progress))
+	DayPhase.DAY -> 0.26f - 0.14f * (4f * progress * (1f - progress))
 	DayPhase.DAWN -> lerp(TWILIGHT_HORIZON_HEIGHT_FRACTION, 0.26f, progress)
 	DayPhase.DUSK -> lerp(0.26f, TWILIGHT_HORIZON_HEIGHT_FRACTION, progress)
 	DayPhase.NIGHT -> 0.24f

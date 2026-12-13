@@ -260,9 +260,9 @@ class SunRenderingTest {
 
 	@Test
 	fun cloudsAttenuateTheSunAndAvoidSaturatedYellowSlices() {
-		val params = clearParams(cloudiness = 0.5f, cloudScale = 1.4f)
+		val params = clearParams(cloudiness = 0.5f, cloudScale = 1.4f, celestialProgress = 0.2f)
 		val renderer = SceneRenderer(resources, epochDay = 20_000L).apply { prewarmCloudTextures() }
-		val clear = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams(), renderer = renderer)
+		val clear = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams(celestialProgress = params.celestialProgress), renderer = renderer)
 		val cloudy = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params, renderer = renderer)
 		val cloudOnly = renderForeground(
 			PORTRAIT_WIDTH,
@@ -272,7 +272,7 @@ class SunRenderingTest {
 		)
 
 		try {
-			val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
+			val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params.dayPhase, params.celestialProgress)
 			val span = minOf(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
 			val coreDifference = averageColorDistance(clear, cloudy, center, span * CORE_SAMPLE_RADIUS_FRACTION)
 			val (inducedWarmth, obscuredPixels) = warmestCloudInducedAnnulusPixel(clear, cloudy, cloudOnly, center, span * EDGE_INNER_RADIUS_FRACTION, span * EDGE_OUTER_RADIUS_FRACTION)
@@ -291,7 +291,7 @@ class SunRenderingTest {
 	fun rearBankAttenuatesLensFlareThroughTheRightEndpoint() {
 		val renderer = SceneRenderer(resources, epochDay = 20_000L)
 		renderer.prewarmCloudTextures()
-		val params = clearParams(cloudiness = 0.75f).copy(
+		val params = clearParams(cloudiness = 0.75f, celestialProgress = 0.2f).copy(
 			cloudLayers = SceneCloudLayers(low = 0.75f, mid = 0f, high = 0f),
 			sunHorizontalPosition = 1f,
 			birdFlockSize = BirdFlockSize.OFF,
@@ -300,7 +300,7 @@ class SunRenderingTest {
 
 		val partly = params.copy(cloudiness = 0.7f, cloudLayers = SceneCloudLayers(low = 0.7f, mid = 0f, high = 0f))
 		val x = PORTRAIT_WIDTH - 1
-		val y = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY).y
+		val y = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params.dayPhase, params.celestialProgress).y
 		val foreground = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, partly.copy(sunVisible = false), renderer = renderer)
 		val rear = createBitmap(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
 		try {
@@ -742,7 +742,6 @@ class SunRenderingTest {
 		const val TIME_SECONDS = 17f
 		const val SUNSET_FADE_START = 0.15f
 		const val CELESTIAL_X_FRACTION = 0.72f
-		const val MIDDAY_HEIGHT_FRACTION = 0.17f
 		const val DAWN_DUSK_MIDPOINT_HEIGHT_FRACTION = 0.34f
 		const val NIGHT_HEIGHT_FRACTION = 0.24f
 		const val SHOULDER_SAMPLE_FRACTION = 0.024f

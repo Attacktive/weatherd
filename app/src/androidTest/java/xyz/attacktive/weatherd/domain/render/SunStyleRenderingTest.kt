@@ -28,6 +28,7 @@ import xyz.attacktive.weatherd.domain.model.SunStyle
 @RunWith(AndroidJUnit4::class)
 class SunStyleRenderingTest {
 	private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+	private val middayHeight = celestialHeightFraction(DayPhase.DAY, 0.5f)
 
 	@Test
 	fun starburstHasItsOwnWhiteCoreInBothOrientations() {
@@ -41,7 +42,7 @@ class SunStyleRenderingTest {
 				assertFalse("Starburst must have distinct artwork from Classic", starburst.sameAs(classic))
 				assertFalse("Starburst must have distinct artwork from Radiant", starburst.sameAs(radiant))
 				assertTrue("The white core must stay on the solar x coordinate", abs(core.centerX - width * 0.72f) <= 2f)
-				assertTrue("The white core must stay on the solar y coordinate", abs(core.centerY - height * 0.17f) <= 2f)
+				assertTrue("The white core must stay on the solar y coordinate", abs(core.centerY - height * middayHeight) <= 2f)
 			} finally {
 				classic.recycle()
 				radiant.recycle()
@@ -156,7 +157,7 @@ class SunStyleRenderingTest {
 			val classicCore = whiteCoreBounds(classic)
 			val radiantCore = whiteCoreBounds(radiant)
 			val expectedX = width * 0.72f
-			val expectedY = height * 0.17f
+			val expectedY = height * middayHeight
 
 			assertTrue("Radiant must have a compact bright solar core", radiantCore.width > 0 && radiantCore.height > 0)
 			assertTrue("The off-center source core must land at the solar x coordinate", abs(radiantCore.centerX - expectedX) <= 2f)
@@ -250,7 +251,7 @@ class SunStyleRenderingTest {
 		renderer.prewarmSunTexture(SunStyle.STARBURST, softYellow)
 
 		val x = (WIDTH * 0.72f).roundToInt()
-		val y = (HEIGHT * 0.17f).roundToInt()
+		val y = (HEIGHT * middayHeight).roundToInt()
 		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style)
 			val golden = render(params.copy(sunColorPreset = SunColorPreset.GOLDEN), renderer)
@@ -284,7 +285,7 @@ class SunStyleRenderingTest {
 		for (style in listOf(SunStyle.CLASSIC, SunStyle.RADIANT)) {
 			val bitmap = render(clearParams().copy(sunStyle = style, sunColorPreset = SunColorPreset.ORANGE))
 			try {
-				val pixel = bitmap.getPixel((WIDTH * 0.72f).roundToInt(), (HEIGHT * 0.17f).roundToInt())
+				val pixel = bitmap.getPixel((WIDTH * 0.72f).roundToInt(), (HEIGHT * middayHeight).roundToInt())
 				assertTrue("$style must retain its existing warm Orange core", Color.red(pixel) - Color.blue(pixel) >= 35 && Color.green(pixel) - Color.blue(pixel) >= 15)
 			} finally {
 				bitmap.recycle()
@@ -297,7 +298,7 @@ class SunStyleRenderingTest {
 		val bitmap = render(clearParams().copy(sunColorPreset = SunColorPreset.ORANGE))
 		try {
 			val x = (WIDTH * 0.72f).roundToInt()
-			val y = (HEIGHT * 0.17f).roundToInt()
+			val y = (HEIGHT * middayHeight).roundToInt()
 			val core = bitmap.getPixel(x, y)
 			val shoulder = bitmap.getPixel(x, y + 8)
 			val coreLight = Color.green(core) + Color.blue(core)
@@ -396,7 +397,8 @@ class SunStyleRenderingTest {
 		try {
 			// The rainbow crosses below and to the right of the Sun; the reflections trail down and left.
 			val arcXs = 260..320
-			val arcYs = 225..254
+			val sunY = (HEIGHT * middayHeight).roundToInt()
+			val arcYs = sunY + 92..sunY + 121
 			assertTrue("Lens flare must add the Soft glow rainbow", arcYs.any { y -> arcXs.any { x -> withoutFlare.getPixel(x, y) != withFlare.getPixel(x, y) } })
 			assertTrue("Rainbow size must change the Soft glow arc", arcYs.any { y -> arcXs.any { x -> withFlare.getPixel(x, y) != largerRainbow.getPixel(x, y) } })
 
@@ -510,7 +512,7 @@ class SunStyleRenderingTest {
 			val span = minOf(width, height)
 			val centerX = width * 0.72f
 			// The submitted sheet's top border lands here at the default core-matched size.
-			val top = (height * 0.17f - span * 0.109f).roundToInt()
+			val top = (height * middayHeight - span * 0.109f).roundToInt()
 			val left = (centerX - span * 0.06f).roundToInt()
 			val right = (centerX + span * 0.06f).roundToInt()
 
@@ -530,7 +532,7 @@ class SunStyleRenderingTest {
 	fun radiantOuterHazeAndBakedTailStaySubtleWithoutDimmingTheCore() {
 		val bitmap = render(clearParams().copy(sunStyle = SunStyle.RADIANT))
 		val centerX = WIDTH * 0.72f
-		val centerY = HEIGHT * 0.17f
+		val centerY = HEIGHT * middayHeight
 		val outerHazeX = (centerX + WIDTH * 0.08f).roundToInt()
 		val tailX = (centerX + WIDTH * 0.07f).roundToInt()
 		val tailY = (centerY + WIDTH * 0.135f).roundToInt()
@@ -572,7 +574,7 @@ class SunStyleRenderingTest {
 
 	private fun assertFixedSolarCore(reference: Bitmap, frame: Bitmap, radius: Float) {
 		val centerX = WIDTH * 0.5f
-		val centerY = HEIGHT * 0.17f
+		val centerY = HEIGHT * middayHeight
 		assertTrue("The stationary white core must be visible", Color.alpha(reference.getPixel(centerX.toInt(), centerY.toInt())) >= 245)
 		for (y in (centerY - radius).toInt()..(centerY + radius).toInt()) {
 			for (x in (centerX - radius).toInt()..(centerX + radius).toInt()) {
@@ -596,7 +598,7 @@ class SunStyleRenderingTest {
 		fun alphaAt(bitmap: Bitmap, degrees: Int): Int {
 			val angle = Math.toRadians(degrees.toDouble())
 			val x = (WIDTH * 0.5 + radius * cos(angle)).roundToInt()
-			val y = (HEIGHT * 0.17 + radius * sin(angle)).roundToInt()
+			val y = (HEIGHT * middayHeight + radius * sin(angle)).roundToInt()
 
 			return Color.alpha(bitmap.getPixel(x, y))
 		}

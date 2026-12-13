@@ -36,7 +36,9 @@ class SunEdgeRayRenderingTest {
 				assertTrue("Dusk must enter from the upper right", duskRight > 25 && duskRight > brightestAtTop(dusk, 0, quarter) + 20)
 				assertTrue("Morning and noon must have visible top-edge rays", brightestAtTop(morning, quarter, width - quarter) > 25 && brightestAtTop(noon, quarter, width - quarter) > 25)
 				assertTrue("The midday fan must be wider than the morning fan", litSpan(noon) > litSpan(morning) + width / 12)
-				assertTrue("The old Sun center must not contain a bright opaque core", Color.alpha(noon.getPixel((width * 0.72f).toInt(), (height * 0.17f).toInt())) < 140)
+
+				val discY = (height * celestialHeightFraction(DayPhase.DAY, 0.5f)).toInt()
+				assertTrue("The Sun disc position must not contain a bright opaque core", Color.alpha(noon.getPixel((width * 0.72f).toInt(), discY)) < 140)
 			} finally {
 				dawn.recycle()
 				morning.recycle()
