@@ -552,7 +552,7 @@ class SettingsNavigationTest {
 
 		val original = repository.settings.first()
 		try {
-			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.LensFlareEnabled(true), SettingsMutation.RainbowSize(1f)))
+			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunStyle(SunStyle.SOFT_GLOW), SettingsMutation.LensFlareEnabled(true), SettingsMutation.RainbowSize(1f)))
 			clickText(R.string.appearance_category_sun)
 			waitUntil("Sun detail") { !isVisible(R.string.settings_tab_weather) }
 
@@ -593,7 +593,7 @@ class SettingsNavigationTest {
 
 			scrollToRainbowSize(60)
 		} finally {
-			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.LensFlareEnabled(original.lensFlareEnabled), SettingsMutation.RainbowSize(original.rainbowSizeScale)))
+			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunStyle(original.sunStyle), SettingsMutation.LensFlareEnabled(original.lensFlareEnabled), SettingsMutation.RainbowSize(original.rainbowSizeScale)))
 		}
 	}
 

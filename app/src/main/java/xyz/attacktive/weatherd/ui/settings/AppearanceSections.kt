@@ -508,7 +508,7 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 					onToggle = { onSave(settings.copy(lensFlareEnabled = it)) }
 				)
 
-				AnimatedVisibility(visible = settings.lensFlareEnabled && settings.sunStyle != SunStyle.SOFT_GLOW) {
+				AnimatedVisibility(visible = settings.lensFlareEnabled) {
 					Column {
 						Spacer(modifier = Modifier.height(12.dp))
 

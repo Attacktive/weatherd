@@ -386,23 +386,25 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
-	fun softGlowKeepsReflectionsWithoutDrawingTheRainbowArc() {
+	fun softGlowLensFlareDrawsAScalableRainbowAndSoftReflections() {
 		val renderer = renderer()
 		val params = clearParams().copy(sunStyle = SunStyle.SOFT_GLOW, sunbeamMode = SunbeamMode.OFF, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)
 		val withoutFlare = render(params, renderer)
 		val withFlare = render(params.copy(lensFlareEnabled = true), renderer)
 		val largerRainbow = render(params.copy(lensFlareEnabled = true, rainbowSizeScale = 1.4f), renderer)
 		val classic = render(params.copy(sunStyle = SunStyle.CLASSIC), renderer)
-		val classicWithFlare = render(params.copy(sunStyle = SunStyle.CLASSIC, lensFlareEnabled = true), renderer)
-		val classicWithSmallerArc = render(params.copy(sunStyle = SunStyle.CLASSIC, lensFlareEnabled = true, rainbowSizeScale = 0.6f), renderer)
 		try {
 			// The rainbow crosses below and to the right of the Sun; the reflections trail down and left.
 			val arcXs = 260..320
 			val arcYs = 225..254
-			assertTrue("Changing Classic's arc size must change pixels in this region", arcYs.any { y -> arcXs.any { x -> classicWithFlare.getPixel(x, y) != classicWithSmallerArc.getPixel(x, y) } })
-			assertTrue("Soft glow must leave the arc region unchanged", arcYs.all { y -> arcXs.all { x -> withoutFlare.getPixel(x, y) == withFlare.getPixel(x, y) } })
-			assertTrue("Lens flare must brighten the reflection region", (218..235).any { y -> (224..239).any { x -> Color.alpha(withFlare.getPixel(x, y)) > Color.alpha(withoutFlare.getPixel(x, y)) } })
-			assertTrue("The Rainbow size preference must not change Soft glow reflections", withFlare.sameAs(largerRainbow))
+			assertTrue("Lens flare must add the Soft glow rainbow", arcYs.any { y -> arcXs.any { x -> withoutFlare.getPixel(x, y) != withFlare.getPixel(x, y) } })
+			assertTrue("Rainbow size must change the Soft glow arc", arcYs.any { y -> arcXs.any { x -> withFlare.getPixel(x, y) != largerRainbow.getPixel(x, y) } })
+
+			// The reflection near the optical center lies beyond even the 140% arc.
+			val reflectionXs = 175..191
+			val reflectionYs = 372..388
+			assertTrue("Lens flare must brighten the reflection region", reflectionYs.any { y -> reflectionXs.any { x -> Color.alpha(withFlare.getPixel(x, y)) > Color.alpha(withoutFlare.getPixel(x, y)) } })
+			assertTrue("Rainbow size must not change Soft glow reflections", reflectionYs.all { y -> reflectionXs.all { x -> withFlare.getPixel(x, y) == largerRainbow.getPixel(x, y) } })
 			assertFalse("Soft glow must remain distinct from Classic with Lens flare off", withoutFlare.sameAs(classic))
 
 			if (InstrumentationRegistry.getArguments().getString("softGlowEvidence") == "true") {
@@ -425,8 +427,6 @@ class SunStyleRenderingTest {
 			withFlare.recycle()
 			largerRainbow.recycle()
 			classic.recycle()
-			classicWithFlare.recycle()
-			classicWithSmallerArc.recycle()
 		}
 	}
 
