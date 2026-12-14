@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -85,6 +86,8 @@ import xyz.attacktive.weatherd.service.wallpaperAnimationActive
 import xyz.attacktive.weatherd.ui.rememberControlledSliderState
 import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 
+private const val KO_FI_URL = "https://ko-fi.com/attacktive"
+
 /**
  * A live preview of the current scene — the same renderer and weather source the wallpaper uses, including the persisted scene-simulator override.
  * Refreshes weather on resume, reacts to shared scene-input changes immediately, and advances clock-derived lighting once a second.
@@ -93,8 +96,6 @@ import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 @Composable
 internal fun HomeScreen(
 	onNavigateToSettings: () -> Unit,
-	coffeeCheckoutState: CoffeeCheckoutState = CoffeeCheckoutState.Unavailable,
-	onBuyCoffee: () -> Unit = {},
 	viewModel: HomeViewModel = hiltViewModel()
 ) {
 	val context = LocalContext.current
@@ -351,8 +352,6 @@ internal fun HomeScreen(
 
 		PreviewActions(
 			controlsVisible = controlsVisible,
-			coffeeCheckoutState = coffeeCheckoutState,
-			onBuyCoffee = onBuyCoffee,
 			onNavigateToSettings = onNavigateToSettings
 		) {
 			TextButton(onClick = { context.startActivity(Intent(context, WeatherOverrideActivity::class.java)) }) {
@@ -402,8 +401,6 @@ internal fun HomeScreen(
 @Composable
 private fun BoxScope.PreviewActions(
 	controlsVisible: Boolean,
-	coffeeCheckoutState: CoffeeCheckoutState,
-	onBuyCoffee: () -> Unit,
 	onNavigateToSettings: () -> Unit,
 	bottomContent: @Composable ColumnScope.() -> Unit
 ) {
@@ -413,14 +410,10 @@ private fun BoxScope.PreviewActions(
 			.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
 			.padding(top = 16.dp, end = 4.dp)
 	) {
-		if (controlsVisible && coffeeCheckoutState != CoffeeCheckoutState.Unavailable) {
-			val coffeeEnabled = coffeeCheckoutState is CoffeeCheckoutState.Available
-			IconButton(onClick = onBuyCoffee, enabled = coffeeEnabled) {
-				Icon(
-					imageVector = Icons.Filled.LocalCafe,
-					contentDescription = stringResource(R.string.content_description_buy_coffee),
-					tint = if (coffeeEnabled) Color.White else Color.White.copy(alpha = 0.38f)
-				)
+		if (controlsVisible) {
+			val context = LocalContext.current
+			IconButton(onClick = { openCoffeeLink(context) }) {
+				Icon(Icons.Filled.LocalCafe, contentDescription = stringResource(R.string.content_description_buy_coffee), tint = Color.White)
 			}
 		}
 
@@ -518,6 +511,16 @@ private fun DebugCycleRow(label: String, onPrevious: () -> Unit, onNext: () -> U
 		)
 
 		TextButton(onClick = onNext) { Text(">", color = Color.White) }
+	}
+}
+
+private fun openCoffeeLink(context: Context) {
+	try {
+		context.startActivity(Intent(Intent.ACTION_VIEW, KO_FI_URL.toUri()))
+	} catch (_: ActivityNotFoundException) {
+		Toast.makeText(context, R.string.coffee_link_unavailable, Toast.LENGTH_SHORT).show()
+	} catch (_: SecurityException) {
+		Toast.makeText(context, R.string.coffee_link_unavailable, Toast.LENGTH_SHORT).show()
 	}
 }
 

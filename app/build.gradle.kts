@@ -189,7 +189,6 @@ dependencies {
 	implementation(libs.androidx.activity.compose)
 	implementation(libs.androidx.exifinterface)
 	implementation(libs.androidx.work.runtime.ktx)
-	implementation(libs.play.billing.ktx)
 
 	testImplementation(libs.junit)
 	testImplementation(libs.kotlinx.coroutines.test)
