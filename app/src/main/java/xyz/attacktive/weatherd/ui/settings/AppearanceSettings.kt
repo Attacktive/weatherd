@@ -99,7 +99,7 @@ private fun appearanceSummary(category: AppearanceCategory, settings: AppSetting
 	AppearanceCategory.SCENERY -> stringResource(
 		R.string.appearance_summary_scenery,
 		formatBackdrop(settings.backdropScene),
-		if (settings.backdropScene.ownsTrees) {
+		if (settings.backdropScene.ownsTrees || settings.grassEnabled) {
 			formatTreeSeason(settings.treeSeason)
 		} else {
 			stringResource(if (settings.treesEnabled) { R.string.appearance_summary_trees_on } else { R.string.appearance_summary_trees_off })
@@ -174,7 +174,13 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 	}
 
 	Spacer(modifier = Modifier.height(24.dp))
-	TreesSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
+	VegetationSection(
+		settings = settings,
+		defaults = viewModel.defaults,
+		onSave = onSave,
+		onGrassHeight = viewModel::setGrassHeightScale,
+		onGrassDensity = viewModel::setGrassDensityScale
+	)
 
 	if (settings.backdropScene.supportsCountrysideSmoke) {
 		Spacer(modifier = Modifier.height(24.dp))

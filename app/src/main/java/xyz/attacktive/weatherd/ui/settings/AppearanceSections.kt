@@ -71,6 +71,8 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.GRASS_DENSITY_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.GRASS_HEIGHT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.INTENSITY_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.MOON_OPACITY_RANGE
@@ -994,10 +996,12 @@ private fun PhotoBucketPreview(thumbnail: Bitmap?) = if (thumbnail != null) {
 }
 
 @Composable
-internal fun TreesSection(
+internal fun VegetationSection(
 	settings: AppSettings,
 	defaults: AppSettings,
-	onSave: (AppSettings) -> Unit
+	onSave: (AppSettings) -> Unit,
+	onGrassHeight: (Float) -> Unit,
+	onGrassDensity: (Float) -> Unit
 ) {
 	val ownsTrees = settings.backdropScene.ownsTrees
 	val subtitle = when (settings.backdropScene) {
@@ -1021,10 +1025,44 @@ internal fun TreesSection(
 		}
 	}
 
-	AnimatedVisibility(visible = settings.treesEnabled || ownsTrees) {
+	Spacer(modifier = Modifier.height(24.dp))
+	ToggleSetting(
+		label = stringResource(R.string.label_grass),
+		subtitle = stringResource(R.string.subtitle_grass),
+		checked = settings.grassEnabled,
+		onToggle = { onSave(settings.copy(grassEnabled = it)) }
+	)
+
+	AnimatedVisibility(visible = settings.grassEnabled) {
 		Column {
 			Spacer(modifier = Modifier.height(16.dp))
-			TreeSeasonPicker(settings = settings, defaults = defaults, onSave = onSave)
+			PercentageSlider(
+				label = R.string.label_grass_height,
+				value = settings.grassHeightScale,
+				defaultValue = defaults.grassHeightScale,
+				valueRange = GRASS_HEIGHT_SCALE_RANGE,
+				lowLabel = R.string.grass_shorter,
+				highLabel = R.string.grass_taller,
+				onCommit = onGrassHeight
+			)
+
+			Spacer(modifier = Modifier.height(16.dp))
+			PercentageSlider(
+				label = R.string.label_grass_density,
+				value = settings.grassDensityScale,
+				defaultValue = defaults.grassDensityScale,
+				valueRange = GRASS_DENSITY_SCALE_RANGE,
+				lowLabel = R.string.grass_sparser,
+				highLabel = R.string.grass_denser,
+				onCommit = onGrassDensity
+			)
+		}
+	}
+
+	AnimatedVisibility(visible = settings.treesEnabled || ownsTrees || settings.grassEnabled) {
+		Column {
+			Spacer(modifier = Modifier.height(24.dp))
+			SeasonPicker(settings = settings, defaults = defaults, onSave = onSave)
 
 			if (ownsTrees) {
 				HintText(stringResource(if (settings.backdropScene == BackdropScene.LONE_TREE) { R.string.hint_lone_tree_season } else { R.string.hint_treescape_season }))
@@ -1077,7 +1115,7 @@ private fun TreeStylePicker(settings: AppSettings, defaults: AppSettings, onSave
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TreeSeasonPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+private fun SeasonPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
 
 	ResettableSectionLabel(

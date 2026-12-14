@@ -63,6 +63,9 @@ data class AppSettings(
 	val glassDropletsEnabled: Boolean = false,
 	val frostOnGlassEnabled: Boolean = false,
 	val treesEnabled: Boolean = false,
+	val grassEnabled: Boolean = false,
+	val grassHeightScale: Float = 1f,
+	val grassDensityScale: Float = 1f,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.AUTO,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -92,6 +95,18 @@ val INTENSITY_SCALE_RANGE = 0.1f..2f
 
 /** Bounds for rendered cloud coverage, independent of cloud body size. */
 val CLOUD_COUNT_SCALE_RANGE = 0.5f..2f
+
+internal val GRASS_HEIGHT_SCALE_RANGE = 0.4f..1.3f
+internal val GRASS_DENSITY_SCALE_RANGE = 0.4f..1.8f
+
+internal fun normalizeGrassHeightScale(value: Float) = normalizeGrassScale(value, GRASS_HEIGHT_SCALE_RANGE)
+internal fun normalizeGrassDensityScale(value: Float) = normalizeGrassScale(value, GRASS_DENSITY_SCALE_RANGE)
+
+private fun normalizeGrassScale(value: Float, range: ClosedFloatingPointRange<Float>) = if (value.isFinite()) {
+	value.coerceIn(range.start, range.endInclusive)
+} else {
+	1f
+}
 
 /** Reset coordinate anchored to the historical fixed weather/location baselines. */
 const val DEFAULT_LABEL_VERTICAL_POSITION = 0.09f

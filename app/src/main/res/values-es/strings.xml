@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">Intervalo de actualización del tiempo</string>
 	<string name="section_frame_rate">Frecuencia de fotogramas de la animación</string>
 	<string name="section_backdrop">Paisaje de fondo</string>
+	<string name="label_grass">Hierba</string>
+	<string name="label_grass_height">Altura de la hierba · %1$d%%</string>
+	<string name="label_grass_density">Densidad de la hierba · %1$d%%</string>
+	<string name="grass_shorter">Más baja</string>
+	<string name="grass_taller">Más alta</string>
+	<string name="grass_sparser">Menos densa</string>
+	<string name="grass_denser">Más densa</string>
+	<string name="subtitle_grass">La hierba alta se mece con el viento delante de cualquier fondo.</string>
 	<string name="label_trees">Árboles</string>
 	<string name="subtitle_trees">Mostrar árboles en primer plano</string>
 	<string name="subtitle_trees_treescape">El paisaje arbolado incluye sus propios árboles.</string>

@@ -45,6 +45,8 @@ import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
@@ -316,6 +318,9 @@ class WeatherSceneProvider @Inject constructor(
 			glassDropletsEnabled = glassDropletsEnabled,
 			frostOnGlassEnabled = frostOnGlassEnabled,
 			treesEnabled = treesEnabled,
+			grassEnabled = grassEnabled,
+			grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
+			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			treeStyle = treeStyle,
 			treeSeason = effectiveTreeSeason,
 			labelVerticalPosition = labelVerticalPosition,
@@ -722,6 +727,9 @@ class WeatherSceneProvider @Inject constructor(
 			glassDropletsEnabled = glassDropletsEnabled,
 			frostOnGlassEnabled = frostOnGlassEnabled,
 			treesEnabled = treesEnabled,
+			grassEnabled = grassEnabled,
+			grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
+			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			treeStyle = treeStyle,
 			treeSeason = season,
 			labelVerticalPosition = labelVerticalPosition,
@@ -1039,6 +1047,9 @@ class WeatherSceneProvider @Inject constructor(
 			glassDropletsEnabled = glassDropletsEnabled,
 			frostOnGlassEnabled = frostOnGlassEnabled,
 			treesEnabled = treesEnabled,
+			grassEnabled = grassEnabled,
+			grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
+			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			treeStyle = treeStyle,
 			treeSeason = season,
 			labelVerticalPosition = labelVerticalPosition,

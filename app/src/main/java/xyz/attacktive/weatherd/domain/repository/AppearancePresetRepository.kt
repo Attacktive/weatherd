@@ -35,6 +35,8 @@ import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
@@ -230,6 +232,9 @@ private data class StoredSnapshot(
 	val birdFlockSize: String = BirdFlockSize.SMALL.name,
 	val birdAppearanceInterval: String = BirdAppearanceInterval.NATURAL.name,
 	val treesEnabled: Boolean = false,
+	val grassEnabled: Boolean = false,
+	val grassHeightScale: Float = 1f,
+	val grassDensityScale: Float = 1f,
 	val treeStyle: String = TreeStyle.EVERGREEN.name,
 	val treeSeason: String = TreeSeason.SPRING.name,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -278,6 +283,9 @@ private data class StoredSnapshot(
 		birdFlockSize = enumValue(birdFlockSize, BirdFlockSize.entries),
 		birdAppearanceInterval = enumValue(birdAppearanceInterval, BirdAppearanceInterval.entries),
 		treesEnabled = treesEnabled,
+		grassEnabled = grassEnabled,
+		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
+		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		treeStyle = enumValue(treeStyle, TreeStyle.entries),
 		treeSeason = enumValue(treeSeason, TreeSeason.entries),
 		labelVerticalPosition = labelVerticalPosition,
@@ -333,6 +341,9 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	birdFlockSize = birdFlockSize.name,
 	birdAppearanceInterval = birdAppearanceInterval.name,
 	treesEnabled = treesEnabled,
+	grassEnabled = grassEnabled,
+	grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
+	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 	treeStyle = treeStyle.name,
 	treeSeason = treeSeason.name,
 	labelVerticalPosition = labelVerticalPosition,
@@ -380,7 +391,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 32
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 34
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

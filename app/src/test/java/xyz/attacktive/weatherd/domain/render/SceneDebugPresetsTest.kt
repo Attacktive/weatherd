@@ -22,6 +22,17 @@ import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 class SceneDebugPresetsTest {
 	@Test
+	fun `simulated grass stays independent of the backdrop and foreground trees`() {
+		for (scene in BackdropScene.entries) {
+			val bare = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene)
+			val meadow = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene, grassEnabled = true, grassHeightScale = 0.4f, grassDensityScale = 1.8f)
+			assertFalse(bare.grassEnabled)
+			assertEquals(bare.copy(grassEnabled = true, grassHeightScale = 0.4f, grassDensityScale = 1.8f), meadow)
+			assertEquals(backdropSignature(bare), backdropSignature(meadow))
+		}
+	}
+
+	@Test
 	fun `simulator preserves an eligible smoke slot for daylight rendering`() {
 		val clear = SCENE_PRESETS.first { it.name == "CLEAR" }
 		val day = debugSceneParams(clear, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, countrysideSmokeSlotStartEpochSeconds = 100L)

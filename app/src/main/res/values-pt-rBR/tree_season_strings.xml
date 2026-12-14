@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="section_tree_season">Estação das árvores</string>
+	<string name="section_tree_season">Estação</string>
 	<string name="tree_season_auto">Automático</string>
 	<string name="tree_season_spring">Primavera</string>
 	<string name="tree_season_summer">Verão</string>

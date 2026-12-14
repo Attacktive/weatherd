@@ -31,6 +31,48 @@ class TreesSettingsRepositoryTest {
 	}
 
 	@Test
+	fun `grass survives a tree change and resets independently`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val original = repository.settings.first()
+		assertFalse(original.grassEnabled)
+
+		repository.update(settingsMutationsBetween(original, original.copy(grassEnabled = true)))
+		repository.update(listOf(SettingsMutation.TreesEnabled(true)))
+		val meadow = SettingsRepository(store).settings.first()
+		assertTrue(meadow.grassEnabled)
+		assertTrue(meadow.treesEnabled)
+
+		repository.save(meadow.copy(grassEnabled = false))
+		val forest = SettingsRepository(store).settings.first()
+		assertFalse(forest.grassEnabled)
+		assertTrue(forest.treesEnabled)
+	}
+
+	@Test
+	fun `stale grass slider edits preserve each other and survive disabling grass`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first().copy(grassEnabled = true)
+		repository.save(initial)
+		repository.update(settingsMutationsBetween(initial, initial.copy(grassHeightScale = 1.3f)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(grassDensityScale = 0.4f)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(grassEnabled = false)))
+		val hidden = SettingsRepository(store).settings.first()
+		assertFalse(hidden.grassEnabled)
+		assertEquals(1.3f, hidden.grassHeightScale)
+		assertEquals(0.4f, hidden.grassDensityScale)
+
+		repository.update(settingsMutationsBetween(hidden, hidden.copy(grassHeightScale = -1f, grassDensityScale = 2f)))
+		assertEquals(0.4f, repository.settings.first().grassHeightScale)
+		assertEquals(1.8f, repository.settings.first().grassDensityScale)
+
+		repository.save(hidden.copy(grassHeightScale = Float.NaN, grassDensityScale = Float.POSITIVE_INFINITY))
+		assertEquals(1f, repository.settings.first().grassHeightScale)
+		assertEquals(1f, repository.settings.first().grassDensityScale)
+	}
+
+	@Test
 	fun `fresh tree season defaults to auto and survives toggles and reopen`() = runTest {
 		val dataStore = dataStore()
 		val repository = SettingsRepository(dataStore)

@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">天气刷新间隔</string>
 	<string name="section_frame_rate">动画帧率</string>
 	<string name="section_backdrop">背景风光</string>
+	<string name="label_grass">青草</string>
+	<string name="label_grass_height">草的高度 · %1$d%%</string>
+	<string name="label_grass_density">草的密度 · %1$d%%</string>
+	<string name="grass_shorter">更矮</string>
+	<string name="grass_taller">更高</string>
+	<string name="grass_sparser">更稀疏</string>
+	<string name="grass_denser">更茂密</string>
+	<string name="subtitle_grass">无论选择哪种背景，前景的高草都会随风摇曳。</string>
 	<string name="label_trees">树木</string>
 	<string name="subtitle_trees">在前景中显示树木</string>
 	<string name="subtitle_trees_treescape">树木风景自带树木。</string>

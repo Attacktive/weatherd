@@ -93,6 +93,7 @@ class SceneRenderer private constructor(
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
 	private val foregroundTrees = ForegroundTreeLayer(resources)
+	private val grass by lazy(LazyThreadSafetyMode.NONE) { GrassLayer() }
 	private val distantAircraft = DistantAircraftLayer()
 	private val seasonalCelebration by lazy(LazyThreadSafetyMode.NONE) { SeasonalCelebrationLayer() }
 	private val radiantSun = RadiantSunLayer(resources)
@@ -474,7 +475,8 @@ class SceneRenderer private constructor(
 			}
 		}
 
-		foregroundTrees.draw(canvas, w, h, params)
+		drawForegroundVegetation(canvas, w, h, params, timeSeconds)
+
 		if (showsButterflies(params)) {
 			butterflies.draw(canvas, w, h, timeSeconds)
 		}
@@ -861,6 +863,13 @@ class SceneRenderer private constructor(
 			helicopterPass(width, height, timeSeconds)?.let {
 				drawHelicopter(canvas, params, timeSeconds, it, nearColor)
 			}
+		}
+	}
+
+	private fun drawForegroundVegetation(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
+		foregroundTrees.draw(canvas, width, height, params)
+		if (params.grassEnabled) {
+			grass.draw(canvas, width, height, params, timeSeconds)
 		}
 	}
 

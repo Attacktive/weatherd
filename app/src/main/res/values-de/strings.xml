@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">Aktualisierungsintervall für das Wetter</string>
 	<string name="section_frame_rate">Bildwiederholrate der Animation</string>
 	<string name="section_backdrop">Kulisse im Hintergrund</string>
+	<string name="label_grass">Gras</string>
+	<string name="label_grass_height">Grashöhe · %1$d%%</string>
+	<string name="label_grass_density">Grasdichte · %1$d%%</string>
+	<string name="grass_shorter">Kürzer</string>
+	<string name="grass_taller">Höher</string>
+	<string name="grass_sparser">Lichter</string>
+	<string name="grass_denser">Dichter</string>
+	<string name="subtitle_grass">Vor jedem Hintergrund wiegt sich hohes Gras im Wind.</string>
 	<string name="label_trees">Bäume</string>
 	<string name="subtitle_trees">Bäume im Vordergrund anzeigen</string>
 	<string name="subtitle_trees_treescape">Die Baumlandschaft enthält eigene Bäume.</string>

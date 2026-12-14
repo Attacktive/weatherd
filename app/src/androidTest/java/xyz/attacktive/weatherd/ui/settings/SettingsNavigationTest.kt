@@ -148,6 +148,82 @@ class SettingsNavigationTest {
 		node.isClickable && findNode(node) { matchesText(it, text(label)) } != null
 
 	@Test
+	fun grassRemainsAvailableWithBuiltInTreesAndBareSky() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, grassEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_grass)
+			clickSettingSwitch(R.string.label_grass)
+			waitUntil("Grass enabled under Lone tree") { runBlocking { repository.settings.first().grassEnabled } }
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.NONE)))
+			waitUntil("Bare sky selected") {
+				if (!isVisible(R.string.backdrop_none)) {
+					verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+				}
+
+				isVisible(R.string.backdrop_none)
+			}
+
+			scrollTo(R.string.label_grass)
+			val grass = settingSwitch(R.string.label_grass)
+			assertTrue(AccessibilityNodeInfoCompat.wrap(grass).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE)
+
+			click(grass)
+			waitUntil("Grass disabled on bare sky") { runBlocking { !repository.settings.first().grassEnabled } }
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
+	fun grassAloneOffersSeasonAndIndependentSliderResets() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		fun change(label: Int, value: Float) {
+			val initial = context.getString(label, 100)
+			scrollToSlider(initial)
+			setSliderProgress(initial, value)
+		}
+
+		fun reset(label: Int, percent: Int) {
+			val current = context.getString(label, percent)
+			scrollToSlider(current)
+			val description = context.getString(R.string.content_description_reset_to_default, current)
+			click(waitForNode(description) { it.contentDescription?.toString() == description })
+		}
+
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = true, grassHeightScale = 1f, grassDensityScale = 1f, treeSeason = TreeSeason.SPRING))
+			clickText(R.string.appearance_category_scenery)
+			change(R.string.label_grass_height, 1.3f)
+			waitUntil("Tall grass persisted") { runBlocking { repository.settings.first().grassHeightScale == 1.3f } }
+			change(R.string.label_grass_density, 0.4f)
+			waitUntil("Sparse grass persisted") { runBlocking { repository.settings.first().grassDensityScale == 0.4f } }
+			scrollTo(R.string.tree_season_spring)
+			clickText(R.string.tree_season_spring)
+			clickText(R.string.tree_season_autumn)
+			waitUntil("Grass season changed without trees") { runBlocking { repository.settings.first().treeSeason == TreeSeason.AUTUMN } }
+			reset(R.string.label_grass_height, 130)
+			waitUntil("Height reset") { runBlocking { repository.settings.first().grassHeightScale == 1f } }
+			assertEquals(0.4f, repository.settings.first().grassDensityScale)
+
+			reset(R.string.label_grass_density, 40)
+			waitUntil("Density reset") { runBlocking { repository.settings.first().grassDensityScale == 1f } }
+			assertEquals(TreeSeason.AUTUMN, repository.settings.first().treeSeason)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun countrysideSmokeIsAvailableOnBothSupportedBackdrops() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,
@@ -660,18 +736,26 @@ class SettingsNavigationTest {
 
 	private fun clickLensFlareSwitch() = clickSettingSwitch(R.string.label_lens_flare)
 
-	private fun clickSettingSwitch(@StringRes label: Int) {
-		val labelNode = waitForNode(text(label)) { matchesText(it, text(label)) }
+	private fun clickSettingSwitch(@StringRes label: Int) = click(settingSwitch(label))
 
-		val labelBounds = Rect().also { labelNode.getBoundsInScreen(it) }
+	private fun settingSwitch(@StringRes label: Int): AccessibilityNodeInfo {
+		val expected = text(label)
+		val labelBounds = Rect()
+		val bounds = Rect()
+		var toggle: AccessibilityNodeInfo? = null
+		waitUntil("$expected switch") {
+			val root = automation.rootInActiveWindow
+			val labelNode = findNode(root) { it.isVisibleToUser && matchesText(it, expected) } ?: return@waitUntil false
+			labelNode.getBoundsInScreen(labelBounds)
+			toggle = findNode(root) {
+				it.getBoundsInScreen(bounds)
+				it.isVisibleToUser && it.isCheckable && bounds.centerY() in labelBounds.top..labelBounds.bottom
+			}
 
-		val toggle = waitForNode("${text(label)} switch") {
-			val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
-
-			it.isCheckable && bounds.centerY() in labelBounds.top..(labelBounds.bottom + labelBounds.height() * 2)
+			toggle != null
 		}
 
-		click(toggle)
+		return checkNotNull(toggle)
 	}
 
 	@Test

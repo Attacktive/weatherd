@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">天気の更新間隔</string>
 	<string name="section_frame_rate">アニメーションのフレームレート</string>
 	<string name="section_backdrop">背景の風景</string>
+	<string name="label_grass">草</string>
+	<string name="label_grass_height">草丈 · %1$d%%</string>
+	<string name="label_grass_density">草の密度 · %1$d%%</string>
+	<string name="grass_shorter">低く</string>
+	<string name="grass_taller">高く</string>
+	<string name="grass_sparser">まばらに</string>
+	<string name="grass_denser">密に</string>
+	<string name="subtitle_grass">どの背景でも、手前で背の高い草が風に揺れます。</string>
 	<string name="label_trees">樹木</string>
 	<string name="subtitle_trees">前景に樹木を表示します</string>
 	<string name="subtitle_trees_treescape">木々の風景には独自の木が含まれています。</string>

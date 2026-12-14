@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">Intervalo de atualização do clima</string>
 	<string name="section_frame_rate">Taxa de quadros da animação</string>
 	<string name="section_backdrop">Cenário de fundo</string>
+	<string name="label_grass">Grama</string>
+	<string name="label_grass_height">Altura da grama · %1$d%%</string>
+	<string name="label_grass_density">Densidade da grama · %1$d%%</string>
+	<string name="grass_shorter">Mais baixa</string>
+	<string name="grass_taller">Mais alta</string>
+	<string name="grass_sparser">Mais rala</string>
+	<string name="grass_denser">Mais densa</string>
+	<string name="subtitle_grass">A grama alta balança ao vento em primeiro plano em qualquer cenário.</string>
 	<string name="label_trees">Árvores</string>
 	<string name="subtitle_trees">Mostrar árvores em primeiro plano</string>
 	<string name="subtitle_trees_treescape">A paisagem arborizada inclui suas próprias árvores.</string>

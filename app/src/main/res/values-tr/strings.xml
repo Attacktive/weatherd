@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">Hava durumu yenileme sıklığı</string>
 	<string name="section_frame_rate">Animasyon kare hızı</string>
 	<string name="section_backdrop">Arka plan manzarası</string>
+	<string name="label_grass">Çimen</string>
+	<string name="label_grass_height">Çimen yüksekliği · %1$d%%</string>
+	<string name="label_grass_density">Çimen sıklığı · %1$d%%</string>
+	<string name="grass_shorter">Daha kısa</string>
+	<string name="grass_taller">Daha uzun</string>
+	<string name="grass_sparser">Daha seyrek</string>
+	<string name="grass_denser">Daha sık</string>
+	<string name="subtitle_grass">Her arka planın önünde uzun çimenler rüzgârda sallanır.</string>
 	<string name="label_trees">Ağaçlar</string>
 	<string name="subtitle_trees">Ön planda ağaçları göster</string>
 	<string name="subtitle_trees_treescape">Ağaçlı manzara kendi ağaçlarını içerir.</string>

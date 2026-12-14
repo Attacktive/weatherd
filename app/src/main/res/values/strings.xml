@@ -83,6 +83,14 @@
 	<string name="section_refresh_interval">Weather refresh interval</string>
 	<string name="section_frame_rate">Animation frame rate</string>
 	<string name="section_backdrop">Backdrop scenery</string>
+	<string name="label_grass">Grass</string>
+	<string name="label_grass_height">Grass height · %1$d%%</string>
+	<string name="label_grass_density">Grass density · %1$d%%</string>
+	<string name="grass_shorter">Shorter</string>
+	<string name="grass_taller">Taller</string>
+	<string name="grass_sparser">Sparser</string>
+	<string name="grass_denser">Denser</string>
+	<string name="subtitle_grass">Tall grass sways in the wind in front of any backdrop.</string>
 	<string name="label_trees">Trees</string>
 	<string name="subtitle_trees">Show trees in the foreground</string>
 	<string name="subtitle_trees_treescape">Treescape includes its own trees.</string>

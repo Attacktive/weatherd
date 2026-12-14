@@ -56,6 +56,8 @@ import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.defaultAppSettings
 import xyz.attacktive.weatherd.domain.model.definition
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
@@ -88,6 +90,9 @@ sealed interface SettingsMutation {
 	data class GlassDropletsEnabled(val enabled: Boolean) : SettingsMutation
 	data class FrostOnGlassEnabled(val enabled: Boolean) : SettingsMutation
 	data class TreesEnabled(val enabled: Boolean) : SettingsMutation
+	data class GrassEnabled(val enabled: Boolean) : SettingsMutation
+	data class GrassHeight(val value: Float) : SettingsMutation
+	data class GrassDensity(val value: Float) : SettingsMutation
 	data class TreeStyle(val value: xyz.attacktive.weatherd.domain.model.TreeStyle) : SettingsMutation
 	data class TreeSeason(val value: xyz.attacktive.weatherd.domain.model.TreeSeason) : SettingsMutation
 	data class WindIntensity(val value: Float) : SettingsMutation
@@ -161,6 +166,9 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.glassDropletsEnabled, updated.glassDropletsEnabled, SettingsMutation::GlassDropletsEnabled)
 		addIfChanged(previous.frostOnGlassEnabled, updated.frostOnGlassEnabled, SettingsMutation::FrostOnGlassEnabled)
 		addIfChanged(previous.treesEnabled, updated.treesEnabled, SettingsMutation::TreesEnabled)
+		addIfChanged(previous.grassEnabled, updated.grassEnabled, SettingsMutation::GrassEnabled)
+		addIfChanged(previous.grassHeightScale, normalizeGrassHeightScale(updated.grassHeightScale), SettingsMutation::GrassHeight)
+		addIfChanged(previous.grassDensityScale, normalizeGrassDensityScale(updated.grassDensityScale), SettingsMutation::GrassDensity)
 		addIfChanged(previous.treeStyle, updated.treeStyle, SettingsMutation::TreeStyle)
 		addIfChanged(previous.treeSeason, updated.treeSeason, SettingsMutation::TreeSeason)
 		addIfChanged(previous.windIntensityScale, updated.windIntensityScale, SettingsMutation::WindIntensity)
@@ -217,6 +225,8 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 
 	val normalized = updated.copy(
 		cloudSizeScale = normalizeCloudSizeScale(updated.cloudSizeScale),
+		grassHeightScale = normalizeGrassHeightScale(updated.grassHeightScale),
+		grassDensityScale = normalizeGrassDensityScale(updated.grassDensityScale),
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunriseOffsetMinutes),
 		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunsetOffsetMinutes)
 	)
@@ -273,6 +283,9 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.GlassDropletsEnabled -> settings.copy(glassDropletsEnabled = enabled)
 	is SettingsMutation.FrostOnGlassEnabled -> settings.copy(frostOnGlassEnabled = enabled)
 	is SettingsMutation.TreesEnabled -> settings.copy(treesEnabled = enabled)
+	is SettingsMutation.GrassEnabled -> settings.copy(grassEnabled = enabled)
+	is SettingsMutation.GrassHeight -> settings.copy(grassHeightScale = normalizeGrassHeightScale(value))
+	is SettingsMutation.GrassDensity -> settings.copy(grassDensityScale = normalizeGrassDensityScale(value))
 	is SettingsMutation.TreeStyle -> settings.copy(treeStyle = value)
 	is SettingsMutation.TreeSeason -> settings.copy(treeSeason = value)
 	is SettingsMutation.WindIntensity -> settings.copy(windIntensityScale = value)
@@ -375,6 +388,9 @@ class SettingsRepository internal constructor(
 		val GLASS_DROPLETS_ENABLED = booleanPreferencesKey("glass_droplets_enabled")
 		val FROST_ON_GLASS_ENABLED = booleanPreferencesKey("frost_on_glass_enabled")
 		val TREES_ENABLED = booleanPreferencesKey("trees_enabled")
+		val GRASS_ENABLED = booleanPreferencesKey("grass_enabled")
+		val GRASS_HEIGHT_SCALE = floatPreferencesKey("grass_height_scale")
+		val GRASS_DENSITY_SCALE = floatPreferencesKey("grass_density_scale")
 		val TREE_STYLE = stringPreferencesKey("tree_style")
 		val TREE_SEASON = TREE_SEASON_PREFERENCE_KEY
 		val WIND_INTENSITY_SCALE = floatPreferencesKey("wind_intensity_scale")
@@ -466,6 +482,9 @@ class SettingsRepository internal constructor(
 			glassDropletsEnabled = preferences[Keys.GLASS_DROPLETS_ENABLED] ?: defaults.glassDropletsEnabled,
 			frostOnGlassEnabled = preferences[Keys.FROST_ON_GLASS_ENABLED] ?: defaults.frostOnGlassEnabled,
 			treesEnabled = preferences[Keys.TREES_ENABLED] ?: defaults.treesEnabled,
+			grassEnabled = preferences[Keys.GRASS_ENABLED] ?: defaults.grassEnabled,
+			grassHeightScale = normalizeGrassHeightScale(preferences[Keys.GRASS_HEIGHT_SCALE] ?: defaults.grassHeightScale),
+			grassDensityScale = normalizeGrassDensityScale(preferences[Keys.GRASS_DENSITY_SCALE] ?: defaults.grassDensityScale),
 			treeStyle = enumOrDefault(preferences[Keys.TREE_STYLE], TreeStyle.entries, defaults.treeStyle),
 			treeSeason = storedTreeSeason(preferences),
 			windIntensityScale = preferences[Keys.WIND_INTENSITY_SCALE] ?: defaults.windIntensityScale,
@@ -583,6 +602,9 @@ class SettingsRepository internal constructor(
 			preferences[Keys.GLASS_DROPLETS_ENABLED] = settings.glassDropletsEnabled
 			preferences[Keys.FROST_ON_GLASS_ENABLED] = settings.frostOnGlassEnabled
 			preferences[Keys.TREES_ENABLED] = settings.treesEnabled
+			preferences[Keys.GRASS_ENABLED] = settings.grassEnabled
+			preferences[Keys.GRASS_HEIGHT_SCALE] = normalizeGrassHeightScale(settings.grassHeightScale)
+			preferences[Keys.GRASS_DENSITY_SCALE] = normalizeGrassDensityScale(settings.grassDensityScale)
 			preferences[Keys.TREE_STYLE] = settings.treeStyle.name
 			preferences[Keys.TREE_SEASON] = settings.treeSeason.name
 			preferences[Keys.WIND_INTENSITY_SCALE] = settings.windIntensityScale
@@ -665,6 +687,9 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.GlassDropletsEnabled -> this[Keys.GLASS_DROPLETS_ENABLED] = mutation.enabled
 			is SettingsMutation.FrostOnGlassEnabled -> this[Keys.FROST_ON_GLASS_ENABLED] = mutation.enabled
 			is SettingsMutation.TreesEnabled -> this[Keys.TREES_ENABLED] = mutation.enabled
+			is SettingsMutation.GrassEnabled -> this[Keys.GRASS_ENABLED] = mutation.enabled
+			is SettingsMutation.GrassHeight -> this[Keys.GRASS_HEIGHT_SCALE] = normalizeGrassHeightScale(mutation.value)
+			is SettingsMutation.GrassDensity -> this[Keys.GRASS_DENSITY_SCALE] = normalizeGrassDensityScale(mutation.value)
 			is SettingsMutation.TreeStyle -> this[Keys.TREE_STYLE] = mutation.value.name
 			is SettingsMutation.TreeSeason -> this[Keys.TREE_SEASON] = mutation.value.name
 			is SettingsMutation.WindIntensity -> this[Keys.WIND_INTENSITY_SCALE] = mutation.value
@@ -824,6 +849,9 @@ class SettingsRepository internal constructor(
 		this[Keys.GLASS_DROPLETS_ENABLED] = snapshot.glassDropletsEnabled
 		this[Keys.FROST_ON_GLASS_ENABLED] = snapshot.frostOnGlassEnabled
 		this[Keys.TREES_ENABLED] = snapshot.treesEnabled
+		this[Keys.GRASS_ENABLED] = snapshot.grassEnabled
+		this[Keys.GRASS_HEIGHT_SCALE] = normalizeGrassHeightScale(snapshot.grassHeightScale)
+		this[Keys.GRASS_DENSITY_SCALE] = normalizeGrassDensityScale(snapshot.grassDensityScale)
 		this[Keys.TREE_STYLE] = snapshot.treeStyle.name
 		this[Keys.TREE_SEASON] = snapshot.treeSeason.name
 		this[Keys.WIND_INTENSITY_SCALE] = snapshot.windIntensityScale

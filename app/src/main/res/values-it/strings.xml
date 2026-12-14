@@ -60,6 +60,14 @@
 	<string name="section_refresh_interval">Intervallo di aggiornamento meteo</string>
 	<string name="section_frame_rate">Frequenza fotogrammi animazione</string>
 	<string name="section_backdrop">Panorama di sfondo</string>
+	<string name="label_grass">Erba</string>
+	<string name="label_grass_height">Altezza dell’erba · %1$d%%</string>
+	<string name="label_grass_density">Densità dell’erba · %1$d%%</string>
+	<string name="grass_shorter">Più bassa</string>
+	<string name="grass_taller">Più alta</string>
+	<string name="grass_sparser">Più rada</string>
+	<string name="grass_denser">Più fitta</string>
+	<string name="subtitle_grass">L\'erba alta ondeggia al vento in primo piano con qualsiasi sfondo.</string>
 	<string name="label_trees">Alberi</string>
 	<string name="subtitle_trees">Mostra alberi in primo piano</string>
 	<string name="subtitle_trees_treescape">Il paesaggio alberato include i propri alberi.</string>
