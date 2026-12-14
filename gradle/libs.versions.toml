@@ -22,7 +22,7 @@ androidxTestRunner = "1.7.0"
 espresso = "3.7.0"
 exifinterface = "1.4.2"
 work = "2.12.0"
-playBilling = "9.1.0"
+playBilling = "9.2.1"
 detekt = "2.0.0-alpha.7"
 
 [libraries]
