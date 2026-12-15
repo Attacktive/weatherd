@@ -107,7 +107,7 @@ class SettingsNavigationTest {
 
 		val original = repository.settings.first()
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.LAKE))
+			repository.save(original.copy(backdropScene = BackdropScene.LAKE, grassEnabled = false))
 			clickText(R.string.appearance_category_scenery)
 			clickText(R.string.backdrop_lake)
 			scrollTo(R.string.backdrop_classic_scenes)
@@ -262,7 +262,7 @@ class SettingsNavigationTest {
 		val original = repository.settings.first()
 
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN, butterfliesEnabled = true))
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN, grassEnabled = false, butterfliesEnabled = true))
 			clickText(R.string.appearance_category_scenery)
 			clickText(R.string.backdrop_none)
 			scrollTo(R.string.backdrop_lone_tree)
@@ -358,7 +358,7 @@ class SettingsNavigationTest {
 		fun treeToggle() = waitForNode("Trees switch") { it.isCheckable }
 
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.TREESCAPE, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN))
+			repository.save(original.copy(backdropScene = BackdropScene.TREESCAPE, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF, treeSeason = TreeSeason.AUTUMN, grassEnabled = false))
 			val summary = instrumentation.targetContext.getString(R.string.appearance_summary_scenery, text(R.string.backdrop_treescape), text(R.string.tree_season_autumn))
 			waitForNode("Treescape summary shows Season instead of the suppressed overlay preference") { matchesText(it, summary) }
 

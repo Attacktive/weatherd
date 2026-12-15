@@ -10,6 +10,7 @@ import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,15 +40,16 @@ class LoneTreeRenderingTest {
 			val extension = BitmapFactory.decodeResource(resources, extensions[index], options)!!
 			try {
 				assertEquals(1440, meadow.width)
-				assertEquals(810, meadow.height)
+				assertEquals(960, meadow.height)
 				assertEquals(470, crown.width)
 				assertEquals(345, crown.height)
 				assertEquals(1440, extension.width)
-				assertEquals(810, extension.height)
+				assertEquals(960, extension.height)
 				assertEquals(0, Color.alpha(meadow.getPixel(0, 0)))
 				assertEquals(0, Color.alpha(crown.getPixel(0, 0)))
 				for (x in 0 until meadow.width) {
 					assertEquals("meadow must not contain sky", 0, Color.alpha(meadow.getPixel(x, 0)))
+					assertEquals("extension must not contain sky", 0, Color.alpha(extension.getPixel(x, 0)))
 				}
 			} finally {
 				meadow.recycle()
@@ -91,10 +93,28 @@ class LoneTreeRenderingTest {
 					assertEquals("bottom meadow $width x $height", 255, Color.alpha(bitmap.getPixel(x, height - 1)))
 				}
 
-				val horizon = (0 until height).first { y -> (0 until width).count { x -> Color.alpha(bitmap.getPixel(x, y)) > 128 } > width * 0.9f }
+				val horizon = (0 until height).first { y -> (0 until width).count { x -> Color.alpha(bitmap.getPixel(x, y)) >= 245 } > width * 0.9f }
 				assertTrue("meadow horizon stays near 69% of the viewport", horizon / height.toFloat() in 0.68f..0.70f)
-				// Exclude the meadow's uneven skyline; only the tree should contribute to these rows.
-				val crownPixels = (0 until horizon - maxOf(3, height / 100)).flatMap { y -> (0 until width).filter { x -> Color.alpha(bitmap.getPixel(x, y)) > 128 }.map { x -> x to y } }
+				val ridgeBand = (horizon - maxOf(4, height / 15)) until horizon
+				val clearLeft = (width * 0.15f).toInt()
+				val clearRight = (width * 0.85f).toInt()
+				for (x in 0 until width) {
+					val alphas = ridgeBand.map { y -> Color.alpha(bitmap.getPixel(x, y)) }
+					assertTrue("continuous ridge coverage at x=$x in $width x $height", alphas.any { it >= 64 })
+					if (x < clearLeft || x > clearRight) {
+						assertTrue("hills remain translucent outside crown at x=$x in $width x $height", alphas.any { it in 64..244 })
+					}
+				}
+
+				for (fraction in listOf(0.05f, 0.10f, 0.90f, 0.95f)) {
+					val x = (width * fraction).toInt()
+					val bands = sustainedTranslucentBands(ridgeBand.map { y -> Color.alpha(bitmap.getPixel(x, y)) })
+					val hasTwoDistinctRidges = bands.indices.any { upper -> (upper + 1 until bands.size).any { lower -> bands[lower] - bands[upper] >= 30 } }
+					assertTrue("two distinct translucent ridge bands at x=$x in $width x $height (bands=$bands)", hasTwoDistinctRidges)
+				}
+
+				// Exclude the meadow's uneven skyline and translucent hills; only the tree should contribute opaque pixels above.
+				val crownPixels = (0 until horizon - maxOf(3, height / 100)).flatMap { y -> (0 until width).filter { x -> Color.alpha(bitmap.getPixel(x, y)) >= 240 }.map { x -> x to y } }
 				assertTrue("tree rises above the horizon", crownPixels.isNotEmpty())
 				val left = crownPixels.minOf { it.first }
 				val right = crownPixels.maxOf { it.first }
@@ -116,7 +136,7 @@ class LoneTreeRenderingTest {
 		val offset = 416
 		val landscape = render(portrait.width + 2 * offset, 640, clear)
 		try {
-			for (y in 450 until 640 step 7) {
+			for (y in 400 until 640 step 7) {
 				for (x in 0 until 360 step 7) {
 					assertEquals("central meadow at $x,$y", portrait.getPixel(x, y), landscape.getPixel(x + offset, y))
 				}
@@ -143,7 +163,7 @@ class LoneTreeRenderingTest {
 			val canvas = Canvas(expected)
 			val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 			SceneryLighting(SceneryPlane.NEAR).applyTo(paint, clear)
-			canvas.drawBitmap(meadow, null, RectF(0f, 1750f * 780f / 2560f, 360f, 780f), paint)
+			canvas.drawBitmap(meadow, null, RectF(0f, 1600f * 780f / 2560f, 360f, 780f), paint)
 			val crownTop = 1804f * 780f / 2560f - 85f
 			canvas.drawBitmap(crown, null, RectF(121.25f, crownTop, 238.75f, crownTop + 86.25f), paint)
 			assertTrue("tall screens retain the portrait composition", expected.sameAs(actual))
@@ -246,7 +266,7 @@ class LoneTreeRenderingTest {
 			for (nearY in maxOf(0, y - 1)..minOf(bitmap.height - 1, y + 1)) {
 				for (nearX in maxOf(0, x - 1)..minOf(width - 1, x + 1)) {
 					val neighbor = nearY * width + nearX
-					if (!visited[neighbor] && Color.alpha(bitmap.getPixel(nearX, nearY)) > 32) {
+					if (!visited[neighbor] && Color.alpha(bitmap.getPixel(nearX, nearY)) >= 240) {
 						visited[neighbor] = true
 						queue[end++] = neighbor
 					}
@@ -255,6 +275,22 @@ class LoneTreeRenderingTest {
 		}
 
 		return visited
+	}
+
+	private fun sustainedTranslucentBands(alphas: List<Int>): List<Int> {
+		val runs = mutableListOf(mutableListOf<Int>())
+		for (alpha in alphas) {
+			val current = runs.last()
+			if (alpha !in 64..244) {
+				runs.add(mutableListOf())
+			} else if (current.isEmpty() || abs(alpha - current.first()) <= 8) {
+				current.add(alpha)
+			} else {
+				runs.add(mutableListOf(alpha))
+			}
+		}
+
+		return runs.filter { it.size >= 2 }.map { it.sum() / it.size }
 	}
 
 	private fun render(width: Int, height: Int, params: SceneParams): Bitmap {

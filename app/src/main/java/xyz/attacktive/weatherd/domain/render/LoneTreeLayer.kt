@@ -15,12 +15,13 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val meadowDestination = RectF()
 	private val extensionDestination = RectF()
-	private val leftExtensionSource = Rect(0, 0, 720, 810)
-	private val rightExtensionSource = Rect(720, 0, 1440, 810)
+	private val leftExtensionSource = Rect(0, 0, 720, 960)
+	private val rightExtensionSource = Rect(720, 0, 1440, 960)
 	private val crownDestination = RectF()
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
+	private var smokeOriginY = 0f
 
 	fun isTextureReady(season: TreeSeason) = synchronized(prepared) { prepared[concreteSeason(season)] != null }
 
@@ -68,7 +69,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 
 		if (smokeAge != null) {
 			val sourceX = width * 0.5f + minOf(width * 0.22f, height * 0.28f)
-			smoke.value.draw(canvas, sourceX, meadowDestination.top + height * 0.011f, minOf(width / 540f, height / 854f), smokeAge)
+			smoke.value.draw(canvas, sourceX, smokeOriginY, minOf(width / 540f, height / 854f), smokeAge)
 		}
 
 		lighting.applyTo(paint, params)
@@ -101,7 +102,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			val treeScale = minOf(width / 1440f, scale)
 			val meadowWidth = minOf(width, 1440f * scale)
 			val meadowLeft = (width - meadowWidth) * 0.5f
-			meadowDestination.set(meadowLeft, 1750f * scale, meadowLeft + meadowWidth, height)
+			meadowDestination.set(meadowLeft, 1600f * scale, meadowLeft + meadowWidth, height)
+			smokeOriginY = 1750f * scale + height * 0.011f
 
 			// Anchor the unstretched crown to the contact shadow painted into the meadow.
 			val left = (width - 470f * treeScale) * 0.5f
