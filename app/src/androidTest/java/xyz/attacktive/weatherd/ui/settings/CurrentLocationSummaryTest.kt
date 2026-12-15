@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.render.WeatherNotice
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
@@ -36,8 +37,8 @@ class CurrentLocationSummaryTest {
 
 	@Test
 	fun cityChangeKeepsTheHeadingWithItsWeatherUntilTheStatusUpdates() {
-		var settings by mutableStateOf(AppSettings(useDeviceLocation = false, manualLatitude = 40.92, manualLongitude = 14.42, manualLocationLabel = "Brusciano"))
-		var weatherStatus by mutableStateOf(WeatherSceneStatus(locationLabel = "Brusciano", lastRefreshEpochSeconds = 1_000_000L, weatherCondition = WeatherLabel.RAIN, manualLocation = GeoLocation(40.92, 14.42)))
+		var settings by mutableStateOf(AppSettings(useDeviceLocation = false, manualLatitude = 40.92, manualLongitude = 14.42, manualLocationLabel = "Brusciano", temperatureUnit = TemperatureUnit.CELSIUS))
+		var weatherStatus by mutableStateOf(WeatherSceneStatus(locationLabel = "Brusciano", lastRefreshEpochSeconds = 1_000_000L, weatherCondition = WeatherLabel.RAIN, temperatureCelsius = 18.4, manualLocation = GeoLocation(40.92, 14.42)))
 		var cleared = false
 
 		showItalianSummary {
@@ -49,7 +50,7 @@ class CurrentLocationSummaryTest {
 				onRefresh = {}
 			)
 		}.use {
-			val rain = compose.onNodeWithText("Pioggia")
+			val rain = compose.onNodeWithText("Pioggia · 18°C")
 			val retained = compose.onNodeWithText("Ultimo meteo disponibile per Brusciano")
 			val oldCity = compose.onNodeWithText("Brusciano")
 			val newCity = compose.onNodeWithText("Napoli")
@@ -78,6 +79,12 @@ class CurrentLocationSummaryTest {
 			retained.assertIsDisplayed()
 			rain.assertIsDisplayed()
 			assertTrue(retained.getUnclippedBoundsInRoot().bottom <= rain.getUnclippedBoundsInRoot().top)
+
+			compose.runOnIdle { settings = settings.copy(temperatureUnit = TemperatureUnit.FAHRENHEIT) }
+
+			rain.assertDoesNotExist()
+			compose.onNodeWithText("Pioggia · 65°F").assertIsDisplayed()
+			retained.assertIsDisplayed()
 			clear.assertIsEnabled().performClick()
 			compose.runOnIdle { assertTrue(cleared) }
 
@@ -94,7 +101,7 @@ class CurrentLocationSummaryTest {
 
 		showItalianSummary {
 			CurrentLocationSummary(
-				settings = AppSettings(),
+				settings = AppSettings(temperatureUnit = TemperatureUnit.CELSIUS),
 				weatherStatus = weatherStatus,
 				refreshInProgress = false,
 				onClearManualLocation = {},
@@ -116,12 +123,18 @@ class CurrentLocationSummaryTest {
 			unavailable.assertDoesNotExist()
 
 			compose.runOnIdle {
-				weatherStatus = weatherStatus.copy(lastRefreshEpochSeconds = 1_000_060L, weatherCondition = null)
+				weatherStatus = weatherStatus.copy(lastRefreshEpochSeconds = 1_000_060L, weatherCondition = null, temperatureCelsius = 0.0)
 			}
 
 			compose.onNodeWithText("Brusciano").assertIsDisplayed()
+			compose.onNodeWithText("0°C").assertIsDisplayed()
 			unavailable.assertDoesNotExist()
 			rain.assertDoesNotExist()
+
+			compose.runOnIdle { weatherStatus = WeatherSceneStatus(weatherNotice = WeatherNotice.UNAVAILABLE) }
+
+			unavailable.assertIsDisplayed()
+			compose.onNodeWithText("°", substring = true).assertDoesNotExist()
 		}
 	}
 

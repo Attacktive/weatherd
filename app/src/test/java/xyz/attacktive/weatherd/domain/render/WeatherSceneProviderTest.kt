@@ -1735,7 +1735,7 @@ class WeatherSceneProviderTest {
 		coVerify(exactly = 2) { weatherRepository.current(37.57, 126.98) }
 
 		assertEquals(
-			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_060L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.OVERCAST),
+			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_060L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.OVERCAST, temperatureCelsius = 10.0),
 			provider.status.value
 		)
 	}
@@ -2258,7 +2258,7 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L, resolveLocationName = true)
 
 		assertEquals(
-			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_000L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.RAIN),
+			WeatherSceneStatus(locationLabel = "Seoul", lastRefreshEpochSeconds = 1_000_000L, weatherSource = WeatherSource(WeatherProviderType.OPEN_METEO), weatherCondition = WeatherLabel.RAIN, temperatureCelsius = 10.0),
 			provider.status.value
 		)
 	}

@@ -84,6 +84,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.globalWeatherProviders
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
 import xyz.attacktive.weatherd.domain.render.weatherNoticeTitle
+import xyz.attacktive.weatherd.domain.weather.formatWeatherSummary
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.platform.HomeLauncher
 import xyz.attacktive.weatherd.platform.currentHomeLauncher
@@ -854,9 +855,14 @@ internal fun CurrentLocationSummary(
 				)
 			}
 
-			weatherLabelFor(weatherStatus.weatherCondition)?.let { label ->
+			val condition = weatherLabelFor(weatherStatus.weatherCondition)?.let { stringResource(it) }
+			val temperature = weatherStatus.temperatureCelsius?.let {
+				settings.temperatureUnit.format(it, formatUnit(settings.temperatureUnit))
+			}
+
+			formatWeatherSummary(condition, temperature)?.let { weather ->
 				Text(
-					stringResource(label),
+					weather,
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.onSurfaceVariant
 				)

@@ -138,12 +138,15 @@ class StaleWeatherTest {
 		assertEquals("Berlin", provider.status.value.weatherNotice?.locationLabel)
 		assertEquals(GeoLocation(48.14, 11.58), provider.status.value.manualLocation)
 		assertEquals(WeatherLabel.RAIN, provider.status.value.weatherCondition)
-		fixture.succeed(71)
+		assertEquals(10.0, provider.status.value.temperatureCelsius)
+
+		fixture.succeed(71, temperatureCelsius = -2.5)
 		provider.refresh(1_000_120L, force = true)
 		assertEquals("Munich", provider.paramsFor(1_000_120L).overlayLabels?.location)
 		assertNull(provider.paramsFor(1_000_120L).weatherNotice)
 		assertNull(provider.status.value.weatherNotice)
 		assertEquals(WeatherLabel.LIGHT_SNOW, provider.status.value.weatherCondition)
+		assertEquals(-2.5, provider.status.value.temperatureCelsius)
 		assertEquals(PrecipitationKind.SNOW, provider.paramsFor(1_000_120L).precipitation?.kind)
 	}
 
@@ -157,6 +160,8 @@ class StaleWeatherTest {
 		assertEquals(WeatherNotice.UNAVAILABLE, provider.paramsFor(1_000_000L).weatherNotice)
 		assertEquals(WeatherNotice.UNAVAILABLE, provider.status.value.weatherNotice)
 		assertNull(provider.status.value.weatherCondition)
+		assertNull(provider.status.value.temperatureCelsius)
+
 		fixture.settings.value = fixture.settings.value.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
 		runCurrent()
 		assertNull(provider.paramsFor(1_000_000L).weatherNotice)
@@ -248,10 +253,10 @@ class StaleWeatherTest {
 			coEvery { weather.current(any(), any()) } returns Result.failure(IllegalStateException("offline"))
 		}
 
-		fun succeed(code: Int) {
+		fun succeed(code: Int, temperatureCelsius: Double = 10.0) {
 			coEvery { weather.current(any(), any()) } returns Result.success(
 				WeatherSnapshot(
-					observation = WeatherObservation(conditionForWmoCode(code), true, 10.0, 2.0, 5.0, CloudCover(95)),
+					observation = WeatherObservation(conditionForWmoCode(code), true, temperatureCelsius, 2.0, 5.0, CloudCover(95)),
 					observedAtEpochSeconds = 1_000_000L,
 					sunriseEpochSeconds = null,
 					sunsetEpochSeconds = null

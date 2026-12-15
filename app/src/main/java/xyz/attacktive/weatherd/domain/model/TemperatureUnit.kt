@@ -3,19 +3,19 @@ package xyz.attacktive.weatherd.domain.model
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The unit the wallpaper's temperature label is displayed in; the weather API always reports Celsius. */
+/** The display unit for temperatures reported in Celsius by the weather API. */
 enum class TemperatureUnit {
 	CELSIUS,
 	FAHRENHEIT;
 
-	/** Formats an API-reported Celsius reading as a rounded bare degree in this unit, e.g. "23°" — the user chose the unit, so the C/F suffix would be noise. */
-	fun format(temperatureCelsius: Double): String {
+	/** Converts a Celsius reading to this unit, rounds it, and appends [unitLabel], e.g. "23°" by default or "23°C". */
+	fun format(temperatureCelsius: Double, unitLabel: String = "°"): String {
 		val degrees = when (this) {
 			CELSIUS -> temperatureCelsius
 			FAHRENHEIT -> temperatureCelsius * 9.0 / 5.0 + 32.0
 		}
 
-		return "${degrees.roundToInt()}°"
+		return "${degrees.roundToInt()}$unitLabel"
 	}
 
 	companion object {

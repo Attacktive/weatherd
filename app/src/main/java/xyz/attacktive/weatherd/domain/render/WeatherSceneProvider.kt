@@ -62,6 +62,7 @@ import xyz.attacktive.weatherd.domain.repository.WeatherCacheRepository
 import xyz.attacktive.weatherd.domain.repository.WeatherRepository
 import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimesCache
+import xyz.attacktive.weatherd.domain.weather.formatWeatherSummary
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
 import xyz.attacktive.weatherd.util.AppLogger
@@ -73,7 +74,8 @@ data class WeatherSceneStatus(
 	val lastFailureEpochSeconds: Long? = null,
 	val weatherNotice: WeatherNotice? = null,
 	val weatherCondition: WeatherLabel? = null,
-	val manualLocation: GeoLocation? = null
+	val manualLocation: GeoLocation? = null,
+	val temperatureCelsius: Double? = null
 )
 
 /** Immutable scene inputs; changing the selected scene never needs to acquire weather. */
@@ -922,15 +924,16 @@ class WeatherSceneProvider @Inject constructor(
 		val state = sceneState.value
 		val settings = state.settings
 		val lastUpdated = state.snapshotNotice?.refreshedAtEpochSeconds
-		val weatherSource = state.snapshot?.source
+		val observation = state.snapshot?.observation
 
 		_status.value = WeatherSceneStatus(
 			locationLabel = displayedLocationLabel(state),
 			lastRefreshEpochSeconds = lastUpdated,
-			weatherSource = weatherSource,
+			weatherSource = state.snapshot?.source,
 			lastFailureEpochSeconds = refreshFailure?.takeIf { it.target.matchesWeather(settings, state.deviceLocation) }?.epochSeconds,
 			weatherNotice = state.weatherNotice,
-			weatherCondition = state.snapshot?.observation?.condition?.label,
+			weatherCondition = observation?.condition?.label,
+			temperatureCelsius = observation?.temperatureCelsius,
 			manualLocation = selectedManualLocation(settings)
 		)
 	}
@@ -971,16 +974,10 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	/** "Rain · 10°" — or the bare temperature when the provider has no matching display label. */
-	private fun weatherText(observation: WeatherObservation, temperatureUnit: TemperatureUnit): String {
-		val labelResId = weatherLabelFor(observation.condition.label)
-		val temperature = temperatureUnit.format(observation.temperatureCelsius)
-
-		return if (labelResId == null) {
-			temperature
-		} else {
-			"${context.getString(labelResId)} · $temperature"
-		}
-	}
+	private fun weatherText(observation: WeatherObservation, temperatureUnit: TemperatureUnit) = formatWeatherSummary(
+		weatherLabelFor(observation.condition.label)?.let(context::getString),
+		temperatureUnit.format(observation.temperatureCelsius)
+	)
 
 	/** A cheap signature of the effective location source; changing device↔manual or choosing a new city triggers a refetch even mid-interval. */
 	private fun locationKey(settings: AppSettings) = selectedManualLocation(settings)?.let(::locationFixKey) ?: "device"

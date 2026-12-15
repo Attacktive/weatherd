@@ -1340,7 +1340,7 @@ private fun formatPhotoAction(isSet: Boolean) = if (isSet) {
 }
 
 @Composable
-private fun formatUnit(unit: TemperatureUnit) = when (unit) {
+internal fun formatUnit(unit: TemperatureUnit) = when (unit) {
 	TemperatureUnit.CELSIUS -> stringResource(R.string.unit_celsius)
 	TemperatureUnit.FAHRENHEIT -> stringResource(R.string.unit_fahrenheit)
 }

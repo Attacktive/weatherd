@@ -13,6 +13,12 @@ fun conditionForWmoCode(weatherCode: Int): WeatherCondition =
 @StringRes
 fun weatherLabelFor(label: WeatherLabel?): Int? = WEATHER_LABEL_RESOURCES[label]
 
+internal fun formatWeatherSummary(condition: String?, temperature: String?) = when {
+	condition == null -> temperature
+	temperature == null -> condition
+	else -> "$condition · $temperature"
+}
+
 private val FOG = WeatherCondition(fog = true)
 private val RAIN_DRIZZLE = WeatherCondition(precipitationKind = PrecipitationKind.RAIN, severity = SEVERITY_DRIZZLE)
 private val RAIN_STEADY = WeatherCondition(precipitationKind = PrecipitationKind.RAIN, severity = SEVERITY_STEADY)
