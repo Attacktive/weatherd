@@ -11,6 +11,8 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -153,25 +155,88 @@ class LoneTreeRenderingTest {
 
 	@Test
 	fun tallPhoneKeepsOriginalMeadowAndCrownGeometry() {
-		layer.prewarm(TreeSeason.SPRING)
-		val actual = render(360, 780, clear)
+		layer.prewarm(TreeSeason.WINTER)
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER)
+		val actual = render(360, 780, winter)
 		val expected = createBitmap(360, 780)
 		val options = BitmapFactory.Options().apply { inScaled = false }
-		val meadow = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_meadow_spring, options)!!
-		val crown = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_crown_spring, options)!!
+		val meadow = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_meadow_winter, options)!!
+		val crown = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_crown_winter, options)!!
 		try {
 			val canvas = Canvas(expected)
 			val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
-			SceneryLighting(SceneryPlane.NEAR).applyTo(paint, clear)
+			SceneryLighting(SceneryPlane.NEAR).applyTo(paint, winter)
 			canvas.drawBitmap(meadow, null, RectF(0f, 1600f * 780f / 2560f, 360f, 780f), paint)
 			val crownTop = 1804f * 780f / 2560f - 85f
 			canvas.drawBitmap(crown, null, RectF(121.25f, crownTop, 238.75f, crownTop + 86.25f), paint)
-			assertTrue("tall screens retain the portrait composition", expected.sameAs(actual))
+			assertTrue("tall screens retain the portrait composition without winter wildflowers", expected.sameAs(actual))
 		} finally {
 			meadow.recycle()
 			crown.recycle()
 			expected.recycle()
 			actual.recycle()
+		}
+	}
+
+	@Test
+	fun wildflowersAppearAcrossSeasonalMeadowAndStayAbsentInWinter() {
+		assertWinterMatchesRawArtwork()
+
+		val springChanges = measureWildflowerDiff(TreeSeason.SPRING)
+		val summerChanges = measureWildflowerDiff(TreeSeason.SUMMER)
+		val autumnChanges = measureWildflowerDiff(TreeSeason.AUTUMN)
+		assertTrue("spring should add sparse wildflowers below the horizon ($springChanges px)", springChanges > 50)
+		assertTrue("summer should add sparse wildflowers below the horizon ($summerChanges px)", summerChanges > 50)
+		assertTrue("autumn should add fewer muted blooms than spring (autumn=$autumnChanges, spring=$springChanges)", autumnChanges in 10 until springChanges / 2)
+	}
+
+	@Test
+	fun wildflowersSwayWithWindAndStayStillWhenCalm() {
+		layer.prewarm(TreeSeason.SPRING)
+		val calm = clear.copy(treeSeason = TreeSeason.SPRING, windFactor = 0f)
+		val calmFirst = render(360, 640, calm, timeSeconds = 0f)
+		val calmSecond = render(360, 640, calm, timeSeconds = 1.5f)
+		val windy = clear.copy(treeSeason = TreeSeason.SPRING, windFactor = 0.6f)
+		val windyFirst = render(360, 640, windy, timeSeconds = 0f)
+		val windyRepeat = render(360, 640, windy, timeSeconds = 0f)
+		val windySecond = render(360, 640, windy, timeSeconds = 1.5f)
+		try {
+			assertTrue("calm wildflowers must not drift over time", calmFirst.sameAs(calmSecond))
+			assertTrue("fixed frame time must be deterministic", windyFirst.sameAs(windyRepeat))
+			assertFalse("windy wildflowers must sway between frames", windyFirst.sameAs(windySecond))
+		} finally {
+			calmFirst.recycle()
+			calmSecond.recycle()
+			windyFirst.recycle()
+			windyRepeat.recycle()
+			windySecond.recycle()
+		}
+	}
+
+	@Test
+	fun wildflowerBlossomsFollowNightAndWeatherLighting() {
+		val wildflowers = LoneTreeWildflowerLayer()
+		val day = renderWildflowers(wildflowers, clear.copy(treeSeason = TreeSeason.SPRING))
+		val night = renderWildflowers(wildflowers, clear.copy(treeSeason = TreeSeason.SPRING, dayPhase = DayPhase.NIGHT))
+		val overcast = renderWildflowers(wildflowers, clear.copy(treeSeason = TreeSeason.SPRING, cloudiness = 1f))
+
+		try {
+			val blossomPixels = collectBlossomCoordinates(day)
+			assertTrue("expected opaque daytime blossom pixels (found ${blossomPixels.size})", blossomPixels.size >= 40)
+
+			val dayLuminance = averageLuminance(day, blossomPixels)
+			val nightLuminance = averageLuminance(night, blossomPixels)
+			val overcastLuminance = averageLuminance(overcast, blossomPixels)
+			val dayChroma = averageChroma(day, blossomPixels)
+			val overcastChroma = averageChroma(overcast, blossomPixels)
+
+			assertTrue("night lighting must darken wildflower blossoms (day=$dayLuminance, night=$nightLuminance)", nightLuminance < dayLuminance * 0.55f)
+			assertTrue("overcast lighting must dim wildflower blossoms (day=$dayLuminance, overcast=$overcastLuminance)", overcastLuminance < dayLuminance * 0.9f)
+			assertTrue("overcast lighting must desaturate wildflower blossoms (day=$dayChroma, overcast=$overcastChroma)", overcastChroma < dayChroma)
+		} finally {
+			day.recycle()
+			night.recycle()
+			overcast.recycle()
 		}
 	}
 
@@ -293,9 +358,137 @@ class LoneTreeRenderingTest {
 		return runs.filter { it.size >= 2 }.map { it.sum() / it.size }
 	}
 
-	private fun render(width: Int, height: Int, params: SceneParams): Bitmap {
+	private fun assertWinterMatchesRawArtwork() {
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER)
+		layer.prewarm(TreeSeason.WINTER)
+		val rendered = render(360, 640, winter)
+		val raw = renderRawPortrait(winter, R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter)
+		try {
+			assertTrue("winter snow must show no wildflowers", raw.sameAs(rendered))
+		} finally {
+			rendered.recycle()
+			raw.recycle()
+		}
+	}
+
+	private fun measureWildflowerDiff(season: TreeSeason): Int {
+		val params = clear.copy(treeSeason = season)
+		val (meadowId, crownId) = when (season) {
+			TreeSeason.AUTO, TreeSeason.SPRING -> R.drawable.lone_tree_meadow_spring to R.drawable.lone_tree_crown_spring
+			TreeSeason.SUMMER -> R.drawable.lone_tree_meadow_summer to R.drawable.lone_tree_crown_summer
+			TreeSeason.AUTUMN -> R.drawable.lone_tree_meadow_autumn to R.drawable.lone_tree_crown_autumn
+			TreeSeason.WINTER -> R.drawable.lone_tree_meadow_winter to R.drawable.lone_tree_crown_winter
+		}
+
+		layer.prewarm(season)
+		val rendered = render(360, 640, params)
+		val raw = renderRawPortrait(params, meadowId, crownId)
+		try {
+			return countMeadowDiffAndAssertExclusions(raw, rendered)
+		} finally {
+			rendered.recycle()
+			raw.recycle()
+		}
+	}
+
+	private fun countMeadowDiffAndAssertExclusions(raw: Bitmap, rendered: Bitmap): Int {
+		var changed = 0
+		for (y in 0 until raw.height) {
+			for (x in 0 until raw.width) {
+				if (raw.getPixel(x, y) != rendered.getPixel(x, y)) {
+					assertTrue("wildflowers must stay below the meadow horizon (y=$y)", y >= 452)
+					changed++
+				}
+			}
+
+			if (y >= 460) {
+				val centerX = trailCenterOnPortrait(y)
+				for (dx in -2..2) {
+					val x = centerX + dx
+					assertEquals("wildflowers must avoid dirt path center at ($x, $y)", raw.getPixel(x, y), rendered.getPixel(x, y))
+				}
+			}
+		}
+
+		return changed
+	}
+
+	private fun trailCenterOnPortrait(y: Int): Int {
+		val refY = y * 4f
+		val z = ((refY - 1805f) / 755f).coerceIn(0f, 1f)
+		val refX = 720f + 145f * sqrt(z) * sin(6.5f * z + 0.55f) + 65f * z
+
+		return (refX * 0.25f).toInt()
+	}
+
+	private fun renderRawPortrait(params: SceneParams, meadowRes: Int, crownRes: Int): Bitmap {
+		val expected = createBitmap(360, 640)
+		val options = BitmapFactory.Options().apply { inScaled = false }
+		val meadow = BitmapFactory.decodeResource(resources, meadowRes, options)!!
+		val crown = BitmapFactory.decodeResource(resources, crownRes, options)!!
+		try {
+			val canvas = Canvas(expected)
+			val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+			SceneryLighting(SceneryPlane.NEAR).applyTo(paint, params)
+			canvas.drawBitmap(meadow, null, RectF(0f, 400f, 360f, 640f), paint)
+			canvas.drawBitmap(crown, null, RectF(121.25f, 451f - 85f, 238.75f, 451f - 85f + 86.25f), paint)
+		} finally {
+			meadow.recycle()
+			crown.recycle()
+		}
+
+		return expected
+	}
+
+	private fun renderWildflowers(wildflowers: LoneTreeWildflowerLayer, params: SceneParams): Bitmap {
+		val bitmap = createBitmap(360, 640)
+		wildflowers.draw(Canvas(bitmap), 360f, 640f, RectF(0f, 400f, 360f, 640f), params, timeSeconds = 0f)
+
+		return bitmap
+	}
+
+	private fun collectBlossomCoordinates(bitmap: Bitmap): List<Pair<Int, Int>> {
+		val coordinates = ArrayList<Pair<Int, Int>>()
+		for (y in 455 until bitmap.height) {
+			for (x in 0 until bitmap.width) {
+				if (isDaytimeBlossomPixel(bitmap.getPixel(x, y))) {
+					coordinates.add(x to y)
+				}
+			}
+		}
+
+		return coordinates
+	}
+
+	private fun isDaytimeBlossomPixel(pixel: Int) =
+		Color.alpha(pixel) == 255 && maxOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel)) > 150
+
+	private fun averageLuminance(bitmap: Bitmap, coordinates: List<Pair<Int, Int>>): Float {
+		var total = 0f
+		for ((x, y) in coordinates) {
+			val pixel = bitmap.getPixel(x, y)
+			total += 0.299f * Color.red(pixel) + 0.587f * Color.green(pixel) + 0.114f * Color.blue(pixel)
+		}
+
+		return total / coordinates.size
+	}
+
+	private fun averageChroma(bitmap: Bitmap, coordinates: List<Pair<Int, Int>>): Float {
+		var total = 0f
+		for ((x, y) in coordinates) {
+			val pixel = bitmap.getPixel(x, y)
+			val red = Color.red(pixel)
+			val green = Color.green(pixel)
+			val blue = Color.blue(pixel)
+			total += maxOf(red, green, blue) - minOf(red, green, blue)
+		}
+
+		return total / coordinates.size
+	}
+
+	private fun render(width: Int, height: Int, params: SceneParams, timeSeconds: Float = 0f): Bitmap {
 		val bitmap = createBitmap(width, height)
-		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, smokeAge = null)
+		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, smokeAge = null, timeSeconds = timeSeconds)
 
 		return bitmap
 	}

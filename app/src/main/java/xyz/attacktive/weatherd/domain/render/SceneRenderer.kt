@@ -448,7 +448,7 @@ class SceneRenderer private constructor(
 		cloudMountains.draw(canvas, w, h, params, timeSeconds)
 		treescape.draw(canvas, w, h, params)
 		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
-		loneTree.draw(canvas, w, h, params, smokeAge)
+		loneTree.draw(canvas, w, h, params, smokeAge, timeSeconds)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
 			val sky = lakeSky.sample(

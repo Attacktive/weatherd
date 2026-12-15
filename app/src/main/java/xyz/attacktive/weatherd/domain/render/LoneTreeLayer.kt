@@ -19,6 +19,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val rightExtensionSource = Rect(720, 0, 1440, 960)
 	private val crownDestination = RectF()
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
+	private val wildflowers = LoneTreeWildflowerLayer()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
@@ -59,7 +60,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, timeSeconds: Float = 0f) {
 		if (params.backdropScene != BackdropScene.LONE_TREE || width <= 0f || height <= 0f) {
 			return
 		}
@@ -93,6 +94,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 
 		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
+		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
 		canvas.drawBitmap(artwork.crown, null, crownDestination, paint)
 	}
 

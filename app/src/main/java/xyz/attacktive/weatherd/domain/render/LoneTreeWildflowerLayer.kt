@@ -1,0 +1,384 @@
+package xyz.attacktive.weatherd.domain.render
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import xyz.attacktive.weatherd.domain.model.TreeSeason
+
+private const val REFERENCE_WIDTH = 1440f
+private const val REFERENCE_HEIGHT = 2560f
+private const val MEADOW_MIN_Y = 1836f
+private const val MEADOW_MAX_Y = 2536f
+private const val PORTRAIT_ASPECT = 0.46f
+private const val CENTRAL_TARGET_COUNT = 54
+private const val EXTENSION_TARGET_COUNT = 26
+
+internal data class LoneTreeWildflower(
+	val u: Float,
+	val refY: Float,
+	val depth: Float,
+	val kind: Int,
+	val radius: Float,
+	val stemLength: Float,
+	val lean: Float,
+	val phase: Float,
+	val petalCount: Int,
+	val autumnKeep: Boolean
+)
+
+internal object LoneTreeWildflowerField {
+	fun isExcludedFromCentralMeadow(refX: Float, refY: Float): Boolean {
+		if (refY < MEADOW_MIN_Y || refY > MEADOW_MAX_Y) {
+			return true
+		}
+
+		// Keep the exposed root mound clear directly beneath the trunk.
+		if (refX in 655f..785f && refY < 1858f) {
+			return true
+		}
+
+		return distanceToTrail(refX, refY) < trailExclusionHalfWidth(refY)
+	}
+
+	fun centralMeadowFlowers(): List<LoneTreeWildflower> {
+		val flowers = ArrayList<LoneTreeWildflower>(CENTRAL_TARGET_COUNT)
+		val state = LcgState(553)
+		var attempts = 0
+		while (flowers.size < CENTRAL_TARGET_COUNT && attempts < 2500) {
+			attempts++
+			val anchorU = 0.03f + state.nextFloat() * 0.94f
+			val anchorY = MEADOW_MIN_Y + state.nextFloat().pow(0.92f) * (MEADOW_MAX_Y - MEADOW_MIN_Y)
+			val clusterSize = nextClusterSize(state)
+			addCluster(flowers, state, anchorU, anchorY, clusterSize, isExtension = false)
+		}
+
+		return flowers
+	}
+
+	fun extensionTileFlowers(tileIndex: Int): List<LoneTreeWildflower> {
+		val flowers = ArrayList<LoneTreeWildflower>(EXTENSION_TARGET_COUNT)
+		val state = LcgState(55300 + tileIndex * 7919)
+		var attempts = 0
+		while (flowers.size < EXTENSION_TARGET_COUNT && attempts < 1400) {
+			attempts++
+			val anchorU = 0.08f + state.nextFloat() * 0.84f
+			val anchorY = MEADOW_MIN_Y + state.nextFloat().pow(0.92f) * (MEADOW_MAX_Y - MEADOW_MIN_Y)
+			val clusterSize = nextClusterSize(state)
+			addCluster(flowers, state, anchorU, anchorY, clusterSize, isExtension = true)
+		}
+
+		return flowers
+	}
+
+	fun windStrength(windFactor: Float, windScale: Float): Float {
+		if (windFactor <= 0f || windScale <= 0f) {
+			return 0f
+		}
+
+		return 1.3f * windFactor / (windFactor + 0.09f) * windScale
+	}
+
+	fun tipOffset(flower: LoneTreeWildflower, rootX: Float, centerX: Float, span: Float, stemPx: Float, wind: Float, timeSeconds: Float): Pair<Float, Float> {
+		val slope = currentSlope(flower, rootX, centerX, span, wind, timeSeconds)
+		val tipDx = stemPx * slope
+		val tipDy = -stemPx * (1f - 0.48f * slope * slope)
+
+		return tipDx to tipDy
+	}
+
+	fun currentSlope(flower: LoneTreeWildflower, rootX: Float, centerX: Float, span: Float, wind: Float, timeSeconds: Float): Float {
+		val wave = timeSeconds * 1.8f - (rootX - centerX) / span * 6f
+		val gust = 0.055f + 0.062f * sin(wave) + 0.036f * sin(wave * 1.73f + timeSeconds * 0.32f) + 0.017f * sin(timeSeconds * 3.2f + flower.phase)
+		val bend = wind * gust * (0.55f + 0.45f * flower.depth)
+
+		return flower.lean + bend
+	}
+
+	private fun trailExclusionHalfWidth(refY: Float): Float {
+		val z = ((refY - 1805f) / 755f).coerceIn(0f, 1f)
+		val baseWidth = 7f + 167f * z.pow(0.92f)
+
+		return baseWidth * 1.18f + 18f
+	}
+
+	private fun distanceToTrail(refX: Float, refY: Float): Float {
+		val z = ((refY - 1805f) / 755f).coerceIn(0f, 1f)
+		val center = 720f + 145f * sqrt(z) * sin(6.5f * z + 0.55f) + 65f * z
+
+		return abs(refX - center)
+	}
+
+	private fun nextClusterSize(state: LcgState) = if (state.nextFloat() < 0.36f) { 2 } else { 1 }
+
+	private fun addCluster(flowers: MutableList<LoneTreeWildflower>, state: LcgState, anchorU: Float, anchorY: Float, clusterSize: Int, isExtension: Boolean) {
+		val target = if (isExtension) { EXTENSION_TARGET_COUNT } else { CENTRAL_TARGET_COUNT }
+		val widthRef = if (isExtension) { REFERENCE_WIDTH * 0.5f } else { REFERENCE_WIDTH }
+		val clusterKind = pickKind(state.nextFloat())
+		for (offsetIndex in 0 until clusterSize) {
+			if (flowers.size >= target) {
+				return
+			}
+
+			val memberU = jitterCoordinate(anchorU, offsetIndex, state, 62f / widthRef)
+			val memberY = jitterCoordinate(anchorY, offsetIndex, state, 34f)
+			tryAddMember(flowers, state, memberU, memberY, widthRef, clusterKind, isExtension)
+		}
+	}
+
+	private fun jitterCoordinate(anchor: Float, offsetIndex: Int, state: LcgState, spread: Float) =
+		if (offsetIndex == 0) {
+			anchor
+		} else {
+			anchor + (state.nextFloat() - 0.5f) * spread
+		}
+
+	private fun tryAddMember(flowers: MutableList<LoneTreeWildflower>, state: LcgState, u: Float, refY: Float, widthRef: Float, kind: Int, isExtension: Boolean) {
+		val candidate = buildCandidate(state, u, refY, widthRef, kind, isExtension) ?: return
+		if (!hasSpacingConflict(flowers, candidate, widthRef)) {
+			flowers.add(candidate)
+		}
+	}
+
+	private fun buildCandidate(state: LcgState, u: Float, refY: Float, widthRef: Float, kind: Int, isExtension: Boolean): LoneTreeWildflower? {
+		val minU = if (isExtension) { 0.08f } else { 0.03f }
+		val maxU = 1f - minU
+		if (u !in minU..maxU || refY !in MEADOW_MIN_Y..MEADOW_MAX_Y) {
+			return null
+		}
+
+		val refX = u * widthRef
+		if (!isExtension && isExcludedFromCentralMeadow(refX, refY)) {
+			return null
+		}
+
+		val depth = ((refY - MEADOW_MIN_Y) / (MEADOW_MAX_Y - MEADOW_MIN_Y)).coerceIn(0f, 1f)
+		val radius = (3.4f + depth * 5.2f) * (0.82f + state.nextFloat() * 0.36f)
+		val stemLength = (11f + depth * 28f) * (0.84f + state.nextFloat() * 0.34f)
+		val lean = (state.nextFloat() - 0.5f) * 0.42f
+		val phase = state.nextFloat() * (2f * PI.toFloat())
+		val petalCount = if (state.nextFloat() < 0.55f) { 5 } else { 4 }
+		val autumnKeep = kind != 2 && state.nextFloat() < 0.38f
+
+		return LoneTreeWildflower(u, refY, depth, kind, radius, stemLength, lean, phase, petalCount, autumnKeep)
+	}
+
+	private fun hasSpacingConflict(flowers: List<LoneTreeWildflower>, candidate: LoneTreeWildflower, widthRef: Float): Boolean {
+		val minDistance = 28f + candidate.depth * 30f
+		val candidateX = candidate.u * widthRef
+		for (existing in flowers) {
+			val dx = existing.u * widthRef - candidateX
+			val dy = (existing.refY - candidate.refY) * 1.45f
+			if (hypot(dx, dy) < minDistance) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	private fun pickKind(roll: Float) = when {
+		roll < 0.42f -> 0
+		roll < 0.76f -> 1
+		else -> 2
+	}
+
+	private class LcgState(private var seed: Int) {
+		fun nextFloat(): Float {
+			seed = seed * 1664525 + 1013904223
+
+			return (seed ushr 8) / 16777216f
+		}
+	}
+}
+
+internal class LoneTreeWildflowerLayer {
+	private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+	private val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		style = Paint.Style.STROKE
+		strokeCap = Paint.Cap.ROUND
+	}
+	private val lighting = SceneryLighting(SceneryPlane.NEAR)
+	private val clip = Rect()
+	private val ovalRect = RectF()
+	private val stemPath = Path()
+	private val petalPaths = Array(3) { Path() }
+	private val centerPaths = Array(3) { Path() }
+	private val centralFlowers = LoneTreeWildflowerField.centralMeadowFlowers()
+	private val extensionCache = HashMap<Int, List<LoneTreeWildflower>>()
+	private val frame = FrameState()
+
+	private val springPetals = intArrayOf(0xFFF6F2E8.toInt(), 0xFFF2CD46.toInt(), 0xFFB88CE0.toInt())
+	private val summerPetals = intArrayOf(0xFFFAF6EC.toInt(), 0xFFEBC030.toInt(), 0xFFA272CE.toInt())
+	private val autumnPetals = intArrayOf(0xFFE0D5C1.toInt(), 0xFFD0A03B.toInt(), 0xFFD0A03B.toInt())
+
+	private val springCenters = intArrayOf(0xFFE5B735.toInt(), 0xFFC7841E.toInt(), 0xFFE8C654.toInt())
+	private val autumnCenters = intArrayOf(0xFFB58C35.toInt(), 0xFF996824.toInt(), 0xFF996824.toInt())
+
+	fun draw(canvas: Canvas, width: Float, height: Float, meadowDestination: RectF, params: SceneParams, timeSeconds: Float) {
+		if (params.treeSeason == TreeSeason.WINTER || width <= 0f || height <= 0f) {
+			return
+		}
+
+		frame.scale = height / REFERENCE_HEIGHT
+		frame.span = height * PORTRAIT_ASPECT
+		frame.wind = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
+		frame.season = params.treeSeason
+		frame.timeSeconds = timeSeconds
+		val centerX = width * 0.5f
+		canvas.getClipBounds(clip)
+
+		if (meadowDestination.left > 0f || meadowDestination.right < width) {
+			rewindPaths()
+			appendExtensionTiles(width, meadowDestination, centerX)
+			renderPaths(canvas, params)
+		}
+
+		// Render central meadow flowers relative to meadowDestination.left so portrait pixels remain identical in wide layouts.
+		rewindPaths()
+		val saveCount = canvas.save()
+		canvas.translate(meadowDestination.left, 0f)
+		clip.offset(-meadowDestination.left.toInt(), 0)
+		appendFlowers(centralFlowers, 0f, meadowDestination.width(), meadowDestination.width() * 0.5f)
+		renderPaths(canvas, params)
+		canvas.restoreToCount(saveCount)
+	}
+
+	private fun appendExtensionTiles(width: Float, meadowDestination: RectF, centerX: Float) {
+		val tileWidth = meadowDestination.width() * 0.5f
+		if (tileWidth <= 0f) {
+			return
+		}
+
+		var leftEdge = meadowDestination.left
+		var leftIndex = -1
+		while (leftEdge > 0f) {
+			val tileLeft = leftEdge - tileWidth
+			appendFlowers(extensionFlowers(leftIndex), tileLeft, tileWidth, centerX)
+			leftEdge = tileLeft
+			leftIndex--
+		}
+
+		var rightEdge = meadowDestination.right
+		var rightIndex = 1
+		while (rightEdge < width) {
+			appendFlowers(extensionFlowers(rightIndex), rightEdge, tileWidth, centerX)
+			rightEdge += tileWidth
+			rightIndex++
+		}
+	}
+
+	private fun appendFlowers(flowers: List<LoneTreeWildflower>, tileLeft: Float, tileWidth: Float, centerX: Float) {
+		val autumnOnly = frame.season == TreeSeason.AUTUMN
+		for (flower in flowers) {
+			if (autumnOnly && !flower.autumnKeep) {
+				continue
+			}
+
+			val rootX = tileLeft + flower.u * tileWidth
+			val stemPx = flower.stemLength * frame.scale
+			val radiusPx = flower.radius * frame.scale
+			val reach = stemPx + radiusPx * 2f
+			if (rootX + reach < clip.left || rootX - reach > clip.right) {
+				continue
+			}
+
+			val rootY = flower.refY * frame.scale
+			val slope = LoneTreeWildflowerField.currentSlope(flower, rootX, centerX, frame.span, frame.wind, frame.timeSeconds)
+			val tipX = rootX + stemPx * slope
+			val tipY = rootY - stemPx * (1f - 0.48f * slope * slope)
+			val midX = rootX + stemPx * slope * 0.34f
+			val midY = rootY - stemPx * 0.55f
+
+			stemPath.moveTo(rootX, rootY)
+			stemPath.quadTo(midX, midY, tipX, tipY)
+			appendBlossom(flower, tipX, tipY, radiusPx)
+		}
+	}
+
+	private fun appendBlossom(flower: LoneTreeWildflower, tipX: Float, tipY: Float, radiusPx: Float) {
+		val petalPath = petalPaths[flower.kind]
+		val ringRadius = radiusPx * 0.54f
+		val petalRx = radiusPx * 0.48f
+		val petalRy = petalRx * 0.86f
+		val stepAngle = (2f * PI.toFloat()) / flower.petalCount
+		for (index in 0 until flower.petalCount) {
+			val angle = flower.phase + index * stepAngle
+			val cx = tipX + cos(angle) * ringRadius
+			val cy = tipY + sin(angle) * ringRadius * 0.82f
+			ovalRect.set(cx - petalRx, cy - petalRy, cx + petalRx, cy + petalRy)
+			petalPath.addOval(ovalRect, Path.Direction.CW)
+		}
+
+		val centerRx = radiusPx * 0.34f
+		val centerRy = centerRx * 0.85f
+		ovalRect.set(tipX - centerRx, tipY - centerRy, tipX + centerRx, tipY + centerRy)
+		centerPaths[flower.kind].addOval(ovalRect, Path.Direction.CW)
+	}
+
+	private fun renderPaths(canvas: Canvas, params: SceneParams) {
+		lighting.applyTo(stemPaint, params)
+		fillPaint.colorFilter = stemPaint.colorFilter
+		stemPaint.color = stemColorFor(params.treeSeason)
+		stemPaint.strokeWidth = maxOf(0.85f, 1.5f * frame.scale)
+		canvas.drawPath(stemPath, stemPaint)
+
+		val petals = petalColorsFor(params.treeSeason)
+		val centers = centerColorsFor(params.treeSeason)
+		for (kind in petalPaths.indices) {
+			if (!petalPaths[kind].isEmpty) {
+				fillPaint.color = petals[kind]
+				canvas.drawPath(petalPaths[kind], fillPaint)
+				fillPaint.color = centers[kind]
+				canvas.drawPath(centerPaths[kind], fillPaint)
+			}
+		}
+	}
+
+	private class FrameState {
+		var scale = 0f
+		var span = 0f
+		var wind = 0f
+		var season = TreeSeason.SPRING
+		var timeSeconds = 0f
+	}
+
+	private fun rewindPaths() {
+		stemPath.rewind()
+		for (kind in petalPaths.indices) {
+			petalPaths[kind].rewind()
+			centerPaths[kind].rewind()
+		}
+	}
+
+	private fun extensionFlowers(tileIndex: Int) = extensionCache.getOrPut(tileIndex) {
+		LoneTreeWildflowerField.extensionTileFlowers(tileIndex)
+	}
+
+	private fun stemColorFor(season: TreeSeason) = when (season) {
+		TreeSeason.AUTO, TreeSeason.SPRING -> 0xFF536E31.toInt()
+		TreeSeason.SUMMER -> 0xFF425F29.toInt()
+		TreeSeason.AUTUMN -> 0xFF7D6F42.toInt()
+		TreeSeason.WINTER -> 0xFF7D6F42.toInt()
+	}
+
+	private fun petalColorsFor(season: TreeSeason) = when (season) {
+		TreeSeason.AUTO, TreeSeason.SPRING -> springPetals
+		TreeSeason.SUMMER -> summerPetals
+		TreeSeason.AUTUMN -> autumnPetals
+		TreeSeason.WINTER -> autumnPetals
+	}
+
+	private fun centerColorsFor(season: TreeSeason) = when (season) {
+		TreeSeason.AUTUMN, TreeSeason.WINTER -> autumnCenters
+		else -> springCenters
+	}
+}
