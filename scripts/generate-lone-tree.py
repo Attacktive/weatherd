@@ -5,7 +5,7 @@
 """Paint an original seasonal meadow. All geometry is in a 1440 x 2560 portrait frame."""
 from pathlib import Path
 from random import Random
-from math import cos, sin, radians
+from math import cos, hypot, radians, sin
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -14,13 +14,30 @@ OUT = Path(__file__).resolve().parents[1] / 'app/src/main/res/drawable-nodpi'
 W, H = 1440, 2560
 ROOT = (W // 2, 1804)
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
-# Distance, foreground, shaded leaves, illuminated leaves, dry seed heads.
+# Distance, foreground, dry seed heads.
 PALETTES = (
-	((159, 171, 106), (63, 94, 45), (49, 82, 41), (169, 191, 92), (206, 204, 132)),
-	((183, 172, 109), (108, 111, 49), (40, 61, 29), (159, 164, 66), (215, 195, 119)),
-	((176, 151, 101), (122, 89, 53), (94, 56, 36), (210, 133, 54), (209, 176, 122)),
-	((211, 216, 214), (193, 206, 218), (82, 66, 55), (148, 129, 100), (146, 127, 104)),
+	((159, 171, 106), (63, 94, 45), (206, 204, 132)),
+	((183, 172, 109), (108, 111, 49), (215, 195, 119)),
+	((176, 151, 101), (122, 89, 53), (209, 176, 122)),
+	((211, 216, 214), (193, 206, 218), (146, 127, 104)),
 )
+
+# Radius and branch paths relative to the root, positive y upward.
+LIMBS = (
+	(10, [(0, 0), (-2, 17), (1, 35), (-5, 54), (-5, 66), (4, 84), (9, 109), (5, 133), (9, 159), (0, 182), (-2, 202), (-14, 224)]),
+	(6, [(-3, 47), (-19, 67), (-27, 84), (-47, 98), (-59, 117), (-78, 127), (-94, 148), (-112, 155)]),
+	(4, [(-27, 84), (-49, 90), (-74, 91), (-94, 104), (-116, 108), (-138, 122)]),
+	(3, [(-59, 117), (-61, 143), (-55, 160), (-62, 181), (-76, 196)]),
+	(4, [(3, 82), (-12, 106), (-16, 132), (-32, 154), (-37, 177), (-32, 197), (-43, 217)]),
+	(5.6, [(-1, 35), (12, 49), (23, 54), (39, 70), (55, 75), (70, 87), (90, 93), (103, 105), (126, 108), (143, 103)]),
+	(3.6, [(39, 70), (48, 86), (49, 102), (61, 122), (62, 146), (77, 162), (85, 181)]),
+	(4.7, [(7, 100), (24, 115), (27, 131), (43, 153), (45, 170), (60, 193), (57, 205)]),
+	(2.6, [(70, 87), (78, 112), (99, 132), (110, 151)]),
+	(2.8, [(9, 158), (21, 176), (22, 196), (34, 218), (32, 235)]),
+	(2.1, [(-16, 132), (-34, 141), (-52, 170), (-76, 177), (-94, 188)]),
+)
+
+CROWN_SCALE = 4
 
 
 def horizon(x):
@@ -45,7 +62,7 @@ def blade_color(index, ground, straw, depth, rng):
 def paint_grass(land, rgb, index, rng, horizons):
 	top = 1750
 	height = H - top
-	straw = PALETTES[index][4]
+	straw = PALETTES[index][2]
 	d = ImageDraw.Draw(land)
 	for _ in range(107000 if index != 3 else 6000):
 		x0 = rng.randrange(W)
@@ -67,7 +84,7 @@ def meadow(index):
 	r = Random(4117)  # nosec B311 - reproducible grass placement, not security-sensitive randomness.
 	top = 1750
 	h = H - top
-	distance, front, _, _, _ = PALETTES[index]
+	distance, front, _ = PALETTES[index]
 	y, x = np.ogrid[top:H, :W]
 	horizons = horizon(x)
 	depth = np.clip((y - horizons) / (H - top), 0, 1)
@@ -94,7 +111,7 @@ def extension(index, original):
 	top = 1750
 	height = H - top
 	half = W // 2
-	distance, front, _, _, _ = PALETTES[index]
+	distance, front, _ = PALETTES[index]
 	y, x = np.ogrid[top:H, :W]
 	source_x = np.where(x < half, half - 1 - x, W - 1 - (x - half))
 	horizons = horizon(source_x)
@@ -116,104 +133,170 @@ def extension(index, original):
 	return Image.composite(mirrored, land, mask)
 
 
-def tree_geometry():
-	r = Random(19213)  # nosec B311 - the same branches must grow each season.
-	segments, buds = [], []
+def crown_point(x, y):
+	return round((235 + x) * CROWN_SCALE), round((340 - y) * CROWN_SCALE)
 
-	def limb(x, y, angle, length, radius, level, plane):
+
+def blend_color(a, b, amount):
+	t = min(1, max(0, amount))
+
+	return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def branch_brush(draw, winter, rng):
+	def stroke(start, end, wide, thin):
+		x, y = start
+		dx, dy = end[0] - x, end[1] - y
+		length = hypot(dx, dy)
+		nx, ny = dy / length, -dx / length
+
+		def at(t, offset):
+			width = wide + (thin - wide) * t
+
+			return crown_point(x + t * dx + offset * width * nx, y + t * dy + offset * width * ny)
+
+		bark = (58, 42, 36)
+		draw.polygon([at(0, -1), at(0, 1), at(1, 1), at(1, -1)], bark)
+		if y > 0:
+			cx, cy = crown_point(x, y)
+			radius = wide * CROWN_SCALE
+			draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), bark)
+
+		if wide > 1:
+			for _ in range(int(wide * 5)):
+				offset = rng.uniform(-0.9, 0.9)
+				t = rng.uniform(0, 0.8)
+				light = 0.35 + offset * (nx + ny) * 0.34 + rng.uniform(-0.23, 0.23)
+				grain = [at(t, offset), at(t + 0.13, offset + 0.05), at(min(1, t + 0.52), offset - 0.04)]
+				draw.line(grain, blend_color((33, 23, 25), (169, 132, 88), light), rng.randint(1, 4))
+
+		if winter and abs(nx) < 0.84 and wide > 0.55:
+			side = 1 if ny > 0 else -1
+			draw.line([at(0.08, side), at(0.55, side * 1.12), at(0.91, side)], (240, 245, 250), max(2, round(CROWN_SCALE * wide * 0.65)))
+
+	return stroke
+
+
+def paint_roots(stroke):
+	for side in (-1, 1):
+		for i in range(3):
+			x = side * (8 + i * 4)
+			stroke((0, 10 + i * 2), (x, 1), 5, 2)
+			stroke((x, 1), (x * 1.6, -1 + i), 2, 0.3)
+
+
+def grow_branches(rng, stroke):
+	buds = []
+
+	def shoot(x, y, angle, length, radius, depth):
 		a = radians(angle)
-		end = (x + length * cos(a), y - length * sin(a))
-		mid = (x + length * cos(a + r.uniform(-0.14, 0.14)) * 0.53, y - length * sin(a) * 0.51)
-		segments.append(((x, y), mid, end, radius, plane))
-		if level <= 1:
-			buds.append((*end, plane, r.uniform(0.75, 1.3)))
-		if level:
-			spread = r.uniform(15, 36)
-			for side in (-1, 1):
-				child = angle * 0.9 + 9 + side * spread + r.uniform(-8, 8)
-				limb(*end, child, length * r.uniform(0.62, 0.77), radius * r.uniform(0.56, 0.72), level - 1, plane * 0.74 + r.random() * 0.26)
+		u = x + cos(a) * length
+		v = y + sin(a) * length
+		if abs(u) > 153 or v > 260 or v < 64:
+			return
 
-	x, y = ROOT
-	segments.append(((x, y), (x + 1, y - 28), (x - 2, y - 52), 7.4, 0.6))
-	for angle, length, lift, plane in [(44, 51, 1, 0.34), (121, 48, 17, 0.14), (63, 60, 12, 0.82), (132, 58, 19, 0.52), (92, 67, 24, 0.69), (106, 63, 17, 0.28), (76, 53, 4, 0.92)]:
-		limb(x - 1, y - 28 - lift, angle, length, 3.8, 6, plane)
+		mid = (x + (u - x) * 0.51 + rng.uniform(-1.9, 1.9), y + (v - y) * 0.49 + rng.uniform(-2, 2))
+		stroke((x, y), mid, radius, radius * 0.8)
+		stroke(mid, (u, v), radius * 0.8, radius * 0.6)
+		if depth == 0:
+			buds.append((u, v, rng.random()))
 
-	return segments, buds
+			return
 
+		for sign in (-1, 1):
+			shoot(u, v, angle * 0.86 + 12 + sign * rng.uniform(12, 48), length * rng.uniform(0.55, 0.84), radius * 0.68, depth - 1)
 
-def crown(index, segments, buds):
-	# Local supersampling preserves bare winter twigs without supersampling the entire wallpaper.
-	s = 3
-	left, top = ROOT[0] - 235, ROOT[1] - 340
-	im = Image.new('RGBA', (470 * s, 345 * s))
-	d = ImageDraw.Draw(im)
-	def pt(x, y):
-		return ((x - left) * s, (y - top) * s)
+	for radius, path in LIMBS:
+		for i, (start, end) in enumerate(zip(path, path[1:])):
+			wide = radius * (1 - i / len(path)) ** 1.35
+			stroke(start, end, wide, max(0.32, radius * (1 - (i + 1) / len(path)) ** 1.35))
+			if end[1] > 94:
+				for sign in (-1, 1):
+					shoot(*end, 90 + sign * rng.uniform(18, 108), rng.uniform(11, 26), rng.uniform(0.9, 1.8), 3)
 
-	paint_branches(d, pt, segments)
-	paint_foliage(d, pt, s, index, buds)
-
-	return im.resize((470, 345), Image.Resampling.LANCZOS)
+	return buds
 
 
-def paint_branches(d, pt, segments):
-	for a, b, c, radius, plane in segments:
-		color = tuple(int(v + 22 * plane) for v in (55, 46, 35))
-		for start, end, wide, thin in [(a, b, radius, radius * 0.82), (b, c, radius * 0.83, radius * 0.66)]:
-			dx, dy = end[0] - start[0], end[1] - start[1]
-			length = max(1, (dx * dx + dy * dy) ** 0.5)
-			nx, ny = -dy / length, dx / length
-			points = [pt(start[0] + nx * wide, start[1] + ny * wide), pt(end[0] + nx * thin, end[1] + ny * thin), pt(end[0] - nx * thin, end[1] - ny * thin), pt(start[0] - nx * wide, start[1] - ny * wide)]
-			d.polygon(points, fill=color)
-			if radius >= 1.4:
-				d.line([points[0], points[1]], fill=(123, 110, 83), width=max(1, int(radius * 0.43)))
+def paint_wood(draw, winter):
+	geometry = Random(556)  # nosec B311 - identical branch structure in all seasons.
+	grain = Random(556)  # nosec B311 - reproducible bark texture.
+	paint = branch_brush(draw, winter, grain)
+
+	def stroke(start, end, wide, thin):
+		if wide > 1:
+			grain.setstate(geometry.getstate())
+			# The approved tree interleaved three uniform draws and one integer per grain mark.
+			# Keep these geometry slots fixed even if the brush changes its sampling.
+			for _ in range(int(wide * 5)):
+				geometry.random()
+				geometry.random()
+				geometry.random()
+				geometry.randint(1, 4)
+
+		paint(start, end, wide, thin)
+
+	buds = grow_branches(geometry, stroke)
+	paint_roots(stroke)
+
+	return buds
 
 
-def paint_foliage(d, pt, s, index, buds):
-	_, _, dark, lit, _ = PALETTES[index]
-	if index == 1:
-		# Sprays on foreshortened boughs fill the middle of the summer crown, not its outline.
-		interior = Random(7213)  # nosec B311 - reproducible summer foliage.
-		for x, y, _, scale in sorted(buds, key=lambda bud: bud[2]):
-			reach = interior.uniform(0.38, 0.95)
-			cx = ROOT[0] + 7 + (x - ROOT[0] - 7) * reach
-			cy = ROOT[1] - 107 + (y - ROOT[1] + 107) * reach
-			lobe_light = max(0.02, min(0.68, 0.22 + (cx - ROOT[0]) / 580 - (cy - ROOT[1] + 150) / 360 + interior.uniform(-0.10, 0.10)))
-			for _ in range(58):
-				u, v = interior.gauss(0, 4.5) * scale, interior.gauss(0, 4.3) * scale
-				tone = max(0, min(1, lobe_light + (u - v) / 65 + interior.uniform(-0.13, 0.14)))
-				color = tuple(int(lo + (hi - lo) * tone) for lo, hi in zip(dark, lit))
-				px, py = pt(cx + u, cy + v)
-				size = interior.uniform(1.1, 2.9) * s * scale
-				d.ellipse((px, py, px + size, py + size * 0.81), fill=color)
+def leaf_palette(season, warmth):
+	if season == 'spring':
+		return (39, 78, 40), (198, 221, 100)
 
-	paint_outer_leaves(d, pt, s, index, buds, dark, lit)
+	if season == 'summer':
+		return (17, 48, 34), (194, 211, 67)
+
+	if warmth < -0.35:
+		return (76, 19, 27), (244, 65, 19)
+
+	if warmth > 0.92:
+		return (131, 55, 13), (255, 222, 66)
+
+	return (91, 30, 21), (255, 124, 23)
 
 
-def paint_outer_leaves(d, pt, s, index, buds, dark, lit):
-	r = Random(52213)  # nosec B311 - reproducible seasonal leaf sprays.
-	for x, y, plane, scale in sorted(buds, key=lambda v: v[2]):
-		# Neighboring leaf sprays share a local light direction; gaps expose the same forks every season.
-		base = np.clip(0.27 + 0.23 * (x - ROOT[0]) / 135 + 0.28 * (ROOT[1] - y - 122) / 105 + 0.19 * plane + r.uniform(-0.14, 0.14), 0, 1)
-		for _ in range(27):
-			u, v = r.gauss(0, 4.5) * scale, r.gauss(0, 4.1) * scale
-			chance, gleam, size = r.random(), r.uniform(-0.22, 0.20), r.uniform(0.8, 2.4) * scale
-			if chance > (0.59, 0.98, 0.70, 0.006)[index]:
-				continue
-			mix = max(0, min(1, base + gleam + (u - v) / 32))
-			color = tuple(int(lo + (hi - lo) * mix) for lo, hi in zip(dark, lit))
-			px, py = pt(x + u, y + v)
-			d.ellipse((px, py, px + size * s, py + size * (0.72 + chance) * s), fill=color)
+def paint_foliage(draw, season, buds):
+	rng = Random(297)  # nosec B311 - reproducible leaf clusters.
+	for x, y, plane in sorted(buds, key=lambda bud: bud[2]):
+		size = rng.uniform(4, 11)
+		warmth = sin(x * 0.076 + y * 0.04) + cos(y * 0.13 - x * 0.03) + rng.random() * 0.65
+		base = 0.16 + 0.35 * plane + 0.22 * (y - 125) / 130 + 0.09 * x / 130 + rng.uniform(-0.15, 0.15)
+		dark, lit = leaf_palette(season, warmth)
+		for _ in range(68 if season == 'summer' else 43):
+			u, v = rng.gauss(0, 0.63), rng.gauss(0, 0.54)
+			px, py = crown_point(x + size * u, y + size * v)
+			light = base + 0.21 * v + 0.09 * u + rng.uniform(-0.18, 0.18)
+			if season == 'spring' and warmth + v * 0.48 > 0.25:
+				color = blend_color((141, 60, 84), (255, 238, 231), light + 0.2)
+			else:
+				color = blend_color(dark, lit, light)
+
+			if light > 0.92:
+				color = blend_color(color, (255, 248, 177), 0.32)
+
+			s = CROWN_SCALE * rng.uniform(0.65, 1.95)
+			draw.ellipse((px - s, py - s * 0.78, px + s, py + s * 0.78), color)
+
+
+def crown(season):
+	image = Image.new('RGBA', (470 * CROWN_SCALE, 345 * CROWN_SCALE))
+	draw = ImageDraw.Draw(image)
+	buds = paint_wood(draw, season == 'winter')
+	if season != 'winter':
+		paint_foliage(draw, season, buds)
+
+	return image.resize((470, 345), Image.Resampling.LANCZOS)
 
 
 def main():
-	segments, buds = tree_geometry()
 	for i, season in enumerate(SEASONS):
 		land = meadow(i)
 		land.save(OUT / f'lone_tree_meadow_{season}.webp', lossless=True)
 		with Image.open(OUT / f'lone_tree_meadow_{season}.webp') as original:
 			extension(i, original.convert('RGBA')).save(OUT / f'lone_tree_extension_{season}.webp', lossless=True, exact=True)
-		crown(i, segments, buds).save(OUT / f'lone_tree_crown_{season}.webp', lossless=True)
+		crown(season).save(OUT / f'lone_tree_crown_{season}.webp', lossless=True)
 
 
 if __name__ == '__main__':

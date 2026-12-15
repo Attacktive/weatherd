@@ -112,11 +112,13 @@ class LoneTreeRenderingTest {
 	fun landscapeKeepsPortraitMeadowPixelsAtTheSameScale() {
 		layer.prewarm(TreeSeason.SPRING)
 		val portrait = render(360, 640, clear)
-		val landscape = render(1200, 640, clear)
+		// Keep the root pixels on the same 8-pixel dither phase in both canvases.
+		val offset = 416
+		val landscape = render(portrait.width + 2 * offset, 640, clear)
 		try {
 			for (y in 450 until 640 step 7) {
 				for (x in 0 until 360 step 7) {
-					assertEquals("central meadow at $x,$y", portrait.getPixel(x, y), landscape.getPixel(x + 420, y))
+					assertEquals("central meadow at $x,$y", portrait.getPixel(x, y), landscape.getPixel(x + offset, y))
 				}
 			}
 
