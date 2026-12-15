@@ -116,12 +116,26 @@ def ridge_profiles():
 	return far, near
 
 
-def paint_ridges(canvas, index, x_indices):
+def extension_ridge_profiles(source_x, distance_to_seam):
+	center_far, center_near = ridge_profiles()
+	rng = np.random.default_rng(294)
+	t = np.arange(W, dtype=np.float32) / W
+	ext_far = 1664 - 28 * np.exp(-((t - 0.16) / 0.14) ** 2) - 18 * np.exp(-((t - 0.36) / 0.11) ** 2) - 24 * np.exp(-((t - 0.68) / 0.13) ** 2) - 29 * np.exp(-((t - 0.88) / 0.15) ** 2) + 14 * np.exp(-((t - 0.27) / 0.10) ** 2) + 12 * np.exp(-((t - 0.78) / 0.11) ** 2) + smooth_noise(14, 1, (W, 1), rng)[0] * 3.8 + smooth_noise(36, 1, (W, 1), rng)[0] * 1.4
+	ext_near = 1714 - 21 * np.exp(-((t - 0.11) / 0.13) ** 2) - 15 * np.exp(-((t - 0.31) / 0.12) ** 2) - 18 * np.exp(-((t - 0.62) / 0.12) ** 2) - 22 * np.exp(-((t - 0.83) / 0.14) ** 2) + 11 * np.exp(-((t - 0.22) / 0.10) ** 2) + 10 * np.exp(-((t - 0.73) / 0.11) ** 2) + smooth_noise(18, 1, (W, 1), rng)[0] * 3.2 + smooth_noise(48, 1, (W, 1), rng)[0] * 1.4 + smooth_noise(130, 1, (W, 1), rng)[0] * 0.45
+	s = np.clip((distance_to_seam - 30.0) / 140.0, 0.0, 1.0).astype(np.float32)
+	blend = s * s * (3.0 - 2.0 * s)
+	far = center_far[source_x] * (1.0 - blend) + ext_far * blend
+	near = center_near[source_x] * (1.0 - blend) + ext_near * blend
+
+	return far, near
+
+
+def paint_ridges(canvas, index, profiles=None, seed_offset=0):
 	band_height = 180
 	y = np.arange(ART_TOP, 1780, dtype=np.float32)[:, None]
-	far_profile, near_profile = ridge_profiles()
-	far_noise = np.random.default_rng(701)
-	near_noise = np.random.default_rng(702)
+	far_profile, near_profile = profiles if profiles is not None else ridge_profiles()
+	far_noise = np.random.default_rng(701 + seed_offset)
+	near_noise = np.random.default_rng(702 + seed_offset)
 	far_relief = smooth_noise(10, 4, (W, band_height), far_noise) * 1.0 + smooth_noise(26, 8, (W, band_height), far_noise) * 0.45
 	near_relief = smooth_noise(12, 5, (W, band_height), near_noise) * 1.0 + smooth_noise(30, 10, (W, band_height), near_noise) * 0.50 + smooth_noise(75, 20, (W, band_height), near_noise) * 0.22
 	near_woods = smooth_noise(52, 16, (W, band_height), near_noise) * 0.65 + smooth_noise(140, 36, (W, band_height), near_noise) * 0.35
@@ -131,18 +145,16 @@ def paint_ridges(canvas, index, x_indices):
 		(far_profile, far_relief, far_relief * 0.2, far_palette, 134, 3.4, 54.0, 0.45),
 		(near_profile, near_relief, near_woods, near_palette, 186, 2.4, 42.0, 0.85),
 	)
-	for profile, relief_full, woods_full, (lit_color, shadow_color, mist_color), max_alpha, feather, mist_depth, texture_strength in layers:
-		ridge_1d = profile[x_indices]
+	for ridge_1d, relief_slice, woods_slice, (lit_color, shadow_color, mist_color), max_alpha, feather, mist_depth, texture_strength in layers:
 		ridge = ridge_1d[None, :]
 		depth = np.maximum(y - ridge, 0.0)
 		# Match the meadow shadow's upper-right sunlight while fading lower slopes into valley mist.
 		skyline_slope = np.gradient(ridge_1d)[None, :]
-		relief_slice = relief_full[:, x_indices]
 		spur_dx = np.gradient(relief_slice, axis=1)
 		spur_dy = np.gradient(relief_slice, axis=0)
 		sun = np.tanh((skyline_slope * 0.70 + (spur_dx * 0.9 - spur_dy * 0.6) * 1.1) * 0.48 + 0.10)
 		shade = np.clip(0.50 + 0.30 * sun + 0.12 * relief_slice * texture_strength, 0.0, 1.0)
-		mottle = np.clip(woods_full[:, x_indices], -1.1, 1.1) * (0.065 * texture_strength)
+		mottle = np.clip(woods_slice, -1.1, 1.1) * (0.065 * texture_strength)
 		shade = np.clip(shade + mottle * np.exp(-depth / 28.0), 0.0, 1.0)
 		rgb = np.asarray(shadow_color, dtype=np.float32) + shade[..., None] * (np.asarray(lit_color, dtype=np.float32) - np.asarray(shadow_color, dtype=np.float32))
 		mist = np.clip(1.0 - np.exp(-depth / mist_depth), 0.0, 0.78)
@@ -177,7 +189,7 @@ def meadow(index):
 	land.putalpha(Image.fromarray(alpha))
 	land = paint_trail(land, index)
 	scene = Image.new('RGBA', (W, ART_HEIGHT))
-	paint_ridges(scene, index, np.arange(W))
+	paint_ridges(scene, index)
 	scene.alpha_composite(land, (0, MEADOW_OFFSET))
 
 	return scene
@@ -200,14 +212,14 @@ def extension(index, original):
 	land = Image.fromarray(np.uint8(np.clip(rgb, 0, 255))).convert('RGBA')
 	paint_grass(land, rgb, index, r, horizons[0])
 	land.putalpha(Image.fromarray(np.uint8(255 * np.clip(y - horizons + 0.5, 0, 1))))
+	columns = np.arange(W)
+	distance_to_seam = np.where(columns < half, half - 1 - columns, columns - half)
 	scene = Image.new('RGBA', (W, ART_HEIGHT))
-	paint_ridges(scene, index, source_x[0])
+	paint_ridges(scene, index, extension_ridge_profiles(source_x[0], distance_to_seam), seed_offset=100)
 	scene.alpha_composite(land, (0, MEADOW_OFFSET))
 	mirrored = Image.new('RGBA', (W, ART_HEIGHT))
 	mirrored.paste(original.crop((0, 0, half, ART_HEIGHT)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (0, 0))
 	mirrored.paste(original.crop((half, 0, W, ART_HEIGHT)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (half, 0))
-	columns = np.arange(W)
-	distance_to_seam = np.where(columns < half, half - 1 - columns, columns - half)
 	feather = np.uint8(255 * np.clip(1 - distance_to_seam / 90, 0, 1))
 	mask = Image.fromarray(np.broadcast_to(feather, (ART_HEIGHT, W)).copy())
 
