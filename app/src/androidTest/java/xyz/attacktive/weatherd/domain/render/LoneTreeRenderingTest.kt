@@ -192,15 +192,75 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun calmFoliageFallsFromTheCrownButBareBranchesStayStill() {
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
+			layer.prewarm(season)
+			val params = clear.copy(treeSeason = season)
+			val initial = render(720, 1280, params)
+			try {
+				val moved = (1..24).any { second ->
+					val next = render(720, 1280, params, second.toFloat())
+					try {
+						!initial.sameAs(next)
+					} finally {
+						next.recycle()
+					}
+				}
+
+				assertEquals("falling foliage in $season", season != TreeSeason.WINTER, moved)
+			} finally {
+				initial.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun fallingLeavesDimWithTheCrownAtNight() {
+		layer.prewarm(TreeSeason.AUTUMN)
+		val autumn = clear.copy(treeSeason = TreeSeason.AUTUMN, sunVisible = false)
+		val day = render(1440, 2560, autumn)
+		val later = render(1440, 2560, autumn, 1f)
+		val night = render(1440, 2560, autumn.copy(dayPhase = DayPhase.NIGHT, nightBrightnessScale = 0.2f))
+		try {
+			var coloredPixels = 0
+			for (y in 1720 until 1804) {
+				for (x in 500 until 940) {
+					val pixel = day.getPixel(x, y)
+					if (Color.red(pixel) - Color.red(later.getPixel(x, y)) > 25) {
+						assertTrue("falling leaves should dim at night", Color.red(night.getPixel(x, y)) < Color.red(pixel) / 2)
+
+						coloredPixels++
+					}
+				}
+			}
+
+			assertTrue(coloredPixels > 0)
+		} finally {
+			day.recycle()
+			later.recycle()
+			night.recycle()
+		}
+	}
+
+	@Test
 	fun wildflowersSwayWithWindAndStayStillWhenCalm() {
 		layer.prewarm(TreeSeason.SPRING)
+		fun meadow(params: SceneParams, time: Float): Bitmap {
+			val scene = render(360, 640, params, time)
+			try {
+				return Bitmap.createBitmap(scene, 0, 455, 360, 185)
+			} finally {
+				scene.recycle()
+			}
+		}
+
 		val calm = clear.copy(treeSeason = TreeSeason.SPRING, windFactor = 0f)
-		val calmFirst = render(360, 640, calm, timeSeconds = 0f)
-		val calmSecond = render(360, 640, calm, timeSeconds = 1.5f)
+		val calmFirst = meadow(calm, 0f)
+		val calmSecond = meadow(calm, 1.5f)
 		val windy = clear.copy(treeSeason = TreeSeason.SPRING, windFactor = 0.6f)
-		val windyFirst = render(360, 640, windy, timeSeconds = 0f)
-		val windyRepeat = render(360, 640, windy, timeSeconds = 0f)
-		val windySecond = render(360, 640, windy, timeSeconds = 1.5f)
+		val windyFirst = meadow(windy, 0f)
+		val windyRepeat = meadow(windy, 0f)
+		val windySecond = meadow(windy, 1.5f)
 		try {
 			assertTrue("calm wildflowers must not drift over time", calmFirst.sameAs(calmSecond))
 			assertTrue("fixed frame time must be deterministic", windyFirst.sameAs(windyRepeat))
@@ -459,7 +519,9 @@ class LoneTreeRenderingTest {
 			val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 			SceneryLighting(SceneryPlane.NEAR).applyTo(paint, params)
 			canvas.drawBitmap(meadow, null, RectF(0f, 400f, 360f, 640f), paint)
-			canvas.drawBitmap(crown, null, RectF(121.25f, 451f - 85f, 238.75f, 451f - 85f + 86.25f), paint)
+			val crownBounds = RectF(121.25f, 451f - 85f, 238.75f, 451f - 85f + 86.25f)
+			canvas.drawBitmap(crown, null, crownBounds, paint)
+			LoneTreeFoliageLayer().draw(canvas, crownBounds, params, 0f, paint.colorFilter)
 		} finally {
 			meadow.recycle()
 			crown.recycle()

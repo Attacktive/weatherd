@@ -22,6 +22,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private val wildflowers = LoneTreeWildflowerLayer()
+	private val foliage = LoneTreeFoliageLayer()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
@@ -101,6 +102,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		shadow.update(params, width, height, transmission, lightX)
 		drawShadow(canvas, artwork.shadow)
 		canvas.drawBitmap(artwork.crown, null, crownDestination, paint)
+		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter)
 	}
 
 	private fun drawShadow(canvas: Canvas, mask: Bitmap) {
