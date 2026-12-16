@@ -50,8 +50,13 @@ class LoneTreeRenderingTest {
 				assertEquals(0, Color.alpha(meadow.getPixel(0, 0)))
 				assertEquals(0, Color.alpha(crown.getPixel(0, 0)))
 
+				val texture = resources.getResourceEntryName(crowns[index])
+				for (perch in loneTreeBirdPerches) {
+					val alpha = Color.alpha(crown.getPixel(perch.branchX, perch.branchY))
+					assertTrue("$texture bird perch ($perch) has alpha $alpha", alpha >= 220)
+				}
+
 				if (crowns[index] != R.drawable.lone_tree_crown_winter) {
-					val texture = resources.getResourceEntryName(crowns[index])
 					for (origin in loneTreeFoliageOrigins) {
 						val alpha = Color.alpha(crown.getPixel(origin.x, origin.y))
 						assertTrue("$texture launch point ($origin) has alpha $alpha", alpha >= 220)
@@ -204,7 +209,7 @@ class LoneTreeRenderingTest {
 	fun calmFoliageMovesButBareBranchesStayStill() {
 		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
 			layer.prewarm(season)
-			val params = clear.copy(treeSeason = season)
+			val params = clear.copy(treeSeason = season, birdFlockSize = BirdFlockSize.OFF)
 			val initial = render(720, 1280, params)
 			try {
 				val moved = (1..24).any { second ->
@@ -220,6 +225,39 @@ class LoneTreeRenderingTest {
 			} finally {
 				initial.recycle()
 			}
+		}
+	}
+
+	@Test
+	fun treeBirdsApproachPerchAndRespectFairDaylightGates() {
+		layer.prewarm(TreeSeason.WINTER)
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false, birdFlockSize = BirdFlockSize.SMALL)
+		val (approachTime, perchTime) = findBirdSampleTimes(winter)
+
+		assertTrue("expected an active on-screen approach sample", approachTime > 0f)
+		assertTrue("expected an active perched sample", perchTime > approachTime)
+
+		val approaching = render(720, 1280, winter, approachTime)
+		val perched = render(720, 1280, winter, perchTime)
+		val disabled = render(720, 1280, winter.copy(birdFlockSize = BirdFlockSize.OFF), perchTime)
+		val nightEnabled = render(720, 1280, winter.copy(dayPhase = DayPhase.NIGHT), perchTime)
+		val nightDisabled = render(720, 1280, winter.copy(dayPhase = DayPhase.NIGHT, birdFlockSize = BirdFlockSize.OFF), perchTime)
+		val thunderEnabled = render(720, 1280, winter.copy(thunder = true), perchTime)
+		val thunderDisabled = render(720, 1280, winter.copy(thunder = true, birdFlockSize = BirdFlockSize.OFF), perchTime)
+		try {
+			assertFalse("approaching bird must draw on-screen when Birds is enabled", approaching.sameAs(disabled))
+			assertFalse("perched bird must draw when Birds is enabled", perched.sameAs(disabled))
+			assertFalse("approaching bird must move before perching", approaching.sameAs(perched))
+			assertTrue("tree birds must stay absent at night", nightEnabled.sameAs(nightDisabled))
+			assertTrue("tree birds must stay absent during thunder", thunderEnabled.sameAs(thunderDisabled))
+		} finally {
+			approaching.recycle()
+			perched.recycle()
+			disabled.recycle()
+			nightEnabled.recycle()
+			nightDisabled.recycle()
+			thunderEnabled.recycle()
+			thunderDisabled.recycle()
 		}
 	}
 
@@ -408,6 +446,28 @@ class LoneTreeRenderingTest {
 			}
 		}
 	}
+
+	private fun findBirdSampleTimes(params: SceneParams): Pair<Float, Float> {
+		val birds = LoneTreeBirds()
+		var approachTime = -1f
+		for (tick in 0..480) {
+			val time = tick * 0.1f
+			birds.update(params, time)
+			val visitor = birds.visitors[0]
+			if (approachTime < 0f && isOnScreenApproach(visitor)) {
+				approachTime = time
+			}
+
+			if (visitor.perched && visitor.opacity == 1f) {
+				return approachTime to time
+			}
+		}
+
+		return approachTime to -1f
+	}
+
+	private fun isOnScreenApproach(visitor: LoneTreeBirds.Visitor) =
+		!visitor.perched && visitor.opacity > 0f && visitor.x in 40f..430f
 
 	private fun groundedPixels(bitmap: Bitmap): BooleanArray {
 		val width = bitmap.width
