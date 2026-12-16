@@ -44,13 +44,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 				return
 			}
 
-			val resourcesForSeason = when (selected) {
-				TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_shadow_spring, R.drawable.lone_tree_swing_spring, R.drawable.lone_tree_swing_shadow_spring)
-				TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer, R.drawable.lone_tree_shadow_summer, R.drawable.lone_tree_swing_summer, R.drawable.lone_tree_swing_shadow_summer)
-				TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn, R.drawable.lone_tree_shadow_autumn, R.drawable.lone_tree_swing_autumn, R.drawable.lone_tree_swing_shadow_autumn)
-				TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter, R.drawable.lone_tree_shadow_winter, R.drawable.lone_tree_swing_winter, R.drawable.lone_tree_swing_shadow_winter)
-			}
-
+			val resourcesForSeason = resourcesForSeason(selected)
 			val options = BitmapFactory.Options().apply { inScaled = false }
 			fun decode(index: Int) = checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[index], options))
 
@@ -69,6 +63,13 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 				}
 			}
 		}
+	}
+
+	private fun resourcesForSeason(season: TreeSeason) = when (season) {
+		TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_shadow_spring, R.drawable.lone_tree_swing_spring, R.drawable.lone_tree_swing_shadow_spring)
+		TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer, R.drawable.lone_tree_shadow_summer, R.drawable.lone_tree_swing_summer, R.drawable.lone_tree_swing_shadow_summer)
+		TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn, R.drawable.lone_tree_shadow_autumn, R.drawable.lone_tree_swing_autumn, R.drawable.lone_tree_swing_shadow_autumn)
+		TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter, R.drawable.lone_tree_shadow_winter, R.drawable.lone_tree_swing_winter, R.drawable.lone_tree_swing_shadow_winter)
 	}
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, timeSeconds: Float = 0f, transmission: Float = 1f, lightX: Float = params.shadowSourceX(width)) {
