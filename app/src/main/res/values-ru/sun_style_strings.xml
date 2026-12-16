@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="label_sun_style">Стиль солнца</string>
+	<string name="sun_style_classic">Классический</string>
+	<string name="sun_style_radiant">Сияющий</string>
+	<string name="sun_style_starburst">Звёздные лучи</string>
+	<string name="sun_style_edge_rays">Лучи с края</string>
+	<string name="sun_style_soft_glow">Мягкое свечение</string>
+	<string name="subtitle_soft_glow_flare">Мягкие блики вокруг солнца</string>
+	<string name="hint_radiant_sun">Изображение уже включает фиксированное свечение и блики. Настройка «Блики объектива» управляет дополнительными эффектами.</string>
+	<string name="hint_edge_rays">Лучи движутся вдоль края экрана в течение дня без видимого солнечного диска.</string>
+</resources>

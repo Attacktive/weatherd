@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="label_sunbeams">Солнечные лучи</string>
+	<string name="sunbeams_off">Выкл.</string>
+	<string name="sunbeams_through_clouds">Сквозь облака</string>
+	<string name="sunbeams_clear_skies_too">И в ясную погоду</string>
+</resources>

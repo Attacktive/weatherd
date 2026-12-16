@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="appearance_category_scenery">Пейзаж и фото</string>
+	<string name="appearance_category_sky">Небо</string>
+	<string name="appearance_category_clouds">Облака</string>
+	<string name="appearance_category_sun">Солнце и луна</string>
+	<string name="appearance_category_weather_effects">Погодные эффекты</string>
+	<string name="appearance_category_text">Текст на экране</string>
+	<string name="appearance_category_presets">Пресеты</string>
+
+	<string name="appearance_summary_scenery">%1$s · %2$s</string>
+	<string name="appearance_summary_trees_on">Деревья вкл.</string>
+	<string name="appearance_summary_trees_off">Деревья выкл.</string>
+	<string name="appearance_summary_sky">%1$s · яркость %2$d%%</string>
+	<string name="appearance_summary_clouds">Количество %1$d%% · Непрозрачность %2$d%%</string>
+	<string name="appearance_summary_sun">%1$s · %2$s</string>
+	<string name="appearance_summary_sun_shown">Солнце показано</string>
+	<string name="appearance_summary_sun_hidden">Солнце скрыто</string>
+	<string name="appearance_summary_weather_effects">Осадки %1$d%% · Ветер %2$d%%</string>
+	<string name="appearance_summary_text_both">Погода и местоположение</string>
+	<string name="appearance_summary_text_weather">Только погода</string>
+	<string name="appearance_summary_text_location">Только местоположение</string>
+	<string name="appearance_summary_text_hidden">Скрыт</string>
+	<string name="appearance_summary_presets_unavailable">Недоступно</string>
+	<string name="appearance_hint_weather_effects">Масштабирует осадки и ветер относительно наблюдаемой погоды.</string>
+
+	<plurals name="appearance_summary_presets">
+		<item quantity="one">%1$d сохранённый пресет</item>
+		<item quantity="few">%1$d сохранённых пресета</item>
+		<item quantity="many">%1$d сохранённых пресетов</item>
+		<item quantity="other">%1$d сохранённого пресета</item>
+	</plurals>
+</resources>

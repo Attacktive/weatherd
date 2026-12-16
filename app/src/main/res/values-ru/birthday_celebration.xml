@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="birthday_title">Просто для настроения</string>
+	<string name="birthday_enable">Празднование дня рождения</string>
+	<string name="birthday_hint">Короткое поздравление и фейерверк в ночном небе. По умолчанию выключено; без напоминаний.</string>
+	<string name="birthday_every_day">У меня день рождения каждый день 😉</string>
+	<string name="birthday_choose_date">Выбрать дату рождения</string>
+	<string name="birthday_clear_date">Очистить дату рождения</string>
+	<string name="birthday_month">Месяц</string>
+	<string name="birthday_day">День</string>
+	<string name="birthday_date_hint">Сохраняются только месяц и день, без года рождения. В невисокосные годы 29 февраля отмечается 28 февраля.</string>
+	<string name="birthday_save">Сохранить</string>
+	<string name="birthday_cancel">Отмена</string>
+	<string name="birthday_greeting">С днём рождения!</string>
+</resources>

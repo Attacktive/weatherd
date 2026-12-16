@@ -1,0 +1,5 @@
+<resources>
+	<string name="weather_clock">Часы с погодой</string>
+	<string name="clock_opacity">Непрозрачность виджета</string>
+	<string name="clock_widget_preview">Предпросмотр виджета</string>
+</resources>

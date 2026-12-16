@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="label_seasonal_celebrations">Показывать сезонные праздники</string>
+	<string name="subtitle_seasonal_celebrations">Редкие гости в ночном небе на Хэллоуин, Рождество и Новый год</string>
+	<string name="section_seasonal_celebrations">Сезонные праздники</string>
+	<string name="label_force_holiday_celebration">Принудительно включить праздник для проверки</string>
+	<string name="hint_force_holiday_celebration">Игнорирует календарные даты для проверки. Праздники по-прежнему появляются только ночью.</string>
+	<string name="holiday_celebration_none">Нет</string>
+	<string name="holiday_celebration_halloween">Хэллоуин</string>
+	<string name="holiday_celebration_christmas">Рождество</string>
+	<string name="holiday_celebration_new_year">Новый год</string>
+</resources>

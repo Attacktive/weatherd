@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="appearance_category_readability">Читаемость</string>
+	<string name="appearance_summary_readability">Затемнение %1$d%% · Верхняя тень %2$d%%</string>
+	<string name="section_wallpaper_dimming">Затемнение обоев: %1$d%%</string>
+	<string name="section_status_bar_shade">Затемнение строки состояния: %1$d%%</string>
+	<string name="readability_off">Выкл.</string>
+	<string name="readability_stronger">Сильнее</string>
+	<string name="hint_wallpaper_dimming">Затемняет все обои за значками и виджетами.</string>
+	<string name="hint_status_bar_shade">Добавляет тёмную верхнюю кромку, плавно исчезающую под строкой состояния.</string>
+	<string name="hint_readability_surfaces">Общее для главного экрана и экрана блокировки везде, где используется Weatherd. Подписи погоды и местоположения остаются яркими.</string>
+</resources>

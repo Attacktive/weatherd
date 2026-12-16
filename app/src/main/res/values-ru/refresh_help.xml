@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="hint_refresh_interval">Минимальное время между автоматическими обновлениями, а не точный таймер. Ручное обновление выполняется сразу, независимо от этого интервала.</string>
+	<string name="hint_weather_refresh_widget">Кнопка «Обновить сейчас» запускает обновление в приложении. Виджет на главном экране ставит обновление в очередь, когда доступна сеть; анимация нажатия лишь подтверждает касание.</string>
+	<string name="widget_refresh_loading_description">Обновление погоды. Обновить сейчас.</string>
+	<string name="widget_refresh_success_description">Погода обновлена. Обновить сейчас.</string>
+	<string name="widget_refresh_skipped_description">Погода не была обновлена. Обновить сейчас.</string>
+	<string name="widget_refresh_error_description">Не удалось обновить погоду. Обновить сейчас.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="warning_cloud_size" formatted="false">При значении выше 125% крупные облака могут закрывать большую часть экрана и скрывать дождь или другие погодные эффекты.</string>
+</resources>

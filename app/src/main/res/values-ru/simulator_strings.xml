@@ -1,0 +1,7 @@
+<resources>
+	<string name="simulator_sleet">Мокрый снег</string>
+	<string name="simulator_low_clouds">Нижние облака</string>
+	<string name="simulator_mid_clouds">Средние облака</string>
+	<string name="simulator_high_clouds">Верхние облака</string>
+	<string name="simulator_humid_haze">Влажная дымка</string>
+</resources>

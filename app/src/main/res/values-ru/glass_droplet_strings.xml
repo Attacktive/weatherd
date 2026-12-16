@@ -1,0 +1,4 @@
+<resources>
+	<string name="label_glass_droplets">Дождь на стекле</string>
+	<string name="subtitle_glass_droplets">Показывать стекающие капли на переднем плане во время дождя.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="section_bird_flock_size">Птицы</string>
+	<string name="bird_flock_size_off">Выкл.</string>
+	<string name="bird_flock_size_small">Небольшая стая</string>
+	<string name="bird_flock_size_medium">Средняя стая</string>
+	<string name="bird_flock_size_large">Большая стая</string>
+	<string name="section_bird_appearance_interval">Интервал появления птиц</string>
+	<string name="bird_appearance_interval_natural">Естественный</string>
+	<string name="bird_appearance_interval_30_seconds">30 секунд</string>
+	<string name="bird_appearance_interval_1_minute">1 минута</string>
+	<string name="bird_appearance_interval_2_minutes">2 минуты</string>
+	<string name="bird_appearance_interval_5_minutes">5 минут</string>
+	<string name="bird_appearance_interval_10_minutes">10 минут</string>
+	<string name="hint_bird_behavior">Птицы появляются днём в хорошую погоду. Интервалы отсчитываются по времени анимации сцены, а не по фоновым будильникам.</string>
+</resources>

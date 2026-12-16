@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="section_tree_season">Время года</string>
+	<string name="tree_season_auto">Авто</string>
+	<string name="tree_season_spring">Весна</string>
+	<string name="tree_season_summer">Лето</string>
+	<string name="tree_season_autumn">Осень</string>
+	<string name="tree_season_winter">Зима</string>
+</resources>

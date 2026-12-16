@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="section_animation_idle_timeout">Приостанавливать анимацию через</string>
+	<string name="hint_animation_idle_timeout">Останавливает непрерывную анимацию обоев через выбранное время для экономии заряда. Изменения погоды и времени суток по-прежнему обновляют статичную сцену.</string>
+	<string name="animation_idle_timeout_never">Никогда</string>
+	<string name="animation_idle_timeout_15_seconds">15 секунд</string>
+	<string name="animation_idle_timeout_30_seconds">30 секунд</string>
+	<string name="animation_idle_timeout_1_minute">1 минута</string>
+	<string name="animation_idle_timeout_2_minutes">2 минуты</string>
+	<string name="animation_idle_timeout_5_minutes">5 минут</string>
+</resources>

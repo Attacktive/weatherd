@@ -1,0 +1,19 @@
+<resources>
+	<string name="weather_override_title">Выбрать погоду</string>
+	<string name="weather_override_save_failed">Не удалось сохранить выбранную погоду.</string>
+	<string name="weather_override_retry">Повторить</string>
+	<string name="weather_override_duration">Длительность</string>
+	<string name="weather_override_duration_30">30 минут</string>
+	<string name="weather_override_duration_60">1 час</string>
+	<string name="weather_override_duration_180">3 часа</string>
+	<string name="weather_override_duration_indefinite">Пока не сброшено</string>
+	<string name="weather_override_return_live">Вернуться к реальной погоде</string>
+	<string name="weather_override_choose_condition">Выберите погодные условия</string>
+	<string name="weather_override_manual_condition">Погода вручную: %1$s</string>
+	<plurals name="weather_override_remaining_minutes">
+		<item quantity="one">Осталась %1$d минута</item>
+		<item quantity="few">Осталось %1$d минуты</item>
+		<item quantity="many">Осталось %1$d минут</item>
+		<item quantity="other">Осталось %1$d минуты</item>
+	</plurals>
+</resources>

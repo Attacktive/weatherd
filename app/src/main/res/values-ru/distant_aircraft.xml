@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="section_sky_details">Детали неба</string>
+	<string name="label_distant_aircraft">Самолёты вдалеке</string>
+	<string name="subtitle_distant_aircraft">Редкие высотные самолёты с тающими инверсионными следами в ясную погоду</string>
+	<string name="label_contrail_style">Стиль инверсионных следов</string>
+	<string name="contrail_style_classic">Классический</string>
+	<string name="contrail_style_trails_only">Только следы</string>
+	<string name="hint_contrail_style">Режим «Только следы» скрывает самолёты и их огни, делает свежие следы ярче на закате и отключает пролёты ночью.</string>
+	<string name="label_butterflies">Бабочки</string>
+	<string name="subtitle_butterflies">Небольшие бабочки пролетают днём в хорошую погоду</string>
+</resources>
