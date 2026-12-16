@@ -389,7 +389,7 @@ internal fun CloudAppearanceSection(settings: AppSettings, defaults: AppSettings
 }
 
 @Composable
-private fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valueRange: ClosedFloatingPointRange<Float>, lowLabel: Int, highLabel: Int, onCommit: (Float) -> Unit) {
+private fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valueRange: ClosedFloatingPointRange<Float>, lowLabel: Int, highLabel: Int, snapToWholePercent: Boolean = false, onCommit: (Float) -> Unit) {
 	var position by remember(value) { mutableFloatStateOf(value) }
 
 	val labelText = stringResource(label, (position * 100f).roundToInt())
@@ -406,7 +406,13 @@ private fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valu
 	Slider(
 		state = rememberControlledSliderState(position, valueRange),
 		onValueChange = { position = it },
-		onValueChangeFinished = { onCommit(position) }
+		onValueChangeFinished = {
+			if (snapToWholePercent) {
+				position = (position * 100f).roundToInt() / 100f
+			}
+
+			onCommit(position)
+		}
 	)
 
 	Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1086,7 +1092,8 @@ internal fun VegetationSection(
 				valueRange = GRASS_MOVEMENT_SCALE_RANGE,
 				lowLabel = R.string.grass_still,
 				highLabel = R.string.grass_full_movement,
-				onCommit = { onGrassMovement((it * 100f).roundToInt() / 100f) }
+				snapToWholePercent = true,
+				onCommit = onGrassMovement
 			)
 		}
 	}

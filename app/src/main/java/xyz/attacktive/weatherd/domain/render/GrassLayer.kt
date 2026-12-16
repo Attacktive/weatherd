@@ -156,7 +156,12 @@ private class GrassCache {
 			return
 		}
 
-		val tick = if (frame.wind == 0f) 0L else (timeSeconds * 12).toLong()
+		val tick = if (frame.wind == 0f) {
+			0L
+		} else {
+			(timeSeconds * 12).toLong()
+		}
+
 		val moved = node.setPosition(clip.left, top, clip.right, clip.bottom)
 		if (moved || geometryChanged(frame) || appearanceChanged(frame) || tick != previousTick || !node.hasDisplayList()) {
 			val target = node.beginRecording()

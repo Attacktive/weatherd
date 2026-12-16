@@ -211,6 +211,20 @@ class SettingsNavigationTest {
 			waitUntil("Grass stopped") { runBlocking { repository.settings.first().grassMovementScale == 0f } }
 			reset(R.string.label_grass_movement, 0)
 			waitUntil("Movement reset") { runBlocking { repository.settings.first().grassMovementScale == 0.5f } }
+			val movement = context.getString(R.string.label_grass_movement, 50)
+			scrollToSlider(movement)
+			setSliderProgress(movement, 0.504f)
+			instrumentation.waitForIdleSync()
+			automation.waitForIdle(500L, 5_000L)
+			val resetMovement = context.getString(R.string.content_description_reset_to_default, movement)
+			waitUntil("Rounded grass movement stays at the default without Reset") {
+				val root = automation.rootInActiveWindow
+
+				findNode(root) { it.isVisibleToUser && matchesText(it, movement) } != null && findNode(root) { it.contentDescription?.toString() == resetMovement } == null
+			}
+
+			assertEquals(0.5f, repository.settings.first().grassMovementScale)
+
 			scrollTo(R.string.tree_season_spring)
 			clickText(R.string.tree_season_spring)
 			clickText(R.string.tree_season_autumn)
