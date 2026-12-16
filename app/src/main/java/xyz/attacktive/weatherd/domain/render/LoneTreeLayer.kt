@@ -18,6 +18,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val leftExtensionSource = Rect(0, 0, 720, 960)
 	private val rightExtensionSource = Rect(720, 0, 1440, 960)
 	private val crownDestination = RectF()
+	private val shadow = LoneTreeShadow()
+	private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private val wildflowers = LoneTreeWildflowerLayer()
 	private var cachedWidth = 0f
@@ -38,17 +40,18 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			}
 
 			val resourcesForSeason = when (selected) {
-				TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring)
-				TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer)
-				TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn)
-				TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter)
+				TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_shadow_spring)
+				TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer, R.drawable.lone_tree_shadow_summer)
+				TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn, R.drawable.lone_tree_shadow_autumn)
+				TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter, R.drawable.lone_tree_shadow_winter)
 			}
 
 			val options = BitmapFactory.Options().apply { inScaled = false }
 			val artwork = Artwork(
 				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[0], options)),
 				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[1], options)),
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[2], options))
+				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[2], options)),
+				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[3], options))
 			)
 
 			synchronized(prepared) {
@@ -60,7 +63,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, timeSeconds: Float = 0f) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, timeSeconds: Float = 0f, transmission: Float = 1f, lightX: Float = params.shadowSourceX(width)) {
 		if (params.backdropScene != BackdropScene.LONE_TREE || width <= 0f || height <= 0f) {
 			return
 		}
@@ -95,7 +98,25 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 
 		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
+		shadow.update(params, width, height, transmission, lightX)
+		drawShadow(canvas, artwork.shadow)
 		canvas.drawBitmap(artwork.crown, null, crownDestination, paint)
+	}
+
+	private fun drawShadow(canvas: Canvas, mask: Bitmap) {
+		if (shadow.opacity <= 0f) {
+			return
+		}
+
+		val rootY = crownDestination.top + crownDestination.height() * (340f / 345f)
+		val save = canvas.save()
+		canvas.translate(crownDestination.centerX(), rootY)
+		canvas.skew(shadow.horizontal / shadow.depth, 0f)
+		canvas.scale(1f, -shadow.depth)
+		canvas.translate(-crownDestination.centerX(), -rootY)
+		shadowPaint.alpha = (shadow.opacity * 100f).toInt()
+		canvas.drawBitmap(mask, null, crownDestination, shadowPaint)
+		canvas.restoreToCount(save)
 	}
 
 	private fun updateDestinations(width: Float, height: Float) {
@@ -127,7 +148,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	private class Artwork(val meadow: Bitmap, val crown: Bitmap, val extension: Bitmap)
+	private class Artwork(val meadow: Bitmap, val crown: Bitmap, val extension: Bitmap, val shadow: Bitmap)
 
 	private companion object {
 		val prewarmLock = Any()

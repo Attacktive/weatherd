@@ -8,7 +8,7 @@ from random import Random
 from math import cos, hypot, radians, sin
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parents[1] / 'app/src/main/res/drawable-nodpi'
 W, H = 1440, 2560
@@ -148,7 +148,7 @@ def paint_ridges(canvas, index, profiles=None, seed_offset=0):
 	for ridge_1d, relief_slice, woods_slice, (lit_color, shadow_color, mist_color), max_alpha, feather, mist_depth, texture_strength in layers:
 		ridge = ridge_1d[None, :]
 		depth = np.maximum(y - ridge, 0.0)
-		# Match the meadow shadow's upper-right sunlight while fading lower slopes into valley mist.
+		# Fade the lower slopes into valley mist.
 		skyline_slope = np.gradient(ridge_1d)[None, :]
 		spur_dx = np.gradient(relief_slice, axis=1)
 		spur_dy = np.gradient(relief_slice, axis=0)
@@ -175,11 +175,8 @@ def meadow(index):
 	horizons = horizon(x)
 	depth = np.clip((y - horizons) / h, 0, 1)
 	ambient = field_noise(rng, 9, 14, h) * 16 + field_noise(rng, 34, 100, h) * 8
-	# A lateral light across the meadow makes irregular shallow swales visible without stripes.
-	shadow_center = ROOT[1] - top + (ROOT[0] - x) * 0.049
-	shadow = np.exp(-((y - top - shadow_center) / (8 + np.maximum(0, ROOT[0] - x) * 0.038)) ** 2)
-	shadow *= np.exp(-((x - 435) / 240) ** 4) * (x < ROOT[0])
-	shadow += 0.8 * np.exp(-((x - ROOT[0] + 3) / 27) ** 2 - ((y - ROOT[1]) / 4.0) ** 2)
+	# Only ambient contact shading stays in the field; sunlight moves with the scene.
+	shadow = 0.8 * np.exp(-((x - ROOT[0] + 3) / 27) ** 2 - ((y - ROOT[1]) / 4.0) ** 2)
 	shade = ambient * (0.15 + depth ** 0.35) - shadow * (15 if index == 3 else 32)
 	blend = depth ** 0.65
 	rgb = np.asarray(distance) + blend[..., None] * (np.asarray(front) - distance) + shade[..., None]
@@ -383,13 +380,28 @@ def crown(season):
 	return image.resize((470, 345), Image.Resampling.LANCZOS)
 
 
+def cast_shadow(tree):
+	# The penumbra grows with the distance from the ground. Keep the trunk crisp.
+	alpha = tree.getchannel('A')
+	height = np.clip((340 - np.arange(tree.height)) / 280, 0, 1)[:, None]
+	soft = np.asarray(alpha.filter(ImageFilter.GaussianBlur(6)))
+	contact = np.asarray(alpha.filter(ImageFilter.GaussianBlur(1)))
+	opacity = (1 - height) * contact + height * soft
+	mask = Image.new('RGBA', tree.size, (22, 32, 53, 0))
+	mask.putalpha(Image.fromarray(np.uint8(np.rint(opacity))))
+
+	return mask
+
+
 def main():
 	for i, season in enumerate(SEASONS):
 		land = meadow(i)
 		land.save(OUT / f'lone_tree_meadow_{season}.webp', lossless=True)
 		with Image.open(OUT / f'lone_tree_meadow_{season}.webp') as original:
 			extension(i, original.convert('RGBA')).save(OUT / f'lone_tree_extension_{season}.webp', lossless=True, exact=True)
-		crown(season).save(OUT / f'lone_tree_crown_{season}.webp', lossless=True)
+		tree = crown(season)
+		tree.save(OUT / f'lone_tree_crown_{season}.webp', lossless=True)
+		cast_shadow(tree).save(OUT / f'lone_tree_shadow_{season}.webp', lossless=True)
 
 
 if __name__ == '__main__':

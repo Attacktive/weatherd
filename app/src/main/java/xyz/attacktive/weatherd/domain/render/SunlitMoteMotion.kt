@@ -11,9 +11,7 @@ internal fun sunlitMoteStrength(params: SceneParams): Float {
 		return 0f
 	}
 
-	val cloudiness = maxOf(observedOpaqueCloudiness(params), effectiveOpaqueCloudiness(params))
-	val clearFraction = ((0.75f - cloudiness) / 0.55f).coerceIn(0f, 1f)
-	val cloudFade = clearFraction * clearFraction * (3f - 2f * clearFraction)
+	val cloudFade = directSunCloudFade(params)
 	val progress = params.celestialProgress.coerceIn(0f, 1f)
 	val lowSun = when (params.dayPhase) {
 		DayPhase.DAWN -> 1f - 0.75f * progress

@@ -448,7 +448,8 @@ class SceneRenderer private constructor(
 		cloudMountains.draw(canvas, w, h, params, timeSeconds)
 		treescape.draw(canvas, w, h, params)
 		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
-		loneTree.draw(canvas, w, h, params, smokeAge, timeSeconds)
+		val lightX = params.shadowSourceX(viewportWidth.toFloat(), viewportLeft, celestialCenterX)
+		loneTree.draw(canvas, w, h, params, smokeAge, timeSeconds, sunOpticalTransmission, lightX)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
 			val sky = lakeSky.sample(
@@ -4679,6 +4680,13 @@ internal fun sunShaftDeckFade(cloudiness: Float) = unlerp(CLOUD_DECK_THRESHOLD, 
 
 /** Dry scattered clouds obscure the direct sun by their silhouettes, not by graying every open gap. */
 internal fun showsDirectSun(params: SceneParams) = params.sunVisible && params.dayPhase != DayPhase.NIGHT && params.precipitation == null && params.fogDensity <= 0f && !params.thunder && observedOpaqueCloudiness(params) <= DIRECT_SUN_MAX_CLOUDINESS
+
+internal fun directSunCloudFade(params: SceneParams): Float {
+	val cloudiness = maxOf(observedOpaqueCloudiness(params), effectiveOpaqueCloudiness(params))
+	val clearFraction = ((DIRECT_SUN_MAX_CLOUDINESS - cloudiness) / 0.55f).coerceIn(0f, 1f)
+
+	return clearFraction * clearFraction * (3f - 2f * clearFraction)
+}
 
 /** Camera optics require the lens-flare preference and a direct, fair-weather sun. */
 internal fun showsLensFlare(params: SceneParams) = params.sunStyle != SunStyle.EDGE_RAYS && params.lensFlareEnabled && showsDirectSun(params)

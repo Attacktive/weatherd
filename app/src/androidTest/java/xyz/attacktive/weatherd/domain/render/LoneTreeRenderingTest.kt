@@ -133,10 +133,11 @@ class LoneTreeRenderingTest {
 	@Test
 	fun landscapeKeepsPortraitMeadowPixelsAtTheSameScale() {
 		layer.prewarm(TreeSeason.SPRING)
-		val portrait = render(360, 640, clear)
+		val unlit = clear.copy(sunVisible = false)
+		val portrait = render(360, 640, unlit)
 		// Keep the root pixels on the same 8-pixel dither phase in both canvases.
 		val offset = 416
-		val landscape = render(portrait.width + 2 * offset, 640, clear)
+		val landscape = render(portrait.width + 2 * offset, 640, unlit)
 		try {
 			for (y in 400 until 640 step 7) {
 				for (x in 0 until 360 step 7) {
@@ -156,7 +157,7 @@ class LoneTreeRenderingTest {
 	@Test
 	fun tallPhoneKeepsOriginalMeadowAndCrownGeometry() {
 		layer.prewarm(TreeSeason.WINTER)
-		val winter = clear.copy(treeSeason = TreeSeason.WINTER)
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false)
 		val actual = render(360, 780, winter)
 		val expected = createBitmap(360, 780)
 		val options = BitmapFactory.Options().apply { inScaled = false }
@@ -312,6 +313,33 @@ class LoneTreeRenderingTest {
 		}
 	}
 
+	@Test
+	fun castShadowMovesOppositeTheSunWithoutChangingTheSky() {
+		layer.prewarm(TreeSeason.SPRING)
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			val east = render(width, height, clear.copy(sunHorizontalPosition = 0f))
+			val west = render(width, height, clear.copy(sunHorizontalPosition = 1f))
+			var moment = 0L
+			try {
+				for (y in 0 until height) {
+					for (x in 0 until width) {
+						val difference = Color.green(west.getPixel(x, y)) - Color.green(east.getPixel(x, y))
+						if (difference != 0) {
+							assertTrue("shadow above roots at $x,$y", y >= height * 0.70f)
+
+							moment += difference * (x - width / 2)
+						}
+					}
+				}
+
+				assertTrue("expected darker grass opposite the Sun", moment > 0L)
+			} finally {
+				east.recycle()
+				west.recycle()
+			}
+		}
+	}
+
 	private fun groundedPixels(bitmap: Bitmap): BooleanArray {
 		val width = bitmap.width
 		val visited = BooleanArray(width * bitmap.height)
@@ -359,7 +387,7 @@ class LoneTreeRenderingTest {
 	}
 
 	private fun assertWinterMatchesRawArtwork() {
-		val winter = clear.copy(treeSeason = TreeSeason.WINTER)
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false)
 		layer.prewarm(TreeSeason.WINTER)
 		val rendered = render(360, 640, winter)
 		val raw = renderRawPortrait(winter, R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter)
@@ -372,7 +400,7 @@ class LoneTreeRenderingTest {
 	}
 
 	private fun measureWildflowerDiff(season: TreeSeason): Int {
-		val params = clear.copy(treeSeason = season)
+		val params = clear.copy(treeSeason = season, sunVisible = false)
 		val (meadowId, crownId) = when (season) {
 			TreeSeason.AUTO, TreeSeason.SPRING -> R.drawable.lone_tree_meadow_spring to R.drawable.lone_tree_crown_spring
 			TreeSeason.SUMMER -> R.drawable.lone_tree_meadow_summer to R.drawable.lone_tree_crown_summer
