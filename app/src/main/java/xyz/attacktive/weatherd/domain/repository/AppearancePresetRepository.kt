@@ -26,6 +26,7 @@ import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
+import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_VERTICAL_OFFSET
 import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
@@ -43,6 +44,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 
 sealed interface AppearancePresetStorageState {
@@ -214,6 +216,7 @@ private data class StoredSnapshot(
 	val sunSizeScale: Float,
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	val celestialArcEnabled: Boolean = false,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
@@ -265,6 +268,7 @@ private data class StoredSnapshot(
 		sunSizeScale = sunSizeScale,
 		sunOpacity = normalizeSunOpacity(sunOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+		sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
 		celestialArcEnabled = celestialArcEnabled,
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
@@ -324,6 +328,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	sunOpacity = normalizeSunOpacity(sunOpacity),
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+	sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
 	celestialArcEnabled = celestialArcEnabled,
 	sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 	sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
@@ -391,7 +396,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 34
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 35
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

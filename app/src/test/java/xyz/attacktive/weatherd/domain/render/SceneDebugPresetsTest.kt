@@ -470,11 +470,12 @@ class SceneDebugPresetsTest {
 	fun `sun horizontal position reaches debug scene params and is clamped to valid range`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
 
-		val normal = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = 0.25f)
+		val normal = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.12f)
 		val clampedLow = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = -0.5f)
 		val clampedHigh = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = 1.5f)
 
 		assertEquals(0.25f, normal.sunHorizontalPosition, 0.0001f)
+		assertEquals(-0.12f, normal.sunVerticalOffset, 0.0001f)
 		assertEquals(0f, clampedLow.sunHorizontalPosition, 0.0001f)
 		assertEquals(1f, clampedHigh.sunHorizontalPosition, 0.0001f)
 	}

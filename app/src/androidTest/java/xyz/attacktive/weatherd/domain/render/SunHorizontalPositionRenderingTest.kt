@@ -28,6 +28,20 @@ class SunHorizontalPositionRenderingTest {
 	private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
 
 	@Test
+	fun sunCoreFollowsVerticalOffsetAtFixedTime() {
+		for (offset in listOf(-0.05f, 0.35f)) {
+			val params = clearParams().copy(sunVerticalOffset = offset, sunColorPreset = SunColorPreset.WHITE)
+			val foreground = renderForeground(params, width = PORTRAIT_WIDTH, height = PORTRAIT_HEIGHT)
+
+			try {
+				assertTrue(abs(whiteCoreBounds(foreground).centerY - PORTRAIT_HEIGHT * (0.12f + offset)) <= 3f)
+			} finally {
+				foreground.recycle()
+			}
+		}
+	}
+
+	@Test
 	fun sunCoreMovesWithHorizontalPositionInPortraitAndLandscape() {
 		for ((width, height) in listOf(PORTRAIT_WIDTH to PORTRAIT_HEIGHT, LANDSCAPE_WIDTH to LANDSCAPE_HEIGHT)) {
 			val expectedY = height * celestialHeightFraction(DayPhase.DAY, 0.5f)

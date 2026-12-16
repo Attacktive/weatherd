@@ -60,6 +60,50 @@ class BirdRenderingTest {
 	}
 
 	@Test
+	fun flockStaysAboveSunWhenThereIsNoRoomBelowIt() {
+		val params = clearParams().copy(sunVisible = true, birdFlockSize = BirdFlockSize.LARGE, celestialProgress = 0f, sunVerticalOffset = 0.62f)
+		val actual = render(params, 11f, 360, 780)
+		val control = render(params.copy(birdFlockSize = BirdFlockSize.OFF), 11f, 360, 780)
+
+		try {
+			assertTrue((0 until 360).any { x -> (0 until 390).any { y -> actual.getPixel(x, y) != control.getPixel(x, y) } })
+			assertTrue((0 until 360).all { x -> (390 until 780).all { y -> actual.getPixel(x, y) == control.getPixel(x, y) } })
+		} finally {
+			actual.recycle()
+			control.recycle()
+		}
+	}
+
+	@Test
+	fun flocksKeepTheirRouteAcrossTheLowSunCutoffUntilTheNextCrossing() {
+		for (phase in listOf(DayPhase.DAWN, DayPhase.DUSK)) {
+			val renderer = SceneRenderer(resources)
+			val params = clearParams().copy(sunVisible = true, birdFlockSize = BirdFlockSize.LARGE, dayPhase = phase, sunVerticalOffset = 0.406f)
+			val before = params.copy(celestialProgress = 0.49f)
+			val after = params.copy(celestialProgress = 0.51f)
+			val startsHigh = phase == DayPhase.DAWN
+			assertEquals(startsHigh, flockInUpperHalf(renderer, before, 10f))
+			assertEquals(startsHigh, flockInUpperHalf(renderer, after, 11f))
+			assertEquals(!startsHigh, flockInUpperHalf(renderer, after, 41f))
+		}
+	}
+
+	private fun flockInUpperHalf(renderer: SceneRenderer, params: SceneParams, time: Float): Boolean {
+		val actual = createBitmap(360, 780)
+		val control = render(params.copy(birdFlockSize = BirdFlockSize.OFF), time, 360, 780)
+
+		try {
+			renderer.renderForeground(Canvas(actual), 360, 780, params, time)
+			val firstBirdRow = (0 until 780).first { y -> (0 until 360).any { x -> actual.getPixel(x, y) != control.getPixel(x, y) } }
+
+			return firstBirdRow < 390
+		} finally {
+			actual.recycle()
+			control.recycle()
+		}
+	}
+
+	@Test
 	fun birdsAvoidTheDiscDuringTheDaylightTransition() {
 		val width = 360
 		val height = 780

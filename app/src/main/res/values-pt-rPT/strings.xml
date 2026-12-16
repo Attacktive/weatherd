@@ -98,6 +98,9 @@
 	<string name="label_sun_horizontal_position">Posição horizontal do sol · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Esquerda</string>
 	<string name="sun_horizontal_position_right">Direita</string>
+	<string name="label_sun_height">Altura do sol · %1$d%%</string>
+	<string name="sun_vertical_offset_up">Para cima</string>
+	<string name="sun_vertical_offset_down">Para baixo</string>
 	<string name="label_celestial_path">Trajetória do sol e da lua</string>
 	<string name="label_sunrise_offset">Nascer do sol · %1$s</string>
 	<string name="label_sunset_offset">Pôr do sol · %1$s</string>

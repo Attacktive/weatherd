@@ -10,6 +10,7 @@ import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
+import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_VERTICAL_OFFSET
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
@@ -35,6 +36,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.weather.moonPhaseFor
 import xyz.attacktive.weatherd.domain.weather.precipitationIntensity
@@ -103,6 +105,7 @@ data class SceneParams(
 	val sunSizeScale: Float = 1f,
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	val celestialArcEnabled: Boolean = false,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
@@ -180,6 +183,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		celestialProgress = backdropCelestialProgress,
 		edgeRayPhaseProgress = null,
 		sunHorizontalPosition = backdropSunHorizontalPosition,
+		sunVerticalOffset = if (glowFollowsPosition && params.sunStyle != SunStyle.EDGE_RAYS) { params.sunVerticalOffset } else { DEFAULT_SUN_VERTICAL_OFFSET },
 		celestialArcEnabled = glowFollowsPosition && params.celestialArcEnabled,
 		sunriseOffsetMinutes = 0,
 		sunsetOffsetMinutes = 0,
@@ -306,6 +310,7 @@ fun sceneParamsFor(
 	sunOpacity: Float = 1f,
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	celestialArcEnabled: Boolean = false,
 	sunriseOffsetMinutes: Int = 0,
 	sunsetOffsetMinutes: Int = 0,
@@ -384,6 +389,7 @@ fun sceneParamsFor(
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+		sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
 		celestialArcEnabled = celestialArcEnabled,
 		sunriseOffsetMinutes = sunriseOffset,
 		sunsetOffsetMinutes = sunsetOffset,

@@ -26,6 +26,66 @@ class SunHorizontalPositionSettingsRepositoryTest {
 	@get:Rule
 	val temporaryFolder = TemporaryFolder()
 
+	@Test
+	fun verticalOffsetDiffRepairsInvalidStateWithoutEmittingEquivalentUpdates() {
+		for ((raw, expected) in listOf(1f to 0.7f, -1f to -0.3f, Float.NaN to 0f, -0f to 0f)) {
+			val invalid = AppSettings(sunVerticalOffset = raw)
+			val normalized = invalid.copy(sunVerticalOffset = expected)
+			assertEquals(listOf(SettingsMutation.SunVerticalOffset(expected)), settingsMutationsBetween(invalid, invalid))
+			assertTrue(settingsMutationsBetween(normalized, invalid).isEmpty())
+		}
+	}
+
+	@Test
+	fun zeroHeightUsesTheSameBitsAsTheDefaultInStorageAndPresets() = runTest {
+		val repository = SettingsRepository(dataStore())
+		val zero = AppSettings(sunVerticalOffset = -0f)
+		repository.save(zero)
+		assertEquals(0f.toBits(), repository.settings.first().sunVerticalOffset.toBits())
+		assertEquals(0f.toBits(), zero.toAppearancePresetSnapshot().sunVerticalOffset.toBits())
+	}
+
+	@Test
+	fun verticalOffsetPersistsIndependentlyOfVisibilityAndResetsInvalidInput() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertEquals(0f, initial.sunVerticalOffset, 0f)
+
+		repository.save(initial.copy(sunVerticalOffset = -1f))
+		val raised = SettingsRepository(store).settings.first()
+		assertEquals(-0.3f, raised.sunVerticalOffset, 0f)
+
+		repository.update(settingsMutationsBetween(raised, raised.copy(sunVisible = false, sunVerticalOffset = 1f)))
+		assertEquals(0.7f, repository.settings.first().sunVerticalOffset, 0f)
+
+		repository.update(listOf(SettingsMutation.SunVerticalOffset(Float.NaN)))
+		assertEquals(0f, repository.settings.first().sunVerticalOffset, 0f)
+	}
+
+	@Test
+	fun verticalOffsetSurvivesPresetApplicationAndDefaultsToZeroInVersion34() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		for (offset in listOf(-0.3f, 0.7f)) {
+			assertTrue(presets.create("Offset $offset", AppSettings(sunVerticalOffset = offset).toAppearancePresetSnapshot()).isSuccess)
+
+			val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single { it.name == "Offset $offset" }
+			settings.applyAppearancePreset(saved.snapshot)
+			assertEquals(offset, settings.settings.first().sunVerticalOffset, 0f)
+		}
+
+		store.edit { preferences ->
+			preferences[key] = preferences[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":34").replace(Regex(""""sunVerticalOffset":-?[0-9.]+,"""), "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.first()
+		settings.applyAppearancePreset(legacy.snapshot)
+		assertEquals(0f, settings.settings.first().sunVerticalOffset, 0f)
+	}
+
 	private fun TestScope.dataStore(name: String = "sun-horizontal-position-settings.preferences_pb") = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile(name)
 	}

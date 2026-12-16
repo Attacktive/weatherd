@@ -21,6 +21,19 @@ internal class BirdFlockFrame {
 	private var quiet = false
 	private var crossingStart = 0f
 	private var sizeFraction = 0f
+	private var routeClearance = Float.NaN
+	private var belowSun = false
+
+	// Reconsider the route for a new crossing or changed Sun geometry, not for daily motion.
+	fun passesBelowSun(sunHeight: Float, offset: Float, clearance: Float): Boolean {
+		val route = offset + clearance
+		if (routeClearance != route) {
+			routeClearance = route
+			belowSun = sunHeight + clearance <= 0.88f
+		}
+
+		return belowSun
+	}
 
 	fun sample(timeSeconds: Float, size: BirdFlockSize, appearanceInterval: BirdAppearanceInterval): Boolean {
 		if (size == BirdFlockSize.OFF) {
@@ -51,6 +64,7 @@ internal class BirdFlockFrame {
 
 	private fun configureSlot(nextSlot: Int, slotSeconds: Float, appearanceInterval: BirdAppearanceInterval) {
 		slot = nextSlot
+		routeClearance = Float.NaN
 		interval = appearanceInterval
 		val random = Random(BIRD_SEED + slot)
 		val naturalQuiet = random.nextFloat() < 0.45f

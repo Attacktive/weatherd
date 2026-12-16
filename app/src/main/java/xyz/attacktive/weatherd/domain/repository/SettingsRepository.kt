@@ -64,6 +64,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.usesElapsedClock
@@ -110,6 +111,7 @@ sealed interface SettingsMutation {
 	data class SunSize(val value: Float) : SettingsMutation
 	data class SunOpacity(val value: Float) : SettingsMutation
 	data class SunHorizontalPosition(val value: Float) : SettingsMutation
+	data class SunVerticalOffset(val value: Float) : SettingsMutation
 	data class CelestialArcEnabled(val enabled: Boolean) : SettingsMutation
 	data class SunriseOffsetMinutes(val value: Int) : SettingsMutation
 	data class SunsetOffsetMinutes(val value: Int) : SettingsMutation
@@ -147,6 +149,7 @@ sealed interface SettingsMutation {
 
 
 internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSettings): List<SettingsMutation> {
+	val sunVerticalOffset = normalizeSunVerticalOffset(updated.sunVerticalOffset)
 	val mutations = buildList {
 		addIfChanged(previous.weatherProvider, updated.weatherProvider, SettingsMutation::WeatherProvider)
 		addIfChanged(previous.weatherFallbackProvider, updated.weatherFallbackProvider, SettingsMutation::WeatherFallbackProvider)
@@ -186,6 +189,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.sunSizeScale, updated.sunSizeScale, SettingsMutation::SunSize)
 		addIfChanged(previous.sunOpacity, updated.sunOpacity, SettingsMutation::SunOpacity)
 		addIfChanged(previous.sunHorizontalPosition, updated.sunHorizontalPosition, SettingsMutation::SunHorizontalPosition)
+		addIfChanged(previous.sunVerticalOffset, sunVerticalOffset, SettingsMutation::SunVerticalOffset)
 		addIfChanged(previous.celestialArcEnabled, updated.celestialArcEnabled, SettingsMutation::CelestialArcEnabled)
 		addIfChanged(previous.sunriseOffsetMinutes, normalizeSolarOffsetMinutes(updated.sunriseOffsetMinutes), SettingsMutation::SunriseOffsetMinutes)
 		addIfChanged(previous.sunsetOffsetMinutes, normalizeSolarOffsetMinutes(updated.sunsetOffsetMinutes), SettingsMutation::SunsetOffsetMinutes)
@@ -227,6 +231,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		cloudSizeScale = normalizeCloudSizeScale(updated.cloudSizeScale),
 		grassHeightScale = normalizeGrassHeightScale(updated.grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(updated.grassDensityScale),
+		sunVerticalOffset = sunVerticalOffset,
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunriseOffsetMinutes),
 		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunsetOffsetMinutes)
 	)
@@ -303,6 +308,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.SunSize -> settings.copy(sunSizeScale = value)
 	is SettingsMutation.SunOpacity -> settings.copy(sunOpacity = normalizeSunOpacity(value))
 	is SettingsMutation.SunHorizontalPosition -> settings.copy(sunHorizontalPosition = normalizeSunHorizontalPosition(value))
+	is SettingsMutation.SunVerticalOffset -> settings.copy(sunVerticalOffset = normalizeSunVerticalOffset(value))
 	is SettingsMutation.CelestialArcEnabled -> settings.copy(celestialArcEnabled = enabled)
 	is SettingsMutation.SunriseOffsetMinutes -> settings.copy(sunriseOffsetMinutes = normalizeSolarOffsetMinutes(value))
 	is SettingsMutation.SunsetOffsetMinutes -> settings.copy(sunsetOffsetMinutes = normalizeSolarOffsetMinutes(value))
@@ -408,6 +414,7 @@ class SettingsRepository internal constructor(
 		val SUN_SIZE_SCALE = floatPreferencesKey("sun_size_scale")
 		val SUN_OPACITY = floatPreferencesKey("sun_opacity")
 		val SUN_HORIZONTAL_POSITION = floatPreferencesKey("sun_horizontal_position")
+		val SUN_VERTICAL_OFFSET = floatPreferencesKey("sun_vertical_offset")
 		val CELESTIAL_ARC_ENABLED = booleanPreferencesKey("celestial_arc_enabled")
 		val SUNRISE_OFFSET_MINUTES = intPreferencesKey("sunrise_offset_minutes")
 		val SUNSET_OFFSET_MINUTES = intPreferencesKey("sunset_offset_minutes")
@@ -502,6 +509,7 @@ class SettingsRepository internal constructor(
 			sunSizeScale = (preferences[Keys.SUN_SIZE_SCALE] ?: defaults.sunSizeScale).coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive),
 			sunOpacity = normalizeSunOpacity(preferences[Keys.SUN_OPACITY] ?: defaults.sunOpacity),
 			sunHorizontalPosition = normalizeSunHorizontalPosition(preferences[Keys.SUN_HORIZONTAL_POSITION] ?: defaults.sunHorizontalPosition),
+			sunVerticalOffset = normalizeSunVerticalOffset(preferences[Keys.SUN_VERTICAL_OFFSET] ?: defaults.sunVerticalOffset),
 			celestialArcEnabled = preferences[Keys.CELESTIAL_ARC_ENABLED] ?: defaults.celestialArcEnabled,
 			sunriseOffsetMinutes = normalizeSolarOffsetMinutes(preferences[Keys.SUNRISE_OFFSET_MINUTES] ?: defaults.sunriseOffsetMinutes),
 			sunsetOffsetMinutes = normalizeSolarOffsetMinutes(preferences[Keys.SUNSET_OFFSET_MINUTES] ?: defaults.sunsetOffsetMinutes),
@@ -622,6 +630,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.SUN_SIZE_SCALE] = settings.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 			preferences[Keys.SUN_OPACITY] = normalizeSunOpacity(settings.sunOpacity)
 			preferences[Keys.SUN_HORIZONTAL_POSITION] = normalizeSunHorizontalPosition(settings.sunHorizontalPosition)
+			preferences[Keys.SUN_VERTICAL_OFFSET] = normalizeSunVerticalOffset(settings.sunVerticalOffset)
 			preferences[Keys.CELESTIAL_ARC_ENABLED] = settings.celestialArcEnabled
 			preferences[Keys.SUNRISE_OFFSET_MINUTES] = normalizeSolarOffsetMinutes(settings.sunriseOffsetMinutes)
 			preferences[Keys.SUNSET_OFFSET_MINUTES] = normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes)
@@ -707,6 +716,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.SunSize -> this[Keys.SUN_SIZE_SCALE] = mutation.value.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 			is SettingsMutation.SunOpacity -> this[Keys.SUN_OPACITY] = normalizeSunOpacity(mutation.value)
 			is SettingsMutation.SunHorizontalPosition -> this[Keys.SUN_HORIZONTAL_POSITION] = normalizeSunHorizontalPosition(mutation.value)
+			is SettingsMutation.SunVerticalOffset -> this[Keys.SUN_VERTICAL_OFFSET] = normalizeSunVerticalOffset(mutation.value)
 			is SettingsMutation.CelestialArcEnabled -> this[Keys.CELESTIAL_ARC_ENABLED] = mutation.enabled
 			is SettingsMutation.SunriseOffsetMinutes -> this[Keys.SUNRISE_OFFSET_MINUTES] = normalizeSolarOffsetMinutes(mutation.value)
 			is SettingsMutation.SunsetOffsetMinutes -> this[Keys.SUNSET_OFFSET_MINUTES] = normalizeSolarOffsetMinutes(mutation.value)
@@ -869,6 +879,7 @@ class SettingsRepository internal constructor(
 		this[Keys.SUN_SIZE_SCALE] = snapshot.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 		this[Keys.SUN_OPACITY] = normalizeSunOpacity(snapshot.sunOpacity)
 		this[Keys.SUN_HORIZONTAL_POSITION] = normalizeSunHorizontalPosition(snapshot.sunHorizontalPosition)
+		this[Keys.SUN_VERTICAL_OFFSET] = normalizeSunVerticalOffset(snapshot.sunVerticalOffset)
 		this[Keys.CELESTIAL_ARC_ENABLED] = snapshot.celestialArcEnabled
 		this[Keys.SUNRISE_OFFSET_MINUTES] = normalizeSolarOffsetMinutes(snapshot.sunriseOffsetMinutes)
 		this[Keys.SUNSET_OFFSET_MINUTES] = normalizeSolarOffsetMinutes(snapshot.sunsetOffsetMinutes)

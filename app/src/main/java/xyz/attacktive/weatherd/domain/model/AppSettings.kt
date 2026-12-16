@@ -37,6 +37,7 @@ data class AppSettings(
 	val sunSizeScale: Float = 1f,
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
+	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	val celestialArcEnabled: Boolean = false,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
@@ -182,4 +183,13 @@ fun normalizeSunHorizontalPosition(value: Float) = if (value.isFinite()) {
 	value.coerceIn(SUN_HORIZONTAL_POSITION_RANGE.start, SUN_HORIZONTAL_POSITION_RANGE.endInclusive)
 } else {
 	DEFAULT_SUN_HORIZONTAL_POSITION
+}
+
+const val DEFAULT_SUN_VERTICAL_OFFSET = 0f
+val SUN_VERTICAL_OFFSET_RANGE = -0.3f..0.7f
+
+fun normalizeSunVerticalOffset(value: Float) = if (value.isFinite() && value != 0f) {
+	value.coerceIn(SUN_VERTICAL_OFFSET_RANGE.start, SUN_VERTICAL_OFFSET_RANGE.endInclusive)
+} else {
+	DEFAULT_SUN_VERTICAL_OFFSET
 }

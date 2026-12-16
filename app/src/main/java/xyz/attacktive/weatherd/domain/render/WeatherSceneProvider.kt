@@ -50,6 +50,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
+import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
 import xyz.attacktive.weatherd.domain.model.resolvedTreeSeason
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
@@ -304,6 +305,7 @@ class WeatherSceneProvider @Inject constructor(
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = sunHorizontalPosition,
+			sunVerticalOffset = sunVerticalOffset,
 			celestialArcEnabled = celestialArcEnabled,
 			sunColorPreset = sunColorPreset,
 			sunStyle = sunStyle,
@@ -712,6 +714,7 @@ class WeatherSceneProvider @Inject constructor(
 			moonOpacity = moonOpacity,
 			sunColorPreset = sunColorPreset,
 			sunHorizontalPosition = sunHorizontalPosition,
+			sunVerticalOffset = sunVerticalOffset,
 			celestialArcEnabled = celestialArcEnabled,
 			sunStyle = sunStyle,
 			sunbeamMode = sunbeamMode,
@@ -1028,6 +1031,7 @@ class WeatherSceneProvider @Inject constructor(
 			moonSizeScale = moonSizeScale,
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
+			sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
 			celestialArcEnabled = celestialArcEnabled,
 			sunColorPreset = sunColorPreset,
 			sunStyle = sunStyle,

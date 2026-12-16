@@ -121,6 +121,9 @@
 	<string name="label_sun_horizontal_position">Горизонтальное положение солнца · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Левее</string>
 	<string name="sun_horizontal_position_right">Правее</string>
+	<string name="label_sun_height">Высота солнца · %1$d%%</string>
+	<string name="sun_vertical_offset_up">Вверх</string>
+	<string name="sun_vertical_offset_down">Вниз</string>
 	<string name="label_celestial_path">Траектория солнца и луны</string>
 	<string name="label_sunrise_offset">Восход · %1$s</string>
 	<string name="label_sunset_offset">Закат · %1$s</string>

@@ -1776,6 +1776,7 @@ class SceneRenderer private constructor(
 			params.dayPhase != previous.dayPhase || abs(params.celestialProgress - previous.celestialProgress) > 0.01f ||
 			(timeSeconds == previousSunShaftTime && params.celestialProgress != previous.celestialProgress) ||
 			params.sunHorizontalPosition != previous.sunHorizontalPosition ||
+			params.sunVerticalOffset != previous.sunVerticalOffset ||
 			params.celestialArcEnabled != previous.celestialArcEnabled ||
 			params.cloudiness != previous.cloudiness || params.cloudLayers != previous.cloudLayers ||
 			params.cloudScale != previous.cloudScale || params.cloudSizeScale != previous.cloudSizeScale || params.cloudCountScale != previous.cloudCountScale ||
@@ -2019,18 +2020,24 @@ class SceneRenderer private constructor(
 			radius
 		}
 
-		val ghostAxisScale = if (axisY > 0f) {
-			((sun.height * LENS_GHOST_MAX_HEIGHT_FRACTION - sun.centerY - ghostRadius * lastGhost.scale) / (axisY * lastGhost.distance)).coerceIn(0f, 1f)
-		} else {
-			1f
-		}
-
-		val ghostAxisX = axisX * ghostAxisScale
-		val ghostAxisY = axisY * ghostAxisScale
+		val limit = sun.height * LENS_GHOST_MAX_HEIGHT_FRACTION
+		val pivot = if (axisY < 0f) { 1f } else { 0f }
+		val pivotY = if (axisY < 0f) { opticalCenterY } else { sun.centerY }
+		var ghostAxisScale = 1f
 		for (index in ghosts.indices) {
 			val ghost = ghosts[index]
-			val centerX = sun.centerX + ghostAxisX * ghost.distance
-			val centerY = sun.centerY + ghostAxisY * ghost.distance
+			val drop = axisY * (ghost.distance - pivot)
+			val room = limit - pivotY - ghostRadius * ghost.scale
+			if (drop > room && drop > 0f) {
+				ghostAxisScale = min(ghostAxisScale, (room / drop).coerceAtLeast(0f))
+			}
+		}
+
+		for (index in ghosts.indices) {
+			val ghost = ghosts[index]
+			val distance = pivot + (ghost.distance - pivot) * ghostAxisScale
+			val centerX = sun.centerX + axisX * distance
+			val centerY = sun.centerY + axisY * distance
 			val sprite = tile(ghost.spriteKey, HALO_SPRITE_SIZE, HALO_SPRITE_SIZE) {
 				if (ghost.soft) {
 					buildSoftSunGhostSprite(it, ghost.tint)
@@ -2189,15 +2196,17 @@ class SceneRenderer private constructor(
 			0f
 		}
 
-		val avoidance = (visibility / 0.1f).coerceIn(0f, 1f)
-
 		val radius = if (visibility > 0f) {
 			min(width, height) * SUN_RADIUS_FRACTION * params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
 		} else {
 			0f
 		}
 
-		val lowerFlight = if (visibility > 0f) {
+		val wing = width * 0.011f
+		val lowerY = (height * sunHeight + radius + wing).coerceAtMost(height - wing)
+		val passesBelow = visibility > 0f && birdFrame.passesBelowSun(sunHeight, params.sunVerticalOffset, (radius + wing) / height)
+		val avoidance = if (passesBelow) { (visibility / 0.1f).coerceIn(0f, 1f) } else { 0f }
+		val lowerFlight = if (avoidance > 0f) {
 			val clearance = height * 0.03f + width * 0.008f
 			val belowSun = (height * sunHeight + radius + clearance).coerceAtMost(height * 0.85f)
 			val transition = ((sunHeight - 0.20f) / 0.06f).coerceIn(0f, 1f)
@@ -2214,9 +2223,7 @@ class SceneRenderer private constructor(
 			width * 1.1f - span * birdFrame.progress
 		}
 
-		val wing = width * 0.011f
 		val sunX = width * celestialXFraction(params)
-		val lowerY = (height * sunHeight + radius + wing).coerceAtMost(height * 0.88f)
 		paint.style = Paint.Style.STROKE
 		paint.strokeCap = Paint.Cap.ROUND
 		paint.strokeJoin = Paint.Join.ROUND
@@ -2228,7 +2235,7 @@ class SceneRenderer private constructor(
 			val x = leadX - trailing
 			val lateral = laneFraction(j, slot) - 0.5f
 			val flightY = baseY + lateral * height * 0.05f + sin(timeSeconds * 1.3f + j * 1.7f) * height * 0.004f
-			val y = if (visibility > 0f) {
+			val y = if (avoidance > 0f) {
 				val distance = abs(x - sunX)
 				val nearSun = (1f - (distance - radius - wing) / (width * 0.12f)).coerceIn(0f, 1f)
 				val detour = nearSun * nearSun * (3f - 2f * nearSun)

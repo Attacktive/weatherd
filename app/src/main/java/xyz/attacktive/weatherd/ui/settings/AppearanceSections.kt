@@ -86,6 +86,7 @@ import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SOLAR_OFFSET_LIMIT_MINUTES
 import xyz.attacktive.weatherd.domain.model.SOLAR_OFFSET_STEP_MINUTES
 import xyz.attacktive.weatherd.domain.model.SUN_HORIZONTAL_POSITION_RANGE
+import xyz.attacktive.weatherd.domain.model.SUN_VERTICAL_OFFSET_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_OPACITY_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
@@ -498,6 +499,11 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 				SunHorizontalPositionSlider(settings = settings, defaults = defaults, onSave = onSave)
 			}
 
+			if (!edgeRays) {
+				Spacer(modifier = Modifier.height(12.dp))
+				SunHeightSlider(settings = settings, defaults = defaults, onSave = onSave)
+			}
+
 			Spacer(modifier = Modifier.height(12.dp))
 			SunColorPicker(settings = settings, defaults = defaults, onSave = onSave)
 			if (!edgeRays) {
@@ -743,6 +749,19 @@ private fun SunHorizontalPositionSlider(settings: AppSettings, defaults: AppSett
 	lowLabel = R.string.sun_horizontal_position_left,
 	highLabel = R.string.sun_horizontal_position_right,
 	onCommit = { onSave(settings.copy(sunHorizontalPosition = it)) }
+)
+
+private val sunHeightRange = -SUN_VERTICAL_OFFSET_RANGE.endInclusive..-SUN_VERTICAL_OFFSET_RANGE.start
+
+@Composable
+private fun SunHeightSlider(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) = PercentageSlider(
+	label = R.string.label_sun_height,
+	value = -settings.sunVerticalOffset,
+	defaultValue = -defaults.sunVerticalOffset,
+	valueRange = sunHeightRange,
+	lowLabel = R.string.sun_vertical_offset_down,
+	highLabel = R.string.sun_vertical_offset_up,
+	onCommit = { onSave(settings.copy(sunVerticalOffset = -it)) }
 )
 
 @Composable

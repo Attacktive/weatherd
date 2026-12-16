@@ -448,6 +448,42 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun sunHeightRaisesAndLowersTheSunAndResetsInArcMode() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+
+		val original = repository.settings.first()
+		fun heightText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_height, percent)
+
+		try {
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, celestialArcEnabled = true, sunVerticalOffset = 0f))
+			clickText(R.string.appearance_category_sun)
+			scrollToSlider(heightText(0))
+			setSliderProgress(heightText(0), -0.7f)
+			waitUntil("Sun lowered") { runBlocking { repository.settings.first().sunVerticalOffset == 0.7f } }
+
+			scrollToSlider(heightText(-70))
+			setSliderProgress(heightText(-70), 0.3f)
+			waitUntil("Sun raised") { runBlocking { repository.settings.first().sunVerticalOffset == -0.3f } }
+
+			scrollBackToShowSun()
+			clickSettingSwitch(R.string.label_show_sun)
+			waitUntil("Sun disabled") { runBlocking { !repository.settings.first().sunVisible } }
+
+			assertEquals(-0.3f, repository.settings.first().sunVerticalOffset, 0.0001f)
+
+			clickSettingSwitch(R.string.label_show_sun)
+			scrollToSlider(heightText(30))
+			val reset = instrumentation.targetContext.getString(R.string.content_description_reset_to_default, heightText(30))
+			click(waitForNode("Sun height reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Sun height reset persisted") { runBlocking { repository.settings.first().sunVerticalOffset == 0f } }
+
+			assertTrue(repository.settings.first().celestialArcEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun celestialPathChoiceRetainsSunPositionAcrossRecreation() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,
@@ -506,6 +542,9 @@ class SettingsNavigationTest {
 			clickText(R.string.sun_style_classic)
 			waitUntil("Classic selected") { runBlocking { repository.settings.first().sunStyle == SunStyle.CLASSIC } }
 
+			// Restoring the disc controls changes the scroll extent while the picker closes.
+			instrumentation.waitForIdleSync()
+			automation.waitForIdle(500L, 5_000L)
 			scrollToSlider(instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, 25))
 			scrollTo(R.string.label_lens_flare)
 			val restored = repository.settings.first()
@@ -579,14 +618,7 @@ class SettingsNavigationTest {
 				}
 			}
 
-			waitUntil("Show Sun toggle") {
-				if (isVisible(R.string.label_show_sun)) {
-					true
-				} else {
-					verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
-					false
-				}
-			}
+			scrollBackToShowSun()
 
 			clickSettingSwitch(R.string.label_show_sun)
 			waitUntil("Sun disabled") { runBlocking { !repository.settings.first().sunVisible } }
@@ -1122,6 +1154,15 @@ class SettingsNavigationTest {
 		val downTime = SystemClock.uptimeMillis()
 		assertTrue(automation.injectInputEvent(KeyEvent(downTime, downTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0), true))
 		assertTrue(automation.injectInputEvent(KeyEvent(downTime, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0), true))
+	}
+
+	private fun scrollBackToShowSun() = waitUntil("Show Sun toggle") {
+		if (isVisible(R.string.label_show_sun)) {
+			true
+		} else {
+			verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+			false
+		}
 	}
 
 	private fun scrollTo(@StringRes label: Int, prefix: Boolean = false) = waitUntil("reachable ${text(label)}") {

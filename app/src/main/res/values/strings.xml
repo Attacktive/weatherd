@@ -121,6 +121,9 @@
 	<string name="label_sun_horizontal_position">Sun horizontal position · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Left</string>
 	<string name="sun_horizontal_position_right">Right</string>
+	<string name="label_sun_height">Sun height · %1$d%%</string>
+	<string name="sun_vertical_offset_up">Up</string>
+	<string name="sun_vertical_offset_down">Down</string>
 	<string name="label_celestial_path">Sun and moon path</string>
 	<string name="label_sunrise_offset">Sunrise · %1$s</string>
 	<string name="label_sunset_offset">Sunset · %1$s</string>

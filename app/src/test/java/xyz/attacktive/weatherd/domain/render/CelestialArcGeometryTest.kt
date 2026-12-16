@@ -4,8 +4,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.SunStyle
 
 class CelestialArcGeometryTest {
+	@Test
+	fun verticalOffsetTranslatesBothSunPathsWithoutClampingOrMovingMoonOrEdgeRays() {
+		for (arc in listOf(false, true)) {
+			val noon = params(DayPhase.DAY, 0.5f, arc)
+			val moon = params(DayPhase.NIGHT, 0.5f, arc)
+			val rays = noon.copy(sunStyle = SunStyle.EDGE_RAYS)
+			assertEquals(-0.18f, celestialYFraction(noon.copy(sunVerticalOffset = -0.3f), 360f, 780f), 0.0001f)
+			assertEquals(0.96f, celestialYFraction(params(DayPhase.DAWN, 1f, arc).copy(sunVerticalOffset = 0.7f), 360f, 780f), 0.0001f)
+			assertEquals(0.96f, celestialYFraction(params(DayPhase.DUSK, 0f, arc).copy(sunVerticalOffset = 0.7f), 360f, 780f), 0.0001f)
+
+			for (unchanged in listOf(moon, rays)) {
+				assertEquals(celestialYFraction(unchanged, 360f, 780f), celestialYFraction(unchanged.copy(sunVerticalOffset = 0.7f), 360f, 780f), 0f)
+			}
+		}
+	}
+
 	private fun params(phase: DayPhase, progress: Float, enabled: Boolean = true) = SceneParams(
 		dayPhase = phase,
 		cloudiness = 0f,

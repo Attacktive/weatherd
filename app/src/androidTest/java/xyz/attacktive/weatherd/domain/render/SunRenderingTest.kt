@@ -155,17 +155,18 @@ class SunRenderingTest {
 	fun lensFlareReflectionTrainEndsBeforeLowerQuarterOfViewport() {
 		for ((width, height) in listOf(PORTRAIT_WIDTH to PORTRAIT_HEIGHT, LANDSCAPE_WIDTH to LANDSCAPE_HEIGHT)) {
 			for (offsetY in floatArrayOf(0f, 0.5f, 1f)) {
-				assertReflectionTrainAboveLowerQuarter(width, height, offsetY)
+				assertReflectionTrainAboveLowerQuarter(width, height, offsetY, clearParams())
+				assertReflectionTrainAboveLowerQuarter(width, height, offsetY, clearParams(celestialProgress = 0f).copy(sunVerticalOffset = 0.7f))
 			}
 		}
 	}
 
-	private fun assertReflectionTrainAboveLowerQuarter(width: Int, height: Int, offsetY: Float) {
-		val params = clearParams().copy(lensFlareMotionEnabled = true)
+	private fun assertReflectionTrainAboveLowerQuarter(width: Int, height: Int, offsetY: Float, scene: SceneParams) {
+		val params = scene.copy(lensFlareMotionEnabled = true)
 		val enabled = renderForeground(width, height, params, offsetY = offsetY)
 		val disabled = renderForeground(width, height, params.copy(lensFlareEnabled = false), offsetY = offsetY)
 		val lowerQuarterTop = (height * 0.75f).roundToInt()
-		val footprints = findLensGhostBounds(enabled, disabled)
+		val footprints = findLensGhostBounds(enabled, disabled, params)
 
 		assertTrue("The scene must retain visible compact reflections at vertical offset $offsetY", footprints.isNotEmpty())
 		assertTrue(
@@ -600,15 +601,16 @@ class SunRenderingTest {
 	}
 
 	/** Connected footprints locate geometric centers independently of bright rims and count a flat plateau only once. */
-	private fun findLensGhostBounds(enabled: Bitmap, disabled: Bitmap): List<PixelBounds> {
+	private fun findLensGhostBounds(enabled: Bitmap, disabled: Bitmap, params: SceneParams = clearParams()): List<PixelBounds> {
 		val width = enabled.width
 		val height = enabled.height
 		val span = minOf(width, height)
-		val startY = celestialCenter(width, height, DayPhase.DAY).y + (span * 0.2f).roundToInt()
+		val sunY = (height * celestialYFraction(params, width.toFloat(), height.toFloat())).roundToInt()
+		val streakClearance = (span * 0.2f).roundToInt()
 		val enabledPixels = pixels(enabled)
 		val disabledPixels = pixels(disabled)
 		val remaining = BooleanArray(width * height) { index ->
-			index / width >= startY && Color.alpha(enabledPixels[index]) - Color.alpha(disabledPixels[index]) >= MIN_LENS_GHOST_CENTER_LIFT
+			abs(index / width - sunY) >= streakClearance && Color.alpha(enabledPixels[index]) - Color.alpha(disabledPixels[index]) >= MIN_LENS_GHOST_CENTER_LIFT
 		}
 
 		val queue = ArrayDeque<Int>()

@@ -2123,12 +2123,14 @@ class WeatherSceneProviderTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,
 			celestialArcEnabled = true,
-			sunHorizontalPosition = 0.25f
+			sunHorizontalPosition = 0.25f,
+			sunVerticalOffset = -0.1f
 		)
 
 		val params = provider.paramsFor(1_000_000L)
 
 		assertEquals(0.25f, params.sunHorizontalPosition, 0.0001f)
+		assertEquals(-0.1f, params.sunVerticalOffset, 0.0001f)
 		assertEquals(true, params.celestialArcEnabled)
 	}
 
@@ -2143,10 +2145,11 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 		assertEquals(0.72f, provider.paramsFor(1_000_030L).sunHorizontalPosition, 0.0001f)
 
-		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f, celestialArcEnabled = true)
+		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f, sunVerticalOffset = -0.2f, celestialArcEnabled = true)
 		provider.refresh(1_000_060L)
 
 		assertEquals(0.90f, provider.paramsFor(1_000_090L).sunHorizontalPosition, 0.0001f)
+		assertEquals(-0.2f, provider.paramsFor(1_000_090L).sunVerticalOffset, 0.0001f)
 		assertEquals(true, provider.paramsFor(1_000_090L).celestialArcEnabled)
 	}
 
@@ -2157,12 +2160,14 @@ class WeatherSceneProviderTest {
 			sceneSimulatorEnabled = true,
 			sceneMode = SceneMode.FULL_SIMULATION,
 			celestialArcEnabled = true,
-			sunHorizontalPosition = 0.35f
+			sunHorizontalPosition = 0.35f,
+			sunVerticalOffset = 0.2f
 		)
 
 		val params = provider.paramsFor(1_000_000L)
 
 		assertEquals(0.35f, params.sunHorizontalPosition, 0.0001f)
+		assertEquals(0.2f, params.sunVerticalOffset, 0.0001f)
 		assertEquals(true, params.celestialArcEnabled)
 	}
 

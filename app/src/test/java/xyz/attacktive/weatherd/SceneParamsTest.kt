@@ -560,6 +560,7 @@ class SceneParamsTest {
 
 		val completedDawn = activeDawn.copy(celestialProgress = 0.85f)
 		assertEquals(backdropSignature(completedDawn), backdropSignature(completedDawn.copy(sunHorizontalPosition = 0.90f)))
+		assertEquals(backdropSignature(completedDawn), backdropSignature(completedDawn.copy(sunVerticalOffset = 0.1f)))
 	}
 
 	@Test
@@ -568,6 +569,7 @@ class SceneParamsTest {
 		val arc = dusk.copy(celestialArcEnabled = true)
 		assertNotEquals(backdropSignature(dusk), backdropSignature(arc))
 		assertEquals(backdropSignature(arc), backdropSignature(arc.copy(sunHorizontalPosition = 0.11f)))
+		assertNotEquals(backdropSignature(arc), backdropSignature(arc.copy(sunVerticalOffset = -0.1f)))
 
 		val day = dusk.copy(dayPhase = DayPhase.DAY)
 		assertEquals(backdropSignature(day), backdropSignature(day.copy(celestialArcEnabled = true)))

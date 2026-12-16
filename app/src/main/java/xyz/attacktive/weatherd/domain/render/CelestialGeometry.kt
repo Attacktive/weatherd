@@ -106,5 +106,11 @@ internal fun celestialYFraction(params: SceneParams, width: Float, height: Float
 		0f
 	}
 
-	return celestialHeightFraction(params.dayPhase, params.celestialProgress, clearance)
+	val baseHeight = celestialHeightFraction(params.dayPhase, params.celestialProgress, clearance)
+
+	return if (params.dayPhase == DayPhase.NIGHT || params.sunStyle == SunStyle.EDGE_RAYS) {
+		baseHeight
+	} else {
+		baseHeight + params.sunVerticalOffset
+	}
 }

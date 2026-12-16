@@ -98,6 +98,9 @@
 	<string name="label_sun_horizontal_position">Horizontale Sonnenposition · %1$d%%</string>
 	<string name="sun_horizontal_position_left">Links</string>
 	<string name="sun_horizontal_position_right">Rechts</string>
+	<string name="label_sun_height">Sonnenhöhe · %1$d%%</string>
+	<string name="sun_vertical_offset_up">Nach oben</string>
+	<string name="sun_vertical_offset_down">Nach unten</string>
 	<string name="label_celestial_path">Bahn von Sonne und Mond</string>
 	<string name="label_sunrise_offset">Sonnenaufgang · %1$s</string>
 	<string name="label_sunset_offset">Sonnenuntergang · %1$s</string>
