@@ -49,6 +49,15 @@ class LoneTreeRenderingTest {
 				assertEquals(960, extension.height)
 				assertEquals(0, Color.alpha(meadow.getPixel(0, 0)))
 				assertEquals(0, Color.alpha(crown.getPixel(0, 0)))
+
+				if (crowns[index] != R.drawable.lone_tree_crown_winter) {
+					val texture = resources.getResourceEntryName(crowns[index])
+					for (origin in loneTreeFoliageOrigins) {
+						val alpha = Color.alpha(crown.getPixel(origin.x, origin.y))
+						assertTrue("$texture launch point ($origin) has alpha $alpha", alpha >= 220)
+					}
+				}
+
 				for (x in 0 until meadow.width) {
 					assertEquals("meadow must not contain sky", 0, Color.alpha(meadow.getPixel(x, 0)))
 					assertEquals("extension must not contain sky", 0, Color.alpha(extension.getPixel(x, 0)))
@@ -192,7 +201,7 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
-	fun calmFoliageFallsFromTheCrownButBareBranchesStayStill() {
+	fun calmFoliageMovesButBareBranchesStayStill() {
 		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
 			layer.prewarm(season)
 			val params = clear.copy(treeSeason = season)

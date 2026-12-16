@@ -10,9 +10,23 @@ import kotlin.math.floor
 import kotlin.math.sin
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
+internal data class FoliageOrigin(val x: Int, val y: Int)
+
 /** Points inside leafy clusters shared by the three 470 × 345 crowns. */
-private val crownX = floatArrayOf(94f, 117f, 149f, 175f, 196f, 263f, 284f, 321f, 342f, 364f, 388f)
-private val crownY = floatArrayOf(227f, 245f, 255f, 218f, 247f, 222f, 253f, 224f, 227f, 196f, 208f)
+internal val loneTreeFoliageOrigins = listOf(
+	FoliageOrigin(94, 227),
+	FoliageOrigin(117, 245),
+	FoliageOrigin(149, 255),
+	FoliageOrigin(175, 218),
+	FoliageOrigin(196, 247),
+	FoliageOrigin(263, 222),
+	FoliageOrigin(284, 253),
+	FoliageOrigin(321, 224),
+	FoliageOrigin(342, 227),
+	FoliageOrigin(364, 196),
+	FoliageOrigin(388, 208)
+)
+
 private val autumnColors = intArrayOf(0xffbe4220.toInt(), 0xffed9b22.toInt(), 0xffd86619.toInt())
 
 internal class LoneTreeFoliage {
@@ -57,7 +71,7 @@ internal class LoneTreeFoliage {
 
 			// Derive every flight from its start, so skipped frames never trigger catch-up bursts.
 			val seed = ((cycle.toInt() + (offset * 100f).toInt()) * -1640531527) ushr 1
-			val origin = (seed ushr 10) % crownX.size
+			val origin = loneTreeFoliageOrigins[(seed ushr 10) % loneTreeFoliageOrigins.size]
 			val phase = (seed and 255) * 0.0245f
 			val progress = age / (4f + (seed ushr 24) / 128f)
 			if (progress >= 1f) {
@@ -73,8 +87,8 @@ internal class LoneTreeFoliage {
 
 			val flutter = phase + age * 2.7f
 			val sway = 13f * (sin(flutter) - sin(phase))
-			x = crownX[origin] + sway + progress * (launchWind * (155f + 16f * sin(flutter * 0.6f)) + 20f * cos(phase))
-			y = crownY[origin] + (343f - crownY[origin]) * progress + 3f * (cos(phase) - cos(flutter))
+			x = origin.x + sway + progress * (launchWind * (155f + 16f * sin(flutter * 0.6f)) + 20f * cos(phase))
+			y = origin.y + (343f - origin.y) * progress + 3f * (cos(phase) - cos(flutter))
 			angle = phase * 57f + 38f * sin(flutter) + age * 54f
 			tilt = 0.64f + 0.36f * cos(flutter)
 			opacity = minOf(1f, progress * 9f, (1f - progress) * 6f)
