@@ -39,54 +39,58 @@ internal class GrassLayer {
 	private val clip = Rect()
 	private var blades = emptyArray<GrassBlade>()
 	private var cache: GrassCache? = null
+	private val frame = GrassFrame(spring)
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
-		// Keep the same blade proportions across a scrollable world and a single portrait viewport.
-		val span = height * PORTRAIT_ASPECT
-		val fieldWidth = fieldWidth(width, span)
-		val count = grassBladeCount(width, height, params.grassDensityScale)
-		val wind = 1.3f * params.windFactor / (params.windFactor + 0.09f) * params.windScale * normalizeGrassMovementScale(params.grassMovementScale)
-		val scaledHeight = height * normalizeGrassHeightScale(params.grassHeightScale)
-		val colors = colorsFor(params.treeSeason)
-		lighting.applyTo(paint, params)
 		if (!canvas.getClipBounds(clip)) {
 			return
 		}
 
+		lighting.applyTo(paint, params)
+		frame.width = width
+		frame.height = height
+		frame.count = grassBladeCount(width, height, params.grassDensityScale)
+		frame.wind = 1.3f * params.windFactor / (params.windFactor + 0.09f) * params.windScale * normalizeGrassMovementScale(params.grassMovementScale)
+		frame.scaledHeight = height * normalizeGrassHeightScale(params.grassHeightScale)
+		frame.colors = colorsFor(params.treeSeason)
+		frame.filter = paint.colorFilter
+
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated) {
 			val layer = cache ?: GrassCache().also { cache = it }
-			layer.draw(canvas, clip, width, height, scaledHeight, count, wind, timeSeconds, colors, paint.colorFilter) { target, sampleTime ->
-				drawBlades(target, count, span, fieldWidth, height, scaledHeight, wind, sampleTime, colors)
+			layer.draw(canvas, clip, frame, timeSeconds) { target, sampleTime ->
+				drawBlades(target, sampleTime)
 			}
 		} else {
-			drawBlades(canvas, count, span, fieldWidth, height, scaledHeight, wind, timeSeconds, colors)
+			drawBlades(canvas, timeSeconds)
 		}
 	}
 
-	private fun drawBlades(canvas: Canvas, count: Int, span: Float, fieldWidth: Float, height: Float, scaledHeight: Float, wind: Float, timeSeconds: Float, colors: IntArray) {
-		if (blades.size != count) {
-			blades = field(count)
+	private fun drawBlades(canvas: Canvas, timeSeconds: Float) {
+		if (blades.size != frame.count) {
+			blades = field(frame.count)
 		}
 
 		for (path in paths) {
 			path.rewind()
 		}
 
-		val rootY = height * 1.012f
+		val span = frame.height * PORTRAIT_ASPECT
+		val fieldWidth = fieldWidth(frame.width, span)
+		val rootY = frame.height * 1.012f
 		for (blade in blades) {
 			val x = blade.position * fieldWidth - span * 0.12f
-			val length = blade.length * scaledHeight
+			val length = blade.length * frame.scaledHeight
 			if (x + length < clip.left || x - length > clip.right) {
 				continue
 			}
 
 			val path = paths[blade.shade]
-			blade.appendTo(path, x, span, rootY, length, wind, timeSeconds)
+			blade.appendTo(path, x, span, rootY, length, frame.wind, timeSeconds)
 			path.close()
 		}
 
 		for (index in paths.indices) {
-			paint.color = colors[index]
+			paint.color = frame.colors[index]
 			canvas.drawPath(paths[index], paint)
 		}
 	}
@@ -120,6 +124,15 @@ internal class GrassLayer {
 	}
 }
 
+private class GrassFrame(var colors: IntArray) {
+	var width = 0f
+	var height = 0f
+	var scaledHeight = 0f
+	var count = 0
+	var wind = 0f
+	var filter: ColorFilter? = null
+}
+
 @RequiresApi(Build.VERSION_CODES.Q)
 private class GrassCache {
 	private val node = RenderNode("Grass").apply { setUseCompositingLayer(true, null) }
@@ -132,30 +145,32 @@ private class GrassCache {
 	private var previousColors: IntArray? = null
 	private var previousFilter: ColorFilter? = null
 
-	inline fun draw(canvas: Canvas, clip: Rect, width: Float, height: Float, scaledHeight: Float, count: Int, wind: Float, timeSeconds: Float, colors: IntArray, filter: ColorFilter?, record: (Canvas, Float) -> Unit) {
+	private fun geometryChanged(frame: GrassFrame) = frame.width != previousWidth || frame.height != previousHeight || frame.scaledHeight != previousScale || frame.count != previousCount
+
+	private fun appearanceChanged(frame: GrassFrame) = frame.colors !== previousColors || frame.filter !== previousFilter || frame.wind != previousWind
+
+	inline fun draw(canvas: Canvas, clip: Rect, frame: GrassFrame, timeSeconds: Float, record: (Canvas, Float) -> Unit) {
 		// Bound the layer to the visible world and the tallest possible blade, including a pixel for antialiasing.
-		val top = maxOf(clip.top, (height * 1.012f - scaledHeight * 0.425f).toInt() - 1)
+		val top = maxOf(clip.top, (frame.height * 1.012f - frame.scaledHeight * 0.425f).toInt() - 1)
 		if (top >= clip.bottom) {
 			return
 		}
 
-		val tick = if (wind == 0f) 0L else (timeSeconds * 12).toLong()
+		val tick = if (frame.wind == 0f) 0L else (timeSeconds * 12).toLong()
 		val moved = node.setPosition(clip.left, top, clip.right, clip.bottom)
-		val geometryChanged = width != previousWidth || height != previousHeight || scaledHeight != previousScale || count != previousCount
-		val appearanceChanged = colors !== previousColors || filter !== previousFilter
-		if (moved || geometryChanged || appearanceChanged || wind != previousWind || tick != previousTick || !node.hasDisplayList()) {
+		if (moved || geometryChanged(frame) || appearanceChanged(frame) || tick != previousTick || !node.hasDisplayList()) {
 			val target = node.beginRecording()
 			target.translate(-clip.left.toFloat(), -top.toFloat())
 			record(target, tick / 12f)
 			node.endRecording()
-			previousWidth = width
-			previousHeight = height
-			previousScale = scaledHeight
-			previousCount = count
-			previousWind = wind
+			previousWidth = frame.width
+			previousHeight = frame.height
+			previousScale = frame.scaledHeight
+			previousCount = frame.count
+			previousWind = frame.wind
 			previousTick = tick
-			previousColors = colors
-			previousFilter = filter
+			previousColors = frame.colors
+			previousFilter = frame.filter
 		}
 
 		canvas.drawRenderNode(node)
