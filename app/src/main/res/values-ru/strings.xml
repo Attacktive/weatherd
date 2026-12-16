@@ -86,6 +86,9 @@
 	<string name="label_grass">Трава</string>
 	<string name="label_grass_height">Высота травы · %1$d%%</string>
 	<string name="label_grass_density">Густота травы · %1$d%%</string>
+	<string name="label_grass_movement">Колыхание травы · %1$d%%</string>
+	<string name="grass_still">Без движения</string>
+	<string name="grass_full_movement">Максимум</string>
 	<string name="grass_shorter">Ниже</string>
 	<string name="grass_taller">Выше</string>
 	<string name="grass_sparser">Реже</string>

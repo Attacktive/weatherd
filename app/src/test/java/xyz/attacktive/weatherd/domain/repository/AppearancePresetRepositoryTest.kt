@@ -209,11 +209,11 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
-	fun `grass presets restore both scales and older banks reset only missing fields`() = runTest {
+	fun `grass presets restore all scales and older banks reset only missing fields`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)
 		val presets = AppearancePresetRepository(store)
-		val meadow = AppSettings(grassEnabled = true, grassHeightScale = 1.3f, grassDensityScale = 0.4f, backdropScene = BackdropScene.LONE_TREE)
+		val meadow = AppSettings(grassEnabled = true, grassHeightScale = 1.3f, grassDensityScale = 0.4f, grassMovementScale = 0.7f, backdropScene = BackdropScene.LONE_TREE)
 		assertTrue(presets.create("Meadow", meadow.toAppearancePresetSnapshot()).isSuccess)
 
 		suspend fun applySavedPreset() {
@@ -225,10 +225,20 @@ class AppearancePresetRepositoryTest {
 		assertTrue(repository.settings.first().grassEnabled)
 		assertEquals(1.3f, repository.settings.first().grassHeightScale)
 		assertEquals(0.4f, repository.settings.first().grassDensityScale)
+		assertEquals(0.7f, repository.settings.first().grassMovementScale)
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		store.edit {
-			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":33")
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":36")
+				.replace(",\"grassMovementScale\":0.7", "")
+		}
+
+		applySavedPreset()
+		assertEquals(0.5f, repository.settings.first().grassMovementScale)
+		assertEquals(1.3f, repository.settings.first().grassHeightScale)
+
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":36", "\"schemaVersion\":33")
 				.replace(",\"grassHeightScale\":1.3", "")
 				.replace(",\"grassDensityScale\":0.4", "")
 		}

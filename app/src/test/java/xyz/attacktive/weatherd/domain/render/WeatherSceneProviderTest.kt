@@ -348,7 +348,7 @@ class WeatherSceneProviderTest {
 	@Test
 	fun `lone tree season and grass reach live simulated and offline scenes`() {
 		val now = Instant.parse("2026-10-31T12:00:00Z").epochSecond
-		val settings = AppSettings(useDeviceLocation = false, manualLatitude = 37.57, manualLongitude = 126.98, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, treesEnabled = true, grassEnabled = true, grassHeightScale = 1.3f, grassDensityScale = 0.4f)
+		val settings = AppSettings(useDeviceLocation = false, manualLatitude = 37.57, manualLongitude = 126.98, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, treesEnabled = true, grassEnabled = true, grassHeightScale = 1.3f, grassDensityScale = 0.4f, grassMovementScale = 0.2f)
 		val fallback = WeatherSceneState(settings)
 		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
 		val override = fallback.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE))
@@ -362,8 +362,9 @@ class WeatherSceneProviderTest {
 			assertTrue(params.grassEnabled)
 			assertEquals(1.3f, params.grassHeightScale)
 			assertEquals(0.4f, params.grassDensityScale)
+			assertEquals(0.2f, params.grassMovementScale)
 
-			val bare = provider.paramsFor(now, scene.copy(settings = scene.settings.copy(grassEnabled = false, grassHeightScale = 1f, grassDensityScale = 1f)))
+			val bare = provider.paramsFor(now, scene.copy(settings = scene.settings.copy(grassEnabled = false, grassHeightScale = 1f, grassDensityScale = 1f, grassMovementScale = 0.5f)))
 			assertFalse(bare.grassEnabled)
 			assertEquals(backdropSignature(bare), backdropSignature(params))
 		}

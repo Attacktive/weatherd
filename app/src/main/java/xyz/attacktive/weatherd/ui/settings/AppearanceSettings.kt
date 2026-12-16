@@ -179,7 +179,8 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 		defaults = viewModel.defaults,
 		onSave = onSave,
 		onGrassHeight = viewModel::setGrassHeightScale,
-		onGrassDensity = viewModel::setGrassDensityScale
+		onGrassDensity = viewModel::setGrassDensityScale,
+		onGrassMovement = viewModel::setGrassMovementScale
 	)
 
 	if (settings.backdropScene == BackdropScene.LONE_TREE) {

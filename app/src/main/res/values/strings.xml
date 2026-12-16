@@ -86,6 +86,9 @@
 	<string name="label_grass">Grass</string>
 	<string name="label_grass_height">Grass height · %1$d%%</string>
 	<string name="label_grass_density">Grass density · %1$d%%</string>
+	<string name="label_grass_movement">Grass movement · %1$d%%</string>
+	<string name="grass_still">Still</string>
+	<string name="grass_full_movement">Full</string>
 	<string name="grass_shorter">Shorter</string>
 	<string name="grass_taller">Taller</string>
 	<string name="grass_sparser">Sparser</string>

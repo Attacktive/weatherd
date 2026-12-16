@@ -113,21 +113,26 @@ class SettingsViewModelTest {
 		try {
 			viewModel.setGrassHeightScale(1.3f)
 			viewModel.setGrassDensityScale(0.4f)
+			viewModel.setGrassMovementScale(0f)
 			viewModel.setGrassHeightScale(1f)
 			runCurrent()
 
 			val sparse = repository.settings.first()
 			assertEquals(1f, sparse.grassHeightScale)
 			assertEquals(0.4f, sparse.grassDensityScale)
+			assertEquals(0f, sparse.grassMovementScale)
 
 			viewModel.setGrassHeightScale(0.6f)
 			viewModel.setGrassDensityScale(1.8f)
 			viewModel.setGrassDensityScale(1f)
+			viewModel.setGrassMovementScale(1f)
+			viewModel.setGrassMovementScale(0.5f)
 			runCurrent()
 
 			val short = repository.settings.first()
 			assertEquals(0.6f, short.grassHeightScale)
 			assertEquals(1f, short.grassDensityScale)
+			assertEquals(0.5f, short.grassMovementScale)
 		} finally {
 			viewModel.viewModelScope.cancel()
 		}

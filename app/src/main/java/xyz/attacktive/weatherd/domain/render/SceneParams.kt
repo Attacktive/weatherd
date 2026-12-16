@@ -30,6 +30,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
+import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
@@ -129,6 +130,7 @@ data class SceneParams(
 	val grassEnabled: Boolean = false,
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
+	val grassMovementScale: Float = 0.5f,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.SPRING,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -217,6 +219,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		grassEnabled = false,
 		grassHeightScale = 1f,
 		grassDensityScale = 1f,
+		grassMovementScale = 0.5f,
 		treeStyle = TreeStyle.EVERGREEN,
 		treeSeason = TreeSeason.SPRING,
 		wallpaperDimmingStrength = 0f,
@@ -334,6 +337,7 @@ fun sceneParamsFor(
 	grassEnabled: Boolean = false,
 	grassHeightScale: Float = 1f,
 	grassDensityScale: Float = 1f,
+	grassMovementScale: Float = 0.5f,
 	treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	treeSeason: TreeSeason = TreeSeason.SPRING,
 	labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -421,6 +425,7 @@ fun sceneParamsFor(
 		grassEnabled = grassEnabled,
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
+		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 		treeStyle = treeStyle,
 		treeSeason = treeSeason,
 		labelVerticalPosition = labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive),

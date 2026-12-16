@@ -114,6 +114,10 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GrassDensity(scale))) }
 	}
 
+	fun setGrassMovementScale(scale: Float) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GrassMovement(scale))) }
+	}
+
 	private val _appearancePresetMutationState = MutableStateFlow<AppearancePresetMutationState>(AppearancePresetMutationState.Idle)
 	val appearancePresetMutationState = _appearancePresetMutationState.asStateFlow()
 

@@ -35,9 +35,9 @@ class SceneDebugPresetsTest {
 	fun `simulated grass stays independent of the backdrop and foreground trees`() {
 		for (scene in BackdropScene.entries) {
 			val bare = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene)
-			val meadow = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene, grassEnabled = true, grassHeightScale = 0.4f, grassDensityScale = 1.8f)
+			val meadow = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene, grassEnabled = true, grassHeightScale = 0.4f, grassDensityScale = 1.8f, grassMovementScale = 0.7f)
 			assertFalse(bare.grassEnabled)
-			assertEquals(bare.copy(grassEnabled = true, grassHeightScale = 0.4f, grassDensityScale = 1.8f), meadow)
+			assertEquals(bare.copy(grassEnabled = true, grassHeightScale = 0.4f, grassDensityScale = 1.8f, grassMovementScale = 0.7f), meadow)
 			assertEquals(backdropSignature(bare), backdropSignature(meadow))
 		}
 	}

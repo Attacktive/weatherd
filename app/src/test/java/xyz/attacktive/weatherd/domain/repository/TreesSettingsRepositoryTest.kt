@@ -57,19 +57,23 @@ class TreesSettingsRepositoryTest {
 		repository.save(initial)
 		repository.update(settingsMutationsBetween(initial, initial.copy(grassHeightScale = 1.3f)))
 		repository.update(settingsMutationsBetween(initial, initial.copy(grassDensityScale = 0.4f)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(grassMovementScale = -1f)))
 		repository.update(settingsMutationsBetween(initial, initial.copy(grassEnabled = false)))
 		val hidden = SettingsRepository(store).settings.first()
 		assertFalse(hidden.grassEnabled)
 		assertEquals(1.3f, hidden.grassHeightScale)
 		assertEquals(0.4f, hidden.grassDensityScale)
+		assertEquals(0f, hidden.grassMovementScale)
 
-		repository.update(settingsMutationsBetween(hidden, hidden.copy(grassHeightScale = -1f, grassDensityScale = 2f)))
+		repository.update(settingsMutationsBetween(hidden, hidden.copy(grassHeightScale = -1f, grassDensityScale = 2f, grassMovementScale = 2f)))
 		assertEquals(0.4f, repository.settings.first().grassHeightScale)
 		assertEquals(1.8f, repository.settings.first().grassDensityScale)
+		assertEquals(1f, repository.settings.first().grassMovementScale)
 
-		repository.save(hidden.copy(grassHeightScale = Float.NaN, grassDensityScale = Float.POSITIVE_INFINITY))
+		repository.save(hidden.copy(grassHeightScale = Float.NaN, grassDensityScale = Float.POSITIVE_INFINITY, grassMovementScale = Float.NaN))
 		assertEquals(1f, repository.settings.first().grassHeightScale)
 		assertEquals(1f, repository.settings.first().grassDensityScale)
+		assertEquals(0.5f, repository.settings.first().grassMovementScale)
 	}
 
 	@Test

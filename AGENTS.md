@@ -110,9 +110,11 @@ Display settings apply through the shared scene path and are saved in appearance
 Preserve independent resets and missing-field defaults: Classic sun, Through clouds sunbeams, Sun horizontal position 72%, Natural palette, Moon size 100%, Rainbow size 100%, Trees off with Evergreen shape, Auto season on a clean install or Spring for saved settings from older releases, and readability strengths off.
 Tree shape, tree season, bird interval, and Sun horizontal position remain selected when their parent toggles hide those controls. Tree season choices are Auto, Spring, Summer, Autumn, and Winter: Spring preserves the existing tree textures; Auto resolves to the UTC meteorological season in the selected location's hemisphere, falling back to Spring if location is unknown, invalid, or within 15 degrees of the equator. DataStore migration must pin the clean-install Auto or legacy Spring default before any other store writer, including saving a first preset. Only concrete seasons reach the renderer; date/location changes must prewarm the resolved texture without network requests or frame-loop decoding.
 Treescape and Lone tree own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
-Preset schema v36 adds Wooden swing (Lone tree only, off for older presets). Preserve its hidden selection and use the original crown and shadow when off.
-Preset schema v35 adds Sun vertical offset (−30% to +70% of scene height, default/reset 0% for older banks). Apply after size clearance in both paths, never to the Moon or Edge rays.
-Preset schema v34 adds Grass height (40–130%) and density (40–180%), both defaulting to 100% and preserved when hidden. Grass (v33, default off) shares Season with trees but works on any backdrop without trees.
+Preserve hidden selections and use these preset defaults for missing fields:
+- v37 Grass movement (0–100%, reset 50%) scales only grass sway; 0% stops it.
+- v36 Wooden swing (Lone tree only, off) retains the original crown and shadow when off.
+- v35 Sun vertical offset (−30% to +70% of scene height, reset 0%) follows size clearance in both paths, never Moon or Edge rays.
+- v34 Grass height (40–130%) and density (40–180%) reset to 100%. Grass (v33, off) shares Season but needs no trees or specific backdrop.
 Preset schema v32 adds independent sunrise and sunset offsets, defaulting to zero (Automatic) for older banks. Apply them to solar lighting and motion together, never to cached forecasts, calendar time, or pinned simulation.
 Preset schema v31 added the opt-in Soft glow Sun style; v30 added Sun opacity, defaulting to 100% for older banks; v29 added the opt-in Edge rays Sun style; v28 added Soft yellow Sun color; v27 added Contrail style, defaulting to Classic for older banks; v26 added opt-in countryside smoke, defaulting off; v25 added Lone tree; v24 added opt-in butterflies for every backdrop and reads older banks with butterflies off; v23 added Rolling Hills; v1–v21 use fixed celestial horizontal position. Preserve older missing-field defaults: celebrations on, tree season Spring, custom gradient inactive, and frost on glass off. Save Auto, not its resolved season; older builds reject newer banks.
 
@@ -247,7 +249,5 @@ The cloud-material and placement corollaries are documented in [cloud material a
 
 ### Preview Cloud Work Before Building
 
-`uv run scripts/preview-clear-sky.py [out.png]` renders the clear-sky decks over the sky gradient on the desktop, so a texture or tuning change can be judged in seconds instead of a build-and-install round trip.
-
-It is a design aid, not a test: it re-implements a slice of `SceneRenderer` in Python and will drift unless the deck geometry, alpha ramp and tint are mirrored into it whenever the Kotlin changes. Where the two disagree, the Kotlin is right.
+`uv run scripts/preview-clear-sky.py [out.png]` previews clear-sky decks over the gradient without rebuilding. Mirror Kotlin deck geometry, alpha ramps and tint changes in this Python design aid, not a test. Kotlin is authoritative.
 - Fog retains downscaled scrolling veil tiles pre-rendered into the `tiles` map and blitted with alpha and motion; generation happens only on cache misses, never per frame.

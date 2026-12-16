@@ -63,6 +63,9 @@
 	<string name="label_grass">풀</string>
 	<string name="label_grass_height">풀 높이 %1$d%%</string>
 	<string name="label_grass_density">풀 밀도 %1$d%%</string>
+	<string name="label_grass_movement">풀 흔들림 %1$d%%</string>
+	<string name="grass_still">없음</string>
+	<string name="grass_full_movement">최대</string>
 	<string name="grass_shorter">낮게</string>
 	<string name="grass_taller">높게</string>
 	<string name="grass_sparser">성기게</string>

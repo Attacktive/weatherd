@@ -201,12 +201,16 @@ class SettingsNavigationTest {
 		}
 
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = true, grassHeightScale = 1f, grassDensityScale = 1f, treeSeason = TreeSeason.SPRING))
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = true, grassHeightScale = 1f, grassDensityScale = 1f, grassMovementScale = 1f, treeSeason = TreeSeason.SPRING))
 			clickText(R.string.appearance_category_scenery)
 			change(R.string.label_grass_height, 1.3f)
 			waitUntil("Tall grass persisted") { runBlocking { repository.settings.first().grassHeightScale == 1.3f } }
 			change(R.string.label_grass_density, 0.4f)
 			waitUntil("Sparse grass persisted") { runBlocking { repository.settings.first().grassDensityScale == 0.4f } }
+			change(R.string.label_grass_movement, 0.004f)
+			waitUntil("Grass stopped") { runBlocking { repository.settings.first().grassMovementScale == 0f } }
+			reset(R.string.label_grass_movement, 0)
+			waitUntil("Movement reset") { runBlocking { repository.settings.first().grassMovementScale == 0.5f } }
 			scrollTo(R.string.tree_season_spring)
 			clickText(R.string.tree_season_spring)
 			clickText(R.string.tree_season_autumn)

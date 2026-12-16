@@ -73,6 +73,7 @@ import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.GRASS_DENSITY_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.GRASS_HEIGHT_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.GRASS_MOVEMENT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.INTENSITY_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.MOON_OPACITY_RANGE
@@ -1020,7 +1021,8 @@ internal fun VegetationSection(
 	defaults: AppSettings,
 	onSave: (AppSettings) -> Unit,
 	onGrassHeight: (Float) -> Unit,
-	onGrassDensity: (Float) -> Unit
+	onGrassDensity: (Float) -> Unit,
+	onGrassMovement: (Float) -> Unit
 ) {
 	val ownsTrees = settings.backdropScene.ownsTrees
 	val subtitle = when (settings.backdropScene) {
@@ -1074,6 +1076,17 @@ internal fun VegetationSection(
 				lowLabel = R.string.grass_sparser,
 				highLabel = R.string.grass_denser,
 				onCommit = onGrassDensity
+			)
+
+			Spacer(modifier = Modifier.height(16.dp))
+			PercentageSlider(
+				label = R.string.label_grass_movement,
+				value = settings.grassMovementScale,
+				defaultValue = defaults.grassMovementScale,
+				valueRange = GRASS_MOVEMENT_SCALE_RANGE,
+				lowLabel = R.string.grass_still,
+				highLabel = R.string.grass_full_movement,
+				onCommit = { onGrassMovement((it * 100f).roundToInt() / 100f) }
 			)
 		}
 	}

@@ -63,6 +63,9 @@
 	<string name="label_grass">草</string>
 	<string name="label_grass_height">草丈 · %1$d%%</string>
 	<string name="label_grass_density">草の密度 · %1$d%%</string>
+	<string name="label_grass_movement">草の揺れ · %1$d%%</string>
+	<string name="grass_still">なし</string>
+	<string name="grass_full_movement">最大</string>
 	<string name="grass_shorter">低く</string>
 	<string name="grass_taller">高く</string>
 	<string name="grass_sparser">まばらに</string>

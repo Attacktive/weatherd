@@ -63,6 +63,9 @@
 	<string name="label_grass">青草</string>
 	<string name="label_grass_height">草的高度 · %1$d%%</string>
 	<string name="label_grass_density">草的密度 · %1$d%%</string>
+	<string name="label_grass_movement">草的摆动幅度 · %1$d%%</string>
+	<string name="grass_still">静止</string>
+	<string name="grass_full_movement">最大</string>
 	<string name="grass_shorter">更矮</string>
 	<string name="grass_taller">更高</string>
 	<string name="grass_sparser">更稀疏</string>

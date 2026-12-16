@@ -63,6 +63,9 @@
 	<string name="label_grass">Erba</string>
 	<string name="label_grass_height">Altezza dell’erba · %1$d%%</string>
 	<string name="label_grass_density">Densità dell’erba · %1$d%%</string>
+	<string name="label_grass_movement">Movimento dell’erba · %1$d%%</string>
+	<string name="grass_still">Ferma</string>
+	<string name="grass_full_movement">Massimo</string>
 	<string name="grass_shorter">Più bassa</string>
 	<string name="grass_taller">Più alta</string>
 	<string name="grass_sparser">Più rada</string>

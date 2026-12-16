@@ -63,6 +63,9 @@
 	<string name="label_grass">Gras</string>
 	<string name="label_grass_height">Grashöhe · %1$d%%</string>
 	<string name="label_grass_density">Grasdichte · %1$d%%</string>
+	<string name="label_grass_movement">Grasbewegung · %1$d%%</string>
+	<string name="grass_still">Still</string>
+	<string name="grass_full_movement">Voll</string>
 	<string name="grass_shorter">Kürzer</string>
 	<string name="grass_taller">Höher</string>
 	<string name="grass_sparser">Lichter</string>

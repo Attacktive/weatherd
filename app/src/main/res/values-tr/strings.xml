@@ -63,6 +63,9 @@
 	<string name="label_grass">Çimen</string>
 	<string name="label_grass_height">Çimen yüksekliği · %1$d%%</string>
 	<string name="label_grass_density">Çimen sıklığı · %1$d%%</string>
+	<string name="label_grass_movement">Çimen hareketi · %1$d%%</string>
+	<string name="grass_still">Sabit</string>
+	<string name="grass_full_movement">Tam</string>
 	<string name="grass_shorter">Daha kısa</string>
 	<string name="grass_taller">Daha uzun</string>
 	<string name="grass_sparser">Daha seyrek</string>
