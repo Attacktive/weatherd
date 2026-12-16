@@ -65,16 +65,20 @@ class LoneTreeFoliageTest {
 			calm.update(TreeSeason.AUTUMN, time, 0f)
 			for ((index, leaf) in calm.flights.withIndex()) {
 				if (leaf.opacity > 0f) {
-					val drift = windy.flights[index].x - leaf.x
-					if (leaf.y > 325f) {
-						assertTrue(drift > 60f)
-					} else if (leaf.opacity < 0.1f) {
-						assertTrue(abs(drift) < 5f)
-					}
+					assertWindDrift(leaf, windy.flights[index])
 				}
 			}
 		}
 
 		assertTrue(landings > 5)
+	}
+
+	private fun assertWindDrift(leaf: LoneTreeFoliage.Flight, windy: LoneTreeFoliage.Flight) {
+		val drift = windy.x - leaf.x
+		if (leaf.y > 325f) {
+			assertTrue(drift > 60f)
+		} else if (leaf.opacity < 0.1f) {
+			assertTrue(abs(drift) < 5f)
+		}
 	}
 }
