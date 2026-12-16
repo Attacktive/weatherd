@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 @RunWith(AndroidJUnit4::class)
 class CountrysideSmokeRenderingTest {
@@ -91,6 +92,34 @@ class CountrysideSmokeRenderingTest {
 
 		without.recycle()
 		settledDawn.recycle()
+	}
+
+	@Test
+	fun smokeSurvivesSwingChangesWhileTheOtherCrownLoads() {
+		val scene = BackdropScene.LONE_TREE
+		for (enabled in listOf(false, true)) {
+			// Evict any spring artwork left by earlier frames.
+			renderer.prewarmSceneryTexture(scene, TreeSeason.SUMMER)
+			renderer.prewarmSceneryTexture(scene, TreeSeason.WINTER)
+			renderer.prewarmSceneryTexture(scene, TreeSeason.SPRING, enabled)
+			val current = clear.copy(backdropScene = scene, woodenSwingEnabled = enabled, countrysideSmokeSlotStartEpochSeconds = 100L)
+			val requested = current.copy(woodenSwingEnabled = !enabled)
+			assertFalse(renderer.isSceneryTextureReady(scene, TreeSeason.SPRING, !enabled))
+
+			val active = render(360, 800, current, 104_250L)
+			val pending = render(360, 800, requested, 104_250L)
+			val settled = render(360, 800, requested, 105_250L, motionActive = false)
+			renderer.prewarmSceneryTexture(scene, TreeSeason.SPRING, !enabled)
+			val ready = render(360, 800, requested, 106_250L, motionActive = false)
+			val expired = render(360, 800, requested, 110_000L, motionActive = false)
+			try {
+				assertTrue(active.sameAs(pending))
+				assertTrue(active.sameAs(settled))
+				assertTrue(changedPixelsStayByField(expired, ready, scene))
+			} finally {
+				listOf(active, pending, settled, ready, expired).forEach { it.recycle() }
+			}
+		}
 	}
 
 	@Test

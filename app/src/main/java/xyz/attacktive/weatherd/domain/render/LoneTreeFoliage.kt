@@ -128,7 +128,7 @@ internal class LoneTreeFoliageLayer {
 		}
 
 		val wind = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
-		val origins = if (extended) swingFoliageOrigins else loneTreeFoliageOrigins
+		val origins = if (extended) { swingFoliageOrigins } else { loneTreeFoliageOrigins }
 		foliage.update(params.treeSeason, timeSeconds, wind, origins)
 		paint.colorFilter = colorFilter
 		val scale = crown.width() / 470f

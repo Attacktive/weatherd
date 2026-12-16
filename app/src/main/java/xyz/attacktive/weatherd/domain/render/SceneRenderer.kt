@@ -510,7 +510,9 @@ class SceneRenderer private constructor(
 		val previous = displayedSmokeParams
 		val eligibleAge = countrysideSmokeAgeSeconds(params, foregroundEpochMillis)
 		val age = when {
-			eligibleAge == null || !isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled) -> null
+			eligibleAge == null -> null
+			params.backdropScene == BackdropScene.LONE_TREE && !loneTree.isMeadowReady(params.treeSeason) -> null
+			params.backdropScene == BackdropScene.ROLLING_HILLS && !rollingHills.textureReady -> null
 			allowNewSmokePlumes -> eligibleAge
 			previous?.backdropScene == params.backdropScene && previous.countrysideSmokeSlotStartEpochSeconds == params.countrysideSmokeSlotStartEpochSeconds -> displayedSmokeAgeSeconds
 			else -> null

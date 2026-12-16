@@ -29,6 +29,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
 
+	fun isMeadowReady(season: TreeSeason) = synchronized(prepared) { prepared.containsKey(concreteSeason(season)) }
+
 	fun isTextureReady(season: TreeSeason, woodenSwingEnabled: Boolean = false) = synchronized(prepared) {
 		prepared[concreteSeason(season)]?.tree(woodenSwingEnabled) != null
 	}
@@ -52,8 +54,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			val artwork = Artwork(
 				cached?.meadow ?: decode(0),
 				cached?.extension ?: decode(2),
-				if (woodenSwingEnabled) cached?.original else Tree(decode(1), decode(3)),
-				if (woodenSwingEnabled) Tree(decode(4), decode(5)) else cached?.extended
+				if (woodenSwingEnabled) { cached?.original } else { Tree(decode(1), decode(3)) },
+				if (woodenSwingEnabled) { Tree(decode(4), decode(5)) } else { cached?.extended }
 			)
 
 			synchronized(prepared) {
@@ -169,7 +171,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private class Tree(val crown: Bitmap, val shadow: Bitmap)
 
 	private class Artwork(val meadow: Bitmap, val extension: Bitmap, val original: Tree?, val extended: Tree?) {
-		fun tree(swing: Boolean) = if (swing) extended else original
+		fun tree(swing: Boolean) = if (swing) { extended } else { original }
 	}
 
 	private companion object {

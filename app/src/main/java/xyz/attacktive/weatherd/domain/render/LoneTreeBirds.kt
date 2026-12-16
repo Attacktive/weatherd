@@ -88,7 +88,7 @@ internal class LoneTreeBirds {
 		val safeRight = normalizeRightEdge(rightEdge)
 		val count = visitorCountFor(params.birdFlockSize, slotSeed)
 		val baseStart = 4.0f + ((slotSeed ushr 6) and 15) * 0.35f
-		val perches = if (extended) swingBirdPerches else loneTreeBirdPerches
+		val perches = if (extended) { swingBirdPerches } else { loneTreeBirdPerches }
 		val firstPerch = (slotSeed ushr 10) % loneTreeBirdPerches.size
 		val perchStep = 1 + ((slotSeed ushr 14) % (loneTreeBirdPerches.size - 1))
 
