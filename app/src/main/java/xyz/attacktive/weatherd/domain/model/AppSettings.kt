@@ -53,6 +53,7 @@ data class AppSettings(
 	val contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	val butterfliesEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
+	val woodenSwingEnabled: Boolean = false,
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	val sceneSimulatorEnabled: Boolean = false,

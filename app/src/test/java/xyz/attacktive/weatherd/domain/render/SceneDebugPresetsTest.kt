@@ -22,6 +22,16 @@ import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 class SceneDebugPresetsTest {
 	@Test
+	fun `simulated swing changes only the foreground`() {
+		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
+		val swing = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true)
+
+		assertFalse(original.woodenSwingEnabled)
+		assertTrue(swing.woodenSwingEnabled)
+		assertEquals(backdropSignature(original), backdropSignature(swing))
+	}
+
+	@Test
 	fun `simulated grass stays independent of the backdrop and foreground trees`() {
 		for (scene in BackdropScene.entries) {
 			val bare = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene)

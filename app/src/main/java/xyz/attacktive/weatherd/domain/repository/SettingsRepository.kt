@@ -127,6 +127,7 @@ sealed interface SettingsMutation {
 	data class ContrailStyleSelection(val value: ContrailStyle) : SettingsMutation
 	data class ButterfliesEnabled(val enabled: Boolean) : SettingsMutation
 	data class CountrysideSmokeEnabled(val enabled: Boolean) : SettingsMutation
+	data class WoodenSwingEnabled(val enabled: Boolean) : SettingsMutation
 	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize) : SettingsMutation
 	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval) : SettingsMutation
 	data class SceneSimulatorEnabled(val enabled: Boolean) : SettingsMutation
@@ -205,6 +206,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.contrailStyle, updated.contrailStyle, SettingsMutation::ContrailStyleSelection)
 		addIfChanged(previous.butterfliesEnabled, updated.butterfliesEnabled, SettingsMutation::ButterfliesEnabled)
 		addIfChanged(previous.countrysideSmokeEnabled, updated.countrysideSmokeEnabled, SettingsMutation::CountrysideSmokeEnabled)
+		addIfChanged(previous.woodenSwingEnabled, updated.woodenSwingEnabled, SettingsMutation::WoodenSwingEnabled)
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
 		addIfChanged(previous.birdAppearanceInterval, updated.birdAppearanceInterval, SettingsMutation::BirdAppearanceInterval)
 		addIfChanged(previous.sceneSimulatorEnabled, updated.sceneSimulatorEnabled, SettingsMutation::SceneSimulatorEnabled)
@@ -324,6 +326,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.ContrailStyleSelection -> settings.copy(contrailStyle = value)
 	is SettingsMutation.ButterfliesEnabled -> settings.copy(butterfliesEnabled = enabled)
 	is SettingsMutation.CountrysideSmokeEnabled -> settings.copy(countrysideSmokeEnabled = enabled)
+	is SettingsMutation.WoodenSwingEnabled -> settings.copy(woodenSwingEnabled = enabled)
 	is SettingsMutation.BirdFlockSize -> settings.copy(birdFlockSize = value)
 	is SettingsMutation.BirdAppearanceInterval -> settings.copy(birdAppearanceInterval = value)
 	is SettingsMutation.SceneSimulatorEnabled -> settings.copy(
@@ -430,6 +433,7 @@ class SettingsRepository internal constructor(
 		val CONTRAIL_STYLE = stringPreferencesKey("contrail_style")
 		val BUTTERFLIES_ENABLED = booleanPreferencesKey("butterflies_enabled")
 		val COUNTRYSIDE_SMOKE_ENABLED = booleanPreferencesKey("countryside_smoke_enabled")
+		val WOODEN_SWING_ENABLED = booleanPreferencesKey("wooden_swing_enabled")
 		val BIRD_FLOCK_SIZE = stringPreferencesKey("bird_flock_size")
 		val BIRD_APPEARANCE_INTERVAL = stringPreferencesKey("bird_appearance_interval")
 		val SCENE_SIMULATOR_ENABLED = booleanPreferencesKey("scene_simulator_enabled")
@@ -525,6 +529,7 @@ class SettingsRepository internal constructor(
 			contrailStyle = enumOrDefault(preferences[Keys.CONTRAIL_STYLE], ContrailStyle.entries, defaults.contrailStyle),
 			butterfliesEnabled = preferences[Keys.BUTTERFLIES_ENABLED] ?: defaults.butterfliesEnabled,
 			countrysideSmokeEnabled = preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] ?: defaults.countrysideSmokeEnabled,
+			woodenSwingEnabled = preferences[Keys.WOODEN_SWING_ENABLED] ?: defaults.woodenSwingEnabled,
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
 			birdAppearanceInterval = enumOrDefault(preferences[Keys.BIRD_APPEARANCE_INTERVAL], BirdAppearanceInterval.entries, defaults.birdAppearanceInterval),
 			sceneSimulatorEnabled = preferences[Keys.SCENE_SIMULATOR_ENABLED] ?: defaults.sceneSimulatorEnabled,
@@ -646,6 +651,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.CONTRAIL_STYLE] = settings.contrailStyle.name
 			preferences[Keys.BUTTERFLIES_ENABLED] = settings.butterfliesEnabled
 			preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] = settings.countrysideSmokeEnabled
+			preferences[Keys.WOODEN_SWING_ENABLED] = settings.woodenSwingEnabled
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
 			preferences[Keys.BIRD_APPEARANCE_INTERVAL] = settings.birdAppearanceInterval.name
 			preferences[Keys.SCENE_SIMULATOR_ENABLED] = settings.sceneSimulatorEnabled
@@ -732,6 +738,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.ContrailStyleSelection -> this[Keys.CONTRAIL_STYLE] = mutation.value.name
 			is SettingsMutation.ButterfliesEnabled -> this[Keys.BUTTERFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.CountrysideSmokeEnabled -> this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = mutation.enabled
+			is SettingsMutation.WoodenSwingEnabled -> this[Keys.WOODEN_SWING_ENABLED] = mutation.enabled
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
 			is SettingsMutation.BirdAppearanceInterval -> this[Keys.BIRD_APPEARANCE_INTERVAL] = mutation.value.name
 			is SettingsMutation.SceneSimulatorEnabled -> {
@@ -895,6 +902,7 @@ class SettingsRepository internal constructor(
 		this[Keys.CONTRAIL_STYLE] = snapshot.contrailStyle.name
 		this[Keys.BUTTERFLIES_ENABLED] = snapshot.butterfliesEnabled
 		this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = snapshot.countrysideSmokeEnabled
+		this[Keys.WOODEN_SWING_ENABLED] = snapshot.woodenSwingEnabled
 		this[Keys.BIRD_FLOCK_SIZE] = snapshot.birdFlockSize.name
 		this[Keys.BIRD_APPEARANCE_INTERVAL] = snapshot.birdAppearanceInterval.name
 		this[Keys.LABEL_VERTICAL_POSITION] = snapshot.labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive)

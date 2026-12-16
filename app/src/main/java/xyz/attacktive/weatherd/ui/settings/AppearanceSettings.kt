@@ -182,6 +182,16 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 		onGrassDensity = viewModel::setGrassDensityScale
 	)
 
+	if (settings.backdropScene == BackdropScene.LONE_TREE) {
+		Spacer(modifier = Modifier.height(24.dp))
+		ToggleSetting(
+			label = stringResource(R.string.label_wooden_swing),
+			subtitle = stringResource(R.string.subtitle_wooden_swing),
+			checked = settings.woodenSwingEnabled,
+			onToggle = { onSave(settings.copy(woodenSwingEnabled = it)) }
+		)
+	}
+
 	if (settings.backdropScene.supportsCountrysideSmoke) {
 		Spacer(modifier = Modifier.height(24.dp))
 		ToggleSetting(

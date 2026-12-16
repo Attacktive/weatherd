@@ -24,36 +24,42 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val wildflowers = LoneTreeWildflowerLayer()
 	private val birds = LoneTreeBirdLayer()
 	private val foliage = LoneTreeFoliageLayer()
+	private val swing = WoodenSwingLayer()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
 
-	fun isTextureReady(season: TreeSeason) = synchronized(prepared) { prepared[concreteSeason(season)] != null }
+	fun isTextureReady(season: TreeSeason, woodenSwingEnabled: Boolean = false) = synchronized(prepared) {
+		prepared[concreteSeason(season)]?.tree(woodenSwingEnabled) != null
+	}
 
-	fun prewarm(season: TreeSeason) {
+	fun prewarm(season: TreeSeason, woodenSwingEnabled: Boolean = false) {
 		val selected = concreteSeason(season)
-		if (isTextureReady(selected)) {
+		if (isTextureReady(selected, woodenSwingEnabled)) {
 			return
 		}
 
 		synchronized(prewarmLock) {
-			if (isTextureReady(selected)) {
+			if (isTextureReady(selected, woodenSwingEnabled)) {
 				return
 			}
 
 			val resourcesForSeason = when (selected) {
-				TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_shadow_spring)
-				TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer, R.drawable.lone_tree_shadow_summer)
-				TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn, R.drawable.lone_tree_shadow_autumn)
-				TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter, R.drawable.lone_tree_shadow_winter)
+				TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_shadow_spring, R.drawable.lone_tree_swing_spring, R.drawable.lone_tree_swing_shadow_spring)
+				TreeSeason.SUMMER -> intArrayOf(R.drawable.lone_tree_meadow_summer, R.drawable.lone_tree_crown_summer, R.drawable.lone_tree_extension_summer, R.drawable.lone_tree_shadow_summer, R.drawable.lone_tree_swing_summer, R.drawable.lone_tree_swing_shadow_summer)
+				TreeSeason.AUTUMN -> intArrayOf(R.drawable.lone_tree_meadow_autumn, R.drawable.lone_tree_crown_autumn, R.drawable.lone_tree_extension_autumn, R.drawable.lone_tree_shadow_autumn, R.drawable.lone_tree_swing_autumn, R.drawable.lone_tree_swing_shadow_autumn)
+				TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter, R.drawable.lone_tree_shadow_winter, R.drawable.lone_tree_swing_winter, R.drawable.lone_tree_swing_shadow_winter)
 			}
 
 			val options = BitmapFactory.Options().apply { inScaled = false }
+			fun decode(index: Int) = checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[index], options))
+
+			val cached = synchronized(prepared) { prepared[selected] }
 			val artwork = Artwork(
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[0], options)),
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[1], options)),
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[2], options)),
-				checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[3], options))
+				cached?.meadow ?: decode(0),
+				cached?.extension ?: decode(2),
+				if (woodenSwingEnabled) cached?.original else Tree(decode(1), decode(3)),
+				if (woodenSwingEnabled) Tree(decode(4), decode(5)) else cached?.extended
 			)
 
 			synchronized(prepared) {
@@ -71,6 +77,9 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 
 		val artwork = synchronized(prepared) { prepared[concreteSeason(params.treeSeason)] } ?: return
+		// Keep the prepared scene intact while the other variant decodes off-thread.
+		val tree = artwork.tree(params.woodenSwingEnabled) ?: checkNotNull(artwork.tree(!params.woodenSwingEnabled))
+		val extended = tree === artwork.extended
 		updateDestinations(width, height)
 
 		if (smokeAge != null) {
@@ -101,10 +110,14 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
-		drawShadow(canvas, artwork.shadow)
-		canvas.drawBitmap(artwork.crown, null, crownDestination, paint)
-		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter)
-		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter)
+		drawShadow(canvas, tree.shadow)
+		if (extended) {
+			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter)
+		}
+
+		canvas.drawBitmap(tree.crown, null, crownDestination, paint)
+		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended)
+		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended)
 	}
 
 	private fun drawShadow(canvas: Canvas, mask: Bitmap) {
@@ -152,7 +165,11 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	private class Artwork(val meadow: Bitmap, val crown: Bitmap, val extension: Bitmap, val shadow: Bitmap)
+	private class Tree(val crown: Bitmap, val shadow: Bitmap)
+
+	private class Artwork(val meadow: Bitmap, val extension: Bitmap, val original: Tree?, val extended: Tree?) {
+		fun tree(swing: Boolean) = if (swing) extended else original
+	}
 
 	private companion object {
 		val prewarmLock = Any()

@@ -76,6 +76,92 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun longerBranchSupportsBothRopesBirdsAndFoliage() {
+		val crowns = listOf(R.drawable.lone_tree_swing_spring, R.drawable.lone_tree_swing_summer, R.drawable.lone_tree_swing_autumn, R.drawable.lone_tree_swing_winter)
+		for (id in crowns) {
+			val crown = BitmapFactory.decodeResource(resources, id)
+			try {
+				assertTrue(Color.alpha(crown.getPixel(131, 246)) >= 220)
+				assertTrue(Color.alpha(crown.getPixel(159, 249)) >= 220)
+
+				for (perch in swingBirdPerches) {
+					assertTrue("$id $perch", Color.alpha(crown.getPixel(perch.branchX, perch.branchY)) >= 220)
+				}
+
+				if (id != R.drawable.lone_tree_swing_winter) {
+					for (origin in swingFoliageOrigins) {
+						assertTrue("$id $origin", Color.alpha(crown.getPixel(origin.x, origin.y)) >= 220)
+					}
+				}
+			} finally {
+				crown.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun pendingSwingChangeKeepsThePreparedSceneUntilItsReplacementIsReady() {
+		for (enabled in listOf(false, true)) {
+			layer.prewarm(TreeSeason.SUMMER)
+			layer.prewarm(TreeSeason.SPRING)
+			layer.prewarm(TreeSeason.WINTER, enabled)
+			val current = clear.copy(treeSeason = TreeSeason.WINTER, woodenSwingEnabled = enabled)
+			val requested = current.copy(woodenSwingEnabled = !enabled)
+			assertFalse(layer.isTextureReady(TreeSeason.WINTER, !enabled))
+
+			val before = render(720, 1280, current)
+			val pending = render(720, 1280, requested)
+			layer.prewarm(TreeSeason.WINTER, !enabled)
+			val ready = render(720, 1280, requested)
+			try {
+				assertTrue(before.sameAs(pending))
+				assertFalse(before.sameAs(ready))
+			} finally {
+				listOf(before, pending, ready).forEach { it.recycle() }
+			}
+		}
+	}
+
+	@Test
+	fun swingMovesOnlyInWindAndSwitchingItOffRestoresTheOriginalTree() {
+		val original = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF)
+		val still = original.copy(woodenSwingEnabled = true)
+		val gust = still.copy(windFactor = 1f, windScale = 2f)
+		layer.prewarm(TreeSeason.WINTER)
+		val before = render(720, 1280, original)
+		layer.prewarm(TreeSeason.WINTER, woodenSwingEnabled = true)
+		val rest = render(720, 1280, still)
+		val calm = render(720, 1280, gust.copy(windScale = 0f), 0.8f)
+		val moving = render(720, 1280, gust, 0.8f)
+		val frozen = render(720, 1280, gust, 0.8f)
+		val returning = render(720, 1280, gust, 2.4f)
+		val after = render(720, 1280, original)
+		try {
+			assertTrue(before.sameAs(after))
+			assertFalse(before.sameAs(rest))
+			assertTrue(rest.sameAs(calm))
+			assertTrue(moving.sameAs(frozen))
+
+			for (frame in listOf(moving, returning)) {
+				val changed = (280..360).filter { x -> frame.getPixel(x, 892) != before.getPixel(x, 892) }
+				assertTrue(changed.first() >= 300 && changed.last() <= 330)
+
+				if (frame === moving) {
+					assertTrue(changed.first() > 306)
+				} else {
+					assertTrue(changed.last() < 323)
+				}
+
+				for (y in 895..904) {
+					assertTrue((295..335).all { x -> frame.getPixel(x, y) == before.getPixel(x, y) })
+				}
+			}
+		} finally {
+			listOf(before, rest, calm, moving, frozen, returning, after).forEach { it.recycle() }
+		}
+	}
+
+	@Test
 	fun rendererDrawsTheSelectedSeasonOverTheLiveSky() {
 		val renderer = SceneRenderer(resources, epochDay = 20_000L)
 		val params = clear.copy(sunVisible = false, moonVisible = false, distantAircraftEnabled = false, birdFlockSize = BirdFlockSize.OFF)

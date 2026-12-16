@@ -25,6 +25,23 @@ class LoneTreeBirdsTest {
 	)
 
 	@Test
+	fun birdsLandOnTheExtendedLeftBranchesWithTheSwingEnabled() {
+		val birds = LoneTreeBirds()
+		val params = fairDay.copy(woodenSwingEnabled = true)
+		val leftPerches = mutableSetOf<Float>()
+		for (second in 0..1200) {
+			birds.update(params, second.toFloat())
+			for (visitor in birds.visitors) {
+				if (visitor.perched && visitor.x < 235f) {
+					leftPerches.add(visitor.x)
+				}
+			}
+		}
+
+		assertEquals(setOf(154f, 151f), leftPerches)
+	}
+
+	@Test
 	fun disabledWeatherNightAndThunderSuppressTreeBirds() {
 		assertTrue(showsLoneTreeBirds(fairDay))
 		assertTrue(showsLoneTreeBirds(fairDay.copy(dayPhase = DayPhase.DAWN)))

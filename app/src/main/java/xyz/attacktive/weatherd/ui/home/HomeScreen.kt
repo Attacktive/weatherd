@@ -147,8 +147,8 @@ internal fun HomeScreen(
 		}
 	}
 
-	var sceneryTextureReady by remember(renderer, params.backdropScene, params.treeSeason) {
-		mutableStateOf(renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason))
+	var sceneryTextureReady by remember(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled) {
+		mutableStateOf(renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled))
 	}
 
 	var treeTexturesReady by remember(renderer, params.treesEnabled, params.treeStyle, params.treeSeason, params.backdropScene) {
@@ -204,10 +204,10 @@ internal fun HomeScreen(
 		}
 	}
 
-	LaunchedEffect(renderer, params.backdropScene, params.treeSeason) {
-		if (!renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason)) {
+	LaunchedEffect(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled) {
+		if (!renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)) {
 			withContext(Dispatchers.Default) {
-				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason)
+				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)
 			}
 
 			sceneryTextureReady = true

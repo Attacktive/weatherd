@@ -27,12 +27,23 @@ internal val loneTreeFoliageOrigins = listOf(
 	FoliageOrigin(388, 208)
 )
 
+internal val swingFoliageOrigins = loneTreeFoliageOrigins.map { origin ->
+	when (origin.x) {
+		94 -> origin.copy(x = 69)
+		117 -> origin.copy(x = 91)
+		149 -> origin.copy(x = 123)
+		175 -> origin.copy(x = 159)
+		196 -> origin.copy(x = 192)
+		else -> origin
+	}
+}
+
 private val autumnColors = intArrayOf(0xffbe4220.toInt(), 0xffed9b22.toInt(), 0xffd86619.toInt())
 
 internal class LoneTreeFoliage {
 	val flights = arrayOf(Flight(7.7f, 0.12f), Flight(8.9f, 0.37f), Flight(9.4f, 0.64f), Flight(10.3f, 0.89f))
 
-	fun update(season: TreeSeason, timeSeconds: Float, wind: Float) {
+	fun update(season: TreeSeason, timeSeconds: Float, wind: Float, origins: List<FoliageOrigin> = loneTreeFoliageOrigins) {
 		val spacing = when (season) {
 			TreeSeason.AUTUMN -> 1f
 			TreeSeason.SPRING, TreeSeason.AUTO -> 2.5f
@@ -41,7 +52,7 @@ internal class LoneTreeFoliage {
 		}
 
 		for (flight in flights) {
-			flight.update(season, timeSeconds, spacing, wind)
+			flight.update(season, timeSeconds, spacing, wind, origins)
 		}
 	}
 
@@ -55,7 +66,7 @@ internal class LoneTreeFoliage {
 		private var launchTime = Double.NaN
 		private var launchWind = 0f
 
-		fun update(season: TreeSeason, time: Float, spacing: Float, wind: Float) {
+		fun update(season: TreeSeason, time: Float, spacing: Float, wind: Float, origins: List<FoliageOrigin>) {
 			opacity = 0f
 			if (spacing == 0f) {
 				return
@@ -71,7 +82,7 @@ internal class LoneTreeFoliage {
 
 			// Derive every flight from its start, so skipped frames never trigger catch-up bursts.
 			val seed = ((cycle.toInt() + (offset * 100f).toInt()) * -1640531527) ushr 1
-			val origin = loneTreeFoliageOrigins[(seed ushr 10) % loneTreeFoliageOrigins.size]
+			val origin = origins[(seed ushr 10) % origins.size]
 			val phase = (seed and 255) * 0.0245f
 			val progress = age / (4f + (seed ushr 24) / 128f)
 			if (progress >= 1f) {
@@ -111,13 +122,14 @@ internal class LoneTreeFoliageLayer {
 		close()
 	}
 
-	fun draw(canvas: Canvas, crown: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?) {
+	fun draw(canvas: Canvas, crown: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?, extended: Boolean = params.woodenSwingEnabled) {
 		if (params.treeSeason == TreeSeason.WINTER) {
 			return
 		}
 
 		val wind = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
-		foliage.update(params.treeSeason, timeSeconds, wind)
+		val origins = if (extended) swingFoliageOrigins else loneTreeFoliageOrigins
+		foliage.update(params.treeSeason, timeSeconds, wind, origins)
 		paint.colorFilter = colorFilter
 		val scale = crown.width() / 470f
 		for (flight in foliage.flights) {

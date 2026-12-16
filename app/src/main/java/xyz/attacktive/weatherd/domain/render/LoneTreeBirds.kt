@@ -32,6 +32,14 @@ internal val loneTreeBirdPerches = listOf(
 	BirdPerch(branchX = 270, branchY = 198, footX = 270f, footY = 195.6f)
 )
 
+internal val swingBirdPerches = loneTreeBirdPerches.map { perch ->
+	when (perch.branchX) {
+		174 -> perch.copy(branchX = 154, footX = 154f)
+		170 -> perch.copy(branchX = 151, footX = 151f)
+		else -> perch
+	}
+}
+
 internal const val LONE_TREE_BIRD_SLOT_SECONDS = 48f
 
 private const val OFFSCREEN_MARGIN = 28f
@@ -58,7 +66,8 @@ internal class LoneTreeBirds {
 		params: SceneParams,
 		timeSeconds: Float,
 		leftEdge: Float = DEFAULT_LONE_TREE_BIRD_LEFT_EDGE,
-		rightEdge: Float = DEFAULT_LONE_TREE_BIRD_RIGHT_EDGE
+		rightEdge: Float = DEFAULT_LONE_TREE_BIRD_RIGHT_EDGE,
+		extended: Boolean = params.woodenSwingEnabled
 	) {
 		for (visitor in visitors) {
 			visitor.clear()
@@ -79,6 +88,7 @@ internal class LoneTreeBirds {
 		val safeRight = normalizeRightEdge(rightEdge)
 		val count = visitorCountFor(params.birdFlockSize, slotSeed)
 		val baseStart = 4.0f + ((slotSeed ushr 6) and 15) * 0.35f
+		val perches = if (extended) swingBirdPerches else loneTreeBirdPerches
 		val firstPerch = (slotSeed ushr 10) % loneTreeBirdPerches.size
 		val perchStep = 1 + ((slotSeed ushr 14) % (loneTreeBirdPerches.size - 1))
 
@@ -87,7 +97,7 @@ internal class LoneTreeBirds {
 			val birdSeed = mixSeed(slotSeed xor ((index + 1) * 73_244_475))
 			val start = baseStart + index * 2.2f
 			val willPerch = shouldPerch(slot, index, birdSeed)
-			visitors[index].update(slotLocal - start, perchIndex, willPerch, birdSeed, safeLeft, safeRight)
+			visitors[index].update(slotLocal - start, perchIndex, perches[perchIndex], willPerch, birdSeed, safeLeft, safeRight)
 		}
 	}
 
@@ -139,7 +149,7 @@ internal class LoneTreeBirds {
 			perchIndex = -1
 		}
 
-		fun update(age: Float, targetPerchIndex: Int, willPerch: Boolean, seed: Int, leftEdge: Float, rightEdge: Float) {
+		fun update(age: Float, targetPerchIndex: Int, perch: BirdPerch, willPerch: Boolean, seed: Int, leftEdge: Float, rightEdge: Float) {
 			if (age < 0f) {
 				return
 			}
@@ -155,7 +165,6 @@ internal class LoneTreeBirds {
 				return
 			}
 
-			val perch = loneTreeBirdPerches[targetPerchIndex]
 			val startX = if (facing > 0f) { leftEdge } else { rightEdge }
 			val endX = if (facing > 0f) { rightEdge } else { leftEdge }
 			val approachSpeed = 160f + ((seed ushr 16) and 7) * 5f
@@ -284,7 +293,7 @@ internal class LoneTreeBirdLayer {
 	private val beakPath = Path()
 	private val torsoRect = RectF()
 
-	fun draw(canvas: Canvas, sceneWidth: Float, crown: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?) {
+	fun draw(canvas: Canvas, sceneWidth: Float, crown: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?, extended: Boolean) {
 		if (!showsLoneTreeBirds(params) || sceneWidth <= 0f || crown.width() <= 0f) {
 			return
 		}
@@ -292,7 +301,7 @@ internal class LoneTreeBirdLayer {
 		val scale = crown.width() / 470f
 		val leftEdge = minOf(-crown.left / scale, 0f) - OFFSCREEN_MARGIN
 		val rightEdge = maxOf((sceneWidth - crown.left) / scale, 470f) + OFFSCREEN_MARGIN
-		birds.update(params, timeSeconds, leftEdge, rightEdge)
+		birds.update(params, timeSeconds, leftEdge, rightEdge, extended)
 		fillPaint.colorFilter = colorFilter
 		strokePaint.colorFilter = colorFilter
 		for (visitor in birds.visitors) {

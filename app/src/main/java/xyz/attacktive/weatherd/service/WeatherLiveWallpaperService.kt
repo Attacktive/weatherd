@@ -80,6 +80,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var sceneryPreparationJob: Job? = null
 		private var requestedScenery: BackdropScene? = null
 		private var requestedScenerySeason: TreeSeason? = null
+		private var requestedWoodenSwing = false
 		private var colorSourceBitmap: Bitmap? = null
 		private var colorExtractionJob: Job? = null
 		private var reportedColors: WallpaperColors? = null
@@ -279,19 +280,20 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		private fun prepareScenery(params: SceneParams) {
-			if (renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason)) {
+			if (renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)) {
 				return
 			}
 
-			if (requestedScenery == params.backdropScene && requestedScenerySeason == params.treeSeason && sceneryPreparationJob?.isActive == true) {
+			if (requestedScenery == params.backdropScene && requestedScenerySeason == params.treeSeason && requestedWoodenSwing == params.woodenSwingEnabled && sceneryPreparationJob?.isActive == true) {
 				return
 			}
 
 			requestedScenery = params.backdropScene
 			requestedScenerySeason = params.treeSeason
+			requestedWoodenSwing = params.woodenSwingEnabled
 			sceneryPreparationJob?.cancel()
 			sceneryPreparationJob = scope.launch(Dispatchers.Default) {
-				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason)
+				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)
 				withContext(Dispatchers.Main.immediate) {
 					requestImmediateFrame()
 				}

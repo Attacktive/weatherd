@@ -224,6 +224,33 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun woodenSwingReturnsWithLoneTree() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_wooden_swing)
+			clickSettingSwitch(R.string.label_wooden_swing)
+			waitUntil("Swing enabled") { runBlocking { repository.settings.first().woodenSwingEnabled } }
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
+			waitUntil("Swing hidden on rolling hills") { !isVisible(R.string.label_wooden_swing) }
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollTo(R.string.label_wooden_swing)
+			val restored = settingSwitch(R.string.label_wooden_swing)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
+			assertTrue(repository.settings.first().woodenSwingEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun countrysideSmokeIsAvailableOnBothSupportedBackdrops() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,
@@ -268,21 +295,23 @@ class SettingsNavigationTest {
 			scrollTo(R.string.backdrop_lone_tree)
 			clickText(R.string.backdrop_lone_tree)
 			waitUntil("Lone tree selection persisted") { runBlocking { repository.settings.first().backdropScene == BackdropScene.LONE_TREE } }
-			scrollTo(R.string.label_trees)
-			val toggle = waitForNode("Trees switch") { it.isCheckable }
+			scrollBackTo(R.string.label_trees)
+			val toggle = settingSwitch(R.string.label_trees)
 			assertFalse(toggle.isEnabled)
 			assertFalse(AccessibilityNodeInfoCompat.wrap(toggle).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE)
+
 			scrollTo(R.string.tree_style_broadleaf)
 			assertFalse(waitForNode(text(R.string.tree_style_broadleaf)) { matchesText(it, text(R.string.tree_style_broadleaf)) }.isEnabled)
+
 			scrollTo(R.string.tree_season_autumn)
 			clickText(R.string.tree_season_autumn)
 			clickText(R.string.tree_season_winter)
 			waitUntil("Lone tree season persisted") { runBlocking { repository.settings.first().treeSeason == TreeSeason.WINTER } }
 			repository.save(repository.settings.first().copy(backdropScene = BackdropScene.NONE))
-			waitUntil("Optional trees restored") {
-				val current = findNode(automation.rootInActiveWindow) { it.isVisibleToUser && it.isCheckable }
-				current?.isEnabled == true && AccessibilityNodeInfoCompat.wrap(current).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE
-			}
+			scrollBackTo(R.string.label_trees)
+			val current = settingSwitch(R.string.label_trees)
+			assertTrue(current.isEnabled)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(current).checked)
 
 			val restored = repository.settings.first()
 			assertEquals(TreeStyle.BROADLEAF, restored.treeStyle)
@@ -465,7 +494,7 @@ class SettingsNavigationTest {
 			setSliderProgress(heightText(-70), 0.3f)
 			waitUntil("Sun raised") { runBlocking { repository.settings.first().sunVerticalOffset == -0.3f } }
 
-			scrollBackToShowSun()
+			scrollBackTo(R.string.label_show_sun)
 			clickSettingSwitch(R.string.label_show_sun)
 			waitUntil("Sun disabled") { runBlocking { !repository.settings.first().sunVisible } }
 
@@ -618,7 +647,7 @@ class SettingsNavigationTest {
 				}
 			}
 
-			scrollBackToShowSun()
+			scrollBackTo(R.string.label_show_sun)
 
 			clickSettingSwitch(R.string.label_show_sun)
 			waitUntil("Sun disabled") { runBlocking { !repository.settings.first().sunVisible } }
@@ -1156,8 +1185,8 @@ class SettingsNavigationTest {
 		assertTrue(automation.injectInputEvent(KeyEvent(downTime, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0), true))
 	}
 
-	private fun scrollBackToShowSun() = waitUntil("Show Sun toggle") {
-		if (isVisible(R.string.label_show_sun)) {
+	private fun scrollBackTo(@StringRes label: Int) = waitUntil("reachable ${text(label)} above") {
+		if (isVisible(label)) {
 			true
 		} else {
 			verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)

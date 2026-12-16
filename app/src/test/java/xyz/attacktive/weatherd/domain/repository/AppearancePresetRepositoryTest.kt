@@ -249,6 +249,38 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `older presets remove the swing but saved selections survive a change of scenery`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val original = repository.settings.first()
+		assertFalse(original.woodenSwingEnabled)
+
+		val tree = original.copy(backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true)
+		repository.update(settingsMutationsBetween(original, tree))
+		repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.NONE)))
+		val hidden = SettingsRepository(store).settings.first()
+		assertTrue(hidden.woodenSwingEnabled)
+
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Swing", hidden.toAppearancePresetSnapshot()).isSuccess)
+
+		repository.save(original)
+		val saved = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(saved.snapshot)
+		assertTrue(repository.settings.first().woodenSwingEnabled)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":35")
+				.replace(",\"woodenSwingEnabled\":true", "")
+		}
+
+		val legacy = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(legacy.snapshot)
+		assertFalse(repository.settings.first().woodenSwingEnabled)
+	}
+
+	@Test
 	fun `switching scenery preserves smoke and a v25 preset switches it off`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

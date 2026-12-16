@@ -538,6 +538,18 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `Lone tree keeps its swing through missing weather and every scene mode`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true, sceneSimulatorEnabled = true)
+		val fallback = WeatherSceneState(settings)
+		assertTrue(provider.paramsFor(100L, fallback).woodenSwingEnabled)
+
+		for (mode in SceneMode.entries) {
+			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
+			assertTrue(mode.name, provider.paramsFor(100L, state, debugToolsAvailable = true).woodenSwingEnabled)
+		}
+	}
+
+	@Test
 	fun `smoke cadence is shared across scene modes and does not depend on location`() {
 		val now = Instant.parse("2026-06-01T06:00:00Z").epochSecond
 		val settings = AppSettings(

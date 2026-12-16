@@ -280,21 +280,21 @@ class SceneRenderer private constructor(
 		stormCloudPrototype.prewarm()
 	}
 
-	fun isSceneryTextureReady(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING) = when (scene) {
+	fun isSceneryTextureReady(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false) = when (scene) {
 		BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.textureReady
 		BackdropScene.TREESCAPE -> treescape.isTextureReady(season)
-		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season)
+		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season, woodenSwingEnabled)
 		BackdropScene.LAKE -> lake.isTextureReady()
 		BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
 		else -> true
 	}
 
 	/** Prepares only the selected scenery and resolved season outside the rendering callback. */
-	fun prewarmSceneryTexture(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING) {
+	fun prewarmSceneryTexture(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false) {
 		when (scene) {
 			BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.prewarm()
 			BackdropScene.TREESCAPE -> treescape.prewarm(season)
-			BackdropScene.LONE_TREE -> loneTree.prewarm(season)
+			BackdropScene.LONE_TREE -> loneTree.prewarm(season, woodenSwingEnabled)
 			BackdropScene.LAKE -> lake.prewarm()
 			BackdropScene.ROLLING_HILLS -> rollingHills.prewarm()
 			else -> Unit
@@ -510,7 +510,7 @@ class SceneRenderer private constructor(
 		val previous = displayedSmokeParams
 		val eligibleAge = countrysideSmokeAgeSeconds(params, foregroundEpochMillis)
 		val age = when {
-			eligibleAge == null || !isSceneryTextureReady(params.backdropScene, params.treeSeason) -> null
+			eligibleAge == null || !isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled) -> null
 			allowNewSmokePlumes -> eligibleAge
 			previous?.backdropScene == params.backdropScene && previous.countrysideSmokeSlotStartEpochSeconds == params.countrysideSmokeSlotStartEpochSeconds -> displayedSmokeAgeSeconds
 			else -> null

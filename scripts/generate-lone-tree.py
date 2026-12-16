@@ -393,6 +393,32 @@ def cast_shadow(tree):
 	return mask
 
 
+def swing_crown(tree):
+	# Sample farther right on the lower left bough, fading the displacement out before the trunk.
+	def smooth(t):
+		t = np.clip(t, 0, 1)
+
+		return t * t * (3 - 2 * t)
+
+	bough = tree.crop((0, 145, 213, tree.height))
+	y, x = np.indices((bough.height, bough.width - 1))
+	source = x + 26 * smooth((212 - x) / 84) * smooth(y / 92)
+	left = source.astype(int)
+	weight = (source - left)[..., None]
+	pixels = np.asarray(bough.convert('RGBa'))
+	extended = pixels[y, left] * (1 - weight) + pixels[y, left + 1] * weight
+	result = tree.copy()
+	result.paste(Image.frombytes('RGBa', (212, bough.height), np.uint8(np.rint(extended)).tobytes()).convert('RGBA'), (0, 145))
+
+	return result
+
+
+def save_swing(tree, season):
+	extended = swing_crown(tree)
+	extended.save(OUT / f'lone_tree_swing_{season}.webp', lossless=True)
+	cast_shadow(extended).save(OUT / f'lone_tree_swing_shadow_{season}.webp', lossless=True)
+
+
 def main():
 	for i, season in enumerate(SEASONS):
 		land = meadow(i)
@@ -402,6 +428,7 @@ def main():
 		tree = crown(season)
 		tree.save(OUT / f'lone_tree_crown_{season}.webp', lossless=True)
 		cast_shadow(tree).save(OUT / f'lone_tree_shadow_{season}.webp', lossless=True)
+		save_swing(tree, season)
 
 
 if __name__ == '__main__':
