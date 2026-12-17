@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.math.abs
 import kotlin.math.sin
@@ -404,6 +405,30 @@ class LoneTreeRenderingTest {
 			windyFirst.recycle()
 			windyRepeat.recycle()
 			windySecond.recycle()
+		}
+	}
+
+	@Test
+	@SdkSuppress(minSdkVersion = 29)
+	fun hardwareWildflowersMatchFreshFramesAfterResizingAndScrollingBetweenSeasons() {
+		val layer = LoneTreeWildflowerLayer()
+		HardwareFrameCapture(360, 640).use { capture ->
+			fun frame(flowers: LoneTreeWildflowerLayer, season: TreeSeason, height: Float, left: Int, time: Float) = capture.capture { canvas ->
+				canvas.translate(-left.toFloat(), 0f)
+				val halfWidth = height * (720f / 2560f)
+				val meadow = RectF(540f - halfWidth, height * 0.625f, 540f + halfWidth, height)
+				flowers.draw(canvas, 1080f, height, meadow, clear.copy(treeSeason = season, windFactor = 0.6f), time)
+			}
+
+			val first = frame(layer, TreeSeason.SPRING, 640f, 360, 0f)
+			assertTrue(collectBlossomCoordinates(first).isNotEmpty())
+			assertFalse(first.sameAs(frame(layer, TreeSeason.SPRING, 640f, 360, 1.5f)))
+
+			val autumn = frame(layer, TreeSeason.AUTUMN, 480f, 180, 1f)
+			assertTrue(autumn.sameAs(frame(LoneTreeWildflowerLayer(), TreeSeason.AUTUMN, 480f, 180, 1f)))
+			assertTrue(frame(layer, TreeSeason.SPRING, 96f, 360, 1f).sameAs(frame(LoneTreeWildflowerLayer(), TreeSeason.SPRING, 96f, 360, 1f)))
+			assertTrue(frame(layer, TreeSeason.WINTER, 640f, 720, 1f).sameAs(createBitmap(360, 640)))
+			assertTrue(first.sameAs(frame(layer, TreeSeason.SPRING, 640f, 360, 0f)))
 		}
 	}
 

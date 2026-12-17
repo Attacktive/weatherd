@@ -3,20 +3,12 @@ package xyz.attacktive.weatherd.domain.render
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.HardwareRenderer
 import android.graphics.Path
 import android.graphics.PathMeasure
-import android.graphics.PixelFormat
-import android.graphics.RenderNode
-import android.media.ImageReader
-import android.os.Handler
-import android.os.Looper
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
-import java.util.concurrent.Semaphore
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -112,51 +104,26 @@ class GrassLayerRenderingTest {
 	@Test
 	@SdkSuppress(minSdkVersion = 29)
 	fun hardwareGrassHoldsOnePoseButImmediatelyReflectsSettingAndLightingChanges() {
-		val root = RenderNode("Grass test")
-		root.setPosition(0, 0, 320, 640)
-		val renderer = HardwareRenderer()
-		ImageReader.newInstance(320, 640, PixelFormat.RGBA_8888, 2).use { images ->
-			val available = Semaphore(0)
-			images.setOnImageAvailableListener({ available.release() }, Handler(Looper.getMainLooper()))
-			renderer.setSurface(images.surface)
-			renderer.setContentRoot(root)
-			renderer.isOpaque = false
-
-			fun frame(params: SceneParams, time: Float, left: Int = 0): Bitmap {
-				val canvas = root.beginRecording()
+		HardwareFrameCapture(320, 640).use { capture ->
+			fun frame(params: SceneParams, time: Float, left: Int = 0) = capture.capture { canvas ->
 				canvas.translate(-left.toFloat(), 0f)
 				layer.draw(canvas, 640f, 640f, params, time)
-				root.endRecording()
-				val status = renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
-				assertTrue("Image not delivered, renderer status $status", available.tryAcquire(3, TimeUnit.SECONDS))
-
-				return requireNotNull(images.acquireLatestImage()).use { image ->
-					val plane = image.planes.single()
-					val padded = createBitmap(plane.rowStride / plane.pixelStride, image.height)
-					padded.copyPixelsFromBuffer(plane.buffer)
-
-					Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
-				}
 			}
 
-			try {
-				val first = frame(day, 0f)
-				assertTrue(first.sameAs(frame(day, 0.04f)))
-				assertFalse(first.sameAs(frame(day, 0.04f, 320)))
-				assertTrue(first.sameAs(frame(day, 0.04f)))
-				assertFalse(first.sameAs(frame(day, 0.1f)))
+			val first = frame(day, 0f)
+			assertTrue(first.sameAs(frame(day, 0.04f)))
+			assertFalse(first.sameAs(frame(day, 0.04f, 320)))
+			assertTrue(first.sameAs(frame(day, 0.04f)))
+			assertFalse(first.sameAs(frame(day, 0.1f)))
 
-				val still = day.copy(grassMovementScale = 0f, grassHeightScale = 1.3f)
-				val tall = frame(still, 0.1f)
-				assertTrue(tall.sameAs(frame(still, 2f)))
-				assertTrue((0 until tall.width).any { Color.alpha(tall.getPixel(it, 340)) > 0 })
-				assertFalse(tall.sameAs(frame(still.copy(dayPhase = DayPhase.NIGHT), 2f)))
-				assertFalse(tall.sameAs(frame(still.copy(treeSeason = TreeSeason.AUTUMN), 2f)))
-				assertFalse(tall.sameAs(frame(still, 2f, 320)))
-				assertTrue(tall.sameAs(frame(still, 2f)))
-			} finally {
-				renderer.destroy()
-			}
+			val still = day.copy(grassMovementScale = 0f, grassHeightScale = 1.3f)
+			val tall = frame(still, 0.1f)
+			assertTrue(tall.sameAs(frame(still, 2f)))
+			assertTrue((0 until tall.width).any { Color.alpha(tall.getPixel(it, 340)) > 0 })
+			assertFalse(tall.sameAs(frame(still.copy(dayPhase = DayPhase.NIGHT), 2f)))
+			assertFalse(tall.sameAs(frame(still.copy(treeSeason = TreeSeason.AUTUMN), 2f)))
+			assertFalse(tall.sameAs(frame(still, 2f, 320)))
+			assertTrue(tall.sameAs(frame(still, 2f)))
 		}
 	}
 

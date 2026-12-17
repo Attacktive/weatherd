@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import java.util.IdentityHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -21,6 +22,7 @@ private const val MEADOW_MAX_Y = 2536f
 private const val PORTRAIT_ASPECT = 0.46f
 private const val CENTRAL_TARGET_COUNT = 54
 private const val EXTENSION_TARGET_COUNT = 26
+private const val MAX_INDIVIDUAL_MEADOWS = 16
 
 internal data class LoneTreeWildflower(
 	val u: Float,
@@ -214,6 +216,9 @@ internal class LoneTreeWildflowerLayer {
 	private val centerPaths = Array(3) { Path() }
 	private val centralFlowers = LoneTreeWildflowerField.centralMeadowFlowers()
 	private val extensionCache = HashMap<Int, List<LoneTreeWildflower>>()
+	private val petalCache = IdentityHashMap<LoneTreeWildflower, Blossom>()
+	private val visibleFlowers = ArrayList<Blossom>()
+	private var petalScale = Float.NaN
 	private val frame = FrameState()
 
 	private val springPetals = intArrayOf(0xFFF6F2E8.toInt(), 0xFFF2CD46.toInt(), 0xFFB88CE0.toInt())
@@ -235,11 +240,19 @@ internal class LoneTreeWildflowerLayer {
 		frame.timeSeconds = timeSeconds
 		val centerX = width * 0.5f
 		canvas.getClipBounds(clip)
+		// During short resizes the world can span thousands of meadow tiles; keep those draws batched.
+		frame.individual = canvas.isHardwareAccelerated && width <= meadowDestination.width() * MAX_INDIVIDUAL_MEADOWS
+		if (petalScale != frame.scale) {
+			petalCache.clear()
+			petalScale = frame.scale
+		}
+
+		preparePaints(params)
 
 		if (meadowDestination.left > 0f || meadowDestination.right < width) {
 			rewindPaths()
-			appendExtensionTiles(width, meadowDestination, centerX)
-			renderPaths(canvas, params)
+			appendExtensionTiles(canvas, width, meadowDestination, centerX)
+			renderFlowers(canvas, params)
 		}
 
 		// Render central meadow flowers relative to meadowDestination.left so portrait pixels remain identical in wide layouts.
@@ -247,12 +260,12 @@ internal class LoneTreeWildflowerLayer {
 		val saveCount = canvas.save()
 		canvas.translate(meadowDestination.left, 0f)
 		clip.offset(-meadowDestination.left.toInt(), 0)
-		appendFlowers(centralFlowers, 0f, meadowDestination.width(), meadowDestination.width() * 0.5f)
-		renderPaths(canvas, params)
+		appendFlowers(canvas, centralFlowers, 0f, meadowDestination.width(), meadowDestination.width() * 0.5f)
+		renderFlowers(canvas, params)
 		canvas.restoreToCount(saveCount)
 	}
 
-	private fun appendExtensionTiles(width: Float, meadowDestination: RectF, centerX: Float) {
+	private fun appendExtensionTiles(canvas: Canvas, width: Float, meadowDestination: RectF, centerX: Float) {
 		val tileWidth = meadowDestination.width() * 0.5f
 		if (tileWidth <= 0f) {
 			return
@@ -262,7 +275,7 @@ internal class LoneTreeWildflowerLayer {
 		var leftIndex = -1
 		while (leftEdge > 0f) {
 			val tileLeft = leftEdge - tileWidth
-			appendFlowers(extensionFlowers(leftIndex), tileLeft, tileWidth, centerX)
+			appendFlowers(canvas, extensionFlowers(leftIndex), tileLeft, tileWidth, centerX)
 			leftEdge = tileLeft
 			leftIndex--
 		}
@@ -270,15 +283,16 @@ internal class LoneTreeWildflowerLayer {
 		var rightEdge = meadowDestination.right
 		var rightIndex = 1
 		while (rightEdge < width) {
-			appendFlowers(extensionFlowers(rightIndex), rightEdge, tileWidth, centerX)
+			appendFlowers(canvas, extensionFlowers(rightIndex), rightEdge, tileWidth, centerX)
 			rightEdge += tileWidth
 			rightIndex++
 		}
 	}
 
-	private fun appendFlowers(flowers: List<LoneTreeWildflower>, tileLeft: Float, tileWidth: Float, centerX: Float) {
+	private fun appendFlowers(canvas: Canvas, flowers: List<LoneTreeWildflower>, tileLeft: Float, tileWidth: Float, centerX: Float) {
 		val autumnOnly = frame.season == TreeSeason.AUTUMN
-		for (flower in flowers) {
+		for (index in flowers.indices) {
+			val flower = flowers[index]
 			if (autumnOnly && !flower.autumnKeep) {
 				continue
 			}
@@ -300,12 +314,25 @@ internal class LoneTreeWildflowerLayer {
 
 			stemPath.moveTo(rootX, rootY)
 			stemPath.quadTo(midX, midY, tipX, tipY)
-			appendBlossom(flower, tipX, tipY, radiusPx)
+			if (frame.individual) {
+				canvas.drawPath(stemPath, stemPaint)
+				stemPath.rewind()
+				rememberFlower(flower, tipX, tipY, radiusPx)
+			} else {
+				appendBlossom(flower, tipX, tipY, radiusPx)
+			}
 		}
 	}
 
 	private fun appendBlossom(flower: LoneTreeWildflower, tipX: Float, tipY: Float, radiusPx: Float) {
-		val petalPath = petalPaths[flower.kind]
+		appendPetals(petalPaths[flower.kind], flower, tipX, tipY, radiusPx)
+		val centerRx = radiusPx * 0.34f
+		val centerRy = centerRx * 0.85f
+		ovalRect.set(tipX - centerRx, tipY - centerRy, tipX + centerRx, tipY + centerRy)
+		centerPaths[flower.kind].addOval(ovalRect, Path.Direction.CW)
+	}
+
+	private fun appendPetals(petalPath: Path, flower: LoneTreeWildflower, tipX: Float, tipY: Float, radiusPx: Float) {
 		val ringRadius = radiusPx * 0.54f
 		val petalRx = radiusPx * 0.48f
 		val petalRy = petalRx * 0.86f
@@ -317,18 +344,24 @@ internal class LoneTreeWildflowerLayer {
 			ovalRect.set(cx - petalRx, cy - petalRy, cx + petalRx, cy + petalRy)
 			petalPath.addOval(ovalRect, Path.Direction.CW)
 		}
-
-		val centerRx = radiusPx * 0.34f
-		val centerRy = centerRx * 0.85f
-		ovalRect.set(tipX - centerRx, tipY - centerRy, tipX + centerRx, tipY + centerRy)
-		centerPaths[flower.kind].addOval(ovalRect, Path.Direction.CW)
 	}
 
-	private fun renderPaths(canvas: Canvas, params: SceneParams) {
+	private fun preparePaints(params: SceneParams) {
 		lighting.applyTo(stemPaint, params)
 		fillPaint.colorFilter = stemPaint.colorFilter
 		stemPaint.color = stemColorFor(params.treeSeason)
 		stemPaint.strokeWidth = maxOf(0.85f, 1.5f * frame.scale)
+	}
+
+	private fun renderFlowers(canvas: Canvas, params: SceneParams) {
+		if (frame.individual) {
+			renderHardwareFlowers(canvas, params)
+		} else {
+			renderPaths(canvas, params)
+		}
+	}
+
+	private fun renderPaths(canvas: Canvas, params: SceneParams) {
 		canvas.drawPath(stemPath, stemPaint)
 
 		val petals = petalColorsFor(params.treeSeason)
@@ -343,7 +376,56 @@ internal class LoneTreeWildflowerLayer {
 		}
 	}
 
+	private fun rememberFlower(flower: LoneTreeWildflower, tipX: Float, tipY: Float, radiusPx: Float) {
+		// Wind translates the whole blossom without changing its local petal geometry.
+		val blossom = petalCache.getOrPut(flower) {
+			Blossom(flower.kind, radiusPx).also { appendPetals(it.petals, flower, 0f, 0f, radiusPx) }
+		}
+
+		blossom.tipX = tipX
+		blossom.tipY = tipY
+		visibleFlowers.add(blossom)
+	}
+
+	private fun renderHardwareFlowers(canvas: Canvas, params: SceneParams) {
+		val petals = petalColorsFor(params.treeSeason)
+		val centers = centerColorsFor(params.treeSeason)
+		for (kind in petalPaths.indices) {
+			fillPaint.color = petals[kind]
+			for (index in visibleFlowers.indices) {
+				val flower = visibleFlowers[index]
+				if (flower.kind != kind) {
+					continue
+				}
+
+				val saveCount = canvas.save()
+				canvas.translate(flower.tipX, flower.tipY)
+				canvas.drawPath(flower.petals, fillPaint)
+				canvas.restoreToCount(saveCount)
+			}
+
+			fillPaint.color = centers[kind]
+			for (index in visibleFlowers.indices) {
+				val flower = visibleFlowers[index]
+				if (flower.kind != kind) {
+					continue
+				}
+
+				val centerRx = flower.radius * 0.34f
+				val centerRy = centerRx * 0.85f
+				canvas.drawOval(flower.tipX - centerRx, flower.tipY - centerRy, flower.tipX + centerRx, flower.tipY + centerRy, fillPaint)
+			}
+		}
+	}
+
+	private class Blossom(val kind: Int, val radius: Float) {
+		val petals = Path()
+		var tipX = 0f
+		var tipY = 0f
+	}
+
 	private class FrameState {
+		var individual = false
 		var scale = 0f
 		var span = 0f
 		var wind = 0f
@@ -352,6 +434,7 @@ internal class LoneTreeWildflowerLayer {
 	}
 
 	private fun rewindPaths() {
+		visibleFlowers.clear()
 		stemPath.rewind()
 		for (kind in petalPaths.indices) {
 			petalPaths[kind].rewind()

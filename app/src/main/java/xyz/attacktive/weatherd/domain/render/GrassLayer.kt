@@ -58,22 +58,36 @@ internal class GrassLayer {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated) {
 			val layer = cache ?: GrassCache().also { cache = it }
 			layer.draw(canvas, clip, frame, timeSeconds) { target, sampleTime ->
-				drawBlades(target, sampleTime)
+				drawBlades(target, sampleTime, hardware = true)
 			}
 		} else {
-			drawBlades(canvas, timeSeconds)
+			drawBlades(canvas, timeSeconds, hardware = false)
 		}
 	}
 
-	private fun drawBlades(canvas: Canvas, timeSeconds: Float) {
+	private fun drawBlades(canvas: Canvas, timeSeconds: Float, hardware: Boolean) {
 		if (blades.size != frame.count) {
 			blades = field(frame.count)
+			// A stable sort keeps the original order within each software color path.
+			blades.sortBy { it.shade }
 		}
 
-		for (path in paths) {
-			path.rewind()
+		if (!hardware) {
+			for (path in paths) {
+				path.rewind()
+			}
 		}
 
+		traceBlades(canvas, timeSeconds, hardware)
+		if (!hardware) {
+			for (index in paths.indices) {
+				paint.color = frame.colors[index]
+				canvas.drawPath(paths[index], paint)
+			}
+		}
+	}
+
+	private fun traceBlades(canvas: Canvas, timeSeconds: Float, hardware: Boolean) {
 		val span = frame.height * PORTRAIT_ASPECT
 		val fieldWidth = fieldWidth(frame.width, span)
 		val rootY = frame.height * 1.012f
@@ -85,13 +99,17 @@ internal class GrassLayer {
 			}
 
 			val path = paths[blade.shade]
-			blade.appendTo(path, x, span, rootY, length, frame.wind, timeSeconds)
-			path.close()
-		}
+			if (hardware) {
+				// Avoid rasterizing a viewport-wide mask for each shade on HWUI workers.
+				path.rewind()
+			}
 
-		for (index in paths.indices) {
-			paint.color = frame.colors[index]
-			canvas.drawPath(paths[index], paint)
+			blade.appendTo(path, x, span, rootY, length, frame.wind, timeSeconds, split = hardware)
+			path.close()
+			if (hardware) {
+				paint.color = frame.colors[blade.shade]
+				canvas.drawPath(path, paint)
+			}
 		}
 	}
 
@@ -183,7 +201,7 @@ private class GrassCache {
 }
 
 internal class GrassBlade(val position: Float, val length: Float, private val lean: Float, private val curve: Float, private val radius: Float, private val phase: Float, val shade: Int) {
-	fun appendTo(path: Path, x: Float, span: Float, rootY: Float, bladeLength: Float, wind: Float, timeSeconds: Float) {
+	fun appendTo(path: Path, x: Float, span: Float, rootY: Float, bladeLength: Float, wind: Float, timeSeconds: Float, split: Boolean = false) {
 		val halfWidth = radius * span
 		val wave = timeSeconds * 1.8f - x / span * 6f
 		val gust = 0.055f + 0.062f * sin(wave) + 0.036f * sin(wave * 1.73f + timeSeconds * 0.32f) + 0.017f * sin(timeSeconds * 3.2f + phase)
@@ -193,8 +211,29 @@ internal class GrassBlade(val position: Float, val length: Float, private val le
 		val tipY = rootY - bladeLength * (1f - 0.48f * slope * slope)
 		val midX = x + bladeLength * (curve + 0.08f * bend)
 		val midY = rootY - bladeLength * 0.54f
-		path.moveTo(x - halfWidth, rootY)
-		path.quadTo(midX - halfWidth * 0.37f, midY, tipX, tipY)
-		path.quadTo(midX + halfWidth * 0.37f, midY, x + halfWidth, rootY)
+		val leftX = x - halfWidth
+		val rightX = x + halfWidth
+		val leftControlX = midX - halfWidth * 0.37f
+		val rightControlX = midX + halfWidth * 0.37f
+		path.moveTo(leftX, rootY)
+		if (split) {
+			splitQuadratic(path, leftX, rootY, leftControlX, midY, tipX, tipY)
+			splitQuadratic(path, tipX, tipY, rightControlX, midY, rightX, rootY)
+		} else {
+			path.quadTo(leftControlX, midY, tipX, tipY)
+			path.quadTo(rightControlX, midY, rightX, rootY)
+		}
+	}
+
+	// Exact midpoint subdivision preserves thin tips that HWUI can drop on a single long curve.
+	private fun splitQuadratic(path: Path, startX: Float, startY: Float, controlX: Float, controlY: Float, endX: Float, endY: Float) {
+		val firstX = (startX + controlX) * 0.5f
+		val firstY = (startY + controlY) * 0.5f
+		val secondX = (controlX + endX) * 0.5f
+		val secondY = (controlY + endY) * 0.5f
+		val middleX = (firstX + secondX) * 0.5f
+		val middleY = (firstY + secondY) * 0.5f
+		path.quadTo(firstX, firstY, middleX, middleY)
+		path.quadTo(secondX, secondY, endX, endY)
 	}
 }
