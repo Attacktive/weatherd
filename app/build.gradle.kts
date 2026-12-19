@@ -169,6 +169,12 @@ dependencies {
 	implementation(libs.compose.material.icons.extended)
 	debugImplementation(libs.compose.ui.tooling)
 
+	constraints {
+		implementation(libs.androidx.navigationevent) {
+			because("Ignore predictive Back events delivered after input removal (b/515890298)")
+		}
+	}
+
 	implementation(libs.androidx.navigation.compose)
 	implementation(libs.androidx.lifecycle.viewmodel.compose)
 	implementation(libs.androidx.lifecycle.runtime.compose)
