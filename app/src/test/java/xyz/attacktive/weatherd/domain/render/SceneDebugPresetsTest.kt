@@ -32,6 +32,23 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `christmas celebration dresses foreground evergreen across every day phase without altering backdrop`() {
+		for (phase in DayPhase.entries) {
+			val plain = debugSceneParams(SCENE_PRESETS.first(), phase, treesEnabled = true, treeStyle = TreeStyle.EVERGREEN)
+			val festive = debugSceneParams(SCENE_PRESETS.first(), phase, treesEnabled = true, treeStyle = TreeStyle.EVERGREEN, holidayCelebration = HolidayCelebration.CHRISTMAS)
+			assertFalse(phase.name, plain.christmasTreeEnabled)
+			assertTrue(phase.name, festive.christmasTreeEnabled)
+			assertEquals(phase.name, if (phase == DayPhase.NIGHT) HolidayCelebration.CHRISTMAS else HolidayCelebration.NONE, festive.holidayCelebration)
+			assertEquals(phase.name, backdropSignature(plain), backdropSignature(festive))
+		}
+
+		for (holiday in listOf(HolidayCelebration.NONE, HolidayCelebration.HALLOWEEN, HolidayCelebration.NEW_YEAR, HolidayCelebration.BIRTHDAY)) {
+			val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.NIGHT, treesEnabled = true, treeStyle = TreeStyle.EVERGREEN, holidayCelebration = holiday)
+			assertFalse(holiday.name, params.christmasTreeEnabled)
+		}
+	}
+
+	@Test
 	fun `simulated grass stays independent of the backdrop and foreground trees`() {
 		for (scene in BackdropScene.entries) {
 			val bare = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene)

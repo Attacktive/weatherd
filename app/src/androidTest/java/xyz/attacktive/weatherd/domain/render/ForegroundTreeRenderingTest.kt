@@ -320,6 +320,59 @@ class ForegroundTreeRenderingTest {
 		}
 	}
 
+	@Test
+	fun christmasDecorationsRenderOnlyOnHeroEvergreen() {
+		val renderer = SceneRenderer(resources)
+		val evergreenDay = clearParams(TreeStyle.EVERGREEN)
+		val broadleafDay = clearParams(TreeStyle.BROADLEAF)
+		renderer.prewarmTreeTextures(evergreenDay)
+		renderer.prewarmTreeTextures(broadleafDay)
+
+		val plainDay = renderForeground(renderer, evergreenDay)
+		val festiveDay = renderForeground(renderer, evergreenDay.copy(christmasTreeEnabled = true))
+		assertFalse("Daytime evergreen decorations must be visible", plainDay.sameAs(festiveDay))
+
+		val plainBroadleaf = renderForeground(renderer, broadleafDay)
+		val festiveBroadleaf = renderForeground(renderer, broadleafDay.copy(christmasTreeEnabled = true))
+		assertTrue("Broadleaf trees must ignore evergreen Christmas decorations", plainBroadleaf.sameAs(festiveBroadleaf))
+
+		val layer = ForegroundTreeLayer(resources)
+		for (scene in listOf(BackdropScene.TREESCAPE, BackdropScene.LONE_TREE)) {
+			val plainOwned = renderTrees(layer, evergreenDay.copy(backdropScene = scene))
+			val festiveOwned = renderTrees(layer, evergreenDay.copy(backdropScene = scene, christmasTreeEnabled = true))
+			assertTrue("$scene must suppress evergreen Christmas decorations", plainOwned.sameAs(festiveOwned))
+
+			plainOwned.recycle()
+			festiveOwned.recycle()
+		}
+
+		plainDay.recycle()
+		festiveDay.recycle()
+		plainBroadleaf.recycle()
+		festiveBroadleaf.recycle()
+	}
+
+	@Test
+	fun onlyDecoratedEvergreensTwinkleAtNight() {
+		val layer = ForegroundTreeLayer(resources)
+		val plain = clearParams().copy(dayPhase = DayPhase.NIGHT)
+		val festive = plain.copy(christmasTreeEnabled = true)
+		layer.prewarm(plain)
+
+		val plainStart = renderTrees(layer, plain, timeSeconds = 0f)
+		val plainLater = renderTrees(layer, plain, timeSeconds = 1.5f)
+		val festiveStart = renderTrees(layer, festive, timeSeconds = 0f)
+		val festiveLater = renderTrees(layer, festive, timeSeconds = 1.5f)
+
+		assertTrue("Undecorated evergreens must stay still", plainStart.sameAs(plainLater))
+		assertFalse("Nighttime evergreen lights must twinkle", festiveStart.sameAs(festiveLater))
+
+		plainStart.recycle()
+		plainLater.recycle()
+		festiveStart.recycle()
+		festiveLater.recycle()
+	}
+
 	private fun renderForeground(renderer: SceneRenderer, params: SceneParams): Bitmap {
 		val bitmap = createBitmap(WIDTH, HEIGHT)
 		renderer.renderForeground(Canvas(bitmap), WIDTH, HEIGHT, params, TIME_SECONDS)
@@ -327,9 +380,9 @@ class ForegroundTreeRenderingTest {
 		return bitmap
 	}
 
-	private fun renderTrees(layer: ForegroundTreeLayer, params: SceneParams, width: Int = WIDTH, height: Int = HEIGHT): Bitmap {
+	private fun renderTrees(layer: ForegroundTreeLayer, params: SceneParams, width: Int = WIDTH, height: Int = HEIGHT, timeSeconds: Float = TIME_SECONDS): Bitmap {
 		val bitmap = createBitmap(width, height)
-		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params)
+		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, timeSeconds)
 
 		return bitmap
 	}

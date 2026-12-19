@@ -127,6 +127,7 @@ data class SceneParams(
 	val glassDropletsEnabled: Boolean = false,
 	val frostOnGlassEnabled: Boolean = false,
 	val treesEnabled: Boolean = false,
+	val christmasTreeEnabled: Boolean = false,
 	val grassEnabled: Boolean = false,
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
@@ -216,6 +217,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		glassDropletsEnabled = false,
 		frostOnGlassEnabled = false,
 		treesEnabled = false,
+		christmasTreeEnabled = false,
 		grassEnabled = false,
 		grassHeightScale = 1f,
 		grassDensityScale = 1f,
@@ -346,7 +348,8 @@ fun sceneParamsFor(
 	birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	holidayCelebration: HolidayCelebration = HolidayCelebration.NONE,
-	birthdayGreeting: String = ""
+	birthdayGreeting: String = "",
+	christmasTreeEnabled: Boolean = holidayCelebration == HolidayCelebration.CHRISTMAS
 ): SceneParams {
 	val observation = snapshot.observation
 	val condition = observation.condition
@@ -422,6 +425,7 @@ fun sceneParamsFor(
 		glassDropletsEnabled = glassDropletsEnabled,
 		frostOnGlassEnabled = frostOnGlassEnabled,
 		treesEnabled = treesEnabled,
+		christmasTreeEnabled = christmasTreeEnabled,
 		grassEnabled = grassEnabled,
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),

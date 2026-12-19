@@ -67,9 +67,16 @@ class BirthdayCelebrationTest {
 		val christmas = Instant.parse("2026-12-25T22:00:00Z")
 
 		for (seasonal in listOf(false, true)) {
-			assertEquals(HolidayCelebration.BIRTHDAY, resolvedHolidayCelebration(christmas, seasonal, false, HolidayCelebration.HALLOWEEN, false, birthday = true))
-			assertEquals(HolidayCelebration.BIRTHDAY, resolvedHolidayCelebration(christmas, seasonal, true, HolidayCelebration.HALLOWEEN, false, birthday = true))
-			assertEquals(HolidayCelebration.HALLOWEEN, resolvedHolidayCelebration(christmas, seasonal, true, HolidayCelebration.HALLOWEEN, true, birthday = true))
+			val normal = resolvedHolidayCelebration(christmas, seasonal, false, HolidayCelebration.HALLOWEEN, false, birthday = true)
+			val release = resolvedHolidayCelebration(christmas, seasonal, true, HolidayCelebration.HALLOWEEN, false, birthday = true)
+			val debug = resolvedHolidayCelebration(christmas, seasonal, true, HolidayCelebration.HALLOWEEN, true, birthday = true)
+
+			assertEquals(HolidayCelebration.BIRTHDAY, normal.skyVisitor)
+			assertEquals(seasonal, normal.christmasTreeEnabled)
+			assertEquals(HolidayCelebration.BIRTHDAY, release.skyVisitor)
+			assertEquals(seasonal, release.christmasTreeEnabled)
+			assertEquals(HolidayCelebration.HALLOWEEN, debug.skyVisitor)
+			assertFalse(debug.christmasTreeEnabled)
 		}
 
 		for (phase in DayPhase.entries) {

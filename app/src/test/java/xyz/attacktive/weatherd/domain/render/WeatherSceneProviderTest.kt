@@ -1,6 +1,9 @@
 package xyz.attacktive.weatherd.domain.render
 
 import java.time.Instant
+import java.time.LocalDate
+import java.time.MonthDay
+import java.time.ZoneId
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -548,6 +551,74 @@ class WeatherSceneProviderTest {
 			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
 			assertTrue(mode.name, provider.paramsFor(100L, state, debugToolsAvailable = true).woodenSwingEnabled)
 		}
+	}
+
+	@Test
+	fun `christmas evergreen decorations follow seasonal celebrations across missing weather and every scene mode`() {
+		val christmasMidday = Instant.parse("2026-12-24T12:00:00Z").epochSecond
+		val ordinaryDay = Instant.parse("2026-06-15T12:00:00Z").epochSecond
+		val settings = AppSettings(
+			treesEnabled = true,
+			treeStyle = TreeStyle.EVERGREEN,
+			seasonalCelebrationsEnabled = true,
+			sceneSimulatorEnabled = true,
+			sceneSimulatorDayPhase = DayPhase.DAY
+		)
+
+		val everyDay = settings.copy(birthdayCelebrationEnabled = true, birthdayEveryDay = true)
+		for (selection in listOf(settings, everyDay)) {
+			val fallback = WeatherSceneState(selection)
+			val fallbackParams = provider.paramsFor(christmasMidday, fallback)
+			assertTrue(fallbackParams.christmasTreeEnabled)
+			assertEquals(backdropSignature(fallbackParams), backdropSignature(fallbackParams.copy(christmasTreeEnabled = false)))
+			assertFalse(provider.paramsFor(ordinaryDay, fallback).christmasTreeEnabled)
+			assertFalse(provider.paramsFor(christmasMidday, WeatherSceneState(selection.copy(seasonalCelebrationsEnabled = false))).christmasTreeEnabled)
+
+			for (mode in SceneMode.entries) {
+				val state = fallback.copy(settings = selection.copy(sceneMode = mode), snapshot = snapshotWith(0))
+				val params = provider.paramsFor(christmasMidday, state, debugToolsAvailable = true)
+				assertTrue(mode.name, params.christmasTreeEnabled)
+				assertEquals(mode.name, backdropSignature(params), backdropSignature(params.copy(christmasTreeEnabled = false)))
+			}
+		}
+
+		val forced = WeatherSceneState(
+			everyDay.copy(
+				seasonalCelebrationsEnabled = false,
+				forceHolidayCelebration = true,
+				forcedHolidayCelebration = HolidayCelebration.CHRISTMAS
+			)
+		)
+
+		assertEquals(BuildConfig.DEBUG, provider.paramsFor(ordinaryDay, forced).christmasTreeEnabled)
+	}
+
+	@Test
+	fun `a Christmas birthday replaces only the night visitor and respects seasonal and debug choices`() {
+		val now = LocalDate.of(2026, 12, 25).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+		val settings = AppSettings(
+			treesEnabled = true,
+			treeStyle = TreeStyle.EVERGREEN,
+			birthdayCelebrationEnabled = true,
+			birthdayDate = MonthDay.of(12, 25),
+			sceneSimulatorEnabled = true,
+			sceneMode = SceneMode.FULL_SIMULATION,
+			sceneSimulatorDayPhase = DayPhase.NIGHT
+		)
+
+		val day = provider.paramsFor(now, WeatherSceneState(settings.copy(sceneSimulatorDayPhase = DayPhase.DAY)))
+		val night = provider.paramsFor(now, WeatherSceneState(settings))
+		val disabled = provider.paramsFor(now, WeatherSceneState(settings.copy(seasonalCelebrationsEnabled = false)))
+		val forced = provider.paramsFor(now, WeatherSceneState(settings.copy(forceHolidayCelebration = true, forcedHolidayCelebration = HolidayCelebration.HALLOWEEN)))
+
+		assertTrue(day.christmasTreeEnabled)
+		assertEquals(HolidayCelebration.NONE, day.holidayCelebration)
+		assertTrue(night.christmasTreeEnabled)
+		assertEquals(HolidayCelebration.BIRTHDAY, night.holidayCelebration)
+		assertFalse(disabled.christmasTreeEnabled)
+		assertEquals(HolidayCelebration.BIRTHDAY, disabled.holidayCelebration)
+		assertEquals(!BuildConfig.DEBUG, forced.christmasTreeEnabled)
+		assertEquals(if (BuildConfig.DEBUG) { HolidayCelebration.HALLOWEEN } else { HolidayCelebration.BIRTHDAY }, forced.holidayCelebration)
 	}
 
 	@Test

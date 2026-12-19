@@ -123,7 +123,8 @@ Read the [custom sky gradient contract](docs/development.md#custom-sky-gradients
 ### Seasonal Celebrations Stay Night-Only
 
 Halloween, Christmas, and New Year's use annual fixed UTC eligibility windows, separate from effective NIGHT visibility and deterministic foreground scheduling.
-Keep the default-on Sky opt-out in appearance presets; the Advanced force checkbox and its consumption are debug-build-only and never bypass the night gate.
+Sky visitors stay NIGHT-only; Christmas also dresses the hero foreground Evergreen all day, with dusk-to-dawn twinkling lights.
+Keep the default-on Sky opt-out in appearance presets; the Advanced force checkbox and its consumption are debug-build-only and never bypass the sky night gate.
 Preserve shared scene inputs, stable backdrops, weather layering, and existing idle/visibility policies; settled frames must still expire at calendar boundaries.
 See [seasonal celebrations](docs/development.md#seasonal-sky-celebrations) for dates, artwork, and validation.
 

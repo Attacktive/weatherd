@@ -19,6 +19,7 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 	private var cachedHeight = 0f
 	private var cachedStyle: TreeStyle? = null
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
+	private val decorations by lazy(LazyThreadSafetyMode.NONE) { EvergreenDecorationLayer() }
 
 	fun isTextureReady(params: SceneParams) = !shouldDraw(params) || spritesFor(params.treeStyle, params.treeSeason) != null
 
@@ -79,7 +80,7 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 		return result
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float = 0f) {
 		if (!shouldDraw(params) || width <= 0f || height <= 0f) {
 			return
 		}
@@ -90,11 +91,14 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 			?: spritesFor(style, TreeSeason.SPRING)
 			?: return
 
-		val placements = placementsFor(style)
 		updateDestinations(width, height, style, sources)
-
 		lighting.applyTo(paint, params)
+		drawTrees(canvas, sources, params, timeSeconds)
+	}
 
+	private fun drawTrees(canvas: Canvas, sources: Array<Bitmap>, params: SceneParams, timeSeconds: Float) {
+		val placements = placementsFor(params.treeStyle)
+		val decorate = params.christmasTreeEnabled && params.treeStyle == TreeStyle.EVERGREEN
 		for (index in placements.indices) {
 			val placement = placements[index]
 			val destination = destinations[index]
@@ -105,6 +109,10 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 				canvas.restoreToCount(saved)
 			} else {
 				canvas.drawBitmap(sources[placement.sprite], null, destination, paint)
+			}
+
+			if (decorate && index == HERO_EVERGREEN_INDEX) {
+				decorations.draw(canvas, destination, params, timeSeconds, paint.colorFilter)
 			}
 		}
 	}
@@ -146,6 +154,8 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 	}
 
 	private companion object {
+		const val HERO_EVERGREEN_INDEX = 3
+
 		@Volatile
 		var prepared: Map<TreeStyle, Map<TreeSeason, Array<Bitmap>>> = emptyMap()
 	}
@@ -175,4 +185,3 @@ private val BROADLEAF_PLACEMENTS = arrayOf(
 	TreePlacement(sprite = 0, center = 0.25f, height = 0.43f, bottom = 1.02f, maxWidth = 0.58f, minLeft = 0.12f),
 	TreePlacement(sprite = 1, center = 0.86f, height = 0.30f, bottom = 1.02f, maxWidth = 0.22f)
 )
-

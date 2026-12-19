@@ -153,7 +153,8 @@ fun debugSceneParams(
 	backdropScene: BackdropScene = BackdropScene.NONE,
 	photoRevision: Int = 0,
 	overlayLabels: OverlayLabels? = null,
-	edgeRayPhaseProgress: Float? = null
+	edgeRayPhaseProgress: Float? = null,
+	christmasTreeEnabled: Boolean = holidayCelebration == HolidayCelebration.CHRISTMAS
 ) = SceneParams(
 	dayPhase = dayPhase,
 	cloudiness = preset.cloudiness,
@@ -208,6 +209,7 @@ fun debugSceneParams(
 	glassDropletsEnabled = glassDropletsEnabled,
 	frostOnGlassEnabled = frostOnGlassEnabled,
 	treesEnabled = treesEnabled,
+	christmasTreeEnabled = christmasTreeEnabled,
 	grassEnabled = grassEnabled,
 	grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),

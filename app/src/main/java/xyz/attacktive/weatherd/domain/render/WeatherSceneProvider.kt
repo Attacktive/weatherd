@@ -258,13 +258,14 @@ class WeatherSceneProvider @Inject constructor(
 		val effectiveTreeSeason = resolvedTreeSeason(treeSeason, nowEpochSeconds, latitude)
 		val smokeSlot = countrysideSmokeSlotStartEpochSeconds(countrysideSmokeEnabled, backdropScene, nowEpochSeconds)
 
+		val now = Instant.ofEpochSecond(nowEpochSeconds)
 		val holiday = resolvedHolidayCelebration(
-			now = Instant.ofEpochSecond(nowEpochSeconds),
+			now = now,
 			enabled = seasonalCelebrationsEnabled,
 			force = forceHolidayCelebration,
 			forced = forcedHolidayCelebration,
 			debugBuild = BuildConfig.DEBUG,
-			birthday = birthdayCelebrationAt(Instant.ofEpochSecond(nowEpochSeconds), birthdayCelebrationEnabled, birthdayDate, birthdayEveryDay)
+			birthday = birthdayCelebrationAt(now, birthdayCelebrationEnabled, birthdayDate, birthdayEveryDay)
 		)
 
 		if (sceneSimulatorOverridesWeather(sceneMode, sceneSimulatorEnabled, debugToolsAvailable)) {
@@ -281,8 +282,9 @@ class WeatherSceneProvider @Inject constructor(
 			weatherNotice = state.weatherNotice.takeUnless { hideStaleWeatherWarning },
 			snapshot = snapshot,
 			nowEpochSeconds = nowEpochSeconds,
-			holidayCelebration = holiday,
-			birthdayGreeting = birthdayGreetingFor(holiday),
+			holidayCelebration = holiday.skyVisitor,
+			christmasTreeEnabled = holiday.christmasTreeEnabled,
+			birthdayGreeting = birthdayGreetingFor(holiday.skyVisitor),
 			backdropScene = backdropScene,
 			photoRevision = state.photoRevision,
 			overlayLabels = overlayLabels(snapshot, state),
@@ -678,7 +680,7 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	/** The persisted simulator scene, carrying the same display preferences as live weather while replacing its meteorological fields. */
-	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, smokeSlot: Long?, manualWeather: Boolean = false) = with(state.settings) {
+	private fun simulatorParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: ResolvedCelebration, season: TreeSeason, smokeSlot: Long?, manualWeather: Boolean = false) = with(state.settings) {
 		val preset = SCENE_PRESETS[sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)]
 		val timing = simulatorTiming(nowEpochSeconds, state, manualWeather)
 
@@ -693,8 +695,9 @@ class WeatherSceneProvider @Inject constructor(
 		debugSceneParams(
 			preset = preset,
 			dayPhase = timing.phase,
-			holidayCelebration = holiday,
-			birthdayGreeting = birthdayGreetingFor(holiday),
+			holidayCelebration = holiday.skyVisitor,
+			christmasTreeEnabled = holiday.christmasTreeEnabled,
+			birthdayGreeting = birthdayGreetingFor(holiday.skyVisitor),
 			precipitationScale = precipitationIntensityScale,
 			windScale = windIntensityScale,
 			cloudScale = cloudIntensityScale,
@@ -998,14 +1001,14 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	/** Derives offline lighting from the captured location; only an unknown location needs a coarse local-clock approximation. */
-	private fun fallbackParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: HolidayCelebration, season: TreeSeason, smokeSlot: Long?): SceneParams = with(state.settings) {
+	private fun fallbackParams(nowEpochSeconds: Long, state: WeatherSceneState, holiday: ResolvedCelebration, season: TreeSeason, smokeSlot: Long?): SceneParams = with(state.settings) {
 		val timing = localTiming(nowEpochSeconds, state)
 
 		SceneParams(
 			weatherNotice = WeatherNotice.UNAVAILABLE.takeUnless { hideStaleWeatherWarning },
 			dayPhase = timing.phase,
-			holidayCelebration = visibleHolidayCelebration(timing.phase, holiday),
-			birthdayGreeting = birthdayGreetingFor(holiday),
+			holidayCelebration = visibleHolidayCelebration(timing.phase, holiday.skyVisitor),
+			birthdayGreeting = birthdayGreetingFor(holiday.skyVisitor),
 			cloudiness = 0.05f,
 			fogDensity = 0f,
 			precipitation = null,
@@ -1054,6 +1057,7 @@ class WeatherSceneProvider @Inject constructor(
 			glassDropletsEnabled = glassDropletsEnabled,
 			frostOnGlassEnabled = frostOnGlassEnabled,
 			treesEnabled = treesEnabled,
+			christmasTreeEnabled = holiday.christmasTreeEnabled,
 			grassEnabled = grassEnabled,
 			grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),

@@ -494,8 +494,9 @@ Subdue lights at dawn/dusk and omit them in daylight without changing flight pat
 
 ### Seasonal Sky Celebrations
 
-**Show seasonal celebrations** in Appearance → Sky defaults on and independently controls small Halloween witch flybys, Christmas sleigh/reindeer flybys, and New Year's fireworks.
-All three are strictly NIGHT-only using the existing rendered phase, including simulation and offline/fallback scenes; dawn, day, and dusk never show them.
+**Show seasonal celebrations** in Appearance → Sky defaults on and controls small Halloween witch flybys, Christmas sleigh/reindeer flybys, Christmas foreground evergreen decorations, and New Year's fireworks.
+Sky visitors (witch, sleigh, fireworks) are strictly NIGHT-only using the existing rendered phase, including simulation and offline/fallback scenes; dawn, day, and dusk never show them.
+During the Christmas window (or when debug-forced to Christmas), the dominant foreground **Evergreen** tree wears garlands, ornaments, and a star topper across all day phases, with warm twinkling lights and star glow fading in from dusk through night and dawn (attenuated by night brightness and effective fog, with zero per-frame allocations and no `backdropSignature` change). Broadleaf trees and backdrops that own their trees (Treescape, Lone tree) do not render these evergreen decorations.
 Eligibility is global rather than device-local, with inclusive UTC starts and exclusive ends:
 
 | Celebration | Named dates worldwide | UTC window |
@@ -543,7 +544,7 @@ The three preferences are persisted independently, so a stale settings callback 
 
 A selected date follows the device's local civil date, regardless of the selected weather city. February 29 is observed on February 28 in non-leap years. The every-day checkbox bypasses only date matching, not the opt-in toggle or the night gate.
 
-Birthday eligibility is independent of the Seasonal celebrations appearance preference. An eligible birthday replaces the ordinary holiday visitor for that night, including between birthday appearances. Debug-only forced holiday selection retains precedence. Otherwise Halloween, Christmas, and New Year's existing worldwide windows remain unchanged.
+Birthday eligibility is independent of the Seasonal celebrations appearance preference. An eligible birthday replaces the ordinary holiday visitor for that night, including between birthday appearances, but leaves Christmas decorations on the foreground Evergreen. Debug-only forced holiday selection retains precedence. Otherwise Halloween, Christmas, and New Year's existing worldwide windows remain unchanged.
 
 Live weather, simulator, and offline fallback all use the same birthday eligibility. The effective scene must be NIGHT. No setting changes the weather, solar phase, or cached backdrop. Settled wallpaper refreshes respect the next local midnight, including daylight-saving transitions, without enabling extra animation.
 

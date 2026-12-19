@@ -73,7 +73,9 @@ private fun holidayWindowRefreshDelayMillis(nowEpochMillis: Long, maximumDelayMi
 	return delay
 }
 
-/** Resolves calendar eligibility and debug precedence; scene builders and the renderer independently enforce NIGHT. */
+internal class ResolvedCelebration(val skyVisitor: HolidayCelebration, val christmasTreeEnabled: Boolean)
+
+/** A birthday replaces only the sky visitor, while a debug override selects the entire celebration. */
 internal fun resolvedHolidayCelebration(
 	now: Instant,
 	enabled: Boolean,
@@ -81,11 +83,17 @@ internal fun resolvedHolidayCelebration(
 	forced: HolidayCelebration,
 	debugBuild: Boolean,
 	birthday: Boolean = false
-) = when {
-	debugBuild && force -> forced
-	birthday -> HolidayCelebration.BIRTHDAY
-	!enabled -> HolidayCelebration.NONE
-	else -> holidayCelebrationAt(now)
+): ResolvedCelebration {
+	val overrideActive = debugBuild && force
+	val seasonal = when {
+		overrideActive -> forced
+		enabled -> holidayCelebrationAt(now)
+		else -> HolidayCelebration.NONE
+	}
+
+	val skyVisitor = if (birthday && !overrideActive) { HolidayCelebration.BIRTHDAY } else { seasonal }
+
+	return ResolvedCelebration(skyVisitor, seasonal == HolidayCelebration.CHRISTMAS)
 }
 
 /** A calendar or debug selection never changes the rendered scene's effective lighting phase. */

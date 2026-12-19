@@ -92,7 +92,9 @@ class HolidayCelebrationTest {
 		val outsideWindow = Instant.parse("2026-07-04T22:00:00Z")
 		for (holiday in HolidayCelebration.entries.filter { it != HolidayCelebration.NONE }) {
 			val forced = resolvedHolidayCelebration(outsideWindow, false, true, holiday, true)
-			assertEquals(HolidayCelebration.NONE, resolvedHolidayCelebration(outsideWindow, true, true, holiday, false))
+			assertEquals(HolidayCelebration.NONE, resolvedHolidayCelebration(outsideWindow, true, true, holiday, false).skyVisitor)
+			assertEquals(holiday == HolidayCelebration.CHRISTMAS, forced.christmasTreeEnabled)
+
 			for (phase in DayPhase.entries) {
 				val expected = if (phase == DayPhase.NIGHT) {
 					holiday
@@ -100,7 +102,7 @@ class HolidayCelebrationTest {
 					HolidayCelebration.NONE
 				}
 
-				val params = debugSceneParams(SCENE_PRESETS.first(), phase, holidayCelebration = forced)
+				val params = debugSceneParams(SCENE_PRESETS.first(), phase, holidayCelebration = forced.skyVisitor)
 				assertEquals(expected, params.holidayCelebration)
 			}
 		}
@@ -109,8 +111,8 @@ class HolidayCelebrationTest {
 	@Test
 	fun `release ignores persisted force and resumes actual calendar and preference`() {
 		val christmas = Instant.parse("2026-12-24T22:00:00Z")
-		assertEquals(HolidayCelebration.CHRISTMAS, resolvedHolidayCelebration(christmas, true, true, HolidayCelebration.HALLOWEEN, false))
-		assertEquals(HolidayCelebration.NONE, resolvedHolidayCelebration(christmas, false, true, HolidayCelebration.HALLOWEEN, false))
-		assertEquals(HolidayCelebration.CHRISTMAS, resolvedHolidayCelebration(christmas, true, false, HolidayCelebration.HALLOWEEN, true))
+		assertEquals(HolidayCelebration.CHRISTMAS, resolvedHolidayCelebration(christmas, true, true, HolidayCelebration.HALLOWEEN, false).skyVisitor)
+		assertEquals(HolidayCelebration.NONE, resolvedHolidayCelebration(christmas, false, true, HolidayCelebration.HALLOWEEN, false).skyVisitor)
+		assertEquals(HolidayCelebration.CHRISTMAS, resolvedHolidayCelebration(christmas, true, false, HolidayCelebration.HALLOWEEN, true).skyVisitor)
 	}
 }
