@@ -183,6 +183,14 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 		onGrassMovement = viewModel::setGrassMovementScale
 	)
 
+	Spacer(modifier = Modifier.height(24.dp))
+	ToggleSetting(
+		label = stringResource(R.string.label_ground_haze),
+		subtitle = stringResource(R.string.subtitle_ground_haze),
+		checked = settings.groundHazeEnabled,
+		onToggle = { onSave(settings.copy(groundHazeEnabled = it)) }
+	)
+
 	if (settings.backdropScene == BackdropScene.LONE_TREE) {
 		Spacer(modifier = Modifier.height(24.dp))
 		ToggleSetting(

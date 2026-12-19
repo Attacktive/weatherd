@@ -701,6 +701,27 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `ground haze opt-in follows scene state across modes without invalidating the backdrop`() = runTest {
+		persistedSettings.value = AppSettings(useDeviceLocation = true, groundHazeEnabled = true)
+		assertTrue(provider.paramsFor(1_000_000L).groundHazeEnabled)
+
+		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+
+		provider.refresh(1_000_000L)
+
+		for (mode in SceneMode.entries) {
+			persistedSettings.value = persistedSettings.value.copy(sceneMode = mode, sceneSimulatorEnabled = true, groundHazeEnabled = true)
+			val enabled = provider.paramsFor(1_000_030L)
+			persistedSettings.value = persistedSettings.value.copy(groundHazeEnabled = false)
+			val disabled = provider.paramsFor(1_000_030L)
+			assertTrue(mode.name, enabled.groundHazeEnabled)
+			assertFalse(mode.name, disabled.groundHazeEnabled)
+			assertEquals(backdropSignature(enabled), backdropSignature(disabled))
+		}
+	}
+
+	@Test
 	fun `sun opacity follows captured settings across scene modes without invalidating the backdrop`() = runTest {
 		val now = 1_000_000L
 		persistedSettings.value = AppSettings(useDeviceLocation = true, sunOpacity = 0.45f)

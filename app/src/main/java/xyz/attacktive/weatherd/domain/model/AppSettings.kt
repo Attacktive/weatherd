@@ -70,6 +70,7 @@ data class AppSettings(
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
+	val groundHazeEnabled: Boolean = false,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.AUTO,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,

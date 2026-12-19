@@ -94,6 +94,8 @@
 	<string name="grass_sparser">Sparser</string>
 	<string name="grass_denser">Denser</string>
 	<string name="subtitle_grass">Tall grass sways in the wind in front of any backdrop.</string>
+	<string name="label_ground_haze">Ground haze</string>
+	<string name="subtitle_ground_haze">Soft mist hugs the bottom of the scene at dawn and night.</string>
 	<string name="label_trees">Trees</string>
 	<string name="subtitle_trees">Show trees in the foreground</string>
 	<string name="subtitle_trees_treescape">Treescape includes its own trees.</string>

@@ -101,6 +101,27 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `ground haze peaks at dawn, softens at night, disappears in daylight, and attenuates with fog or humidity`() {
+		val dawn = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAWN, groundHazeEnabled = true)
+		val dawnPeak = groundHazeVisibility(dawn)
+		val night = groundHazeVisibility(dawn.copy(dayPhase = DayPhase.NIGHT))
+
+		assertEquals(1f, dawnPeak, 0.0001f)
+		assertTrue(night > 0f && night < dawnPeak)
+		assertEquals(0f, groundHazeVisibility(dawn.copy(groundHazeEnabled = false)), 0f)
+		assertEquals(0f, groundHazeVisibility(dawn.copy(dayPhase = DayPhase.DAY)), 0f)
+		assertEquals(0f, groundHazeVisibility(dawn.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.5f)), 0f)
+		assertEquals(night, groundHazeVisibility(dawn.copy(dayPhase = DayPhase.DUSK, celestialProgress = 1f)), 0.0001f)
+		assertEquals(night, groundHazeVisibility(dawn.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0f)), 0.0001f)
+		assertEquals(0f, groundHazeVisibility(dawn.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0.9f)), 0f)
+
+		val humid = groundHazeVisibility(dawn.copy(humidityHazeDensity = 0.25f))
+		assertTrue(humid > 0f && humid < dawnPeak)
+		assertEquals(0f, groundHazeVisibility(dawn.copy(fogDensity = 0.75f)), 0f)
+		assertEquals(0f, groundHazeVisibility(dawn.copy(fogDensity = 1f)), 0f)
+	}
+
+	@Test
 	fun `butterflies require fair daylight but not birds or visible sun`() {
 		val clear = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAY, butterfliesEnabled = true, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
 		assertTrue(showsButterflies(clear))

@@ -133,6 +133,7 @@ data class SceneParams(
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
+	val groundHazeEnabled: Boolean = false,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.SPRING,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -224,6 +225,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		grassHeightScale = 1f,
 		grassDensityScale = 1f,
 		grassMovementScale = 0.5f,
+		groundHazeEnabled = false,
 		treeStyle = TreeStyle.EVERGREEN,
 		treeSeason = TreeSeason.SPRING,
 		wallpaperDimmingStrength = 0f,
@@ -274,6 +276,28 @@ internal fun fireflyVisibility(params: SceneParams) = when {
 }
 
 private const val FIREFLY_MAX_WIND_FACTOR = 0.6f
+
+/** Soft mist hugging the ground: strongest at dawn, fainter at night, gone in daylight, and attenuated by real fog or humidity haze. */
+internal fun groundHazeVisibility(params: SceneParams): Float {
+	if (!params.groundHazeEnabled) {
+		return 0f
+	}
+
+	val progress = params.celestialProgress.coerceIn(0f, 1f)
+	val phaseStrength = when (params.dayPhase) {
+		DayPhase.DAY -> 0f
+		DayPhase.DAWN -> (GROUND_HAZE_NIGHT_SCALE + (1f - GROUND_HAZE_NIGHT_SCALE) * dawnSunriseStrength(progress)) * (1f - dawnDaylightStrength(progress))
+		DayPhase.DUSK -> GROUND_HAZE_NIGHT_SCALE * duskNightStrength(progress)
+		DayPhase.NIGHT -> GROUND_HAZE_NIGHT_SCALE
+	}
+
+	val fogAttenuation = (1f - effectiveFogDensity(params) / GROUND_HAZE_FOG_CUTOFF).coerceIn(0f, 1f)
+
+	return phaseStrength * fogAttenuation
+}
+
+private const val GROUND_HAZE_NIGHT_SCALE = 0.32f
+private const val GROUND_HAZE_FOG_CUTOFF = 0.75f
 
 /** Birds retain their existing fair-weather daylight gate independently of the chosen appearance interval. */
 internal fun showsBirds(params: SceneParams) = params.birdFlockSize != BirdFlockSize.OFF &&
@@ -353,6 +377,7 @@ fun sceneParamsFor(
 	grassHeightScale: Float = 1f,
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
+	groundHazeEnabled: Boolean = false,
 	treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	treeSeason: TreeSeason = TreeSeason.SPRING,
 	labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -444,6 +469,7 @@ fun sceneParamsFor(
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
+		groundHazeEnabled = groundHazeEnabled,
 		treeStyle = treeStyle,
 		treeSeason = treeSeason,
 		labelVerticalPosition = labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive),

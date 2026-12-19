@@ -242,6 +242,7 @@ private data class StoredSnapshot(
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
+	val groundHazeEnabled: Boolean = false,
 	val treeStyle: String = TreeStyle.EVERGREEN.name,
 	val treeSeason: String = TreeSeason.SPRING.name,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -297,6 +298,7 @@ private data class StoredSnapshot(
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
+		groundHazeEnabled = groundHazeEnabled,
 		treeStyle = enumValue(treeStyle, TreeStyle.entries),
 		treeSeason = enumValue(treeSeason, TreeSeason.entries),
 		labelVerticalPosition = labelVerticalPosition,
@@ -359,6 +361,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 	grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
+	groundHazeEnabled = groundHazeEnabled,
 	treeStyle = treeStyle.name,
 	treeSeason = treeSeason.name,
 	labelVerticalPosition = labelVerticalPosition,
@@ -406,7 +409,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 38
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 39
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

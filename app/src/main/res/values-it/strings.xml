@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Più rada</string>
 	<string name="grass_denser">Più fitta</string>
 	<string name="subtitle_grass">L\'erba alta ondeggia al vento in primo piano con qualsiasi sfondo.</string>
+	<string name="label_ground_haze">Foschia bassa</string>
+	<string name="subtitle_ground_haze">Una leggera foschia avvolge la parte bassa della scena all\'alba e di notte.</string>
 	<string name="label_trees">Alberi</string>
 	<string name="subtitle_trees">Mostra alberi in primo piano</string>
 	<string name="subtitle_trees_treescape">Il paesaggio alberato include i propri alberi.</string>

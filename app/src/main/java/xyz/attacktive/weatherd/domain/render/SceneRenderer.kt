@@ -93,6 +93,7 @@ class SceneRenderer private constructor(
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
 	private val foregroundTrees = ForegroundTreeLayer(resources)
+	private val groundHaze = GroundHazeLayer()
 	private var grass: GrassLayer? = null
 	private val distantAircraft = DistantAircraftLayer()
 	private val seasonalCelebration by lazy(LazyThreadSafetyMode.NONE) { SeasonalCelebrationLayer() }
@@ -874,6 +875,7 @@ class SceneRenderer private constructor(
 
 	private fun drawForegroundVegetation(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
 		foregroundTrees.draw(canvas, width, height, params, timeSeconds)
+		groundHaze.draw(canvas, width, height, params, timeSeconds)
 		if (params.grassEnabled) {
 			val layer = grass ?: GrassLayer().also { grass = it }
 			layer.draw(canvas, width, height, params, timeSeconds)

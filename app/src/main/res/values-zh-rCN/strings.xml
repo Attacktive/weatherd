@@ -71,6 +71,8 @@
 	<string name="grass_sparser">更稀疏</string>
 	<string name="grass_denser">更茂密</string>
 	<string name="subtitle_grass">无论选择哪种背景，前景的高草都会随风摇曳。</string>
+	<string name="label_ground_haze">地面薄雾</string>
+	<string name="subtitle_ground_haze">黎明和夜晚时，画面底部会笼罩一层柔和的薄雾。</string>
 	<string name="label_trees">树木</string>
 	<string name="subtitle_trees">在前景中显示树木</string>
 	<string name="subtitle_trees_treescape">树木风景自带树木。</string>

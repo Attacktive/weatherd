@@ -94,6 +94,8 @@
 	<string name="grass_sparser">Реже</string>
 	<string name="grass_denser">Гуще</string>
 	<string name="subtitle_grass">Высокая трава колышется на ветру перед любым фоном.</string>
+	<string name="label_ground_haze">Приземная дымка</string>
+	<string name="subtitle_ground_haze">На рассвете и ночью по нижней части сцены стелется мягкая дымка.</string>
 	<string name="label_trees">Деревья</string>
 	<string name="subtitle_trees">Показывать деревья на переднем плане</string>
 	<string name="subtitle_trees_treescape">Сцена «Лесной пейзаж» уже включает собственные деревья.</string>

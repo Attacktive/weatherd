@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Daha seyrek</string>
 	<string name="grass_denser">Daha sık</string>
 	<string name="subtitle_grass">Her arka planın önünde uzun çimenler rüzgârda sallanır.</string>
+	<string name="label_ground_haze">Alçak sis</string>
+	<string name="subtitle_ground_haze">Şafakta ve gece sahnenin alt kısmını hafif bir sis kaplar.</string>
 	<string name="label_trees">Ağaçlar</string>
 	<string name="subtitle_trees">Ön planda ağaçları göster</string>
 	<string name="subtitle_trees_treescape">Ağaçlı manzara kendi ağaçlarını içerir.</string>

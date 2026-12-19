@@ -96,6 +96,7 @@ sealed interface SettingsMutation {
 	data class GrassHeight(val value: Float) : SettingsMutation
 	data class GrassDensity(val value: Float) : SettingsMutation
 	data class GrassMovement(val value: Float) : SettingsMutation
+	data class GroundHazeEnabled(val enabled: Boolean) : SettingsMutation
 	data class TreeStyle(val value: xyz.attacktive.weatherd.domain.model.TreeStyle) : SettingsMutation
 	data class TreeSeason(val value: xyz.attacktive.weatherd.domain.model.TreeSeason) : SettingsMutation
 	data class WindIntensity(val value: Float) : SettingsMutation
@@ -210,6 +211,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.contrailStyle, updated.contrailStyle, SettingsMutation::ContrailStyleSelection)
 		addIfChanged(previous.butterfliesEnabled, updated.butterfliesEnabled, SettingsMutation::ButterfliesEnabled)
 		addIfChanged(previous.firefliesEnabled, updated.firefliesEnabled, SettingsMutation::FirefliesEnabled)
+		addIfChanged(previous.groundHazeEnabled, updated.groundHazeEnabled, SettingsMutation::GroundHazeEnabled)
 		addIfChanged(previous.countrysideSmokeEnabled, updated.countrysideSmokeEnabled, SettingsMutation::CountrysideSmokeEnabled)
 		addIfChanged(previous.woodenSwingEnabled, updated.woodenSwingEnabled, SettingsMutation::WoodenSwingEnabled)
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
@@ -300,6 +302,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.GrassHeight -> settings.copy(grassHeightScale = normalizeGrassHeightScale(value))
 	is SettingsMutation.GrassDensity -> settings.copy(grassDensityScale = normalizeGrassDensityScale(value))
 	is SettingsMutation.GrassMovement -> settings.copy(grassMovementScale = normalizeGrassMovementScale(value))
+	is SettingsMutation.GroundHazeEnabled -> settings.copy(groundHazeEnabled = enabled)
 	is SettingsMutation.TreeStyle -> settings.copy(treeStyle = value)
 	is SettingsMutation.TreeSeason -> settings.copy(treeSeason = value)
 	is SettingsMutation.WindIntensity -> settings.copy(windIntensityScale = value)
@@ -442,6 +445,7 @@ class SettingsRepository internal constructor(
 		val CONTRAIL_STYLE = stringPreferencesKey("contrail_style")
 		val BUTTERFLIES_ENABLED = booleanPreferencesKey("butterflies_enabled")
 		val FIREFLIES_ENABLED = booleanPreferencesKey("fireflies_enabled")
+		val GROUND_HAZE_ENABLED = booleanPreferencesKey("ground_haze_enabled")
 		val COUNTRYSIDE_SMOKE_ENABLED = booleanPreferencesKey("countryside_smoke_enabled")
 		val WOODEN_SWING_ENABLED = booleanPreferencesKey("wooden_swing_enabled")
 		val BIRD_FLOCK_SIZE = stringPreferencesKey("bird_flock_size")
@@ -540,6 +544,7 @@ class SettingsRepository internal constructor(
 			contrailStyle = enumOrDefault(preferences[Keys.CONTRAIL_STYLE], ContrailStyle.entries, defaults.contrailStyle),
 			butterfliesEnabled = preferences[Keys.BUTTERFLIES_ENABLED] ?: defaults.butterfliesEnabled,
 			firefliesEnabled = preferences[Keys.FIREFLIES_ENABLED] ?: defaults.firefliesEnabled,
+			groundHazeEnabled = preferences[Keys.GROUND_HAZE_ENABLED] ?: defaults.groundHazeEnabled,
 			countrysideSmokeEnabled = preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] ?: defaults.countrysideSmokeEnabled,
 			woodenSwingEnabled = preferences[Keys.WOODEN_SWING_ENABLED] ?: defaults.woodenSwingEnabled,
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
@@ -664,6 +669,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.CONTRAIL_STYLE] = settings.contrailStyle.name
 			preferences[Keys.BUTTERFLIES_ENABLED] = settings.butterfliesEnabled
 			preferences[Keys.FIREFLIES_ENABLED] = settings.firefliesEnabled
+			preferences[Keys.GROUND_HAZE_ENABLED] = settings.groundHazeEnabled
 			preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] = settings.countrysideSmokeEnabled
 			preferences[Keys.WOODEN_SWING_ENABLED] = settings.woodenSwingEnabled
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
@@ -753,6 +759,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.ContrailStyleSelection -> this[Keys.CONTRAIL_STYLE] = mutation.value.name
 			is SettingsMutation.ButterfliesEnabled -> this[Keys.BUTTERFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.FirefliesEnabled -> this[Keys.FIREFLIES_ENABLED] = mutation.enabled
+			is SettingsMutation.GroundHazeEnabled -> this[Keys.GROUND_HAZE_ENABLED] = mutation.enabled
 			is SettingsMutation.CountrysideSmokeEnabled -> this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = mutation.enabled
 			is SettingsMutation.WoodenSwingEnabled -> this[Keys.WOODEN_SWING_ENABLED] = mutation.enabled
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
@@ -919,6 +926,7 @@ class SettingsRepository internal constructor(
 		this[Keys.CONTRAIL_STYLE] = snapshot.contrailStyle.name
 		this[Keys.BUTTERFLIES_ENABLED] = snapshot.butterfliesEnabled
 		this[Keys.FIREFLIES_ENABLED] = snapshot.firefliesEnabled
+		this[Keys.GROUND_HAZE_ENABLED] = snapshot.groundHazeEnabled
 		this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = snapshot.countrysideSmokeEnabled
 		this[Keys.WOODEN_SWING_ENABLED] = snapshot.woodenSwingEnabled
 		this[Keys.BIRD_FLOCK_SIZE] = snapshot.birdFlockSize.name

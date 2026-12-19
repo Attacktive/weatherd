@@ -71,6 +71,8 @@
 	<string name="grass_sparser">まばらに</string>
 	<string name="grass_denser">密に</string>
 	<string name="subtitle_grass">どの背景でも、手前で背の高い草が風に揺れます。</string>
+	<string name="label_ground_haze">地霧</string>
+	<string name="subtitle_ground_haze">夜明けや夜に、画面の下部へ柔らかな霧が漂います。</string>
 	<string name="label_trees">樹木</string>
 	<string name="subtitle_trees">前景に樹木を表示します</string>
 	<string name="subtitle_trees_treescape">木々の風景には独自の木が含まれています。</string>

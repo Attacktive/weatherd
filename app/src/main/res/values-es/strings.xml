@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Menos densa</string>
 	<string name="grass_denser">Más densa</string>
 	<string name="subtitle_grass">La hierba alta se mece con el viento delante de cualquier fondo.</string>
+	<string name="label_ground_haze">Bruma baja</string>
+	<string name="subtitle_ground_haze">Una neblina suave cubre la parte inferior de la escena al amanecer y por la noche.</string>
 	<string name="label_trees">Árboles</string>
 	<string name="subtitle_trees">Mostrar árboles en primer plano</string>
 	<string name="subtitle_trees_treescape">El paisaje arbolado incluye sus propios árboles.</string>

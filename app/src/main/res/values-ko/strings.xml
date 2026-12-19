@@ -71,6 +71,8 @@
 	<string name="grass_sparser">성기게</string>
 	<string name="grass_denser">빽빽하게</string>
 	<string name="subtitle_grass">어떤 배경을 선택해도 앞쪽에 키 큰 풀이 바람에 흔들립니다.</string>
+	<string name="label_ground_haze">지면 안개</string>
+	<string name="subtitle_ground_haze">새벽과 밤에 화면 아래쪽으로 옅은 안개가 깔립니다.</string>
 	<string name="label_trees">나무</string>
 	<string name="subtitle_trees">전경에 나무를 표시합니다</string>
 	<string name="subtitle_trees_treescape">나무 풍경에는 자체 나무가 포함되어 있습니다.</string>
