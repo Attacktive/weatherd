@@ -1,0 +1,27 @@
+name: 'Native issue status receipt'
+run-name: >-
+  status:${{ github.event.issue.number }}:${{ github.event.changes.status.from.id || 0 }}:${{ github.event.status.id }}:${{ github.event.sender.id }}
+on:
+  issues:
+    types: ['status_changed']
+permissions: {}
+jobs:
+  validate:
+    if: ${{ github.event.issue.state == 'open' && !github.event.changes.state && !github.event.changes.state_reason }}
+    runs-on: 'ubuntu-latest'
+    timeout-minutes: 2
+    steps:
+      - name: 'Validate the native status transition'
+        shell: 'bash'
+        run: |
+          jq -e '
+            def positive_id: type == "number" and . > 0 and . == floor;
+            .action == "status_changed"
+            and (.issue.number | positive_id)
+            and (.sender.id | positive_id)
+            and (.changes.status | has("from"))
+            and (.changes.status.from == null or (.changes.status.from.id | positive_id))
+            and (.status.id | positive_id)
+            and .changes.status.from.id != .status.id
+            and (.changes | has("state") or has("state_reason") | not)
+          ' "$GITHUB_EVENT_PATH" > /dev/null
