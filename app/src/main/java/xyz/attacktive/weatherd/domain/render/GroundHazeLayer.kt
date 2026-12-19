@@ -45,6 +45,8 @@ internal class GroundHazeLayer {
 	)
 
 	private var cachedTint = 0
+	private var lastSeconds = Float.NaN
+	private var driftPhase = 0f
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, seconds: Float) {
 		val visibility = groundHazeVisibility(params)
@@ -65,8 +67,18 @@ internal class GroundHazeLayer {
 		canvas.restore()
 
 		val driftSpeed = BASE_DRIFT_SPEED + WIND_DRIFT_SPEED * params.windFactor.coerceIn(0f, 1f) * params.windScale.coerceIn(0f, 2f)
+		driftPhase = if (lastSeconds.isNaN() || seconds < lastSeconds) {
+			seconds * driftSpeed
+		} else {
+			driftPhase + (seconds - lastSeconds) * driftSpeed
+		}
+
+		lastSeconds = seconds
+
 		for (wisp in wisps) {
-			val xFraction = (wisp.offset + seconds * driftSpeed * wisp.speedScale).mod(WRAP_SPAN) - WRAP_MARGIN
+			val margin = wisp.radiusX
+			val span = 1f + margin * 2f
+			val xFraction = (wisp.offset * span + driftPhase * wisp.speedScale).mod(span) - margin
 			val breath = 0.88f + 0.12f * sin(seconds * BREATH_SPEED + wisp.phase)
 			val y = top + bandHeight * (wisp.verticalFraction + 0.03f * sin(seconds * SWAY_SPEED + wisp.phase * 1.3f))
 			val rx = width * wisp.radiusX
@@ -126,8 +138,6 @@ internal class GroundHazeLayer {
 		const val WISP_MAX_ALPHA = 0.26f
 		const val BASE_DRIFT_SPEED = 0.004f
 		const val WIND_DRIFT_SPEED = 0.012f
-		const val WRAP_MARGIN = 0.35f
-		const val WRAP_SPAN = 1f + WRAP_MARGIN * 2f
 		const val BREATH_SPEED = (PI * 2.0 / 18.0).toFloat()
 		const val SWAY_SPEED = (PI * 2.0 / 24.0).toFloat()
 		const val NIGHT_TINT_FLOOR = 0.35f

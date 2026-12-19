@@ -71,12 +71,86 @@ class GroundHazeRenderingTest {
 
 	@Test
 	fun grassDrawsInFrontOfGroundHaze() {
-		val hazeOnly = render(clearDawn.copy(groundHazeEnabled = true), 8f)
-		val hazeWithGrass = render(clearDawn.copy(groundHazeEnabled = true, grassEnabled = true), 8f)
-		assertFalse(hazeWithGrass.sameAs(hazeOnly))
+		val photo = createBitmap(32, 32).apply { eraseColor(0xff112233.toInt()) }
+		renderer.backgroundPhoto = photo
+		val base = clearDawn.copy(backdropScene = BackdropScene.PHOTO, grassMovementScale = 0f, grassDensityScale = 1.8f, grassHeightScale = 1.3f)
+		val bare = render(base, 8f)
+		val hazeOnly = render(base.copy(groundHazeEnabled = true), 8f)
+		val grassOnly = render(base.copy(grassEnabled = true), 8f)
+		val hazeWithGrass = render(base.copy(groundHazeEnabled = true, grassEnabled = true), 8f)
+		renderer.backgroundPhoto = null
+		photo.recycle()
 
+		var unchangedGrassOverHazePixels = 0
+		var visibleHazeGapPixels = 0
+		for (y in (bare.height * 0.72f).toInt() until bare.height) {
+			for (x in 0 until bare.width) {
+				val barePixel = bare.getPixel(x, y)
+				val hazePixel = hazeOnly.getPixel(x, y)
+				val grassPixel = grassOnly.getPixel(x, y)
+				val combinedPixel = hazeWithGrass.getPixel(x, y)
+				if (hazePixel != barePixel) {
+					if (grassPixel != barePixel && combinedPixel == grassPixel) {
+						unchangedGrassOverHazePixels++
+					} else if (grassPixel == barePixel && combinedPixel == hazePixel) {
+						visibleHazeGapPixels++
+					}
+				}
+			}
+		}
+
+		bare.recycle()
 		hazeOnly.recycle()
+		grassOnly.recycle()
 		hazeWithGrass.recycle()
+
+		assertTrue("Expected opaque grass pixels to occlude ground haze (matched=$unchangedGrassOverHazePixels)", unchangedGrassOverHazePixels > 500)
+		assertTrue("Expected ground haze to remain visible in gaps behind grass (gaps=$visibleHazeGapPixels)", visibleHazeGapPixels > 500)
+	}
+
+	@Test
+	fun changingWindSpeedAdvancesDriftContinuouslyWithoutTeleporting() {
+		val photo = createBitmap(32, 32).apply { eraseColor(0xff112233.toInt()) }
+		renderer.backgroundPhoto = photo
+		val calm = clearDawn.copy(backdropScene = BackdropScene.PHOTO, groundHazeEnabled = true, windFactor = 0f)
+		val windy = calm.copy(windFactor = 1f)
+		val before = render(calm, 60f)
+		val afterSmallStep = render(windy, 60.016f)
+		val freshWindy = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources).also {
+			it.backgroundPhoto = photo
+		}
+
+		val teleported = createBitmap(320, 480).also { bitmap ->
+			freshWindy.render(Canvas(bitmap), bitmap.width, bitmap.height, windy, 60.016f)
+		}
+
+		renderer.backgroundPhoto = null
+		freshWindy.backgroundPhoto = null
+		photo.recycle()
+
+		val continuousDiff = totalRgbDiff(before, afterSmallStep)
+		val jumpDiff = totalRgbDiff(before, teleported)
+
+		before.recycle()
+		afterSmallStep.recycle()
+		teleported.recycle()
+
+		assertTrue("Expected continuous wind change ($continuousDiff) to move far less than a fresh teleport ($jumpDiff)", continuousDiff * 5L < jumpDiff)
+	}
+
+	private fun totalRgbDiff(first: Bitmap, second: Bitmap): Long {
+		var total = 0L
+		for (y in 0 until first.height) {
+			for (x in 0 until first.width) {
+				val a = first.getPixel(x, y)
+				val b = second.getPixel(x, y)
+				if (a != b) {
+					total += abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b))
+				}
+			}
+		}
+
+		return total
 	}
 
 	private fun hazeDelta(base: SceneParams): HazeDelta {
