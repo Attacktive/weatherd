@@ -111,6 +111,7 @@ class SceneRenderer private constructor(
 	private val birdPath = Path()
 	private val birdFrame = BirdFlockFrame()
 	private val butterflies = ButterflyLayer()
+	private val fireflies = FireflyLayer()
 	private val sunCloudUpperSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudLowerSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudEdgeEnergy = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
@@ -477,6 +478,8 @@ class SceneRenderer private constructor(
 		}
 
 		drawForegroundVegetation(canvas, w, h, params, timeSeconds)
+
+		fireflies.draw(canvas, w, h, params, timeSeconds)
 
 		if (showsButterflies(params)) {
 			butterflies.draw(canvas, w, h, timeSeconds)

@@ -9,4 +9,6 @@
 	<string name="hint_contrail_style">Oculta os aviões e as suas luzes. Ao entardecer, os rastos recentes brilham mais. À noite, não há sobrevoos visíveis.</string>
 	<string name="label_butterflies">Borboletas</string>
 	<string name="subtitle_butterflies">Pequenas borboletas esvoaçam durante o dia quando está bom tempo</string>
+	<string name="label_fireflies">Pirilampos</string>
+	<string name="subtitle_fireflies">Os pirilampos brilham nas noites calmas de primavera e verão</string>
 </resources>

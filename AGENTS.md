@@ -98,7 +98,7 @@ Keep category summaries to one or two high-signal settings facts, localized cons
 Category regrouping must not change stored setting keys, defaults, reset scope, preset membership, simulator behavior, or the shared scene-provider path.
 Weather/Wallpaper internals stay in place unless an actual setting move requires touching them; MET Norway attribution belongs with Weather.
 
-Appearance categories are Scenery & photos (backdrops, conditional photo slots, Trees/shape/season, countryside smoke), Sky (palette, brightness/night brightness, saturation, aircraft, birds/interval, butterflies, seasonal celebrations), Clouds (size/count/opacity/contrast), Sun & moon (visibility, styles, sunbeams, sizes, Sun horizontal position, sun color, optical effects), Weather effects (precipitation, glass droplets, frost on glass, wind), On-screen text (visibility/position/unit), Readability (dimming/status-bar shade), and Presets (save/apply/rename/replace/delete).
+Appearance categories are Scenery & photos (backdrops, conditional photo slots, Trees/shape/season, countryside smoke), Sky (palette, brightness/night brightness, saturation, aircraft, birds/interval, butterflies, fireflies, seasonal celebrations), Clouds (size/count/opacity/contrast), Sun & moon (visibility, styles, sunbeams, sizes, Sun horizontal position, sun color, optical effects), Weather effects (precipitation, glass droplets, frost on glass, wind), On-screen text (visibility/position/unit), Readability (dimming/status-bar shade), and Presets (save/apply/rename/replace/delete).
 Weather owns location, providers, and refresh; Wallpaper owns motion/performance; Advanced owns the simulator.
 
 ### System Appearance and Display Compatibility
@@ -111,6 +111,7 @@ Preserve independent resets and missing-field defaults: Classic sun, Through clo
 Tree shape, tree season, bird interval, and Sun horizontal position remain selected when their parent toggles hide those controls. Tree season choices are Auto, Spring, Summer, Autumn, and Winter: Spring preserves the existing tree textures; Auto resolves to the UTC meteorological season in the selected location's hemisphere, falling back to Spring if location is unknown, invalid, or within 15 degrees of the equator. DataStore migration must pin the clean-install Auto or legacy Spring default before any other store writer, including saving a first preset. Only concrete seasons reach the renderer; date/location changes must prewarm the resolved texture without network requests or frame-loop decoding.
 Treescape and Lone tree own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
 Preserve hidden selections and use these preset defaults for missing fields:
+- v38 Fireflies (off) glow at night in Spring and Summer in calm dry weather on every backdrop.
 - v37 Grass movement (0–100%, reset 50%) scales only grass sway; 0% stops it.
 - v36 Wooden swing (Lone tree only, off) retains the original crown and shadow when off.
 - v35 Sun vertical offset (−30% to +70% of scene height, reset 0%) follows size clearance in both paths, never Moon or Edge rays.

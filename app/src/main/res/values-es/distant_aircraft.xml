@@ -9,4 +9,6 @@
 	<string name="hint_contrail_style">Oculta los aviones y sus luces. Al atardecer, las estelas recientes brillan más. De noche no se muestran sobrevuelos.</string>
 	<string name="label_butterflies">Mariposas</string>
 	<string name="subtitle_butterflies">Pequeñas mariposas revolotean de día cuando hace buen tiempo</string>
+	<string name="label_fireflies">Luciérnagas</string>
+	<string name="subtitle_fireflies">Las luciérnagas brillan en las noches tranquilas de primavera y verano</string>
 </resources>

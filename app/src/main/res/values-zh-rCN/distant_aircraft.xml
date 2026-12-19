@@ -9,4 +9,6 @@
 	<string name="hint_contrail_style">隐藏飞机和灯光。黄昏时刚形成的尾迹更明亮，夜间不显示飞机或尾迹。</string>
 	<string name="label_butterflies">蝴蝶</string>
 	<string name="subtitle_butterflies">白天天气晴好时，小蝴蝶会翩翩飞过</string>
+	<string name="label_fireflies">萤火虫</string>
+	<string name="subtitle_fireflies">春夏无风的夜晚，萤火虫会闪闪发光</string>
 </resources>

@@ -99,7 +99,7 @@ private fun applyMountainAlpenglow(matrix: FloatArray, strength: Float) {
 	}
 }
 
-private fun sceneryNightStrength(params: SceneParams) = when (params.dayPhase) {
+internal fun sceneryNightStrength(params: SceneParams) = when (params.dayPhase) {
 	DayPhase.DAY -> 0f
 	DayPhase.DAWN -> 1f - dawnSunriseStrength(params.celestialProgress)
 	DayPhase.DUSK -> duskNightStrength(params.celestialProgress)

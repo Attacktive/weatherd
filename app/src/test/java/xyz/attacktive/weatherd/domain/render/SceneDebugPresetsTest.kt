@@ -69,6 +69,38 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `fireflies glow only through the night in spring and summer`() {
+		val night = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.NIGHT, firefliesEnabled = true, treeSeason = TreeSeason.SUMMER)
+		assertEquals(1f, fireflyVisibility(night), 0f)
+		assertEquals(1f, fireflyVisibility(night.copy(treeSeason = TreeSeason.SPRING)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(treeSeason = TreeSeason.AUTUMN)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(treeSeason = TreeSeason.WINTER)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(firefliesEnabled = false)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(dayPhase = DayPhase.DAY)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.5f)), 0f)
+		assertEquals(1f, fireflyVisibility(night.copy(dayPhase = DayPhase.DUSK, celestialProgress = 1f)), 0f)
+		assertEquals(1f, fireflyVisibility(night.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0f)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0.6f)), 0f)
+		val easing = fireflyVisibility(night.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.85f))
+		assertTrue(easing > 0f && easing < 1f)
+	}
+
+	@Test
+	fun `fireflies hide in rain, snow, fog, thunder, and strong wind but ignore cloud cover`() {
+		val night = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.NIGHT, firefliesEnabled = true, treeSeason = TreeSeason.SUMMER)
+		assertEquals(0f, fireflyVisibility(night.copy(fogDensity = 0.3f)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(thunder = true)), 0f)
+		assertEquals(0f, fireflyVisibility(night.copy(windFactor = 0.6f)), 0f)
+		assertEquals(1f, fireflyVisibility(night.copy(windFactor = 0.5f)), 0f)
+		assertEquals(1f, fireflyVisibility(night.copy(cloudiness = 1f, cloudLayers = null)), 0f)
+
+		for (condition in listOf("RAIN", "SNOW")) {
+			val weather = debugSceneParams(SCENE_PRESETS.first { it.name == condition }, DayPhase.NIGHT)
+			assertEquals(condition, 0f, fireflyVisibility(night.copy(precipitation = weather.precipitation)), 0f)
+		}
+	}
+
+	@Test
 	fun `butterflies require fair daylight but not birds or visible sun`() {
 		val clear = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAY, butterfliesEnabled = true, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
 		assertTrue(showsButterflies(clear))

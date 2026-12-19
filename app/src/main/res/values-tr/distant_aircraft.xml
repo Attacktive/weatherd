@@ -9,4 +9,6 @@
 	<string name="hint_contrail_style">Uçakları ve ışıklarını gizler. Akşam alacakaranlığında yeni oluşan izler daha parlak görünür. Gece hiçbir uçuş görünmez.</string>
 	<string name="label_butterflies">Kelebekler</string>
 	<string name="subtitle_butterflies">Gündüzleri güzel havalarda küçük kelebekler uçuşur</string>
+	<string name="label_fireflies">Ateş böcekleri</string>
+	<string name="subtitle_fireflies">İlkbahar ve yazın sakin gecelerinde ateş böcekleri parıldar</string>
 </resources>

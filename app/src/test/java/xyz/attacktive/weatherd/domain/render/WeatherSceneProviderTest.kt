@@ -680,6 +680,27 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `firefly opt-in follows scene state across modes without refreshing`() = runTest {
+		persistedSettings.value = AppSettings(useDeviceLocation = true, firefliesEnabled = true)
+		assertTrue(provider.paramsFor(1_000_000L).firefliesEnabled)
+
+		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+
+		provider.refresh(1_000_000L)
+
+		for (mode in SceneMode.entries) {
+			persistedSettings.value = persistedSettings.value.copy(sceneMode = mode, sceneSimulatorEnabled = true, firefliesEnabled = true)
+			val enabled = provider.paramsFor(1_000_030L)
+			persistedSettings.value = persistedSettings.value.copy(firefliesEnabled = false)
+			val disabled = provider.paramsFor(1_000_030L)
+			assertTrue(mode.name, enabled.firefliesEnabled)
+			assertFalse(mode.name, disabled.firefliesEnabled)
+			assertEquals(backdropSignature(enabled), backdropSignature(disabled))
+		}
+	}
+
+	@Test
 	fun `sun opacity follows captured settings across scene modes without invalidating the backdrop`() = runTest {
 		val now = 1_000_000L
 		persistedSettings.value = AppSettings(useDeviceLocation = true, sunOpacity = 0.45f)

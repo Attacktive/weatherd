@@ -765,18 +765,32 @@ class SettingsNavigationTest {
 
 		waitUntil("$labelText slider") {
 			val root = automation.rootInActiveWindow
-			val label = findNode(root) { it.isVisibleToUser && matchesText(it, labelText) }
+			val label = findNode(root) { matchesText(it, labelText) }
 
 			val labelBounds = Rect()
 			label?.getBoundsInScreen(labelBounds)
-			val sliderVisible = label != null && findNode(root) {
-				val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+			val slider = if (label == null) {
+				null
+			} else {
+				findNode(root) {
+					val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
 
-				it.isVisibleToUser && it.rangeInfo != null && bounds.top >= labelBounds.bottom && it.actionList.any { action -> action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
-			} != null
+					it.rangeInfo != null && bounds.top >= labelBounds.bottom && it.actionList.any { action -> action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
+				}
+			}
 
+			val sliderVisible = label?.isVisibleToUser == true && slider?.isVisibleToUser == true
 			if (!sliderVisible) {
-				verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+				val target = if (label?.isVisibleToUser == true) {
+					slider
+				} else {
+					label
+				}
+
+				val shown = target?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id) == true
+				if (!shown) {
+					verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+				}
 			}
 
 			sliderVisible

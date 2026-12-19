@@ -221,6 +221,15 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 		checked = settings.butterfliesEnabled,
 		onToggle = { onSave(settings.copy(butterfliesEnabled = it)) }
 	)
+
+	Spacer(modifier = Modifier.height(16.dp))
+
+	ToggleSetting(
+		label = stringResource(R.string.label_fireflies),
+		subtitle = stringResource(R.string.subtitle_fireflies),
+		checked = settings.firefliesEnabled,
+		onToggle = { onSave(settings.copy(firefliesEnabled = it)) }
+	)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1098,7 +1107,7 @@ internal fun VegetationSection(
 		}
 	}
 
-	AnimatedVisibility(visible = settings.treesEnabled || ownsTrees || settings.grassEnabled) {
+	AnimatedVisibility(visible = settings.treesEnabled || ownsTrees || settings.grassEnabled || settings.firefliesEnabled) {
 		Column {
 			Spacer(modifier = Modifier.height(24.dp))
 			SeasonPicker(settings = settings, defaults = defaults, onSave = onSave)

@@ -348,6 +348,29 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `opted in fireflies survive reopening and an older preset switches them off`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertFalse(initial.firefliesEnabled)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(firefliesEnabled = true)))
+		val reopened = SettingsRepository(store).settings.first()
+		assertTrue(reopened.firefliesEnabled)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Glowing", reopened.toAppearancePresetSnapshot()).isSuccess)
+		assertTrue((presets.state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot.firefliesEnabled)
+
+		val raw = store.data.first()[key]!!
+		store.edit { it[key] = raw.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":37").replace("\"firefliesEnabled\":true,", "") }
+		val old = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(old.snapshot)
+		assertFalse(SettingsRepository(store).settings.first().firefliesEnabled)
+	}
+
+	@Test
 	fun `create rename replace delete and reopen preserve stable identity`() = runTest {
 		val dataStore = dataStore()
 		val repository = AppearancePresetRepository(dataStore)

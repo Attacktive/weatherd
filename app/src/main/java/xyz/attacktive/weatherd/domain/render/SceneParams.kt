@@ -122,6 +122,7 @@ data class SceneParams(
 	val distantAircraftEnabled: Boolean = true,
 	val contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	val butterfliesEnabled: Boolean = false,
+	val firefliesEnabled: Boolean = false,
 	val countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	val woodenSwingEnabled: Boolean = false,
 	val glassDropletsEnabled: Boolean = false,
@@ -212,6 +213,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		distantAircraftEnabled = true,
 		contrailStyle = ContrailStyle.CLASSIC,
 		butterfliesEnabled = false,
+		firefliesEnabled = false,
 		countrysideSmokeSlotStartEpochSeconds = null,
 		woodenSwingEnabled = false,
 		glassDropletsEnabled = false,
@@ -262,6 +264,16 @@ internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftE
 internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.dayPhase != DayPhase.NIGHT && dryFlyingWeather(params) && observedOpaqueCloudiness(params) < 0.55f
 
 private fun dryFlyingWeather(params: SceneParams) = params.precipitation == null && params.fogDensity <= 0f && !params.thunder
+
+/** Fireflies are a calm spring/summer night detail; cloud cover does not hide them. */
+internal fun fireflyVisibility(params: SceneParams) = when {
+	!params.firefliesEnabled -> 0f
+	params.treeSeason != TreeSeason.SPRING && params.treeSeason != TreeSeason.SUMMER -> 0f
+	!dryFlyingWeather(params) || params.windFactor >= FIREFLY_MAX_WIND_FACTOR -> 0f
+	else -> sceneryNightStrength(params).coerceIn(0f, 1f)
+}
+
+private const val FIREFLY_MAX_WIND_FACTOR = 0.6f
 
 /** Birds retain their existing fair-weather daylight gate independently of the chosen appearance interval. */
 internal fun showsBirds(params: SceneParams) = params.birdFlockSize != BirdFlockSize.OFF &&
@@ -331,6 +343,7 @@ fun sceneParamsFor(
 	distantAircraftEnabled: Boolean = true,
 	contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	butterfliesEnabled: Boolean = false,
+	firefliesEnabled: Boolean = false,
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	woodenSwingEnabled: Boolean = false,
 	glassDropletsEnabled: Boolean = false,
@@ -420,6 +433,7 @@ fun sceneParamsFor(
 		distantAircraftEnabled = distantAircraftEnabled,
 		contrailStyle = contrailStyle,
 		butterfliesEnabled = butterfliesEnabled,
+		firefliesEnabled = firefliesEnabled,
 		countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 		woodenSwingEnabled = woodenSwingEnabled,
 		glassDropletsEnabled = glassDropletsEnabled,

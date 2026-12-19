@@ -9,4 +9,6 @@
 	<string name="hint_contrail_style">Flugzeuge und ihre Lichter bleiben unsichtbar. In der Abenddämmerung leuchten frische Kondensstreifen heller. Nachts sind keine Überflüge zu sehen.</string>
 	<string name="label_butterflies">Schmetterlinge</string>
 	<string name="subtitle_butterflies">Bei schönem Wetter flattern tagsüber kleine Schmetterlinge vorbei</string>
+	<string name="label_fireflies">Glühwürmchen</string>
+	<string name="subtitle_fireflies">Glühwürmchen leuchten in ruhigen Frühlings- und Sommernächten</string>
 </resources>
