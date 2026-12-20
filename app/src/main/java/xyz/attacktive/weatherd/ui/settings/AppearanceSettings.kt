@@ -25,6 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.GROUND_HAZE_INTENSITY_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetStorageState
 
 internal enum class AppearanceCategory(@StringRes val label: Int) {
@@ -190,6 +192,19 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 		checked = settings.groundHazeEnabled,
 		onToggle = { onSave(settings.copy(groundHazeEnabled = it)) }
 	)
+
+	if (settings.groundHazeEnabled) {
+		PercentageSlider(
+			label = R.string.label_ground_haze_intensity,
+			value = normalizeGroundHazeIntensityScale(settings.groundHazeIntensityScale),
+			defaultValue = viewModel.defaults.groundHazeIntensityScale,
+			valueRange = GROUND_HAZE_INTENSITY_SCALE_RANGE,
+			lowLabel = R.string.intensity_subtle,
+			highLabel = R.string.intensity_intense,
+			snapToWholePercent = true,
+			onCommit = viewModel::setGroundHazeIntensityScale
+		)
+	}
 
 	if (settings.backdropScene == BackdropScene.LONE_TREE) {
 		Spacer(modifier = Modifier.height(24.dp))

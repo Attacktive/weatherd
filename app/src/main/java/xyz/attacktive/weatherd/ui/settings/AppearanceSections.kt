@@ -398,7 +398,7 @@ internal fun CloudAppearanceSection(settings: AppSettings, defaults: AppSettings
 }
 
 @Composable
-private fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valueRange: ClosedFloatingPointRange<Float>, lowLabel: Int, highLabel: Int, snapToWholePercent: Boolean = false, onCommit: (Float) -> Unit) {
+internal fun PercentageSlider(label: Int, value: Float, defaultValue: Float, valueRange: ClosedFloatingPointRange<Float>, lowLabel: Int, highLabel: Int, snapToWholePercent: Boolean = false, onCommit: (Float) -> Unit) {
 	var position by remember(value) { mutableFloatStateOf(value) }
 
 	val labelText = stringResource(label, (position * 100f).roundToInt())

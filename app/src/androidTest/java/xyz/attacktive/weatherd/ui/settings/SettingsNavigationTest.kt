@@ -242,6 +242,46 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun groundHazeIntensityRetainsItsValueWhenHiddenAndResets() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		fun intensity(percent: Int) = context.getString(R.string.label_ground_haze_intensity, percent)
+
+		try {
+			repository.save(original.copy(groundHazeEnabled = true, groundHazeIntensityScale = 1f))
+			clickText(R.string.appearance_category_scenery)
+			scrollForwardToSlider(intensity(100))
+			setSliderProgress(intensity(100), 0.004f)
+			waitUntil("Zero ground haze intensity persisted") { runBlocking { repository.settings.first().groundHazeIntensityScale == 0f } }
+			assertTrue(repository.settings.first().groundHazeEnabled)
+
+			setSliderProgress(intensity(0), 2f)
+			waitUntil("Maximum ground haze intensity persisted") { runBlocking { repository.settings.first().groundHazeIntensityScale == 2f } }
+
+			scrollBackTo(R.string.label_ground_haze)
+			clickSettingSwitch(R.string.label_ground_haze)
+			waitUntil("Ground haze disabled without changing intensity") {
+				runBlocking { repository.settings.first().let { !it.groundHazeEnabled && it.groundHazeIntensityScale == 2f } }
+			}
+
+			waitUntil("Ground haze intensity hidden") {
+				findNode(automation.rootInActiveWindow) { it.isVisibleToUser && matchesText(it, intensity(200)) } == null
+			}
+
+			clickSettingSwitch(R.string.label_ground_haze)
+			waitUntil("Ground haze re-enabled") { runBlocking { repository.settings.first().groundHazeEnabled } }
+			scrollForwardToSlider(intensity(200))
+			val reset = context.getString(R.string.content_description_reset_to_default, intensity(200))
+			click(waitForNode("Ground haze intensity reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Ground haze intensity reset persisted") { runBlocking { repository.settings.first().groundHazeIntensityScale == 1f } }
+			assertTrue(repository.settings.first().groundHazeEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun woodenSwingReturnsWithLoneTree() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,
@@ -763,6 +803,10 @@ class SettingsNavigationTest {
 			scroller != null && !scroller.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
 		}
 
+		scrollForwardToSlider(labelText)
+	}
+
+	private fun scrollForwardToSlider(labelText: String) {
 		waitUntil("$labelText slider") {
 			val root = automation.rootInActiveWindow
 			val label = findNode(root) { matchesText(it, labelText) }

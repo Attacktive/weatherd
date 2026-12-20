@@ -31,6 +31,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
@@ -143,6 +144,7 @@ fun debugSceneParams(
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
 	groundHazeEnabled: Boolean = false,
+	groundHazeIntensityScale: Float = 1f,
 	treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	treeSeason: TreeSeason = TreeSeason.SPRING,
 	labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -218,6 +220,7 @@ fun debugSceneParams(
 	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 	grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 	groundHazeEnabled = groundHazeEnabled,
+	groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 	treeStyle = treeStyle,
 	treeSeason = treeSeason,
 	labelVerticalPosition = labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive),

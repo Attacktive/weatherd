@@ -103,7 +103,7 @@ class SettingsViewModelTest {
 
 
 	@Test
-	fun `immediate grass resets win before the settings screen receives slider changes`() = runTest {
+	fun `immediate scenery resets win before the settings screen receives slider changes`() = runTest {
 		val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 			temporaryFolder.newFile("grass.preferences_pb")
 		}
@@ -114,6 +114,8 @@ class SettingsViewModelTest {
 			viewModel.setGrassHeightScale(1.3f)
 			viewModel.setGrassDensityScale(0.4f)
 			viewModel.setGrassMovementScale(0f)
+			viewModel.setGroundHazeIntensityScale(2f)
+			viewModel.setGroundHazeIntensityScale(1f)
 			viewModel.setGrassHeightScale(1f)
 			runCurrent()
 
@@ -121,18 +123,21 @@ class SettingsViewModelTest {
 			assertEquals(1f, sparse.grassHeightScale)
 			assertEquals(0.4f, sparse.grassDensityScale)
 			assertEquals(0f, sparse.grassMovementScale)
+			assertEquals(1f, sparse.groundHazeIntensityScale)
 
 			viewModel.setGrassHeightScale(0.6f)
 			viewModel.setGrassDensityScale(1.8f)
 			viewModel.setGrassDensityScale(1f)
 			viewModel.setGrassMovementScale(1f)
 			viewModel.setGrassMovementScale(0.5f)
+			viewModel.setGroundHazeIntensityScale(0f)
 			runCurrent()
 
 			val short = repository.settings.first()
 			assertEquals(0.6f, short.grassHeightScale)
 			assertEquals(1f, short.grassDensityScale)
 			assertEquals(0.5f, short.grassMovementScale)
+			assertEquals(0f, short.groundHazeIntensityScale)
 		} finally {
 			viewModel.viewModelScope.cancel()
 		}

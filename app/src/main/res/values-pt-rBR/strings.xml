@@ -72,6 +72,7 @@
 	<string name="grass_denser">Mais densa</string>
 	<string name="subtitle_grass">A grama alta balança ao vento em primeiro plano em qualquer cenário.</string>
 	<string name="label_ground_haze">Névoa baixa</string>
+	<string name="label_ground_haze_intensity">Intensidade da névoa baixa · %1$d%%</string>
 	<string name="subtitle_ground_haze">Uma névoa suave envolve a parte inferior da cena ao amanhecer e à noite.</string>
 	<string name="label_trees">Árvores</string>
 	<string name="subtitle_trees">Mostrar árvores em primeiro plano</string>

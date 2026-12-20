@@ -31,6 +31,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
@@ -134,6 +135,7 @@ data class SceneParams(
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
 	val groundHazeEnabled: Boolean = false,
+	val groundHazeIntensityScale: Float = 1f,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.SPRING,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -226,6 +228,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		grassDensityScale = 1f,
 		grassMovementScale = 0.5f,
 		groundHazeEnabled = false,
+		groundHazeIntensityScale = 1f,
 		treeStyle = TreeStyle.EVERGREEN,
 		treeSeason = TreeSeason.SPRING,
 		wallpaperDimmingStrength = 0f,
@@ -293,7 +296,7 @@ internal fun groundHazeVisibility(params: SceneParams): Float {
 
 	val fogAttenuation = (1f - effectiveFogDensity(params) / GROUND_HAZE_FOG_CUTOFF).coerceIn(0f, 1f)
 
-	return phaseStrength * fogAttenuation
+	return phaseStrength * fogAttenuation * normalizeGroundHazeIntensityScale(params.groundHazeIntensityScale)
 }
 
 private const val GROUND_HAZE_NIGHT_SCALE = 0.32f
@@ -378,6 +381,7 @@ fun sceneParamsFor(
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
 	groundHazeEnabled: Boolean = false,
+	groundHazeIntensityScale: Float = 1f,
 	treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	treeSeason: TreeSeason = TreeSeason.SPRING,
 	labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -470,6 +474,7 @@ fun sceneParamsFor(
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 		groundHazeEnabled = groundHazeEnabled,
+		groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 		treeStyle = treeStyle,
 		treeSeason = treeSeason,
 		labelVerticalPosition = labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive),

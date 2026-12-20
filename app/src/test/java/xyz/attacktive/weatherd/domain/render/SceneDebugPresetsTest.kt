@@ -103,6 +103,12 @@ class SceneDebugPresetsTest {
 	@Test
 	fun `ground haze peaks at dawn, softens at night, disappears in daylight, and attenuates with fog or humidity`() {
 		val dawn = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAWN, groundHazeEnabled = true)
+		val maximum = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAWN, groundHazeEnabled = true, groundHazeIntensityScale = 2f)
+		assertEquals(2f, maximum.groundHazeIntensityScale, 0f)
+		assertEquals(2f, groundHazeVisibility(maximum), 0.0001f)
+		assertEquals(0f, groundHazeVisibility(maximum.copy(groundHazeIntensityScale = 0f)), 0f)
+		assertEquals(0f, groundHazeVisibility(maximum.copy(dayPhase = DayPhase.DAY)), 0f)
+
 		val dawnPeak = groundHazeVisibility(dawn)
 		val night = groundHazeVisibility(dawn.copy(dayPhase = DayPhase.NIGHT))
 

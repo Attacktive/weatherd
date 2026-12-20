@@ -72,6 +72,7 @@
 	<string name="grass_denser">Plus dense</string>
 	<string name="subtitle_grass">Les hautes herbes ondulent au vent devant le décor de votre choix.</string>
 	<string name="label_ground_haze">Brume au sol</string>
+	<string name="label_ground_haze_intensity">Intensité de la brume au sol · %1$d%%</string>
 	<string name="subtitle_ground_haze">Une douce brume enveloppe le bas de la scène à l’aube et la nuit.</string>
 	<string name="label_trees">Arbres</string>
 	<string name="subtitle_trees">Afficher des arbres au premier plan</string>

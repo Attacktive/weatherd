@@ -209,6 +209,46 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `ground haze intensity survives preset round trips and defaults in older presets`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		val original = AppSettings(groundHazeEnabled = false, groundHazeIntensityScale = 1.5f)
+		assertTrue(presets.create("Haze", original.toAppearancePresetSnapshot()).isSuccess)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(saved.snapshot)
+		val restored = SettingsRepository(store).settings.first()
+		assertFalse(restored.groundHazeEnabled)
+		assertEquals(1.5f, restored.groundHazeIntensityScale)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":39")
+				.replace(",\"groundHazeIntensityScale\":1.5", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(legacy.snapshot)
+		assertEquals(1f, SettingsRepository(store).settings.first().groundHazeIntensityScale)
+	}
+
+	@Test
+	fun `ground haze preset intensity is normalized when saved and applied`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val repository = SettingsRepository(store)
+		assertTrue(presets.create("Strong haze", AppSettings(groundHazeIntensityScale = 3f).toAppearancePresetSnapshot()).isSuccess)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(saved.snapshot)
+		assertEquals(2f, repository.settings.first().groundHazeIntensityScale)
+
+		repository.applyAppearancePreset(saved.snapshot.copy(groundHazeIntensityScale = Float.NaN))
+		assertEquals(1f, repository.settings.first().groundHazeIntensityScale)
+	}
+
+	@Test
 	fun `grass presets restore all scales and older banks reset only missing fields`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

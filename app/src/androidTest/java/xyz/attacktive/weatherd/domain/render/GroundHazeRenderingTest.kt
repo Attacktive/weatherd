@@ -45,6 +45,17 @@ class GroundHazeRenderingTest {
 	}
 
 	@Test
+	fun intensityScalesGroundHazeFromInvisibleToStrongerThanDefault() {
+		for (phase in listOf(DayPhase.DAWN, DayPhase.NIGHT)) {
+			val base = clearDawn.copy(dayPhase = phase)
+			val normal = hazeDelta(base).lowerBandIntensity
+			assertEquals(0L, hazeDelta(base.copy(groundHazeIntensityScale = 0f)).lowerBandIntensity)
+			assertTrue(normal > hazeDelta(base.copy(groundHazeIntensityScale = 0.5f)).lowerBandIntensity)
+			assertTrue(hazeDelta(base.copy(groundHazeIntensityScale = 2f)).lowerBandIntensity > normal)
+		}
+	}
+
+	@Test
 	fun daylightAndDenseFogDrawNothing() {
 		val day = clearDawn.copy(dayPhase = DayPhase.DAY)
 		assertTrue(render(day.copy(groundHazeEnabled = true), 8f).sameAs(render(day, 8f)))

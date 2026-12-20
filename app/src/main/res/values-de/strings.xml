@@ -72,6 +72,7 @@
 	<string name="grass_denser">Dichter</string>
 	<string name="subtitle_grass">Vor jedem Hintergrund wiegt sich hohes Gras im Wind.</string>
 	<string name="label_ground_haze">Bodendunst</string>
+	<string name="label_ground_haze_intensity">Bodendunstintensität · %1$d%%</string>
 	<string name="subtitle_ground_haze">Im Morgengrauen und nachts liegt ein sanfter Nebelschleier am unteren Bildrand.</string>
 	<string name="label_trees">Bäume</string>
 	<string name="subtitle_trees">Bäume im Vordergrund anzeigen</string>

@@ -71,6 +71,7 @@ data class AppSettings(
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
 	val groundHazeEnabled: Boolean = false,
+	val groundHazeIntensityScale: Float = 1f,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.AUTO,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -104,10 +105,16 @@ val CLOUD_COUNT_SCALE_RANGE = 0.5f..2f
 internal val GRASS_HEIGHT_SCALE_RANGE = 0.4f..1.3f
 internal val GRASS_DENSITY_SCALE_RANGE = 0.4f..1.8f
 internal val GRASS_MOVEMENT_SCALE_RANGE = 0f..1f
+internal val GROUND_HAZE_INTENSITY_SCALE_RANGE = 0f..2f
 
 internal fun normalizeGrassHeightScale(value: Float) = normalizeGrassScale(value, GRASS_HEIGHT_SCALE_RANGE)
 internal fun normalizeGrassDensityScale(value: Float) = normalizeGrassScale(value, GRASS_DENSITY_SCALE_RANGE)
 internal fun normalizeGrassMovementScale(value: Float) = normalizeGrassScale(value, GRASS_MOVEMENT_SCALE_RANGE, 0.5f)
+internal fun normalizeGroundHazeIntensityScale(value: Float) = if (value.isFinite()) {
+	value.coerceIn(GROUND_HAZE_INTENSITY_SCALE_RANGE)
+} else {
+	1f
+}
 
 private fun normalizeGrassScale(value: Float, range: ClosedFloatingPointRange<Float>, default: Float = 1f) = if (value.isFinite()) {
 	value.coerceIn(range.start, range.endInclusive)

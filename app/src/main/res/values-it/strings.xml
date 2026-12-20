@@ -72,6 +72,7 @@
 	<string name="grass_denser">Più fitta</string>
 	<string name="subtitle_grass">L\'erba alta ondeggia al vento in primo piano con qualsiasi sfondo.</string>
 	<string name="label_ground_haze">Foschia bassa</string>
+	<string name="label_ground_haze_intensity">Intensità della foschia bassa · %1$d%%</string>
 	<string name="subtitle_ground_haze">Una leggera foschia avvolge la parte bassa della scena all\'alba e di notte.</string>
 	<string name="label_trees">Alberi</string>
 	<string name="subtitle_trees">Mostra alberi in primo piano</string>

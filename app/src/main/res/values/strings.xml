@@ -95,6 +95,7 @@
 	<string name="grass_denser">Denser</string>
 	<string name="subtitle_grass">Tall grass sways in the wind in front of any backdrop.</string>
 	<string name="label_ground_haze">Ground haze</string>
+	<string name="label_ground_haze_intensity">Ground haze intensity · %1$d%%</string>
 	<string name="subtitle_ground_haze">Soft mist hugs the bottom of the scene at dawn and night.</string>
 	<string name="label_trees">Trees</string>
 	<string name="subtitle_trees">Show trees in the foreground</string>

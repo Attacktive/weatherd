@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -74,6 +75,39 @@ class TreesSettingsRepositoryTest {
 		assertEquals(1f, repository.settings.first().grassHeightScale)
 		assertEquals(1f, repository.settings.first().grassDensityScale)
 		assertEquals(0.5f, repository.settings.first().grassMovementScale)
+	}
+
+	@Test
+	fun `ground haze intensity persists independently of its toggle and normalizes updates and saves`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertEquals(1f, initial.groundHazeIntensityScale)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(groundHazeIntensityScale = 1.5f)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(groundHazeEnabled = true)))
+		repository.update(listOf(SettingsMutation.GroundHazeEnabled(false)))
+		val hidden = SettingsRepository(store).settings.first()
+		assertFalse(hidden.groundHazeEnabled)
+		assertEquals(1.5f, hidden.groundHazeIntensityScale)
+
+		repository.update(listOf(SettingsMutation.GroundHazeIntensityScale(-1f)))
+		assertEquals(0f, repository.settings.first().groundHazeIntensityScale)
+
+		repository.update(listOf(SettingsMutation.GroundHazeIntensityScale(3f)))
+		assertEquals(2f, repository.settings.first().groundHazeIntensityScale)
+
+		repository.update(listOf(SettingsMutation.GroundHazeIntensityScale(Float.NaN)))
+		assertEquals(1f, repository.settings.first().groundHazeIntensityScale)
+
+		repository.save(hidden.copy(groundHazeIntensityScale = Float.POSITIVE_INFINITY))
+		assertEquals(1f, SettingsRepository(store).settings.first().groundHazeIntensityScale)
+
+		repository.save(hidden.copy(groundHazeIntensityScale = 0f))
+		assertEquals(0f, SettingsRepository(store).settings.first().groundHazeIntensityScale)
+
+		store.edit { it[floatPreferencesKey("ground_haze_intensity_scale")] = Float.NEGATIVE_INFINITY }
+		assertEquals(1f, SettingsRepository(store).settings.first().groundHazeIntensityScale)
 	}
 
 	@Test

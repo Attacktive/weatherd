@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
@@ -243,6 +244,7 @@ private data class StoredSnapshot(
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
 	val groundHazeEnabled: Boolean = false,
+	val groundHazeIntensityScale: Float = 1f,
 	val treeStyle: String = TreeStyle.EVERGREEN.name,
 	val treeSeason: String = TreeSeason.SPRING.name,
 	val labelVerticalPosition: Float = DEFAULT_LABEL_VERTICAL_POSITION,
@@ -299,6 +301,7 @@ private data class StoredSnapshot(
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 		groundHazeEnabled = groundHazeEnabled,
+		groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 		treeStyle = enumValue(treeStyle, TreeStyle.entries),
 		treeSeason = enumValue(treeSeason, TreeSeason.entries),
 		labelVerticalPosition = labelVerticalPosition,
@@ -362,6 +365,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 	grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 	groundHazeEnabled = groundHazeEnabled,
+	groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 	treeStyle = treeStyle.name,
 	treeSeason = treeSeason.name,
 	labelVerticalPosition = labelVerticalPosition,
@@ -409,7 +413,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 39
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 40
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

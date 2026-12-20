@@ -48,6 +48,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
@@ -332,6 +333,7 @@ class WeatherSceneProvider @Inject constructor(
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 			groundHazeEnabled = groundHazeEnabled,
+			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 			treeStyle = treeStyle,
 			treeSeason = effectiveTreeSeason,
 			labelVerticalPosition = labelVerticalPosition,
@@ -747,6 +749,7 @@ class WeatherSceneProvider @Inject constructor(
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 			groundHazeEnabled = groundHazeEnabled,
+			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 			treeStyle = treeStyle,
 			treeSeason = season,
 			labelVerticalPosition = labelVerticalPosition,
@@ -1068,6 +1071,7 @@ class WeatherSceneProvider @Inject constructor(
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 			groundHazeEnabled = groundHazeEnabled,
+			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 			treeStyle = treeStyle,
 			treeSeason = season,
 			labelVerticalPosition = labelVerticalPosition,

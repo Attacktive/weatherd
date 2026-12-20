@@ -405,6 +405,7 @@ The shared screen pass draws frost above the world and below readability overlay
 **Season** appears whenever grass, trees, or fireflies are visible. It changes grass color without changing blade height or density: spring green, deeper summer green, autumn gold, and pale winter straw.
 
 **Appearance → Scenery & photos → Ground haze** defaults off and works on every backdrop, including photos. It draws a soft, gently drifting mist band hugging the bottom of the scene in front of the backdrop and foreground tree bases, and behind foreground grass blades so grass tips remain crisp. Visibility is strongest at dawn, fades to zero as daylight rises, remains absent during the day, eases in during late dusk, and holds at a fainter level through the night. Real weather fog and high-humidity haze smoothly attenuate the decorative band without altering weather classification, backdrop caching, or animation idle behavior. Appearance presets save the toggle (schema v39; older presets default off).
+Ground haze intensity ranges from 0% (invisible) to 200%. The default and reset value of 100% gives the veil and wisps 50% more opacity than before. Turning off Ground haze hides the slider without losing its value. Appearance presets save intensity starting with v40; earlier presets use 100%.
 
 Treescape owns its two built-in trees and Lone tree owns its solitary tree. Both disable the optional Trees and Shape controls without rewriting saved preferences. Other backdrops, including None and Photo, retain the independent optional foreground trees.
 

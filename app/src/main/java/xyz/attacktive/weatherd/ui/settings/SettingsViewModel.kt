@@ -118,6 +118,10 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GrassMovement(scale))) }
 	}
 
+	fun setGroundHazeIntensityScale(scale: Float) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GroundHazeIntensityScale(scale))) }
+	}
+
 	private val _appearancePresetMutationState = MutableStateFlow<AppearancePresetMutationState>(AppearancePresetMutationState.Idle)
 	val appearancePresetMutationState = _appearancePresetMutationState.asStateFlow()
 

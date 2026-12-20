@@ -134,8 +134,8 @@ internal class GroundHazeLayer {
 
 	private companion object {
 		const val BAND_HEIGHT_FRACTION = 0.30f
-		const val VEIL_MAX_ALPHA = 0.46f
-		const val WISP_MAX_ALPHA = 0.26f
+		const val VEIL_MAX_ALPHA = 0.69f
+		const val WISP_MAX_ALPHA = 0.39f
 		const val BASE_DRIFT_SPEED = 0.004f
 		const val WIND_DRIFT_SPEED = 0.012f
 		const val BREATH_SPEED = (PI * 2.0 / 18.0).toFloat()
