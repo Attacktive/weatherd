@@ -193,17 +193,20 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 		onToggle = { onSave(settings.copy(groundHazeEnabled = it)) }
 	)
 
-	if (settings.groundHazeEnabled) {
-		PercentageSlider(
-			label = R.string.label_ground_haze_intensity,
-			value = normalizeGroundHazeIntensityScale(settings.groundHazeIntensityScale),
-			defaultValue = viewModel.defaults.groundHazeIntensityScale,
-			valueRange = GROUND_HAZE_INTENSITY_SCALE_RANGE,
-			lowLabel = R.string.intensity_subtle,
-			highLabel = R.string.intensity_intense,
-			snapToWholePercent = true,
-			onCommit = viewModel::setGroundHazeIntensityScale
-		)
+	AnimatedVisibility(visible = settings.groundHazeEnabled) {
+		Column {
+			Spacer(modifier = Modifier.height(16.dp))
+			PercentageSlider(
+				label = R.string.label_ground_haze_intensity,
+				value = normalizeGroundHazeIntensityScale(settings.groundHazeIntensityScale),
+				defaultValue = viewModel.defaults.groundHazeIntensityScale,
+				valueRange = GROUND_HAZE_INTENSITY_SCALE_RANGE,
+				lowLabel = R.string.intensity_subtle,
+				highLabel = R.string.intensity_intense,
+				snapToWholePercent = true,
+				onCommit = viewModel::setGroundHazeIntensityScale
+			)
+		}
 	}
 
 	if (settings.backdropScene == BackdropScene.LONE_TREE) {
