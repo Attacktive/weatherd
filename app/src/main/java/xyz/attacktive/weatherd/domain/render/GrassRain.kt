@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.domain.render
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -39,7 +40,7 @@ internal class GrassRain(blades: Array<GrassBlade>) {
 			val x = frame.rootX(blade)
 			val length = blade.length * frame.scaledHeight
 			val slide = ((age - 1.1f) / 1.7f).coerceAtLeast(0f)
-			val radius = frame.span * (0.0035f + 0.004f * blade.length) * minOf(1f, age * 2f)
+			val radius = frame.span * (0.00455f + 0.0052f * blade.length) * minOf(1f, age * 2f)
 			val releases = index % 5 == 0
 			val fall = if (releases) {
 				(age - 2.45f).coerceAtLeast(0f)
@@ -79,12 +80,12 @@ internal class GrassRain(blades: Array<GrassBlade>) {
 			}
 
 			val highlight = Paint(Paint.ANTI_ALIAS_FLAG)
-			val colors = intArrayOf(0xECF4FBFF.toInt(), 0x45578D91, 0x50082224, 0x82DDEDB7.toInt(), 0x71061C25)
+			val colors = intArrayOf(0xECF4FBFF.toInt(), 0x45578D91, 0x50082224, 0x82DDEDB7.toInt(), 0xD0061C25.toInt())
 			highlight.shader = LinearGradient(8f, 1f, 24f, 39f, colors, null, Shader.TileMode.CLAMP)
 			canvas.drawPath(body, highlight)
 			highlight.shader = null
-			highlight.color = 0xF0FFFFFF.toInt()
-			canvas.drawOval(5f, 5f, 21f, 15f, highlight)
+			highlight.color = Color.WHITE
+			canvas.drawOval(5f, 4f, 24f, 16f, highlight)
 			highlight.color = 0xA4F4FFD5.toInt()
 			canvas.drawOval(14f, 27f, 25f, 33f, highlight)
 		}
