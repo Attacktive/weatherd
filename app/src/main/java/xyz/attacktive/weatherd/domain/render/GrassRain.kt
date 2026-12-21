@@ -41,9 +41,20 @@ internal class GrassRain(blades: Array<GrassBlade>) {
 			val slide = ((age - 1.1f) / 1.7f).coerceAtLeast(0f)
 			val radius = frame.span * (0.0035f + 0.004f * blade.length) * minOf(1f, age * 2f)
 			val releases = index % 5 == 0
-			val fall = if (releases) (age - 2.45f).coerceAtLeast(0f) else 0f
-			val start = 0.68f + 0.26f * (blade.position * 53f % 1f)
-			val t = if (releases) 0.98f else start - 0.48f * slide * slide
+			val fall = if (releases) {
+				(age - 2.45f).coerceAtLeast(0f)
+			} else {
+				0f
+			}
+
+			val t = if (releases) {
+				0.98f
+			} else {
+				val start = 0.68f + 0.26f * (blade.position * 53f % 1f)
+
+				start - 0.48f * slide * slide
+			}
+
 			val u = 1f - t
 			val sampleTime = frame.poseTime(timeSeconds - fall)
 			blade.withCurve(frame, x, length, sampleTime) { midX, midY, tipX, tipY ->
