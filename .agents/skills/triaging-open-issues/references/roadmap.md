@@ -53,9 +53,10 @@ Below the queue, group every open issue other than `#194` **exactly once** by ne
 - Give the reason for each group's position. For blocked issues, name the specific evidence or decision that would unblock them.
 - When publishing `#194`, retain the **Untriaged** intake heading even when empty (required by the existing watcher), and preserve unrelated content. Apply the release-retention policy below.
 
-## 4. Recently Shipped Retention
+## 4. Recently shipped retention
 
-- Keep only the current production release and newer successfully published beta releases in **Recently shipped**. Verify distribution status from release and promotion evidence; do not infer publication from a merge or tag alone.
-- Limit each release entry to two sentences. Remove superseded releases, duplicate entries, and historical workflow failures that no longer affect current work.
-- Preserve older release links and evidence needed for unresolved issues in their relevant backlog entries, and preserve unrelated sections. Link to [GitHub Releases](https://github.com/Attacktive/weatherd/releases) for the full history.
-- Apply this policy whenever publishing an approved roadmap update; if distribution evidence is incomplete, retain uncertain entries and report the limitation rather than guessing.
+- Keep the current production release and **all** newer betas with verified publication, even when multiple betas are newer than production. Here, *superseded* means a release at or below the current production version, not an earlier beta that is still newer than production; remove duplicate entries for versions already represented by production.
+- Verify beta publication through the tag-triggered Release workflow's successful `Upload AAB to Google Play` step and the GitHub Release. Branch-only, build-only, or manually dispatched builds with skipped publication steps do not qualify. A successful upload or completed Play edit is **not** proof that Google Play has finished reviewing or rolling out the build; report those separately.
+- Limit each retained release entry to two sentences. Remove obsolete historical workflow failures and superseded release summaries that no longer affect current work.
+- Before pruning a release, copy any release, PR, workflow, validation, or promotion links still needed by unresolved issues into the relevant backlog entries, preserving their meaning and status. Preserve all unrelated roadmap sections, including **Resolved reports** and **Maintenance**, and link to [GitHub Releases](https://github.com/Attacktive/weatherd/releases) for full history.
+- Recheck production promotion and beta publication evidence immediately before every approved roadmap publication, including changes since triage approval. If evidence is incomplete, retain uncertain entries and disclose the limitation rather than guessing.
