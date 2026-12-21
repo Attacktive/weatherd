@@ -11,6 +11,7 @@ import androidx.annotation.RequiresApi
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
@@ -39,6 +40,7 @@ internal class GrassLayer {
 	private val clip = Rect()
 	private var blades = emptyArray<GrassBlade>()
 	private var cache: GrassCache? = null
+	private var rain: GrassRain? = null
 	private val frame = GrassFrame(spring)
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
@@ -55,23 +57,35 @@ internal class GrassLayer {
 		frame.colors = colorsFor(params.treeSeason)
 		frame.filter = paint.colorFilter
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated) {
-			val layer = cache ?: GrassCache().also { cache = it }
-			layer.draw(canvas, clip, frame, timeSeconds) { target, sampleTime ->
-				drawBlades(target, sampleTime, hardware = true)
-			}
-		} else {
-			drawBlades(canvas, timeSeconds, hardware = false)
-		}
-	}
-
-	private fun drawBlades(canvas: Canvas, timeSeconds: Float, hardware: Boolean) {
 		if (blades.size != frame.count) {
 			blades = field(frame.count)
+			rain = null
 			// A stable sort keeps the original order within each software color path.
 			blades.sortBy { it.shade }
 		}
 
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated) {
+			frame.cached = true
+			val layer = cache ?: GrassCache().also { cache = it }
+			layer.draw(canvas, clip, frame, frame.poseTime(timeSeconds)) { target, sampleTime ->
+				drawBlades(target, sampleTime, hardware = true)
+			}
+		} else {
+			frame.cached = false
+			drawBlades(canvas, timeSeconds, hardware = false)
+		}
+
+		val precipitation = params.precipitation
+		if (precipitation?.kind == PrecipitationKind.RAIN && params.precipitationScale > 0f) {
+			val count = precipitationDropCount(precipitation, params.precipitationScale, 360f, 780f)
+			if (count > 0) {
+				val drops = rain ?: GrassRain(blades).also { rain = it }
+				drops.draw(canvas, frame, count, timeSeconds)
+			}
+		}
+	}
+
+	private fun drawBlades(canvas: Canvas, timeSeconds: Float, hardware: Boolean) {
 		if (!hardware) {
 			for (path in paths) {
 				path.rewind()
@@ -88,11 +102,8 @@ internal class GrassLayer {
 	}
 
 	private fun traceBlades(canvas: Canvas, timeSeconds: Float, hardware: Boolean) {
-		val span = frame.height * PORTRAIT_ASPECT
-		val fieldWidth = fieldWidth(frame.width, span)
-		val rootY = frame.height * 1.012f
 		for (blade in blades) {
-			val x = blade.position * fieldWidth - span * 0.12f
+			val x = frame.rootX(blade)
 			val length = blade.length * frame.scaledHeight
 			if (x + length < clip.left || x - length > clip.right) {
 				continue
@@ -104,7 +115,7 @@ internal class GrassLayer {
 				path.rewind()
 			}
 
-			blade.appendTo(path, x, span, rootY, length, frame.wind, timeSeconds, split = hardware)
+			blade.appendTo(path, frame, x, length, timeSeconds, split = hardware)
 			path.close()
 			if (hardware) {
 				paint.color = frame.colors[blade.shade]
@@ -142,13 +153,24 @@ internal class GrassLayer {
 	}
 }
 
-private class GrassFrame(var colors: IntArray) {
+internal class GrassFrame(var colors: IntArray) {
+	val span get() = height * PORTRAIT_ASPECT
+	val rootY get() = height * 1.012f
 	var width = 0f
 	var height = 0f
 	var scaledHeight = 0f
 	var count = 0
 	var wind = 0f
 	var filter: ColorFilter? = null
+	var cached = false
+
+	fun poseTime(timeSeconds: Float) = when {
+		wind == 0f -> 0f
+		cached -> (timeSeconds * 12).toLong() / 12f
+		else -> timeSeconds
+	}
+
+	fun rootX(blade: GrassBlade) = blade.position * fieldWidth(width, span) - span * 0.12f
 }
 
 @RequiresApi(Build.VERSION_CODES.Q)
@@ -159,7 +181,7 @@ private class GrassCache {
 	private var previousScale = 0f
 	private var previousCount = 0
 	private var previousWind = 0f
-	private var previousTick = 0L
+	private var previousPoseTime = 0f
 	private var previousColors: IntArray? = null
 	private var previousFilter: ColorFilter? = null
 
@@ -167,31 +189,25 @@ private class GrassCache {
 
 	private fun appearanceChanged(frame: GrassFrame) = frame.colors !== previousColors || frame.filter !== previousFilter || frame.wind != previousWind
 
-	inline fun draw(canvas: Canvas, clip: Rect, frame: GrassFrame, timeSeconds: Float, record: (Canvas, Float) -> Unit) {
+	inline fun draw(canvas: Canvas, clip: Rect, frame: GrassFrame, poseTime: Float, record: (Canvas, Float) -> Unit) {
 		// Bound the layer to the visible world and the tallest possible blade, including a pixel for antialiasing.
-		val top = maxOf(clip.top, (frame.height * 1.012f - frame.scaledHeight * 0.425f).toInt() - 1)
+		val top = maxOf(clip.top, (frame.rootY - frame.scaledHeight * 0.425f).toInt() - 1)
 		if (top >= clip.bottom) {
 			return
 		}
 
-		val tick = if (frame.wind == 0f) {
-			0L
-		} else {
-			(timeSeconds * 12).toLong()
-		}
-
 		val moved = node.setPosition(clip.left, top, clip.right, clip.bottom)
-		if (moved || geometryChanged(frame) || appearanceChanged(frame) || tick != previousTick || !node.hasDisplayList()) {
+		if (moved || geometryChanged(frame) || appearanceChanged(frame) || poseTime != previousPoseTime || !node.hasDisplayList()) {
 			val target = node.beginRecording()
 			target.translate(-clip.left.toFloat(), -top.toFloat())
-			record(target, tick / 12f)
+			record(target, poseTime)
 			node.endRecording()
 			previousWidth = frame.width
 			previousHeight = frame.height
 			previousScale = frame.scaledHeight
 			previousCount = frame.count
 			previousWind = frame.wind
-			previousTick = tick
+			previousPoseTime = poseTime
 			previousColors = frame.colors
 			previousFilter = frame.filter
 		}
@@ -201,16 +217,21 @@ private class GrassCache {
 }
 
 internal class GrassBlade(val position: Float, val length: Float, private val lean: Float, private val curve: Float, private val radius: Float, private val phase: Float, val shade: Int) {
-	fun appendTo(path: Path, x: Float, span: Float, rootY: Float, bladeLength: Float, wind: Float, timeSeconds: Float, split: Boolean = false) {
-		val halfWidth = radius * span
-		val wave = timeSeconds * 1.8f - x / span * 6f
+	inline fun withCurve(frame: GrassFrame, x: Float, bladeLength: Float, timeSeconds: Float, draw: (Float, Float, Float, Float) -> Unit) {
+		val wave = timeSeconds * 1.8f - x / frame.span * 6f
 		val gust = 0.055f + 0.062f * sin(wave) + 0.036f * sin(wave * 1.73f + timeSeconds * 0.32f) + 0.017f * sin(timeSeconds * 3.2f + phase)
-		val bend = wind * gust * (0.65f + length)
+		val bend = frame.wind * gust * (0.65f + length)
 		val slope = lean + bend
 		val tipX = x + bladeLength * slope
-		val tipY = rootY - bladeLength * (1f - 0.48f * slope * slope)
+		val tipY = frame.rootY - bladeLength * (1f - 0.48f * slope * slope)
 		val midX = x + bladeLength * (curve + 0.08f * bend)
-		val midY = rootY - bladeLength * 0.54f
+		val midY = frame.rootY - bladeLength * 0.54f
+		draw(midX, midY, tipX, tipY)
+	}
+
+	fun appendTo(path: Path, frame: GrassFrame, x: Float, bladeLength: Float, timeSeconds: Float, split: Boolean = false) = withCurve(frame, x, bladeLength, timeSeconds) { midX, midY, tipX, tipY ->
+		val rootY = frame.rootY
+		val halfWidth = radius * frame.span
 		val leftX = x - halfWidth
 		val rightX = x + halfWidth
 		val leftControlX = midX - halfWidth * 0.37f

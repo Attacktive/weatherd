@@ -14,12 +14,106 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.Precipitation
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 @RunWith(AndroidJUnit4::class)
 class GrassLayerRenderingTest {
 	private val layer = GrassLayer()
 	private val day = SceneParams(dayPhase = DayPhase.DAY, cloudiness = 0f, fogDensity = 0f, precipitation = null, thunder = false, windFactor = 0.3f, grassEnabled = true)
+	private val rain = day.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 1f, 1f), grassMovementScale = 0f)
+
+	@Test
+	fun rainMovesOnStillGrassButFreezesWithSceneTime() {
+		val first = render(rain)
+		assertFalse(first.sameAs(render(rain, 1f)))
+		assertTrue(first.sameAs(render(rain)))
+
+		for (kind in listOf(PrecipitationKind.SNOW, PrecipitationKind.SLEET)) {
+			val frozen = rain.copy(precipitation = Precipitation(kind, 1f, 1f))
+			val clean = createBitmap(320, 640)
+			GrassLayer().draw(Canvas(clean), 320f, 640f, frozen, 0f)
+			render(rain)
+			assertTrue(clean.sameAs(render(frozen)))
+			assertTrue(clean.sameAs(render(frozen, 1f)))
+		}
+
+		val hidden = rain.copy(precipitationScale = 0f)
+		assertFalse(first.sameAs(render(hidden)))
+		assertTrue(render(hidden).sameAs(render(hidden, 1f)))
+	}
+
+	@Test
+	@SdkSuppress(minSdkVersion = 29)
+	fun fallingDropLeavesTheDisplayedTipWithoutFollowingTheNextGust() {
+		val blade = GrassBlade(0.48f, 0.4f, 0f, 0f, 0.005f, 4f, 0)
+		val drops = GrassRain(arrayOf(blade))
+		val field = GrassFrame(intArrayOf()).apply {
+			width = 640f
+			height = 640f
+			scaledHeight = height
+			wind = 2f
+			cached = true
+		}
+
+		HardwareFrameCapture(640, 640).use { capture ->
+			// This tip releases at 1.65 s, between the 19th and 20th hardware poses.
+			fun centerX(time: Float): Int {
+				val bitmap = capture.capture { canvas ->
+					drops.draw(canvas, field, 64, time)
+				}
+
+				val columns = (320..410).filter { x -> (380..450).any { y -> Color.alpha(bitmap.getPixel(x, y)) > 32 } }
+				assertTrue(columns.isNotEmpty())
+
+				return (columns.first() + columns.last()) / 2
+			}
+
+			val attached = centerX(1.64f)
+			assertTrue(kotlin.math.abs(centerX(1.66f) - attached) <= 1)
+			assertTrue(kotlin.math.abs(centerX(1.76f) - attached) <= 1)
+		}
+	}
+
+	@Test
+	@SdkSuppress(minSdkVersion = 29)
+	fun rainFollowsTheScrollingWorldWithoutInvalidatingStillBlades() {
+		HardwareFrameCapture(320, 640).use { capture ->
+			fun frame(params: SceneParams, left: Int, time: Float) = capture.capture { canvas ->
+				canvas.translate(-left.toFloat(), 0f)
+				layer.draw(canvas, 640f, 640f, params, time)
+			}
+
+			val hidden = rain.copy(precipitationScale = 0f)
+			val before = frame(hidden, 0, 0f)
+			val wet = frame(rain, 0, 0f)
+			assertFalse(wet.sameAs(before))
+			assertFalse(wet.sameAs(frame(rain, 0, 1f)))
+
+			val scrolled = frame(rain, 80, 0f)
+			val scrolledDry = frame(hidden, 80, 0f)
+			// Ignore subpixel coverage noise from re-recording the grass at a new clip.
+			fun water(wetFrame: Bitmap, dryFrame: Bitmap, left: Int): Set<Int> {
+				val pixels = mutableSetOf<Int>()
+				for (y in 0 until wetFrame.height) {
+					for (x in 100 until 300) {
+						val alpha = Color.alpha(wetFrame.getPixel(x - left, y))
+						if (alpha - Color.alpha(dryFrame.getPixel(x - left, y)) > 16) {
+							pixels.add(y * wetFrame.width + x)
+						}
+					}
+				}
+
+				return pixels
+			}
+
+			val overlap = water(wet, before, 0)
+			assertTrue(overlap.isNotEmpty())
+			assertTrue(overlap == water(scrolled, scrolledDry, 80))
+			assertTrue(before.sameAs(frame(hidden, 0, 0f)))
+		}
+	}
 
 	@Test
 	fun togglingGrassRestoresTheSameForeground() {
@@ -136,15 +230,20 @@ class GrassLayerRenderingTest {
 	@Test
 	fun gustsLeaveBothSidesOfTheBladeRootAnchored() {
 		val blade = GrassBlade(0.5f, 0.4f, 0.1f, 0.03f, 0.005f, 0f, 0)
+		val frame = GrassFrame(intArrayOf()).apply {
+			height = 400f
+			wind = 1f
+		}
+
 		val point = FloatArray(2)
 		for (time in listOf(0f, 1f)) {
 			val path = Path()
-			blade.appendTo(path, 100f, 200f, 400f, 180f, 1f, time)
+			blade.appendTo(path, frame, 100f, 180f, time)
 			val contour = PathMeasure(path, false)
 			assertTrue(contour.getPosTan(0f, point, null))
-			assertTrue(point[0] == 99f && point[1] == 400f)
+			assertTrue(point[0] == 99.08f && point[1] == frame.rootY)
 			assertTrue(contour.getPosTan(contour.length, point, null))
-			assertTrue(point[0] == 101f && point[1] == 400f)
+			assertTrue(point[0] == 100.92f && point[1] == frame.rootY)
 		}
 	}
 
