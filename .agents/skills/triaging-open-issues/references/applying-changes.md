@@ -73,8 +73,8 @@ After every write:
 ## 6. Publishing Roadmap `#194`
 
 1. If an approved lifecycle change materially altered the queue or open-issue coverage, recompute and obtain fresh roadmap approval before publishing.
-2. Immediately before publishing `#194`, refresh `#194` and the queue evidence again. Preserve unrelated edits, the **Untriaged** heading (even when empty), and release history; seek fresh approval if the approved recommendation materially changed.
-3. Publish only if approved and still current, then read `#194` back to verify the decision queue, unique issue coverage, `Untriaged` heading, and release history.
+2. Immediately before publishing `#194`, refresh `#194` and the queue evidence again. Preserve unrelated edits, the **Untriaged** heading (even when empty), and older release evidence relevant to unresolved issues; apply the Recently Shipped retention policy in [roadmap.md](roadmap.md). Seek fresh approval if the approved recommendation materially changed.
+3. Publish only if approved and still current, then read `#194` back to verify the decision queue, unique issue coverage, `Untriaged` heading, and compliance with the Recently Shipped retention policy.
 
 ## 7. Final Delivery Report
 

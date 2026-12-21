@@ -51,4 +51,11 @@ Below the queue, group every open issue other than `#194` **exactly once** by ne
 - An open standalone PR with no corresponding open issue may occupy a queue slot without adding a synthetic or duplicate issue entry. Link PRs associated with an open issue to that issue's existing entry.
 - Link related reports without declaring them duplicates.
 - Give the reason for each group's position. For blocked issues, name the specific evidence or decision that would unblock them.
-- When publishing `#194`, retain the **Untriaged** intake heading even when empty (required by the existing watcher), and preserve release history and unrelated content.
+- When publishing `#194`, retain the **Untriaged** intake heading even when empty (required by the existing watcher), and preserve unrelated content. Apply the release-retention policy below.
+
+## 4. Recently Shipped Retention
+
+- Keep only the current production release and newer successfully published beta releases in **Recently shipped**. Verify distribution status from release and promotion evidence; do not infer publication from a merge or tag alone.
+- Limit each release entry to two sentences. Remove superseded releases, duplicate entries, and historical workflow failures that no longer affect current work.
+- Preserve older release links and evidence needed for unresolved issues in their relevant backlog entries, and preserve unrelated sections. Link to [GitHub Releases](https://github.com/Attacktive/weatherd/releases) for the full history.
+- Apply this policy whenever publishing an approved roadmap update; if distribution evidence is incomplete, retain uncertain entries and report the limitation rather than guessing.
