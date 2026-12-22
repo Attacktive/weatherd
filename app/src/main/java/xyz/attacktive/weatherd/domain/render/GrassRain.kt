@@ -10,9 +10,11 @@ import androidx.core.graphics.createBitmap
 
 private const val ANCHOR_COUNT = 32
 private const val WET_SECONDS = 2.8f
+private const val MIN_ANCHOR_RADIUS = 0.0009f
 
 internal class GrassRain(blades: Array<GrassBlade>) {
 	private val anchors = arrayOfNulls<GrassBlade>(ANCHOR_COUNT)
+	private val attachment = FloatArray(ANCHOR_COUNT)
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val bounds = RectF()
 
@@ -26,7 +28,20 @@ internal class GrassRain(blades: Array<GrassBlade>) {
 				anchors[index] = blade
 			}
 		}
+
+		for (index in anchors.indices) {
+			val blade = anchors[index] ?: continue
+			val start = if (releases(index)) {
+				0.86f
+			} else {
+				0.56f + 0.26f * (blade.position * 53f % 1f)
+			}
+
+			attachment[index] = minOf(start, blade.highestPointWithRadius(MIN_ANCHOR_RADIUS))
+		}
 	}
+
+	private fun releases(index: Int) = index % 5 == 0
 
 	fun draw(canvas: Canvas, frame: GrassFrame, count: Int, timeSeconds: Float) {
 		val cycle = 3.5f + 96f / count
@@ -42,19 +57,18 @@ internal class GrassRain(blades: Array<GrassBlade>) {
 			val length = blade.length * frame.scaledHeight
 			val slide = ((age - 1.1f) / 1.7f).coerceAtLeast(0f)
 			val radius = frame.span * (0.0040f + 0.0046f * blade.length) * minOf(1f, age * 2f)
-			val releases = index % 5 == 0
+			val releases = releases(index)
 			val fall = if (releases) {
 				(age - 2.45f).coerceAtLeast(0f)
 			} else {
 				0f
 			}
 
+			val start = attachment[index]
 			val t = if (releases) {
-				0.86f
+				start
 			} else {
-				val start = 0.56f + 0.26f * (blade.position * 53f % 1f)
-
-				start - 0.40f * slide * slide
+				start - minOf(0.40f, start * 0.7f) * slide * slide
 			}
 
 			val u = 1f - t

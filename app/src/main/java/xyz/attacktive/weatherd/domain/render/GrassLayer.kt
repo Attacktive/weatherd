@@ -11,6 +11,7 @@ import androidx.annotation.RequiresApi
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
@@ -19,6 +20,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
 
 private const val PORTRAIT_ASPECT = 0.46f
 private const val MAX_GRASS_BLADES = 4096
+private const val CONTROL_RADIUS_SCALE = 0.37f
 
 private fun fieldWidth(width: Float, span: Float) = width + span * 0.24f
 
@@ -217,6 +219,14 @@ private class GrassCache {
 }
 
 internal class GrassBlade(val position: Float, val length: Float, private val lean: Float, private val curve: Float, val radius: Float, private val phase: Float, val shade: Int) {
+	fun highestPointWithRadius(minimumRadius: Float): Float {
+		// Invert the outline's quadratic taper: radius(t) / radius = u² + 2 * controlScale * u * (1 - u), where u = 1 - t.
+		val ratio = minimumRadius / radius
+		val root = sqrt(CONTROL_RADIUS_SCALE * CONTROL_RADIUS_SCALE + (1f - 2f * CONTROL_RADIUS_SCALE) * ratio)
+
+		return 1f - ratio / (CONTROL_RADIUS_SCALE + root)
+	}
+
 	inline fun withCurve(frame: GrassFrame, x: Float, bladeLength: Float, timeSeconds: Float, draw: (Float, Float, Float, Float) -> Unit) {
 		val wave = timeSeconds * 1.8f - x / frame.span * 6f
 		val gust = 0.055f + 0.062f * sin(wave) + 0.036f * sin(wave * 1.73f + timeSeconds * 0.32f) + 0.017f * sin(timeSeconds * 3.2f + phase)
@@ -234,8 +244,8 @@ internal class GrassBlade(val position: Float, val length: Float, private val le
 		val halfWidth = radius * frame.span
 		val leftX = x - halfWidth
 		val rightX = x + halfWidth
-		val leftControlX = midX - halfWidth * 0.37f
-		val rightControlX = midX + halfWidth * 0.37f
+		val leftControlX = midX - halfWidth * CONTROL_RADIUS_SCALE
+		val rightControlX = midX + halfWidth * CONTROL_RADIUS_SCALE
 		path.moveTo(leftX, rootY)
 		if (split) {
 			splitQuadratic(path, leftX, rootY, leftControlX, midY, tipX, tipY)

@@ -64,7 +64,7 @@ class GrassLayerRenderingTest {
 					drops.draw(canvas, field, 64, time)
 				}
 
-				val columns = (320..410).filter { x -> (380..450).any { y -> Color.alpha(bitmap.getPixel(x, y)) > 32 } }
+				val columns = (320..410).filter { x -> (380..480).any { y -> Color.alpha(bitmap.getPixel(x, y)) > 32 } }
 				assertTrue(columns.isNotEmpty())
 
 				return (columns.first() + columns.last()) / 2
@@ -113,6 +113,31 @@ class GrassLayerRenderingTest {
 			assertTrue(overlap == water(scrolled, scrolledDry, 80))
 			assertTrue(before.sameAs(frame(hidden, 0, 0f)))
 		}
+	}
+
+	@Test
+	fun rainAttachesLowerOnThinBladesBeforeSlidingOrFalling() {
+		val field = GrassFrame(intArrayOf()).apply {
+			width = 640f
+			height = 640f
+			scaledHeight = height
+		}
+
+		val bitmap = createBitmap(640, 640)
+		fun firstWetRow(position: Float, radius: Float, time: Float): Int {
+			val blade = GrassBlade(position, 0.4f, 0f, 0f, radius, 0f, 0)
+			bitmap.eraseColor(Color.TRANSPARENT)
+			GrassRain(arrayOf(blade)).draw(Canvas(bitmap), field, 64, time)
+			val x = field.rootX(blade).toInt()
+
+			return (0 until bitmap.height).first { y -> Color.alpha(bitmap.getPixel(x, y)) > 32 }
+		}
+
+		// Both drops are one second old, before either starts moving.
+		assertTrue(firstWetRow(0.48f, 0.002f, 0.2f) in 490..550)
+		assertTrue(firstWetRow(0.48f, 0.0059f, 0.2f) in 410..460)
+		assertTrue(firstWetRow(0.5f, 0.002f, 3.5f) in 490..550)
+		assertTrue(firstWetRow(0.5f, 0.0059f, 3.5f) in 455..480)
 	}
 
 	@Test
