@@ -216,7 +216,7 @@ private class GrassCache {
 	}
 }
 
-internal class GrassBlade(val position: Float, val length: Float, private val lean: Float, private val curve: Float, private val radius: Float, private val phase: Float, val shade: Int) {
+internal class GrassBlade(val position: Float, val length: Float, private val lean: Float, private val curve: Float, val radius: Float, private val phase: Float, val shade: Int) {
 	inline fun withCurve(frame: GrassFrame, x: Float, bladeLength: Float, timeSeconds: Float, draw: (Float, Float, Float, Float) -> Unit) {
 		val wave = timeSeconds * 1.8f - x / frame.span * 6f
 		val gust = 0.055f + 0.062f * sin(wave) + 0.036f * sin(wave * 1.73f + timeSeconds * 0.32f) + 0.017f * sin(timeSeconds * 3.2f + phase)

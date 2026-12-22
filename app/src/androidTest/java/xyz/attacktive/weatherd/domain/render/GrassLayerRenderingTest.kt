@@ -116,6 +116,39 @@ class GrassLayerRenderingTest {
 	}
 
 	@Test
+	fun rainAnchorsPreferVisibleBladesWithTranslucentDroplets() {
+		val hairline = GrassBlade(0.5f, 0.42f, 0f, 0f, 0.0015f, 0f, 0)
+		val sturdy = GrassBlade(0.5f, 0.25f, 0f, 0f, 0.0055f, 0f, 0)
+		val drops = GrassRain(arrayOf(hairline, sturdy))
+		val field = GrassFrame(intArrayOf()).apply {
+			width = 320f
+			height = 640f
+			scaledHeight = height
+		}
+
+		val bitmap = createBitmap(320, 640)
+		// Bucket 16 (position 0.5f) is a sliding anchor at full opacity (age = 1.0 s) at t = 3.5 s.
+		drops.draw(Canvas(bitmap), field, 64, 3.5f)
+
+		val sturdyTipY = (field.rootY - sturdy.length * field.scaledHeight).toInt()
+		var maxAlphaAbove = 0
+		var maxAlphaOn = 0
+		for (y in 0 until bitmap.height) {
+			for (x in 0 until bitmap.width) {
+				val alpha = Color.alpha(bitmap.getPixel(x, y))
+				if (y < sturdyTipY) {
+					maxAlphaAbove = maxOf(maxAlphaAbove, alpha)
+				} else {
+					maxAlphaOn = maxOf(maxAlphaOn, alpha)
+				}
+			}
+		}
+
+		assertTrue(maxAlphaAbove == 0)
+		assertTrue(maxAlphaOn in 48..235)
+	}
+
+	@Test
 	fun togglingGrassRestoresTheSameForeground() {
 		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources, epochDay = 1L)
 		fun foreground(enabled: Boolean) = createBitmap(320, 640).also {
