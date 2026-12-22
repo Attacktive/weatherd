@@ -31,13 +31,12 @@ internal class GrassRain(blades: Array<GrassBlade>) {
 
 		for (index in anchors.indices) {
 			val blade = anchors[index] ?: continue
-			val start = if (releases(index)) {
-				0.86f
+			val limit = blade.highestPointWithRadius(MIN_ANCHOR_RADIUS)
+			attachment[index] = if (releases(index)) {
+				limit
 			} else {
-				0.56f + 0.26f * (blade.position * 53f % 1f)
+				minOf(limit, 0.56f + 0.26f * (blade.position * 53f % 1f))
 			}
-
-			attachment[index] = minOf(start, blade.highestPointWithRadius(MIN_ANCHOR_RADIUS))
 		}
 	}
 
