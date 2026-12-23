@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.domain.render
 
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -79,7 +80,7 @@ internal fun nightArcProgressAtX(x: Float) = ((x - NIGHT_ARC_START_X) / NIGHT_AR
 internal fun nightArcYFraction(progress: Float) = 0.58f - 0.34f * (4f * progress * (1f - progress))
 
 internal fun celestialXFraction(params: SceneParams): Float {
-	if (!params.celestialArcEnabled) {
+	if (!params.celestialPath.movesAcrossSky) {
 		return if (params.dayPhase == DayPhase.NIGHT) { 0.72f } else { params.sunHorizontalPosition }
 	}
 
@@ -94,8 +95,17 @@ internal fun celestialXFraction(params: SceneParams): Float {
 }
 
 internal fun celestialYFraction(params: SceneParams, width: Float, height: Float): Float {
-	if (params.dayPhase == DayPhase.NIGHT && params.celestialArcEnabled) {
+	if (params.dayPhase == DayPhase.NIGHT && params.celestialPath.movesAcrossSky) {
 		return nightArcYFraction(params.celestialProgress.coerceIn(0f, 1f))
+	}
+
+	if (params.celestialPath == CelestialPath.TOP_EDGE_ARC && (!params.sunVisible || params.sunStyle != SunStyle.EDGE_RAYS)) {
+		// Scale the off-screen distance with the artwork so the glow still reaches the edge on wide screens.
+		val x = celestialXFraction(params) - 0.5f
+		val lift = 0.029f - 0.075f * x * x
+		val size = params.sunSizeScale.coerceIn(SUN_SIZE_SCALE_RANGE.start, SUN_SIZE_SCALE_RANGE.endInclusive)
+
+		return -lift * size * minOf(width, height) / height
 	}
 
 	val clearance = if (params.dayPhase == DayPhase.DAY && params.sunStyle != SunStyle.EDGE_RAYS) {

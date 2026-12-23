@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.GeoLocation
@@ -170,7 +171,7 @@ class OfflineSolarWeatherSceneProviderTest {
 		val settings = romeSettings.copy(manualLatitude = 65.6, manualLongitude = 0.0)
 		val midnight = epoch("2026-06-21T00:00:00Z")
 		val fixed = provider.paramsFor(midnight, WeatherSceneState(settings))
-		val arc = provider.paramsFor(midnight, WeatherSceneState(settings.copy(celestialArcEnabled = true)))
+		val arc = provider.paramsFor(midnight, WeatherSceneState(settings.copy(celestialPath = CelestialPath.TOP_EDGE_ARC)))
 
 		assertEquals(DayPhase.DAWN, fixed.dayPhase)
 		assertEquals(fixed.dayPhase, arc.dayPhase)
@@ -179,7 +180,7 @@ class OfflineSolarWeatherSceneProviderTest {
 
 	@Test
 	fun `a missing next dawn keeps the moon centered from dusk through polar night`() {
-		val state = WeatherSceneState(romeSettings.copy(manualLatitude = 78.1, manualLongitude = 0.0, celestialArcEnabled = true))
+		val state = WeatherSceneState(romeSettings.copy(manualLatitude = 78.1, manualLongitude = 0.0, celestialPath = CelestialPath.ARC))
 
 		for (instant in listOf("2026-10-27T13:13:00Z", "2026-10-27T23:59:59Z", "2026-10-28T00:00:00Z")) {
 			val params = provider.paramsFor(epoch(instant), state)
@@ -208,7 +209,7 @@ class OfflineSolarWeatherSceneProviderTest {
 
 	@Test
 	fun `offline moon traverses the real interval from adjusted dusk to the next automatic dawn`() {
-		val settings = romeSettings.copy(manualLatitude = 60.0, manualLongitude = 0.0, sunriseOffsetMinutes = -120, sunsetOffsetMinutes = 120, celestialArcEnabled = true)
+		val settings = romeSettings.copy(manualLatitude = 60.0, manualLongitude = 0.0, sunriseOffsetMinutes = -120, sunsetOffsetMinutes = 120, celestialPath = CelestialPath.ARC)
 
 		for (mode in listOf(SceneMode.LIVE, SceneMode.WEATHER_OVERRIDE)) {
 			val state = WeatherSceneState(settings.copy(sceneMode = mode))

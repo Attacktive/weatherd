@@ -35,6 +35,7 @@ import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
@@ -1791,7 +1792,7 @@ class SceneRenderer private constructor(
 			(timeSeconds == previousSunShaftTime && params.celestialProgress != previous.celestialProgress) ||
 			params.sunHorizontalPosition != previous.sunHorizontalPosition ||
 			params.sunVerticalOffset != previous.sunVerticalOffset ||
-			params.celestialArcEnabled != previous.celestialArcEnabled ||
+			params.celestialPath != previous.celestialPath ||
 			params.cloudiness != previous.cloudiness || params.cloudLayers != previous.cloudLayers ||
 			params.cloudScale != previous.cloudScale || params.cloudSizeScale != previous.cloudSizeScale || params.cloudCountScale != previous.cloudCountScale ||
 			params.windFactor != previous.windFactor || params.windScale != previous.windScale ||
@@ -2218,7 +2219,7 @@ class SceneRenderer private constructor(
 
 		val wing = width * 0.011f
 		val lowerY = (height * sunHeight + radius + wing).coerceAtMost(height - wing)
-		val passesBelow = visibility > 0f && birdFrame.passesBelowSun(sunHeight, params.sunVerticalOffset, (radius + wing) / height)
+		val passesBelow = visibility > 0f && (params.celestialPath == CelestialPath.TOP_EDGE_ARC || birdFrame.passesBelowSun(sunHeight, params.sunVerticalOffset, (radius + wing) / height))
 		val avoidance = if (passesBelow) { (visibility / 0.1f).coerceIn(0f, 1f) } else { 0f }
 		val lowerFlight = if (avoidance > 0f) {
 			val clearance = height * 0.03f + width * 0.008f

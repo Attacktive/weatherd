@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CloudLayers
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
@@ -566,13 +567,18 @@ class SceneParamsTest {
 	@Test
 	fun `arc position replaces the fixed anchor only for an active twilight glow`() {
 		val dusk = fullyPopulatedParams().copy(dayPhase = DayPhase.DUSK, backdropScene = BackdropScene.NONE)
-		val arc = dusk.copy(celestialArcEnabled = true)
+		val arc = dusk.copy(celestialPath = CelestialPath.ARC)
 		assertNotEquals(backdropSignature(dusk), backdropSignature(arc))
 		assertEquals(backdropSignature(arc), backdropSignature(arc.copy(sunHorizontalPosition = 0.11f)))
 		assertNotEquals(backdropSignature(arc), backdropSignature(arc.copy(sunVerticalOffset = -0.1f)))
 
+		val top = arc.copy(celestialPath = CelestialPath.TOP_EDGE_ARC)
+		assertNotEquals(backdropSignature(arc), backdropSignature(top))
+		assertEquals(backdropSignature(top), backdropSignature(top.copy(sunVerticalOffset = -0.1f)))
+		assertNotEquals(backdropSignature(top), backdropSignature(top.copy(sunSizeScale = 0.5f)))
+
 		val day = dusk.copy(dayPhase = DayPhase.DAY)
-		assertEquals(backdropSignature(day), backdropSignature(day.copy(celestialArcEnabled = true)))
+		assertEquals(backdropSignature(day), backdropSignature(day.copy(celestialPath = CelestialPath.ARC)))
 	}
 
 	@Test

@@ -22,6 +22,7 @@ import xyz.attacktive.weatherd.domain.model.AppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_LABEL_VERTICAL_POSITION
@@ -220,6 +221,7 @@ private data class StoredSnapshot(
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	val celestialArcEnabled: Boolean = false,
+	val topEdgeArc: Boolean = false,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,
@@ -276,7 +278,7 @@ private data class StoredSnapshot(
 		sunOpacity = normalizeSunOpacity(sunOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 		sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
-		celestialArcEnabled = celestialArcEnabled,
+		celestialPath = CelestialPath.fromStored(celestialArcEnabled, topEdgeArc),
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
@@ -341,7 +343,8 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 	sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
-	celestialArcEnabled = celestialArcEnabled,
+	celestialArcEnabled = celestialPath.movesAcrossSky,
+	topEdgeArc = celestialPath == CelestialPath.TOP_EDGE_ARC,
 	sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 	sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 	moonOpacity = normalizeMoonOpacity(moonOpacity),

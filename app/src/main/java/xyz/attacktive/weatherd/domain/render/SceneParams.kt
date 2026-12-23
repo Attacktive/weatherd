@@ -4,6 +4,7 @@ import kotlin.math.pow
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
@@ -62,7 +63,7 @@ private val DEFAULT_CUSTOM_SKY_GRADIENT = CustomSkyGradient()
  * [skyBrightnessScale], [skySaturationScale] and [skyColorPreset] customize the painted phase gradient; brightness also scales weather grayness, the overcast ceiling, and overcast-bank RGB lighting before weather darkening, plus the lower-sky horizon haze without changing opacity.
  * [nightBrightnessScale] dims the completed static night backdrop after weather transforms, so 0 makes the background black without dimming dawn, day, dusk, stars, celestial bodies or animated weather; bitmap mountains and trees also follow this scale, with continuous twilight transitions.
  * [sunVisible], [moonVisible], [sunSizeScale], [sunOpacity], [moonSizeScale], [moonOpacity], [sunColorPreset] and [sunStyle] customize the celestial bodies without changing the time-of-day lighting.
- * [sunHorizontalPosition] anchors the Sun when [celestialArcEnabled] is off; the saved anchor is ignored during arc travel.
+ * [sunHorizontalPosition] anchors the Sun when [celestialPath] is fixed; the saved anchor is ignored during arc travel.
  * [sunbeamMode] controls atmospheric shafts independently of sun artwork and lens flare; partial-cloud openings are the default and clear-sky rays are opt-in.
  * [lensFlareEnabled] is a display preference for camera-style streaks and optical ghosts around the sun; it does not disable the physical corona or atmospheric light shafts.
  * [rainbowSizeScale] scales the destination reach of the procedural prismatic arc when [lensFlareEnabled] is active.
@@ -108,7 +109,7 @@ data class SceneParams(
 	val sunOpacity: Float = 1f,
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
-	val celestialArcEnabled: Boolean = false,
+	val celestialPath: CelestialPath = CelestialPath.FIXED,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,
@@ -170,7 +171,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 	val canShowPositionedGlow = usesTwilightGlow && (params.dayPhase != DayPhase.DAWN || dawnDaylightStrength(params.celestialProgress) < 1f)
 	val unpositionedSunStyle = canShowPositionedGlow && params.sunVisible && params.sunStyle == SunStyle.EDGE_RAYS
 	val glowFollowsPosition = canShowPositionedGlow && !unpositionedSunStyle
-	val backdropSunHorizontalPosition = if (glowFollowsPosition && !params.celestialArcEnabled) {
+	val backdropSunHorizontalPosition = if (glowFollowsPosition && !params.celestialPath.movesAcrossSky) {
 		params.sunHorizontalPosition
 	} else {
 		DEFAULT_SUN_HORIZONTAL_POSITION
@@ -191,8 +192,8 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		celestialProgress = backdropCelestialProgress,
 		edgeRayPhaseProgress = null,
 		sunHorizontalPosition = backdropSunHorizontalPosition,
-		sunVerticalOffset = if (glowFollowsPosition && params.sunStyle != SunStyle.EDGE_RAYS) { params.sunVerticalOffset } else { DEFAULT_SUN_VERTICAL_OFFSET },
-		celestialArcEnabled = glowFollowsPosition && params.celestialArcEnabled,
+		sunVerticalOffset = if (glowFollowsPosition && params.sunStyle != SunStyle.EDGE_RAYS && params.celestialPath != CelestialPath.TOP_EDGE_ARC) { params.sunVerticalOffset } else { DEFAULT_SUN_VERTICAL_OFFSET },
+		celestialPath = if (glowFollowsPosition) { params.celestialPath } else { CelestialPath.FIXED },
 		sunriseOffsetMinutes = 0,
 		sunsetOffsetMinutes = 0,
 		customSkyGradient = backdropCustomSkyGradient,
@@ -203,7 +204,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		cloudContrastScale = 1f,
 		sunVisible = true,
 		moonVisible = true,
-		sunSizeScale = 1f,
+		sunSizeScale = if (glowFollowsPosition && params.celestialPath == CelestialPath.TOP_EDGE_ARC) { params.sunSizeScale } else { 1f },
 		sunOpacity = 1f,
 		moonSizeScale = 1f,
 		moonOpacity = 1f,
@@ -357,7 +358,7 @@ fun sceneParamsFor(
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
-	celestialArcEnabled: Boolean = false,
+	celestialPath: CelestialPath = CelestialPath.FIXED,
 	sunriseOffsetMinutes: Int = 0,
 	sunsetOffsetMinutes: Int = 0,
 	moonOpacity: Float = 1f,
@@ -397,7 +398,7 @@ fun sceneParamsFor(
 	val condition = observation.condition
 	val sunriseOffset = normalizeSolarOffsetMinutes(sunriseOffsetMinutes)
 	val sunsetOffset = normalizeSolarOffsetMinutes(sunsetOffsetMinutes)
-	val timing = snapshotSceneTiming(nowEpochSeconds, snapshot, celestialArcEnabled, sunVisible && sunStyle == SunStyle.EDGE_RAYS, sunriseOffset, sunsetOffset)
+	val timing = snapshotSceneTiming(nowEpochSeconds, snapshot, celestialPath.movesAcrossSky, sunVisible && sunStyle == SunStyle.EDGE_RAYS, sunriseOffset, sunsetOffset)
 	val dayPhase = timing.phase
 
 	val cloudLayers = observation.cloudCover.layers?.let {
@@ -442,7 +443,7 @@ fun sceneParamsFor(
 		moonOpacity = normalizeMoonOpacity(moonOpacity),
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 		sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
-		celestialArcEnabled = celestialArcEnabled,
+		celestialPath = celestialPath,
 		sunriseOffsetMinutes = sunriseOffset,
 		sunsetOffsetMinutes = sunsetOffset,
 		sunColorPreset = sunColorPreset,

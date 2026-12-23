@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">Ajuste quando o céu clareia e escurece em relação ao nascer e ao pôr do sol locais. Os horários continuam a variar com as estações.</string>
 	<string name="celestial_path_fixed">Posição horizontal fixa</string>
 	<string name="celestial_path_arc">Arco pelo céu</string>
+	<string name="celestial_path_top_edge_arc">Arco no limite superior</string>
 	<string name="label_sun_color">Cor do sol</string>
 	<string name="sun_color_natural">Natural</string>
 	<string name="sun_color_white">Branco</string>

@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">현지 일출과 일몰을 기준으로 하늘이 밝아지고 어두워지는 시각을 조절합니다. 조절한 뒤에도 계절에 따라 시각이 달라집니다.</string>
 	<string name="celestial_path_fixed">수평 위치 고정</string>
 	<string name="celestial_path_arc">하늘에서 호를 그리며 이동</string>
+	<string name="celestial_path_top_edge_arc">화면 위쪽 가장자리를 따라 이동</string>
 	<string name="label_sun_color">태양 색상</string>
 	<string name="sun_color_natural">자연</string>
 	<string name="sun_color_white">흰색</string>

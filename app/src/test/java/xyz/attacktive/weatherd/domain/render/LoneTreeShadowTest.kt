@@ -3,11 +3,12 @@ package xyz.attacktive.weatherd.domain.render
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunStyle
 
 class LoneTreeShadowTest {
-	private val noon = SceneParams(dayPhase = DayPhase.DAY, cloudiness = 0f, fogDensity = 0f, precipitation = null, thunder = false, windFactor = 0f, celestialProgress = 0.5f, celestialArcEnabled = true)
+	private val noon = SceneParams(dayPhase = DayPhase.DAY, cloudiness = 0f, fogDensity = 0f, precipitation = null, thunder = false, windFactor = 0f, celestialProgress = 0.5f, celestialPath = CelestialPath.ARC)
 
 	private fun project(params: SceneParams, transmission: Float = 1f) = LoneTreeShadow().apply {
 		update(params, 360f, 780f, transmission, params.shadowSourceX(360f))
@@ -40,7 +41,7 @@ class LoneTreeShadowTest {
 
 	@Test
 	fun edgeRaysFollowTheirViewportSourceInsteadOfTheFixedDisc() {
-		val fixed = noon.copy(celestialArcEnabled = false, sunHorizontalPosition = 1f)
+		val fixed = noon.copy(celestialPath = CelestialPath.FIXED, sunHorizontalPosition = 1f)
 		val rays = fixed.copy(sunStyle = SunStyle.EDGE_RAYS, edgeRayPhaseProgress = 0f)
 		assertTrue(project(fixed).horizontal < 0f)
 		assertTrue(project(rays, 0f).horizontal > 0f)
@@ -63,7 +64,7 @@ class LoneTreeShadowTest {
 
 	@Test
 	fun projectedCrownStaysInTheFieldThroughoutTheDay() {
-		for (params in listOf(noon, noon.copy(sunStyle = SunStyle.EDGE_RAYS), noon.copy(celestialArcEnabled = false, sunHorizontalPosition = 0f), noon.copy(celestialArcEnabled = false, sunHorizontalPosition = 1f))) {
+		for (params in listOf(noon, noon.copy(sunStyle = SunStyle.EDGE_RAYS), noon.copy(celestialPath = CelestialPath.FIXED, sunHorizontalPosition = 0f), noon.copy(celestialPath = CelestialPath.FIXED, sunHorizontalPosition = 1f))) {
 			var previous: LoneTreeShadow? = null
 			for (phase in listOf(DayPhase.DAWN, DayPhase.DAY, DayPhase.DUSK)) {
 				for (step in 0..1000) {

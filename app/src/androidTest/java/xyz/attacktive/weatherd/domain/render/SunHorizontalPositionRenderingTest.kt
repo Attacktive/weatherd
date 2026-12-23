@@ -18,6 +18,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
@@ -252,12 +253,30 @@ class SunHorizontalPositionRenderingTest {
 	}
 
 	@Test
+	fun topEdgeGlowMovesAlongTheUpperBorderWithoutExposingTheDisc() {
+		val renderer = renderer()
+		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
+			for ((progress, x) in listOf(0f to 90, 0.5f to 180, 1f to 270)) {
+				val params = clearParams().copy(celestialPath = CelestialPath.TOP_EDGE_ARC, celestialProgress = progress, sunStyle = style, sunSizeScale = 1.5f)
+				val image = renderForeground(params, renderer)
+				try {
+					val border = Color.alpha(image.getPixel(x, 0))
+					assertTrue("$style at $progress should light the top edge", border > 0)
+					assertTrue("$style at $progress should fade below the edge", border > Color.alpha(image.getPixel(x, 100)))
+				} finally {
+					image.recycle()
+				}
+			}
+		}
+	}
+
+	@Test
 	fun arcMovesRenderedSunAndMoon() {
 		val renderer = renderer()
 		runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.5f) }
 
 		for ((progress, expectedX) in listOf(0.25f to 0.375f, 0.75f to 0.625f)) {
-			val params = clearParams().copy(celestialArcEnabled = true, celestialProgress = progress, sunColorPreset = SunColorPreset.WHITE)
+			val params = clearParams().copy(celestialPath = CelestialPath.ARC, celestialProgress = progress, sunColorPreset = SunColorPreset.WHITE)
 			val image = renderForeground(params, renderer)
 			try {
 				val core = whiteCoreBounds(image)
@@ -268,7 +287,7 @@ class SunHorizontalPositionRenderingTest {
 		}
 
 		for ((progress, expectedX) in listOf(0.25f to 0.30f, 0.75f to 0.70f)) {
-			val params = clearParams().copy(dayPhase = DayPhase.NIGHT, celestialArcEnabled = true, celestialProgress = progress)
+			val params = clearParams().copy(dayPhase = DayPhase.NIGHT, celestialPath = CelestialPath.ARC, celestialProgress = progress)
 			val image = renderForeground(params, renderer)
 			try {
 				val x = (PORTRAIT_WIDTH * expectedX).roundToInt()
@@ -302,7 +321,7 @@ class SunHorizontalPositionRenderingTest {
 		try {
 			for ((row, phase) in listOf(DayPhase.DAWN, DayPhase.DAY, DayPhase.DUSK, DayPhase.NIGHT).withIndex()) {
 				for ((column, progress) in listOf(0f, 0.5f, 1f).withIndex()) {
-					val params = clearParams().copy(dayPhase = phase, celestialArcEnabled = true, celestialProgress = progress)
+					val params = clearParams().copy(dayPhase = phase, celestialPath = CelestialPath.ARC, celestialProgress = progress)
 					val image = renderCompleteScene(params, renderer = renderer)
 					try {
 						val left = column * PORTRAIT_WIDTH.toFloat()

@@ -139,6 +139,7 @@
 	<string name="hint_solar_offsets">Adjust when the sky brightens and darkens relative to local sunrise and sunset. The times still follow the seasons.</string>
 	<string name="celestial_path_fixed">Fixed horizontal position</string>
 	<string name="celestial_path_arc">Arc across sky</string>
+	<string name="celestial_path_top_edge_arc">Top-edge arc</string>
 	<string name="label_sun_color">Sun color</string>
 	<string name="sun_color_natural">Natural</string>
 	<string name="sun_color_white">White</string>

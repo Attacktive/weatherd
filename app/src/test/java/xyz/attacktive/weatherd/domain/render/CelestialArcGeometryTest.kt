@@ -3,10 +3,53 @@ package xyz.attacktive.weatherd.domain.render
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SunStyle
 
 class CelestialArcGeometryTest {
+	@Test
+	fun topEdgeArcKeepsTheSourceAboveTheScreenAcrossDaylightAndIgnoresBothSliders() {
+		for ((width, height) in listOf(360f to 780f, 780f to 360f)) {
+			for (size in listOf(0.5f, 1.5f, 2f)) {
+				fun top(phase: DayPhase, progress: Float) = params(phase, progress).copy(celestialPath = CelestialPath.TOP_EDGE_ARC, sunSizeScale = size, sunVerticalOffset = 0.7f)
+				fun y(phase: DayPhase, progress: Float) = celestialYFraction(top(phase, progress), width, height)
+
+				val noon = y(DayPhase.DAY, 0.5f)
+				assertTrue(noon < y(DayPhase.DAY, 0f))
+				assertTrue(noon < y(DayPhase.DAY, 1f))
+				assertEquals(y(DayPhase.DAWN, 1f), y(DayPhase.DAY, 0f), 0.0001f)
+				assertEquals(y(DayPhase.DAY, 1f), y(DayPhase.DUSK, 0f), 0.0001f)
+
+				for (phase in listOf(DayPhase.DAWN, DayPhase.DAY, DayPhase.DUSK)) {
+					for (progress in listOf(0f, 0.5f, 1f)) {
+						val scene = top(phase, progress)
+						assertTrue(y(phase, progress) < 0f)
+						assertEquals(celestialXFraction(params(phase, progress)), celestialXFraction(scene), 0f)
+						assertEquals(y(phase, progress), celestialYFraction(scene.copy(sunVerticalOffset = -0.3f), width, height), 0f)
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	fun hiddenStylesShareTheSameTopEdgeTwilightGlow() {
+		val hidden = params(DayPhase.DUSK, 0.25f).copy(celestialPath = CelestialPath.TOP_EDGE_ARC, sunVisible = false)
+		val rays = hidden.copy(sunStyle = SunStyle.EDGE_RAYS)
+		assertEquals(backdropSignature(hidden), backdropSignature(rays))
+		assertEquals(celestialYFraction(hidden, 360f, 780f), celestialYFraction(rays, 360f, 780f), 0f)
+	}
+
+	@Test
+	fun topEdgeArcPreservesTheOrdinaryMoonAndEdgeRays() {
+		for (ordinary in listOf(params(DayPhase.NIGHT, 0.25f), params(DayPhase.DAY, 0.5f).copy(sunStyle = SunStyle.EDGE_RAYS))) {
+			val top = ordinary.copy(celestialPath = CelestialPath.TOP_EDGE_ARC)
+			assertEquals(celestialXFraction(ordinary), celestialXFraction(top), 0f)
+			assertEquals(celestialYFraction(ordinary, 360f, 780f), celestialYFraction(top, 360f, 780f), 0f)
+		}
+	}
+
 	@Test
 	fun verticalOffsetTranslatesBothSunPathsWithoutClampingOrMovingMoonOrEdgeRays() {
 		for (arc in listOf(false, true)) {
@@ -32,7 +75,7 @@ class CelestialArcGeometryTest {
 		windFactor = 0f,
 		celestialProgress = progress,
 		sunHorizontalPosition = 0.31f,
-		celestialArcEnabled = enabled
+		celestialPath = if (enabled) { CelestialPath.ARC } else { CelestialPath.FIXED }
 	)
 
 	@Test

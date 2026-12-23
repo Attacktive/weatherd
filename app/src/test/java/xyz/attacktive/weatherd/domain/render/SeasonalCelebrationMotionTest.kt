@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 
@@ -130,7 +131,7 @@ class SeasonalCelebrationMotionTest {
 	@Test
 	fun `arc flybys prefer the ordinary sky when it has a safe band`() {
 		for (celebration in listOf(HolidayCelebration.HALLOWEEN, HolidayCelebration.CHRISTMAS)) {
-			val params = testParams(holidayCelebration = celebration).copy(celestialArcEnabled = true)
+			val params = testParams(holidayCelebration = celebration).copy(celestialPath = CelestialPath.ARC)
 			val frame = SeasonalCelebrationFrame()
 			assertTrue(frame.sample(1000f, 2000f, params, findPassStartMillis(celebration) + 4000L))
 			assertTrue("A safe upper band must be preferred over the extended fallback", frame.flybyY + frame.flybyScale * 165f <= 2000f * 0.56f)
@@ -149,7 +150,7 @@ class SeasonalCelebrationMotionTest {
 			for ((width, height) in listOf(1000f to 2000f, 2000f to 1000f)) {
 				for (labelPosition in listOf<Float?>(null, 0.09f, 0.75f)) {
 					val params = testParams(holidayCelebration = celebration).copy(
-						celestialArcEnabled = true,
+						celestialPath = CelestialPath.ARC,
 						overlayLabels = if (labelPosition == null) {
 							null
 						} else {
@@ -321,7 +322,7 @@ class SeasonalCelebrationMotionTest {
 
 	@Test
 	fun `new year fireworks use open sky to the right of an early night moon`() {
-		val params = testParams(dayPhase = DayPhase.NIGHT, holidayCelebration = HolidayCelebration.NEW_YEAR, moonVisible = true).copy(celestialArcEnabled = true, celestialProgress = 0.25f)
+		val params = testParams(dayPhase = DayPhase.NIGHT, holidayCelebration = HolidayCelebration.NEW_YEAR, moonVisible = true).copy(celestialPath = CelestialPath.ARC, celestialProgress = 0.25f)
 		val frame = SeasonalCelebrationFrame()
 		assertTrue(frame.sample(1000f, 2000f, params, findFireworkStartMillis() + 1200L))
 		assertTrue(frame.activeBursts().all { it.apexX - it.maximumRadius > 400f })
@@ -332,7 +333,7 @@ class SeasonalCelebrationMotionTest {
 		val width = 1000f
 		val height = 2000f
 		val start = findFireworkStartMillis()
-		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialArcEnabled = true)
+		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialPath = CelestialPath.ARC)
 		val frame = SeasonalCelebrationFrame()
 		assertTrue(frame.sample(width, height, params.copy(celestialProgress = 15f / 32f), start + 1200L))
 		val x = frame.getActiveBurst(0).apexX
@@ -351,7 +352,7 @@ class SeasonalCelebrationMotionTest {
 		val height = 2000f
 		val start = findFireworkStartMillis()
 		val frame = SeasonalCelebrationFrame()
-		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialArcEnabled = true)
+		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialPath = CelestialPath.ARC)
 
 		for (step in 0..32) {
 			val progress = step / 32f
@@ -370,7 +371,7 @@ class SeasonalCelebrationMotionTest {
 		val start = findFireworkStartMillis()
 		val frame = SeasonalCelebrationFrame()
 		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(
-			celestialArcEnabled = true,
+			celestialPath = CelestialPath.ARC,
 			overlayLabels = OverlayLabels("Clear", "Rome")
 		)
 
@@ -387,7 +388,7 @@ class SeasonalCelebrationMotionTest {
 	@Test
 	fun `large arc moon leaves stable fireworks with label clearance in landscape and square`() {
 		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(
-			celestialArcEnabled = true,
+			celestialPath = CelestialPath.ARC,
 			moonSizeScale = 2f,
 			overlayLabels = OverlayLabels("Clear", "Rome")
 		)

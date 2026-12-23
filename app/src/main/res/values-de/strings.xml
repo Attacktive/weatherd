@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">Lege fest, wie lange vor oder nach dem örtlichen Sonnenaufgang und Sonnenuntergang der Himmel heller oder dunkler wird. Die Zeiten passen sich weiterhin den Jahreszeiten an.</string>
 	<string name="celestial_path_fixed">Feste horizontale Position</string>
 	<string name="celestial_path_arc">Bogen über den Himmel</string>
+	<string name="celestial_path_top_edge_arc">Bogen am oberen Rand</string>
 	<string name="label_sun_color">Sonnenfarbe</string>
 	<string name="sun_color_natural">Natürlich</string>
 	<string name="sun_color_white">Weiß</string>

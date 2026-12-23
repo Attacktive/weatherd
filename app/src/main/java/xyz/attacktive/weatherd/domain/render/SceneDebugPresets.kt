@@ -5,6 +5,7 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
@@ -119,7 +120,7 @@ fun debugSceneParams(
 	moonSizeScale: Float = 1f,
 	sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
-	celestialArcEnabled: Boolean = false,
+	celestialPath: CelestialPath = CelestialPath.FIXED,
 	sunriseOffsetMinutes: Int = 0,
 	sunsetOffsetMinutes: Int = 0,
 	moonOpacity: Float = 1f,
@@ -186,7 +187,7 @@ fun debugSceneParams(
 	moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
 	sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 	sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
-	celestialArcEnabled = celestialArcEnabled,
+	celestialPath = celestialPath,
 	sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 	sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 	moonOpacity = normalizeMoonOpacity(moonOpacity),

@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">Regola quando il cielo si schiarisce e si oscura rispetto all’alba e al tramonto locali. Gli orari continuano a seguire le stagioni.</string>
 	<string name="celestial_path_fixed">Posizione orizzontale fissa</string>
 	<string name="celestial_path_arc">Arco nel cielo</string>
+	<string name="celestial_path_top_edge_arc">Arco lungo il bordo superiore</string>
 	<string name="label_sun_color">Colore del sole</string>
 	<string name="sun_color_natural">Naturale</string>
 	<string name="sun_color_white">Bianco</string>

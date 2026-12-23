@@ -71,6 +71,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.CLOUD_COUNT_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.GRASS_DENSITY_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.GRASS_HEIGHT_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.GRASS_MOVEMENT_SCALE_RANGE
@@ -510,12 +511,12 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 			SunSizeSlider(settings = settings, defaults = defaults, onSave = onSave)
 			Spacer(modifier = Modifier.height(12.dp))
 			SunOpacitySlider(settings = settings, defaults = defaults, onSave = onSave)
-			if (!edgeRays && !settings.celestialArcEnabled) {
+			if (!edgeRays && settings.celestialPath == CelestialPath.FIXED) {
 				Spacer(modifier = Modifier.height(12.dp))
 				SunHorizontalPositionSlider(settings = settings, defaults = defaults, onSave = onSave)
 			}
 
-			if (!edgeRays) {
+			if (!edgeRays && settings.celestialPath != CelestialPath.TOP_EDGE_ARC) {
 				Spacer(modifier = Modifier.height(12.dp))
 				SunHeightSlider(settings = settings, defaults = defaults, onSave = onSave)
 			}
@@ -578,17 +579,21 @@ private fun LensFlareMotionToggle(settings: AppSettings, onSave: (AppSettings) -
 private fun CelestialPathPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
 
-	val selectedLabel = if (settings.celestialArcEnabled) { R.string.celestial_path_arc } else { R.string.celestial_path_fixed }
+	fun label(path: CelestialPath) = when (path) {
+		CelestialPath.FIXED -> R.string.celestial_path_fixed
+		CelestialPath.ARC -> R.string.celestial_path_arc
+		CelestialPath.TOP_EDGE_ARC -> R.string.celestial_path_top_edge_arc
+	}
 
 	ResettableSectionLabel(
 		text = stringResource(R.string.label_celestial_path),
-		isDefault = settings.celestialArcEnabled == defaults.celestialArcEnabled,
-		onReset = { onSave(settings.copy(celestialArcEnabled = defaults.celestialArcEnabled)) }
+		isDefault = settings.celestialPath == defaults.celestialPath,
+		onReset = { onSave(settings.copy(celestialPath = defaults.celestialPath)) }
 	)
 
 	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
 		OutlinedTextField(
-			value = stringResource(selectedLabel),
+			value = stringResource(label(settings.celestialPath)),
 			onValueChange = {},
 			readOnly = true,
 			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -598,12 +603,12 @@ private fun CelestialPathPicker(settings: AppSettings, defaults: AppSettings, on
 		)
 
 		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-			listOf(false, true).forEach { arcEnabled ->
+			CelestialPath.entries.forEach { path ->
 				DropdownMenuItem(
-					text = { Text(stringResource(if (arcEnabled) { R.string.celestial_path_arc } else { R.string.celestial_path_fixed })) },
+					text = { Text(stringResource(label(path))) },
 					onClick = {
-						if (arcEnabled != settings.celestialArcEnabled) {
-							onSave(settings.copy(celestialArcEnabled = arcEnabled))
+						if (path != settings.celestialPath) {
+							onSave(settings.copy(celestialPath = path))
 						}
 
 						expanded = false

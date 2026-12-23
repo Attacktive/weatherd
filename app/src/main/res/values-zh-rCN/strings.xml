@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">以当地日出和日落时间为基准，调整天空变亮和变暗的时间。调整后的时间仍会随季节变化。</string>
 	<string name="celestial_path_fixed">固定水平位置</string>
 	<string name="celestial_path_arc">沿弧线划过天空</string>
+	<string name="celestial_path_top_edge_arc">沿顶部边缘划弧</string>
 	<string name="label_sun_color">太阳颜色</string>
 	<string name="sun_color_natural">自然</string>
 	<string name="sun_color_white">白色</string>

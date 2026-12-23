@@ -40,6 +40,7 @@ import xyz.attacktive.weatherd.MainActivity
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.data.provider.ProviderEvaluationEntryPoint
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
@@ -572,7 +573,7 @@ class SettingsNavigationTest {
 		fun heightText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_height, percent)
 
 		try {
-			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, celestialArcEnabled = true, sunVerticalOffset = 0f))
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, celestialPath = CelestialPath.ARC, sunVerticalOffset = 0f))
 			clickText(R.string.appearance_category_sun)
 			scrollToSlider(heightText(0))
 			setSliderProgress(heightText(0), -0.7f)
@@ -594,7 +595,7 @@ class SettingsNavigationTest {
 			click(waitForNode("Sun height reset") { it.contentDescription?.toString() == reset })
 			waitUntil("Sun height reset persisted") { runBlocking { repository.settings.first().sunVerticalOffset == 0f } }
 
-			assertTrue(repository.settings.first().celestialArcEnabled)
+			assertTrue(repository.settings.first().celestialPath == CelestialPath.ARC)
 		} finally {
 			repository.save(original)
 		}
@@ -611,24 +612,33 @@ class SettingsNavigationTest {
 		val position = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, 25)
 
 		try {
-			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.25f), SettingsMutation.CelestialArcEnabled(false)))
+			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.25f), SettingsMutation.Path(CelestialPath.FIXED)))
 			clickText(R.string.appearance_category_sun)
 			scrollTo(R.string.celestial_path_fixed)
 			clickText(R.string.celestial_path_fixed)
 			clickText(R.string.celestial_path_arc)
-			waitUntil("Celestial arc selected") { runBlocking { repository.settings.first().celestialArcEnabled } }
+			waitUntil("Celestial arc selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.ARC } }
 
 			scenario.recreate()
 			scrollTo(R.string.celestial_path_arc)
 			assertTrue(findNode(automation.rootInActiveWindow) { matchesText(it, position) } == null)
 			assertEquals(0.25f, repository.settings.first().sunHorizontalPosition, 0.0001f)
 			clickText(R.string.celestial_path_arc)
-			clickText(R.string.celestial_path_fixed)
-			waitUntil("Fixed celestial path selected") { runBlocking { !repository.settings.first().celestialArcEnabled } }
+			clickText(R.string.celestial_path_top_edge_arc)
+			waitUntil("Top-edge arc selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.TOP_EDGE_ARC } }
+
+			scenario.recreate()
+			scrollTo(R.string.celestial_path_top_edge_arc)
+			assertEquals(original.sunVerticalOffset, repository.settings.first().sunVerticalOffset, 0f)
+
+			val context = instrumentation.targetContext
+			val reset = context.getString(R.string.content_description_reset_to_default, context.getString(R.string.label_celestial_path))
+			click(waitForNode("Path reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Fixed celestial path selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.FIXED } }
 
 			scrollToSlider(position)
 		} finally {
-			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.CelestialArcEnabled(original.celestialArcEnabled)))
+			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.Path(original.celestialPath)))
 		}
 	}
 
@@ -641,7 +651,7 @@ class SettingsNavigationTest {
 
 		val original = repository.settings.first()
 		try {
-			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, celestialArcEnabled = false, lensFlareEnabled = true, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, celestialPath = CelestialPath.FIXED, lensFlareEnabled = true, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
 			clickText(R.string.appearance_category_sun)
 			scrollTo(R.string.sun_style_classic)
 			clickText(R.string.sun_style_classic)
@@ -713,7 +723,7 @@ class SettingsNavigationTest {
 		fun positionText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, percent)
 
 		try {
-			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.72f), SettingsMutation.CelestialArcEnabled(false)))
+			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.72f), SettingsMutation.Path(CelestialPath.FIXED)))
 			clickText(R.string.appearance_category_sun)
 			waitUntil("Sun detail") { !isVisible(R.string.settings_tab_weather) }
 
@@ -764,7 +774,7 @@ class SettingsNavigationTest {
 			setSliderProgress(positionText(72), 0f)
 			waitUntil("Sun position persisted at left edge") { runBlocking { repository.settings.first().sunHorizontalPosition == 0f } }
 		} finally {
-			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.CelestialArcEnabled(original.celestialArcEnabled)))
+			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.Path(original.celestialPath)))
 		}
 	}
 

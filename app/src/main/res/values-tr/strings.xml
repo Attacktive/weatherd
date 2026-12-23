@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">Gökyüzünün ne zaman aydınlanıp kararacağını yerel gün doğumu ve gün batımı saatlerine göre ayarlayın. Saatler mevsimlere göre değişmeye devam eder.</string>
 	<string name="celestial_path_fixed">Sabit yatay konum</string>
 	<string name="celestial_path_arc">Gökyüzünde yay çizerek hareket</string>
+	<string name="celestial_path_top_edge_arc">Üst kenar boyunca yay</string>
 	<string name="label_sun_color">Güneş rengi</string>
 	<string name="sun_color_natural">Doğal</string>
 	<string name="sun_color_white">Beyaz</string>

@@ -18,6 +18,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
@@ -95,16 +96,18 @@ class SunHorizontalPositionSettingsRepositoryTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)
 		val original = repository.settings.first()
-		assertEquals(false, original.celestialArcEnabled)
+		assertEquals(CelestialPath.FIXED, original.celestialPath)
 
-		repository.save(original.copy(sunHorizontalPosition = 0.25f, celestialArcEnabled = true))
-		assertEquals(true, SettingsRepository(store).settings.first().celestialArcEnabled)
-		repository.update(listOf(SettingsMutation.CelestialArcEnabled(false)))
+		repository.save(original.copy(sunHorizontalPosition = 0.25f, celestialPath = CelestialPath.ARC))
+		assertEquals(CelestialPath.ARC, SettingsRepository(store).settings.first().celestialPath)
+
+		repository.update(listOf(SettingsMutation.Path(CelestialPath.FIXED)))
 		val fixed = repository.settings.first()
-		assertEquals(false, fixed.celestialArcEnabled)
+		assertEquals(CelestialPath.FIXED, fixed.celestialPath)
 		assertEquals(0.25f, fixed.sunHorizontalPosition, 0.0001f)
-		repository.update(settingsMutationsBetween(fixed, fixed.copy(celestialArcEnabled = true)))
-		assertEquals(true, SettingsRepository(store).settings.first().celestialArcEnabled)
+
+		repository.update(settingsMutationsBetween(fixed, fixed.copy(celestialPath = CelestialPath.TOP_EDGE_ARC)))
+		assertEquals(CelestialPath.TOP_EDGE_ARC, SettingsRepository(store).settings.first().celestialPath)
 	}
 
 	@Test
@@ -112,12 +115,14 @@ class SunHorizontalPositionSettingsRepositoryTest {
 		val store = dataStore()
 		val presets = AppearancePresetRepository(store)
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
-		assertTrue(presets.create("Arc", AppSettings(celestialArcEnabled = true, sunHorizontalPosition = 0.25f).toAppearancePresetSnapshot()).isSuccess)
+		assertTrue(presets.create("Arc", AppSettings(celestialPath = CelestialPath.ARC, sunHorizontalPosition = 0.25f).toAppearancePresetSnapshot()).isSuccess)
+
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
-		assertEquals(true, saved.snapshot.celestialArcEnabled)
+		assertEquals(CelestialPath.ARC, saved.snapshot.celestialPath)
+
 		val settings = SettingsRepository(store)
 		settings.applyAppearancePreset(saved.snapshot)
-		assertEquals(true, settings.settings.first().celestialArcEnabled)
+		assertEquals(CelestialPath.ARC, settings.settings.first().celestialPath)
 		assertEquals(0.25f, settings.settings.first().sunHorizontalPosition, 0.0001f)
 
 		val raw = store.data.first()[key]!!
@@ -125,9 +130,10 @@ class SunHorizontalPositionSettingsRepositoryTest {
 		store.edit { it[key] = legacy }
 
 		val old = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
-		assertEquals(false, old.snapshot.celestialArcEnabled)
+		assertEquals(CelestialPath.FIXED, old.snapshot.celestialPath)
+
 		settings.applyAppearancePreset(old.snapshot)
-		assertEquals(false, settings.settings.first().celestialArcEnabled)
+		assertEquals(CelestialPath.FIXED, settings.settings.first().celestialPath)
 	}
 
 	@Test

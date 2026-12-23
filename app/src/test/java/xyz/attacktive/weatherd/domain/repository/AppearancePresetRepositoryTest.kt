@@ -25,6 +25,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -39,6 +40,31 @@ class AppearancePresetRepositoryTest {
 
 	private fun TestScope.dataStore(name: String = "preset-settings.preferences_pb"): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile(name)
+	}
+
+	@Test
+	fun `top edge preset restores both hidden coordinates and old arc presets stay ordinary`() = runTest {
+		val store = dataStore()
+		val settings = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		val top = settings.settings.first().copy(celestialPath = CelestialPath.TOP_EDGE_ARC, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.14f)
+		assertTrue(presets.create("High", top.toAppearancePresetSnapshot()).isSuccess)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		val restored = settings.settings.first()
+		assertEquals(CelestialPath.TOP_EDGE_ARC, restored.celestialPath)
+		assertEquals(0.25f, restored.sunHorizontalPosition, 0f)
+		assertEquals(-0.14f, restored.sunVerticalOffset, 0f)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":40").replace("\"topEdgeArc\":true,", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		assertEquals(CelestialPath.ARC, settings.settings.first().celestialPath)
 	}
 
 	@Test

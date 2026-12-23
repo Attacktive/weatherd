@@ -215,7 +215,7 @@ internal class SeasonalCelebrationFrame {
 			return true
 		}
 
-		return avoidMoon && params.celestialArcEnabled && params.moonVisible &&
+		return avoidMoon && params.celestialPath.movesAcrossSky && params.moonVisible &&
 			selectSkyBandWithinBounds(width, height, params, avoidMoon, 0.98f)
 	}
 
@@ -232,9 +232,9 @@ internal class SeasonalCelebrationFrame {
 			// Reserve more than the rendered 0.10f Moon disc for the edge glow and the full-width greeting.
 			val radius = minOf(width, height) * (0.145f * params.moonSizeScale.coerceIn(0.5f, 2f) + 0.015f)
 			// Reserve the entire arc so a pass has the same band even when a surface joins midway.
-			val moonTopFraction = if (params.celestialArcEnabled) { nightArcYFraction(0.5f) } else { celestialYFraction(params, width, height) }
+			val moonTopFraction = if (params.celestialPath.movesAcrossSky) { nightArcYFraction(0.5f) } else { celestialYFraction(params, width, height) }
 
-			val moonBottomFraction = if (params.celestialArcEnabled) { nightArcYFraction(0f) } else { moonTopFraction }
+			val moonBottomFraction = if (params.celestialPath.movesAcrossSky) { nightArcYFraction(0f) } else { moonTopFraction }
 
 			moonTop = (height * moonTopFraction - radius).coerceIn(skyTop, skyBottom)
 			moonBottom = (height * moonBottomFraction + radius).coerceIn(skyTop, skyBottom)
@@ -266,7 +266,7 @@ internal class SeasonalCelebrationFrame {
 	}
 
 	private fun sampleFireworks(width: Float, height: Float, params: SceneParams, epochMillis: Long): Boolean {
-		val hasSky = if (params.celestialArcEnabled && params.moonVisible) {
+		val hasSky = if (params.celestialPath.movesAcrossSky && params.moonVisible) {
 			selectArcFireworkBand(width, height, params)
 		} else {
 			fireworkLaneLeft = width * 0.12f

@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">Ajusta cuándo se aclara y se oscurece el cielo según la salida y la puesta del sol locales. Las horas siguen cambiando con las estaciones.</string>
 	<string name="celestial_path_fixed">Posición horizontal fija</string>
 	<string name="celestial_path_arc">Arco por el cielo</string>
+	<string name="celestial_path_top_edge_arc">Arco en el borde superior</string>
 	<string name="label_sun_color">Color del sol</string>
 	<string name="sun_color_natural">Natural</string>
 	<string name="sun_color_white">Blanco</string>

@@ -310,7 +310,7 @@ class WeatherSceneProvider @Inject constructor(
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = sunHorizontalPosition,
 			sunVerticalOffset = sunVerticalOffset,
-			celestialArcEnabled = celestialArcEnabled,
+			celestialPath = celestialPath,
 			sunColorPreset = sunColorPreset,
 			sunStyle = sunStyle,
 			sunbeamMode = sunbeamMode,
@@ -649,7 +649,7 @@ class WeatherSceneProvider @Inject constructor(
 				longitude,
 				normalizeSolarOffsetMinutes(settings.sunriseOffsetMinutes),
 				normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes),
-				settings.celestialArcEnabled
+				settings.celestialPath.movesAcrossSky
 			)
 		} else {
 			null
@@ -658,10 +658,10 @@ class WeatherSceneProvider @Inject constructor(
 		val edgeRaysVisible = settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS
 
 		if (solarTimes == null) {
-			return sceneTimingFor(nowEpochSeconds, clockDayPhase(nowEpochSeconds), null, null, settings.celestialArcEnabled, edgeRaysVisible, allowsClockFallback = true)
+			return sceneTimingFor(nowEpochSeconds, clockDayPhase(nowEpochSeconds), null, null, settings.celestialPath.movesAcrossSky, edgeRaysVisible, allowsClockFallback = true)
 		}
 
-		return localSceneTiming(nowEpochSeconds, solarTimes, settings.celestialArcEnabled, edgeRaysVisible)
+		return localSceneTiming(nowEpochSeconds, solarTimes, settings.celestialPath.movesAcrossSky, edgeRaysVisible)
 	}
 
 	private fun simulatorTiming(nowEpochSeconds: Long, state: WeatherSceneState, manualWeather: Boolean): SceneTiming {
@@ -676,7 +676,7 @@ class WeatherSceneProvider @Inject constructor(
 		return snapshotSceneTiming(
 			nowEpochSeconds,
 			snapshot,
-			settings.celestialArcEnabled,
+			settings.celestialPath.movesAcrossSky,
 			settings.sunVisible && settings.sunStyle == SunStyle.EDGE_RAYS,
 			normalizeSolarOffsetMinutes(settings.sunriseOffsetMinutes),
 			normalizeSolarOffsetMinutes(settings.sunsetOffsetMinutes)
@@ -725,7 +725,7 @@ class WeatherSceneProvider @Inject constructor(
 			sunColorPreset = sunColorPreset,
 			sunHorizontalPosition = sunHorizontalPosition,
 			sunVerticalOffset = sunVerticalOffset,
-			celestialArcEnabled = celestialArcEnabled,
+			celestialPath = celestialPath,
 			sunStyle = sunStyle,
 			sunbeamMode = sunbeamMode,
 			lensFlareEnabled = lensFlareEnabled,
@@ -1047,7 +1047,7 @@ class WeatherSceneProvider @Inject constructor(
 			moonOpacity = moonOpacity,
 			sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 			sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
-			celestialArcEnabled = celestialArcEnabled,
+			celestialPath = celestialPath,
 			sunColorPreset = sunColorPreset,
 			sunStyle = sunStyle,
 			sunbeamMode = sunbeamMode,

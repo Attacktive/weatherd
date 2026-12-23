@@ -116,6 +116,7 @@
 	<string name="hint_solar_offsets">現地の日の出と日の入りを基準に、空が明るくなる時刻と暗くなる時刻を調整します。調整後も時刻は季節に応じて変わります。</string>
 	<string name="celestial_path_fixed">水平位置を固定</string>
 	<string name="celestial_path_arc">空に弧を描いて移動</string>
+	<string name="celestial_path_top_edge_arc">画面上端に沿って弧を描く</string>
 	<string name="label_sun_color">太陽の色</string>
 	<string name="sun_color_natural">自然</string>
 	<string name="sun_color_white">白</string>

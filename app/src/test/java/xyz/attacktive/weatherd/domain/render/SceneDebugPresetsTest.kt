@@ -7,6 +7,7 @@ import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DEFAULT_SUN_HORIZONTAL_POSITION
 import xyz.attacktive.weatherd.domain.model.ContrailStyle
@@ -548,8 +549,11 @@ class SceneDebugPresetsTest {
 	@Test
 	fun `arc mode can be enabled independently of the debug preset`() {
 		val preset = SCENE_PRESETS.first()
-		assertEquals(false, debugSceneParams(preset, DayPhase.NIGHT).celestialArcEnabled)
-		assertEquals(true, debugSceneParams(preset, DayPhase.NIGHT, celestialArcEnabled = true).celestialArcEnabled)
+		assertEquals(CelestialPath.FIXED, debugSceneParams(preset, DayPhase.NIGHT).celestialPath)
+
+		for (path in CelestialPath.entries) {
+			assertEquals(path, debugSceneParams(preset, DayPhase.DAY, celestialPath = path).celestialPath)
+		}
 	}
 
 	@Test

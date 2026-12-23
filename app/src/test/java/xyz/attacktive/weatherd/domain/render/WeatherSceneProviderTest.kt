@@ -33,6 +33,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.CloudCover
 import xyz.attacktive.weatherd.domain.model.CustomSkyGradient
 import xyz.attacktive.weatherd.domain.model.DayPhase
@@ -76,7 +77,7 @@ class WeatherSceneProviderTest {
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" },
 			sceneSimulatorDayPhase = DayPhase.NIGHT,
 			sceneSimulatorCelestialProgress = 0.9f,
-			celestialArcEnabled = true,
+			celestialPath = CelestialPath.ARC,
 			showWeatherLabel = true,
 			showLocationLabel = true
 		)
@@ -119,7 +120,7 @@ class WeatherSceneProviderTest {
 			sunriseOffsetMinutes = -60,
 			sunsetOffsetMinutes = 120,
 			sunVisible = false,
-			celestialArcEnabled = true
+			celestialPath = CelestialPath.ARC
 		)
 
 		val state = WeatherSceneState(settings, snapshot, WeatherSceneTarget.from(settings))
@@ -190,8 +191,8 @@ class WeatherSceneProviderTest {
 		val night = snapshotWith(0, isDay = false)
 
 		for (snapshot in listOf(night, night.copy(sunriseEpochSeconds = now + 3600), night.copy(sunsetEpochSeconds = now - 3600))) {
-			val automatic = sceneParamsFor(snapshot, now, celestialArcEnabled = true)
-			val adjusted = sceneParamsFor(snapshot, now, celestialArcEnabled = true, sunriseOffsetMinutes = -60, sunsetOffsetMinutes = 60)
+			val automatic = sceneParamsFor(snapshot, now, celestialPath = CelestialPath.ARC)
+			val adjusted = sceneParamsFor(snapshot, now, celestialPath = CelestialPath.ARC, sunriseOffsetMinutes = -60, sunsetOffsetMinutes = 60)
 			assertEquals(DayPhase.NIGHT, adjusted.dayPhase)
 			assertEquals(automatic.celestialProgress, adjusted.celestialProgress, 0f)
 			assertEquals(backdropSignature(automatic), backdropSignature(adjusted))
@@ -205,7 +206,7 @@ class WeatherSceneProviderTest {
 			useDeviceLocation = false,
 			manualLatitude = 0.0,
 			manualLongitude = 0.0,
-			celestialArcEnabled = true,
+			celestialPath = CelestialPath.ARC,
 			sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "RAIN" }
 		)
 
@@ -241,7 +242,7 @@ class WeatherSceneProviderTest {
 	@Test
 	fun `manual weather uses restored device solar timing until a different fix is known`() {
 		val now = Instant.parse("2026-06-01T12:00:00Z").epochSecond
-		val settings = AppSettings(useDeviceLocation = true, celestialArcEnabled = true)
+		val settings = AppSettings(useDeviceLocation = true, celestialPath = CelestialPath.ARC)
 		val location = GeoLocation(0.0, 0.0)
 		val state = WeatherSceneState(
 			settings = settings,
@@ -644,7 +645,7 @@ class WeatherSceneProviderTest {
 		assertEquals(now, provider.paramsFor(now, fallback).countrysideSmokeSlotStartEpochSeconds)
 
 		for (mode in SceneMode.entries) {
-			val withMode = retained.copy(settings = settings.copy(sceneMode = mode, celestialArcEnabled = true))
+			val withMode = retained.copy(settings = settings.copy(sceneMode = mode, celestialPath = CelestialPath.ARC))
 			val on = provider.paramsFor(now, withMode, debugToolsAvailable = true)
 			val off = provider.paramsFor(now + 10, withMode, debugToolsAvailable = true)
 			assertEquals(mode.name, now, on.countrysideSmokeSlotStartEpochSeconds)
@@ -2253,7 +2254,7 @@ class WeatherSceneProviderTest {
 	fun `sun horizontal position reaches fallback scene params`() = runTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = false,
-			celestialArcEnabled = true,
+			celestialPath = CelestialPath.TOP_EDGE_ARC,
 			sunHorizontalPosition = 0.25f,
 			sunVerticalOffset = -0.1f
 		)
@@ -2262,7 +2263,7 @@ class WeatherSceneProviderTest {
 
 		assertEquals(0.25f, params.sunHorizontalPosition, 0.0001f)
 		assertEquals(-0.1f, params.sunVerticalOffset, 0.0001f)
-		assertEquals(true, params.celestialArcEnabled)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
 	}
 
 	@Test
@@ -2276,12 +2277,12 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 		assertEquals(0.72f, provider.paramsFor(1_000_030L).sunHorizontalPosition, 0.0001f)
 
-		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f, sunVerticalOffset = -0.2f, celestialArcEnabled = true)
+		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f, sunVerticalOffset = -0.2f, celestialPath = CelestialPath.TOP_EDGE_ARC)
 		provider.refresh(1_000_060L)
 
 		assertEquals(0.90f, provider.paramsFor(1_000_090L).sunHorizontalPosition, 0.0001f)
 		assertEquals(-0.2f, provider.paramsFor(1_000_090L).sunVerticalOffset, 0.0001f)
-		assertEquals(true, provider.paramsFor(1_000_090L).celestialArcEnabled)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, provider.paramsFor(1_000_090L).celestialPath)
 	}
 
 	@Test
@@ -2290,7 +2291,7 @@ class WeatherSceneProviderTest {
 			useDeviceLocation = false,
 			sceneSimulatorEnabled = true,
 			sceneMode = SceneMode.FULL_SIMULATION,
-			celestialArcEnabled = true,
+			celestialPath = CelestialPath.TOP_EDGE_ARC,
 			sunHorizontalPosition = 0.35f,
 			sunVerticalOffset = 0.2f
 		)
@@ -2299,7 +2300,7 @@ class WeatherSceneProviderTest {
 
 		assertEquals(0.35f, params.sunHorizontalPosition, 0.0001f)
 		assertEquals(0.2f, params.sunVerticalOffset, 0.0001f)
-		assertEquals(true, params.celestialArcEnabled)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
 	}
 
 	@Test
