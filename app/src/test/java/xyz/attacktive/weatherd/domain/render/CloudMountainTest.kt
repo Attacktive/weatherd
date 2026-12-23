@@ -20,7 +20,7 @@ class CloudMountainTest {
 	@Test
 	fun featuredPickerKeepsPhotosAfterBuiltInScenes() {
 		assertEquals(
-			listOf(BackdropScene.NONE, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.ROLLING_HILLS, BackdropScene.LONE_TREE, BackdropScene.PHOTO),
+			listOf(BackdropScene.NONE, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.ROLLING_HILLS, BackdropScene.LONE_TREE, BackdropScene.VILLAGE, BackdropScene.PHOTO),
 			featuredBackdropScenes
 		)
 	}
@@ -44,6 +44,9 @@ class CloudMountainTest {
 		assertFalse(BackdropScene.LAKE.drawsScenery)
 		assertFalse(BackdropScene.ROLLING_HILLS.drawsScenery)
 		assertFalse(BackdropScene.LONE_TREE.drawsScenery)
+		assertFalse(BackdropScene.VILLAGE.drawsScenery)
+		assertFalse(BackdropScene.VILLAGE.ownsTrees)
+		assertTrue(BackdropScene.VILLAGE.hasSeasons)
 	}
 
 	@Test

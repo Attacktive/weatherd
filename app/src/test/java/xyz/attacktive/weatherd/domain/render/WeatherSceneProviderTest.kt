@@ -2385,6 +2385,37 @@ class WeatherSceneProviderTest {
 		assertTrue(provider.paramsFor(1_000_000L).frostOnGlassEnabled)
 	}
 
+	@Test
+	fun `village backdrop and resolved season reach fallback live and simulated scenes`() = runTest {
+		val settings = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 52.52,
+			manualLongitude = 13.40,
+			backdropScene = BackdropScene.VILLAGE,
+			treeSeason = TreeSeason.AUTUMN,
+			treesEnabled = true
+		)
+
+		persistedSettings.value = settings
+		val fallback = provider.paramsFor(1_000_000L)
+		assertEquals(BackdropScene.VILLAGE, fallback.backdropScene)
+		assertEquals(TreeSeason.AUTUMN, fallback.treeSeason)
+		assertTrue(fallback.treesEnabled)
+
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+		provider.refresh(1_000_000L)
+		val live = provider.paramsFor(1_000_000L)
+		assertEquals(BackdropScene.VILLAGE, live.backdropScene)
+		assertEquals(TreeSeason.AUTUMN, live.treeSeason)
+		assertTrue(live.treesEnabled)
+
+		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
+		val simulated = provider.paramsFor(1_000_000L)
+		assertEquals(BackdropScene.VILLAGE, simulated.backdropScene)
+		assertEquals(TreeSeason.AUTUMN, simulated.treeSeason)
+		assertTrue(simulated.treesEnabled)
+	}
+
 	private suspend fun assertSettingsLocationStatus(settings: AppSettings) {
 		persistedSettings.value = settings
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)

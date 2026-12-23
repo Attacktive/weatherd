@@ -88,6 +88,7 @@ class SceneRenderer private constructor(
 		get() = displayedSmokeParams?.countrysideSmokeSlotStartEpochSeconds
 
 	private val loneTree = LoneTreeLayer(resources, countrysideSmoke)
+	private val village = VillageLayer(resources)
 	private val lake = LakeLayer(resources)
 	private val rollingHills = RollingHillsLayer(resources, countrysideSmoke)
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
@@ -286,6 +287,7 @@ class SceneRenderer private constructor(
 		BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.textureReady
 		BackdropScene.TREESCAPE -> treescape.isTextureReady(season)
 		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season, woodenSwingEnabled)
+		BackdropScene.VILLAGE -> village.isTextureReady(season)
 		BackdropScene.LAKE -> lake.isTextureReady()
 		BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
 		else -> true
@@ -297,6 +299,7 @@ class SceneRenderer private constructor(
 			BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.prewarm()
 			BackdropScene.TREESCAPE -> treescape.prewarm(season)
 			BackdropScene.LONE_TREE -> loneTree.prewarm(season, woodenSwingEnabled)
+			BackdropScene.VILLAGE -> village.prewarm(season)
 			BackdropScene.LAKE -> lake.prewarm()
 			BackdropScene.ROLLING_HILLS -> rollingHills.prewarm()
 			else -> Unit
@@ -452,6 +455,7 @@ class SceneRenderer private constructor(
 		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
 		val lightX = params.shadowSourceX(viewportWidth.toFloat(), viewportLeft, celestialCenterX)
 		loneTree.draw(canvas, w, h, params, smokeAge, timeSeconds, sunOpticalTransmission, lightX)
+		village.draw(canvas, w, h, params, timeSeconds)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
 			val sky = lakeSky.sample(

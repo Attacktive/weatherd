@@ -226,10 +226,12 @@
 	<string name="backdrop_cloud_mountains">Montanhas entre nuvens</string>
 	<string name="backdrop_treescape">Paisagem arborizada</string>
 	<string name="backdrop_lone_tree">Árvore solitária</string>
+	<string name="backdrop_village">Aldeia</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
 	<string name="hint_treescape_season">A estação altera as árvores e o prado na paisagem arborizada.</string>
 	<string name="hint_lone_tree_season">A estação altera a árvore e o prado.</string>
+	<string name="hint_village_season">A estação altera os telhados, as árvores e o prado da aldeia.</string>
 	<string name="label_wooden_swing">Baloiço de madeira</string>
 	<string name="subtitle_wooden_swing">Um baloiço pendurado num ramo oscila suavemente ao vento.</string>
 	<string name="label_countryside_smoke">Fumo no campo</string>

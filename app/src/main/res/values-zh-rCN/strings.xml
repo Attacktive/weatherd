@@ -226,10 +226,12 @@
 	<string name="backdrop_cloud_mountains">云雾山峦</string>
 	<string name="backdrop_treescape">树木风景</string>
 	<string name="backdrop_lone_tree">孤树</string>
+	<string name="backdrop_village">村庄</string>
 	<string name="backdrop_lake">湖泊</string>
 	<string name="backdrop_rolling_hills">连绵丘陵</string>
 	<string name="hint_treescape_season">季节会改变树木风景中的树木和草地。</string>
 	<string name="hint_lone_tree_season">季节会改变树木和草地。</string>
+	<string name="hint_village_season">季节会改变村庄的屋顶、树木和草地。</string>
 	<string name="label_wooden_swing">木秋千</string>
 	<string name="subtitle_wooden_swing">挂在树枝上的木秋千随风轻轻摇摆。</string>
 	<string name="label_countryside_smoke">田间烟雾</string>

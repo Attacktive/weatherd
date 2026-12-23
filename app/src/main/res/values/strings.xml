@@ -250,10 +250,12 @@
 	<string name="backdrop_cloud_mountains">Cloud mountains</string>
 	<string name="backdrop_treescape">Treescape</string>
 	<string name="backdrop_lone_tree">Lone tree</string>
+	<string name="backdrop_village">Village</string>
 	<string name="backdrop_lake">Lake</string>
 	<string name="backdrop_rolling_hills">Rolling hills</string>
 	<string name="hint_treescape_season">The season changes the trees and meadow in Treescape.</string>
 	<string name="hint_lone_tree_season">The season changes the tree and meadow in Lone tree.</string>
+	<string name="hint_village_season">The season changes the roofs, trees, and meadow in Village.</string>
 	<string name="label_wooden_swing">Wooden swing</string>
 	<string name="subtitle_wooden_swing">A wooden seat hangs from a branch and sways gently in the wind.</string>
 	<string name="label_countryside_smoke">Countryside smoke</string>

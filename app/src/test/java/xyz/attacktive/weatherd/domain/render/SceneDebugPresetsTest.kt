@@ -190,6 +190,15 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `village and season survive debug scene generation`() {
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
+			val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = BackdropScene.VILLAGE, treeSeason = season)
+			assertEquals(BackdropScene.VILLAGE, params.backdropScene)
+			assertEquals(season, params.treeSeason)
+		}
+	}
+
+	@Test
 	fun `holiday visitors leave simulated weather and cached backdrop unchanged`() {
 		val preset = SCENE_PRESETS.first { it.name == "SNOW" }
 

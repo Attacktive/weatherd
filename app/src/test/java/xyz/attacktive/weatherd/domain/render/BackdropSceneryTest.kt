@@ -30,6 +30,11 @@ class BackdropSceneryTest {
 	}
 
 	@Test
+	fun `village does not use legacy silhouettes`() {
+		assertNull(sceneryOutlinesFor(BackdropScene.VILLAGE, PORTRAIT))
+	}
+
+	@Test
 	fun `every scenery scene stays in the loop-driven coverage`() {
 		assertEquals(4, SCENERY_SCENES.size)
 	}

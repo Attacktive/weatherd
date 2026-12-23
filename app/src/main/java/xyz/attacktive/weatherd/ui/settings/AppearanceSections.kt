@@ -1107,13 +1107,20 @@ internal fun VegetationSection(
 		}
 	}
 
-	AnimatedVisibility(visible = settings.treesEnabled || ownsTrees || settings.grassEnabled || settings.firefliesEnabled) {
+	AnimatedVisibility(visible = settings.treesEnabled || settings.backdropScene.hasSeasons || settings.grassEnabled || settings.firefliesEnabled) {
 		Column {
 			Spacer(modifier = Modifier.height(24.dp))
 			SeasonPicker(settings = settings, defaults = defaults, onSave = onSave)
 
-			if (ownsTrees) {
-				HintText(stringResource(if (settings.backdropScene == BackdropScene.LONE_TREE) { R.string.hint_lone_tree_season } else { R.string.hint_treescape_season }))
+			val seasonHint = when (settings.backdropScene) {
+				BackdropScene.LONE_TREE -> R.string.hint_lone_tree_season
+				BackdropScene.TREESCAPE -> R.string.hint_treescape_season
+				BackdropScene.VILLAGE -> R.string.hint_village_season
+				else -> null
+			}
+
+			if (seasonHint != null) {
+				HintText(stringResource(seasonHint))
 			}
 		}
 	}
@@ -1352,6 +1359,7 @@ private val backdropLabels = mapOf(
 	BackdropScene.LAKE to R.string.backdrop_lake,
 	BackdropScene.ROLLING_HILLS to R.string.backdrop_rolling_hills,
 	BackdropScene.LONE_TREE to R.string.backdrop_lone_tree,
+	BackdropScene.VILLAGE to R.string.backdrop_village,
 	BackdropScene.PHOTO to R.string.backdrop_photo,
 	BackdropScene.METROPOLIS to R.string.backdrop_metropolis,
 	BackdropScene.BEACH to R.string.backdrop_beach,

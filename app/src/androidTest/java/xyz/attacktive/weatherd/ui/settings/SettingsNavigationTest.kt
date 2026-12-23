@@ -386,6 +386,36 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun villageShowsSeasonWhileKeepingOptionalTreesEnabled() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = false, firefliesEnabled = false, treeSeason = TreeSeason.SPRING))
+			clickText(R.string.appearance_category_scenery)
+			clickText(R.string.backdrop_none)
+			scrollTo(R.string.backdrop_village)
+			clickText(R.string.backdrop_village)
+			waitUntil("Village selection persisted") { runBlocking { repository.settings.first().backdropScene == BackdropScene.VILLAGE } }
+
+			scrollBackTo(R.string.label_trees)
+			assertTrue(settingSwitch(R.string.label_trees).isEnabled)
+
+			scrollTo(R.string.section_tree_season)
+			assertVisible(R.string.tree_season_spring)
+			clickText(R.string.tree_season_spring)
+			clickText(R.string.tree_season_winter)
+			waitUntil("Village winter season persisted") { runBlocking { repository.settings.first().treeSeason == TreeSeason.WINTER } }
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun treescapeSeasonRemainsEditableWithoutOptionalTrees() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

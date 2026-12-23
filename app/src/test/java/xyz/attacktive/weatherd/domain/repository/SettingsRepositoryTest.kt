@@ -32,6 +32,7 @@ import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.appliedTo
 import xyz.attacktive.weatherd.domain.model.defaultAppSettings
@@ -66,6 +67,16 @@ class SettingsRepositoryTest {
 		SettingsRepository(dataStore).save(AppSettings(backdropScene = BackdropScene.ROLLING_HILLS))
 
 		assertEquals(BackdropScene.ROLLING_HILLS, SettingsRepository(dataStore).settings.first().backdropScene)
+	}
+
+	@Test
+	fun `village setting survives reopening`() = runTest {
+		val dataStore = dataStore()
+		SettingsRepository(dataStore).save(AppSettings(backdropScene = BackdropScene.VILLAGE, treeSeason = TreeSeason.WINTER))
+
+		val reopened = SettingsRepository(dataStore).settings.first()
+		assertEquals(BackdropScene.VILLAGE, reopened.backdropScene)
+		assertEquals(TreeSeason.WINTER, reopened.treeSeason)
 	}
 
 	@Test

@@ -101,7 +101,7 @@ private fun appearanceSummary(category: AppearanceCategory, settings: AppSetting
 	AppearanceCategory.SCENERY -> stringResource(
 		R.string.appearance_summary_scenery,
 		formatBackdrop(settings.backdropScene),
-		if (settings.backdropScene.ownsTrees || settings.grassEnabled) {
+		if (settings.backdropScene.hasSeasons || settings.grassEnabled) {
 			formatTreeSeason(settings.treeSeason)
 		} else {
 			stringResource(if (settings.treesEnabled) { R.string.appearance_summary_trees_on } else { R.string.appearance_summary_trees_off })

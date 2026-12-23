@@ -226,10 +226,12 @@
 	<string name="backdrop_cloud_mountains">Montañas entre nubes</string>
 	<string name="backdrop_treescape">Paisaje arbolado</string>
 	<string name="backdrop_lone_tree">Árbol solitario</string>
+	<string name="backdrop_village">Pueblo</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
 	<string name="hint_treescape_season">La estación cambia los árboles y la pradera en el paisaje arbolado.</string>
 	<string name="hint_lone_tree_season">La estación cambia el árbol y la pradera.</string>
+	<string name="hint_village_season">La estación cambia los tejados, los árboles y la pradera del pueblo.</string>
 	<string name="label_wooden_swing">Columpio de madera</string>
 	<string name="subtitle_wooden_swing">Un columpio cuelga de una rama y se balancea suavemente con el viento.</string>
 	<string name="label_countryside_smoke">Humo en el campo</string>

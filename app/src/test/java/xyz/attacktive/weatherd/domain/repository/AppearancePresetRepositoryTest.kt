@@ -533,6 +533,33 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `version forty bank upgrades while village presets round trip and preserve optional trees`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val existing = AppSettings(backdropScene = BackdropScene.LONE_TREE, treesEnabled = true, treeStyle = TreeStyle.EVERGREEN, treeSeason = TreeSeason.AUTUMN)
+		assertTrue(presets.create("Existing", existing.toAppearancePresetSnapshot()).isSuccess)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit { it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":40") }
+
+		val villageSettings = existing.copy(backdropScene = BackdropScene.VILLAGE, treeSeason = TreeSeason.WINTER, grassEnabled = true)
+		assertTrue(presets.create("Village", villageSettings.toAppearancePresetSnapshot()).isSuccess)
+
+		val raw = store.data.first()[key]!!
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+
+		val reopened = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets
+		val settings = SettingsRepository(store)
+		settings.applyAppearancePreset(reopened.single { it.name == "Village" }.snapshot)
+
+		val applied = SettingsRepository(store).settings.first()
+		assertEquals(BackdropScene.VILLAGE, applied.backdropScene)
+		assertEquals(TreeSeason.WINTER, applied.treeSeason)
+		assertTrue(applied.treesEnabled)
+		assertTrue(applied.grassEnabled)
+	}
+
+	@Test
 	fun `version twenty beach preset remains readable and is upgraded on write`() = runTest {
 		val dataStore = dataStore()
 		val repository = AppearancePresetRepository(dataStore)
