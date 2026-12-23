@@ -158,13 +158,14 @@ internal class VillageLayer(private val resources: Resources) {
 	}
 
 	private fun drawChimneySmoke(canvas: Canvas, params: SceneParams, timeSeconds: Float) {
-		val strength = villageChimneySmokeStrength(params)
-		if (strength <= 0f) {
+		if (villageChimneySmokeStrength(params, 0f) <= 0f) {
+			lastSmokeSeconds = Float.NaN
+
 			return
 		}
 
-		val targetWind = (params.windFactor.coerceIn(0f, 1f) * params.windScale.coerceIn(0f, 2f)).coerceIn(0f, 2f)
-		// Slew smoothly during forward animation so wind changes bend plumes gradually; snap when frozen or reset.
+		val targetWind = effectiveSmokeWind(params)
+		// Slew smoothly during forward animation so wind changes bend plumes and adjust opacity gradually; snap when frozen or reset.
 		smoothedWind = if (lastSmokeSeconds.isNaN() || timeSeconds <= lastSmokeSeconds) {
 			targetWind
 		} else {
@@ -173,6 +174,11 @@ internal class VillageLayer(private val resources: Resources) {
 		}
 
 		lastSmokeSeconds = timeSeconds
+		val strength = villageChimneySmokeStrength(params, smoothedWind)
+		if (strength <= 0f) {
+			return
+		}
+
 		updateSmokeTint(smokeTintColor(params))
 
 		val sceneLeft = sceneDestination.left
@@ -423,8 +429,11 @@ internal fun villageWindowGlowStrength(params: SceneParams): Float {
 	return (strength * brightness * (1f - effectiveFogDensity(params).coerceIn(0f, 1f))).coerceIn(0f, 1f)
 }
 
+internal fun effectiveSmokeWind(params: SceneParams) =
+	(params.windFactor.coerceIn(0f, 1f) * params.windScale.coerceIn(0f, 2f)).coerceIn(0f, 2f)
+
 /** Built-in cottage chimney wisp intensity: strongest in winter and calm or snowy weather, suppressed in rain or storms. */
-internal fun villageChimneySmokeStrength(params: SceneParams): Float {
+internal fun villageChimneySmokeStrength(params: SceneParams, effectiveWind: Float = effectiveSmokeWind(params)): Float {
 	if (params.thunder) {
 		return 0f
 	}
@@ -446,8 +455,7 @@ internal fun villageChimneySmokeStrength(params: SceneParams): Float {
 	val nightSoftening = 1f - 0.20f * night
 	val snowAttenuation = if (precipitation != null) { 1f - 0.25f * precipitation.severity.coerceIn(0f, 1f) } else { 1f }
 	val fogAttenuation = 1f - effectiveFogDensity(params).coerceIn(0f, 1f)
-	val wind = (params.windFactor.coerceIn(0f, 1f) * params.windScale.coerceIn(0f, 2f)).coerceIn(0f, 2f)
-	val windAttenuation = 1f - 0.42f * (wind * 0.5f)
+	val windAttenuation = 1f - 0.42f * (effectiveWind.coerceIn(0f, 2f) * 0.5f)
 
 	return (season * nightBrightness * nightSoftening * snowAttenuation * fogAttenuation * windAttenuation).coerceIn(0f, 1f)
 }

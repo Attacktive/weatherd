@@ -93,7 +93,11 @@ class VillageLayerTest {
 
 		assertEquals(0f, villageChimneySmokeStrength(base.copy(dayPhase = DayPhase.NIGHT, treeSeason = TreeSeason.WINTER, nightBrightnessScale = 0f)), 0.0001f)
 		assertEquals(0f, villageChimneySmokeStrength(base.copy(dayPhase = DayPhase.DAY, treeSeason = TreeSeason.WINTER, fogDensity = 1f)), 0.0001f)
-		assertTrue(villageChimneySmokeStrength(base.copy(dayPhase = DayPhase.DAY, treeSeason = TreeSeason.WINTER, windFactor = 1f, windScale = 2f)) < winterDay)
+
+		val windyDay = base.copy(dayPhase = DayPhase.DAY, treeSeason = TreeSeason.WINTER, windFactor = 1f, windScale = 2f)
+		val fullWind = villageChimneySmokeStrength(windyDay)
+		val slewedWind = villageChimneySmokeStrength(windyDay, effectiveWind = 0.2f)
+		assertTrue(fullWind < slewedWind && slewedWind < winterDay)
 	}
 
 	@Test

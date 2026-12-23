@@ -227,6 +227,58 @@ class VillageRenderingTest {
 	}
 
 	@Test
+	fun chimneyWispsSlewOpacityAndBendGraduallyAcrossForwardWindStep() {
+		val slewedLayer = VillageLayer(resources).apply { prewarm(TreeSeason.WINTER) }
+		val instantLayer = VillageLayer(resources).apply { prewarm(TreeSeason.WINTER) }
+		val calmWinter = clear.copy(treeSeason = TreeSeason.WINTER, windFactor = 0f, windScale = 1f)
+		val galeWinter = clear.copy(treeSeason = TreeSeason.WINTER, windFactor = 1f, windScale = 2f)
+
+		val calm0 = renderWith(slewedLayer, 720, 1280, calmWinter, timeSeconds = 0f)
+		val slewedStep = renderWith(slewedLayer, 720, 1280, galeWinter, timeSeconds = 0.05f)
+		val instantStep = renderWith(instantLayer, 720, 1280, galeWinter, timeSeconds = 0.05f)
+		val settledStep = renderWith(slewedLayer, 720, 1280, galeWinter, timeSeconds = 1.0f)
+		try {
+			val slewedStats = sampleSkyBand(slewedStep)
+			val instantStats = sampleSkyBand(instantStep)
+			val settledStats = sampleSkyBand(settledStep)
+
+			assertTrue("slewed wind step should retain higher opacity than an instantaneous wind drop (${slewedStats.alphaSum} vs ${instantStats.alphaSum})", slewedStats.alphaSum > instantStats.alphaSum)
+			assertTrue("slewed wind step should bend less downwind than an instantaneous jump (${slewedStats.centroidX} vs ${instantStats.centroidX})", slewedStats.centroidX + 2f < instantStats.centroidX)
+			assertTrue("continued forward time should finish bending downwind (${slewedStats.centroidX} -> ${settledStats.centroidX})", settledStats.centroidX > slewedStats.centroidX + 2f)
+		} finally {
+			calm0.recycle()
+			slewedStep.recycle()
+			instantStep.recycle()
+			settledStep.recycle()
+		}
+	}
+
+	private fun sampleSkyBand(bitmap: Bitmap): SkyBandStats {
+		var alphaSum = 0L
+		var weightedX = 0L
+		for (y in 810..834) {
+			for (x in 340..435) {
+				val alpha = Color.alpha(bitmap.getPixel(x, y))
+				alphaSum += alpha
+				weightedX += alpha.toLong() * x
+			}
+		}
+
+		assertTrue("sampled sky band should contain smoke pixels", alphaSum > 100L)
+
+		return SkyBandStats(alphaSum, weightedX.toFloat() / alphaSum)
+	}
+
+	private class SkyBandStats(val alphaSum: Long, val centroidX: Float)
+
+	private fun renderWith(target: VillageLayer, width: Int, height: Int, params: SceneParams, timeSeconds: Float): Bitmap {
+		val bitmap = createBitmap(width, height)
+		target.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, timeSeconds)
+
+		return bitmap
+	}
+
+	@Test
 	fun optionalForegroundTreesAndGrassLayerInFrontOfVillage() {
 		val renderer = SceneRenderer(resources)
 		val baseParams = clear.copy(treeSeason = TreeSeason.SPRING)
