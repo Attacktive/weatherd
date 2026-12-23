@@ -3,6 +3,7 @@ package xyz.attacktive.weatherd.domain.render
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
@@ -17,7 +18,34 @@ internal class ButterflyLayer {
 		close()
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, seconds: Float) {
+	private val perch = PointF()
+	private val veins = Path().apply {
+		moveTo(0f, 0f)
+		quadTo(0.38f, -0.14f, 0.84f, -0.64f)
+		moveTo(0.43f, -0.27f)
+		lineTo(0.42f, -0.51f)
+		moveTo(0.49f, -0.32f)
+		lineTo(0.91f, -0.26f)
+		moveTo(0f, 0f)
+		lineTo(0.54f, 0.1f)
+		moveTo(0.13f, 0.03f)
+		lineTo(0.4f, 0.49f)
+	}
+
+	private val antennae = Path().apply {
+		moveTo(0f, -0.32f)
+		quadTo(-0.04f, -0.53f, -0.19f, -0.63f)
+		moveTo(0f, -0.32f)
+		quadTo(0.04f, -0.53f, 0.19f, -0.63f)
+	}
+
+	private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = 0xFF76583E.toInt()
+		style = Paint.Style.STROKE
+		strokeCap = Paint.Cap.ROUND
+	}
+
+	fun draw(canvas: Canvas, width: Float, height: Float, seconds: Float, grass: GrassLayer?) {
 		val local = seconds % SLOT_SECONDS
 		if (local >= CROSSING_SECONDS) {
 			return
@@ -32,6 +60,8 @@ internal class ButterflyLayer {
 		}
 
 		val radius = min(width, height) * 0.014f
+		val approach = landingProgress(grass, slot, local, seconds)
+
 		for (index in 0..(slot % 2)) {
 			val phase = local + index * 2.1f + (slot % 7)
 			val along = progress * 1.25f - 0.1f - index * 0.045f + 0.016f * sin(phase * 1.8f)
@@ -42,36 +72,78 @@ internal class ButterflyLayer {
 			}
 
 			val y = height * (0.71f + index * 0.065f + 0.045f * sin(phase * 0.87f)) + radius * sin(phase * 3.2f)
+			val landing = if (index == 0) {
+				approach
+			} else {
+				0f
+			}
+
+			val flying = 1f - landing
+			val size = radius * (1f + 1.3f * landing)
+			val flutter = 0.18f + 0.82f * abs(sin(local * (13f + index) + index))
+			val spread = flying * flutter + landing * (0.8f + 0.17f * sin(local * 2f))
 			canvas.save()
 
-			canvas.translate(x, y)
-			canvas.rotate(direction * (50f + 16f * sin(phase * 1.7f)))
-			canvas.scale(radius, radius)
-			val spread = 0.18f + 0.82f * abs(sin(local * (13f + index) + index))
+			canvas.translate(x * flying + perch.x * landing, y * flying + (perch.y - size * 0.46f) * landing)
+			canvas.rotate(direction * (50f + 16f * sin(phase * 1.7f)) * flying)
+			canvas.scale(size, size)
 			canvas.save()
 
 			canvas.scale(spread, 1f)
 			val color = if ((slot + index) % 3 == 0) {
-				0xFFECA447.toInt()
+				0xFFE0AC69.toInt()
 			} else {
-				0xFFF1DDA0.toInt()
+				0xFFE5D3A4.toInt()
 			}
 
-			drawWing(canvas, color)
+			drawWing(canvas, color, landing)
 			canvas.scale(-1f, 1f)
-			drawWing(canvas, color)
+			drawWing(canvas, color, landing)
 			canvas.restore()
 
-			paint.color = 0xFF513729.toInt()
+			paint.color = 0xFF70523C.toInt()
 			canvas.drawOval(-0.085f, -0.36f, 0.085f, 0.46f, paint)
+			if (landing > 0f) {
+				canvas.drawCircle(0f, -0.32f, 0.096f, paint)
+				canvas.drawPath(antennae, ink)
+			}
+
 			canvas.restore()
 		}
 	}
 
-	private fun drawWing(canvas: Canvas, color: Int) {
+	private fun landingProgress(grass: GrassLayer?, slot: Int, local: Float, seconds: Float): Float {
+		val elapsed = min(local, CROSSING_SECONDS - local)
+		if (grass == null || slot % 3 == 2 || elapsed <= 3f) {
+			return 0f
+		}
+
+		if (!grass.butterflyPerch(seconds, perch)) {
+			return 0f
+		}
+
+		val t = min(1f, (elapsed - 3f) / 3f)
+
+		return t * t * (3f - 2f * t)
+	}
+
+	private fun drawWing(canvas: Canvas, color: Int, landing: Float) {
 		paint.color = color
 		canvas.drawPath(wing, paint)
-		paint.color = 0xFF694A32.toInt()
+		if (landing > 0f) {
+			ink.alpha = (190f * landing).toInt()
+			ink.strokeWidth = 0.035f
+			canvas.drawPath(wing, ink)
+			ink.strokeWidth = 0.025f
+			canvas.drawPath(veins, ink)
+			paint.color = 0xFFF5E4B8.toInt()
+			paint.alpha = ink.alpha
+			canvas.drawCircle(0.9f, -0.43f, 0.039f, paint)
+			canvas.drawCircle(0.82f, -0.32f, 0.035f, paint)
+			canvas.drawCircle(0.51f, 0.31f, 0.064f, paint)
+		}
+
+		paint.color = 0xFF967148.toInt()
 		canvas.drawOval(0.7f, -0.57f, 0.85f, -0.42f, paint)
 	}
 

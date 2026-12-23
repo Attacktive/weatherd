@@ -483,7 +483,7 @@ class SceneRenderer private constructor(
 		fireflies.draw(canvas, w, h, params, timeSeconds)
 
 		if (showsButterflies(params)) {
-			butterflies.draw(canvas, w, h, timeSeconds)
+			butterflies.draw(canvas, w, h, timeSeconds, grass)
 		}
 
 		if (fogDensity > 0f) {

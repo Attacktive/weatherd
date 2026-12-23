@@ -4,10 +4,12 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RenderNode
 import android.os.Build
 import androidx.annotation.RequiresApi
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -43,10 +45,14 @@ internal class GrassLayer {
 	private var blades = emptyArray<GrassBlade>()
 	private var cache: GrassCache? = null
 	private var rain: GrassRain? = null
+	private var perch: GrassBlade? = null
+	private var perchHeight = 0f
 	private val frame = GrassFrame(spring)
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
 		if (!canvas.getClipBounds(clip)) {
+			clip.setEmpty()
+
 			return
 		}
 
@@ -62,6 +68,7 @@ internal class GrassLayer {
 		if (blades.size != frame.count) {
 			blades = field(frame.count)
 			rain = null
+			perch = null
 			// A stable sort keeps the original order within each software color path.
 			blades.sortBy { it.shade }
 		}
@@ -85,6 +92,30 @@ internal class GrassLayer {
 				drops.draw(canvas, frame, count, timeSeconds)
 			}
 		}
+	}
+
+	fun butterflyPerch(timeSeconds: Float, target: PointF): Boolean {
+		if (clip.isEmpty || blades.isEmpty()) {
+			return false
+		}
+
+		// Select once in field coordinates so wind and launcher scrolling never switch blades.
+		val blade = perch ?: blades.maxBy {
+			it.length * it.radius - 0.005f * abs(it.position - 0.5f) - 0.001f * abs(it.lean)
+		}.also {
+			perch = it
+			perchHeight = it.highestPointWithRadius(0.0009f)
+		}
+
+		val x = frame.rootX(blade)
+		blade.withCurve(frame, x, blade.length * frame.scaledHeight, frame.poseTime(timeSeconds)) { midX, midY, tipX, tipY ->
+			// Just below the tip, where the tapered blade still has visible width.
+			val t = perchHeight
+			val u = 1f - t
+			target.set(u * u * x + 2f * u * t * midX + t * t * tipX, u * u * frame.rootY + 2f * u * t * midY + t * t * tipY)
+		}
+
+		return true
 	}
 
 	private fun drawBlades(canvas: Canvas, timeSeconds: Float, hardware: Boolean) {
@@ -218,7 +249,7 @@ private class GrassCache {
 	}
 }
 
-internal class GrassBlade(val position: Float, val length: Float, private val lean: Float, private val curve: Float, val radius: Float, private val phase: Float, val shade: Int) {
+internal class GrassBlade(val position: Float, val length: Float, val lean: Float, private val curve: Float, val radius: Float, private val phase: Float, val shade: Int) {
 	fun highestPointWithRadius(minimumRadius: Float): Float {
 		// Invert the outline's quadratic taper: radius(t) / radius = u² + 2 * controlScale * u * (1 - u), where u = 1 - t.
 		val ratio = minimumRadius / radius
