@@ -5,8 +5,7 @@ on:
   repository_dispatch:
     types: ['agent-broker-workflow']
 
-permissions:
-  contents: 'read'
+permissions: {}
 
 jobs:
   status:
@@ -33,9 +32,15 @@ jobs:
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          response=$(curl --fail --silent --show-error --max-time 30 \
+          response=$(curl --fail-with-body --silent --show-error --max-time 30 \
             --header "Authorization: Bearer ${GOOGLE_ACCESS_TOKEN}" \
-            'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/xyz.attacktive.weatherd/tracks/production/releases')
+            'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/xyz.attacktive.weatherd/tracks/production/releases') || {
+            curl_status=$?
+            if error_report=$(jq -ce 'select(type == "object" and (.error | type) == "object") | .error | {code, status, message}' <<< "$response" 2>/dev/null); then
+              printf 'Google Play error: %s\n' "$error_report" >&2
+            fi
+            exit "$curl_status"
+          }
 
           report=$(jq -ce '
             if type != "object" or ((.releases // []) | type) != "array" then
@@ -57,5 +62,5 @@ jobs:
             printf '%s\n' "$report"
             echo '```'
             echo
-            echo 'PUBLISHED indicates track availability; the release summary does not distinguish full, partial, or halted rollouts.'
+            echo 'RELEASE_LIFECYCLE_STATE_PUBLISHED indicates track availability; the release summary does not distinguish full, partial, or halted rollouts.'
           } >> "$GITHUB_STEP_SUMMARY"
