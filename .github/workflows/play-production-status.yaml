@@ -1,0 +1,61 @@
+name: 'Google Play production status'
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: ['agent-broker-workflow']
+
+permissions:
+  contents: 'read'
+
+jobs:
+  status:
+    name: 'Read production release status'
+    if: >-
+      ${{ github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.client_payload.workflow == 'play-production-status.yaml' &&
+      github.event.client_payload.ref == github.event.repository.default_branch)) }}
+    runs-on: 'ubuntu-latest'
+    timeout-minutes: 5
+    steps:
+      - name: 'Authenticate to Google Cloud'
+        uses: 'google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77' # v3.1.0
+        id: 'auth'
+        with:
+          credentials_json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          create_credentials_file: false
+          token_format: 'access_token'
+          access_token_scopes: 'https://www.googleapis.com/auth/androidpublisher'
+
+      - name: 'Read production releases'
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          response=$(curl --fail --silent --show-error --max-time 30 \
+            --header "Authorization: Bearer ${GOOGLE_ACCESS_TOKEN}" \
+            'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/xyz.attacktive.weatherd/tracks/production/releases')
+
+          report=$(jq -ce '
+            if type != "object" or ((.releases // []) | type) != "array" then
+              error("Unexpected Play production release response")
+            else
+              {track: "production", releases: [(.releases // [])[] | {
+                releaseName: .releaseName,
+                versionCodes: [.activeArtifacts[]?.versionCode],
+                releaseLifecycleState: .releaseLifecycleState
+              }]}
+            end
+          ' <<< "$response")
+
+          printf '%s\n' "$report"
+          {
+            echo '## Google Play production release status'
+            echo
+            echo '```json'
+            printf '%s\n' "$report"
+            echo '```'
+            echo
+            echo 'PUBLISHED indicates track availability; the release summary does not distinguish full, partial, or halted rollouts.'
+          } >> "$GITHUB_STEP_SUMMARY"
