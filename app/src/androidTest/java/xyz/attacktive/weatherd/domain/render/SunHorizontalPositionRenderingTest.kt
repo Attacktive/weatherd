@@ -255,14 +255,31 @@ class SunHorizontalPositionRenderingTest {
 	@Test
 	fun topEdgeGlowMovesAlongTheUpperBorderWithoutExposingTheDisc() {
 		val renderer = renderer()
+		val positions = listOf(0f to 90, 0.5f to 180, 1f to 270)
 		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
-			for ((progress, x) in listOf(0f to 90, 0.5f to 180, 1f to 270)) {
-				val params = clearParams().copy(celestialPath = CelestialPath.TOP_EDGE_ARC, celestialProgress = progress, sunStyle = style, sunSizeScale = 1.5f)
-				val image = renderForeground(params, renderer)
+			val params = clearParams().copy(sunStyle = style, sunSizeScale = 1.5f, sunColorPreset = SunColorPreset.WHITE)
+			val reference = renderForeground(params, renderer)
+			val fullCore = try {
+				whiteCoreBounds(reference)
+			} finally {
+				reference.recycle()
+			}
+
+			assertTrue("$style should have a visible reference core", fullCore.height > 0)
+
+			for ((progress, x) in positions) {
+				val image = renderForeground(params.copy(celestialPath = CelestialPath.TOP_EDGE_ARC, celestialProgress = progress), renderer)
 				try {
 					val border = Color.alpha(image.getPixel(x, 0))
-					assertTrue("$style at $progress should light the top edge", border > 0)
+					val core = whiteCoreBounds(image)
+					assertTrue("$style at $progress should leave at most the lower half of the core at the border", core.height == 0 || (core.top == 0 && core.height * 2 <= fullCore.height + 1))
 					assertTrue("$style at $progress should fade below the edge", border > Color.alpha(image.getPixel(x, 100)))
+
+					for ((_, otherX) in positions) {
+						if (x != otherX) {
+							assertTrue("$style at $progress should be brighter at $x than $otherX", border > Color.alpha(image.getPixel(otherX, 0)))
+						}
+					}
 				} finally {
 					image.recycle()
 				}

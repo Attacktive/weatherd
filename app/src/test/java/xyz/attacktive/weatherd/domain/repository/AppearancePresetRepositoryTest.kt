@@ -47,7 +47,7 @@ class AppearancePresetRepositoryTest {
 		val store = dataStore()
 		val settings = SettingsRepository(store)
 		val presets = AppearancePresetRepository(store)
-		val top = settings.settings.first().copy(celestialPath = CelestialPath.TOP_EDGE_ARC, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.14f)
+		val top = settings.settings.first().copy(backdropScene = BackdropScene.VILLAGE, celestialPath = CelestialPath.TOP_EDGE_ARC, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.14f)
 		assertTrue(presets.create("High", top.toAppearancePresetSnapshot()).isSuccess)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
@@ -59,12 +59,14 @@ class AppearancePresetRepositoryTest {
 
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		store.edit {
-			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":40").replace("\"topEdgeArc\":true,", "")
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":41").replace("\"topEdgeArc\":true,", "")
 		}
 
 		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(legacy.snapshot)
-		assertEquals(CelestialPath.ARC, settings.settings.first().celestialPath)
+		val applied = settings.settings.first()
+		assertEquals(BackdropScene.VILLAGE, applied.backdropScene)
+		assertEquals(CelestialPath.ARC, applied.celestialPath)
 	}
 
 	@Test

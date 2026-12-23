@@ -609,10 +609,12 @@ class SettingsNavigationTest {
 		).settingsRepository()
 
 		val original = repository.settings.first()
-		val position = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, 25)
+		val context = instrumentation.targetContext
+		val position = context.getString(R.string.label_sun_horizontal_position, 25)
+		val height = context.getString(R.string.label_sun_height, 14)
 
 		try {
-			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunHorizontalPosition(0.25f), SettingsMutation.Path(CelestialPath.FIXED)))
+			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.14f, celestialPath = CelestialPath.FIXED))
 			clickText(R.string.appearance_category_sun)
 			scrollTo(R.string.celestial_path_fixed)
 			clickText(R.string.celestial_path_fixed)
@@ -621,24 +623,42 @@ class SettingsNavigationTest {
 
 			scenario.recreate()
 			scrollTo(R.string.celestial_path_arc)
-			assertTrue(findNode(automation.rootInActiveWindow) { matchesText(it, position) } == null)
 			assertEquals(0.25f, repository.settings.first().sunHorizontalPosition, 0.0001f)
+
+			scrollToSlider(height)
+			assertAbsent(R.string.label_sun_horizontal_position, prefix = true)
+
+			scrollBackTo(R.string.celestial_path_arc)
 			clickText(R.string.celestial_path_arc)
 			clickText(R.string.celestial_path_top_edge_arc)
 			waitUntil("Top-edge arc selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.TOP_EDGE_ARC } }
 
 			scenario.recreate()
 			scrollTo(R.string.celestial_path_top_edge_arc)
-			assertEquals(original.sunVerticalOffset, repository.settings.first().sunVerticalOffset, 0f)
+			assertEquals(-0.14f, repository.settings.first().sunVerticalOffset, 0.0001f)
 
-			val context = instrumentation.targetContext
+			scrollTo(R.string.label_sun_opacity, prefix = true)
+			waitUntil("Sun color follows opacity without position sliders") {
+				assertAbsent(R.string.label_sun_horizontal_position, prefix = true)
+				assertAbsent(R.string.label_sun_height, prefix = true)
+
+				if (isVisible(R.string.label_sun_color)) {
+					true
+				} else {
+					verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+					false
+				}
+			}
+
+			scrollBackTo(R.string.label_celestial_path)
 			val reset = context.getString(R.string.content_description_reset_to_default, context.getString(R.string.label_celestial_path))
 			click(waitForNode("Path reset") { it.contentDescription?.toString() == reset })
 			waitUntil("Fixed celestial path selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.FIXED } }
 
 			scrollToSlider(position)
+			scrollForwardToSlider(height)
 		} finally {
-			repository.update(listOf(SettingsMutation.SunVisible(original.sunVisible), SettingsMutation.SunHorizontalPosition(original.sunHorizontalPosition), SettingsMutation.Path(original.celestialPath)))
+			repository.save(original)
 		}
 	}
 
