@@ -148,7 +148,7 @@ internal class ButterflyLayer {
 	}
 
 	private companion object {
-		const val SLOT_SECONDS = 53f
+		const val SLOT_SECONDS = 25f
 		const val CROSSING_SECONDS = 16f
 	}
 }

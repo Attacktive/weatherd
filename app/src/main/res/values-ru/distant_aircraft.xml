@@ -8,7 +8,7 @@
 	<string name="contrail_style_trails_only">Только следы</string>
 	<string name="hint_contrail_style">Режим «Только следы» скрывает самолёты и их огни, делает свежие следы ярче на закате и отключает пролёты ночью.</string>
 	<string name="label_butterflies">Бабочки</string>
-	<string name="subtitle_butterflies">Небольшие бабочки пролетают днём в хорошую погоду</string>
+	<string name="subtitle_butterflies">Небольшие бабочки пролетают днём в сухую погоду</string>
 	<string name="label_fireflies">Светлячки</string>
 	<string name="subtitle_fireflies">Светлячки мерцают тихими весенними и летними ночами</string>
 </resources>

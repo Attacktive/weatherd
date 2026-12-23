@@ -8,7 +8,7 @@
 	<string name="contrail_style_trails_only">비행운만 표시</string>
 	<string name="hint_contrail_style">비행기와 불빛은 숨깁니다. 해 질 무렵에는 갓 생긴 비행운이 더 밝게 보이고, 밤에는 비행기와 비행운이 모두 보이지 않습니다.</string>
 	<string name="label_butterflies">나비</string>
-	<string name="subtitle_butterflies">날씨가 맑은 낮에 작은 나비가 날아다닙니다</string>
+	<string name="subtitle_butterflies">비나 눈이 오지 않는 낮에 작은 나비가 날아다닙니다</string>
 	<string name="label_fireflies">반딧불이</string>
 	<string name="subtitle_fireflies">봄과 여름의 고요한 밤에 반딧불이가 반짝입니다</string>
 </resources>

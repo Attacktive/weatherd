@@ -41,13 +41,24 @@ class ButterflyRenderingTest {
 	}
 
 	@Test
+	fun activeCrossingIsVisibleUnderOvercastSkies() {
+		val overcast = clear.copy(cloudiness = 1f)
+		val off = render(overcast, 8f)
+		val on = render(overcast.copy(butterfliesEnabled = true), 8f)
+		assertFalse(on.sameAs(off))
+
+		on.recycle()
+		off.recycle()
+	}
+
+	@Test
 	fun sceneTimeMovesTheCrossingAndLeavesQuietGaps() {
 		val enabled = clear.copy(butterfliesEnabled = true)
 		val active = render(enabled, 8f)
 		assertFalse(active.sameAs(render(enabled, 8.25f)))
 		assertTrue(active.sameAs(render(enabled, 8f)))
-		assertTrue(render(enabled, 35f).sameAs(render(clear, 35f)))
-		assertFalse(render(enabled, 61f).sameAs(render(clear, 61f)))
+		assertTrue(render(enabled, 20f).sameAs(render(clear, 20f)))
+		assertFalse(render(enabled, 33f).sameAs(render(clear, 33f)))
 	}
 
 	@Test
@@ -64,8 +75,8 @@ class ButterflyRenderingTest {
 			assertFalse(render(field.copy(butterfliesEnabled = true), 7f).sameAs(render(field.copy(butterfliesEnabled = true), 8f)))
 			assertTrue(butterflyBounds(field, 2f).right < first.left)
 			assertTrue(butterflyBounds(field, 14f).left > last.right)
-			assertTrue(butterflyBounds(field, 61f).top < 380)
-			assertTrue(butterflyBounds(field, 114f).bottom < 380)
+			assertTrue(butterflyBounds(field, 33f).top < 380)
+			assertTrue(butterflyBounds(field, 58f).bottom < 380)
 			assertTrue(render(clear.copy(butterfliesEnabled = true), 8f).sameAs(flight))
 		}
 	}

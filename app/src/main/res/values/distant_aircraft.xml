@@ -8,7 +8,7 @@
 	<string name="contrail_style_trails_only">Trails only</string>
 	<string name="hint_contrail_style">Trails only hides planes and their lights, brightens fresh trails at dusk, and shows no flybys at night.</string>
 	<string name="label_butterflies">Butterflies</string>
-	<string name="subtitle_butterflies">Small butterflies flutter by in fair daylight</string>
+	<string name="subtitle_butterflies">Small butterflies flutter by in dry daylight</string>
 	<string name="label_fireflies">Fireflies</string>
 	<string name="subtitle_fireflies">Fireflies glow at night in spring and summer when the weather is calm</string>
 </resources>

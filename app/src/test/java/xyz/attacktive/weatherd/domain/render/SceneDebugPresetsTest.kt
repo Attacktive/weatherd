@@ -128,17 +128,20 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `butterflies require fair daylight but not birds or visible sun`() {
+	fun `butterflies require dry daylight regardless of cloud cover, birds, or visible sun`() {
 		val clear = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAY, butterfliesEnabled = true, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
 		assertTrue(showsButterflies(clear))
+		assertTrue(showsButterflies(clear.copy(dayPhase = DayPhase.DAWN)))
+		assertTrue(showsButterflies(clear.copy(dayPhase = DayPhase.DUSK)))
 		assertFalse(showsButterflies(clear.copy(butterfliesEnabled = false)))
 		assertFalse(showsButterflies(clear.copy(dayPhase = DayPhase.NIGHT)))
 		assertFalse(showsButterflies(clear.copy(fogDensity = 0.3f)))
 		assertFalse(showsButterflies(clear.copy(thunder = true)))
 		assertTrue(showsButterflies(clear.copy(cloudiness = 0.3f, cloudLayers = null, cloudCountScale = 2f)))
-		assertFalse(showsButterflies(clear.copy(cloudiness = 0.9f, cloudLayers = null, cloudCountScale = 0.5f)))
+		assertTrue(showsButterflies(clear.copy(cloudiness = 0.9f, cloudLayers = null, cloudCountScale = 0.5f)))
+		assertTrue(showsButterflies(clear.copy(cloudiness = 1f, cloudLayers = SceneCloudLayers(low = 1f, mid = 1f, high = 1f))))
 
-		for (condition in listOf("RAIN", "SNOW")) {
+		for (condition in listOf("RAIN", "SNOW", "SLEET")) {
 			val weather = debugSceneParams(SCENE_PRESETS.first { it.name == condition }, DayPhase.DAY, butterfliesEnabled = true)
 			assertFalse(condition, showsButterflies(clear.copy(precipitation = weather.precipitation)))
 		}

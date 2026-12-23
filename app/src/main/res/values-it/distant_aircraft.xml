@@ -8,7 +8,7 @@
 	<string name="contrail_style_trails_only">Solo scie</string>
 	<string name="hint_contrail_style">Nasconde gli aerei e le loro luci. Al tramonto le scie appena formate sono più luminose. Di notte non si vedono aerei né scie.</string>
 	<string name="label_butterflies">Farfalle</string>
-	<string name="subtitle_butterflies">Piccole farfalle svolazzano di giorno quando fa bel tempo</string>
+	<string name="subtitle_butterflies">Piccole farfalle svolazzano di giorno con tempo asciutto</string>
 	<string name="label_fireflies">Lucciole</string>
 	<string name="subtitle_fireflies">Le lucciole brillano nelle notti tranquille di primavera e d’estate</string>
 </resources>
