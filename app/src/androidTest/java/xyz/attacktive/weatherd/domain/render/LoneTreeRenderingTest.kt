@@ -12,8 +12,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.math.abs
-import kotlin.math.sin
-import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -683,8 +681,8 @@ class LoneTreeRenderingTest {
 
 	private fun trailCenterOnPortrait(y: Int): Int {
 		val refY = y * 4f
-		val z = ((refY - 1805f) / 755f).coerceIn(0f, 1f)
-		val refX = 720f + 145f * sqrt(z) * sin(6.5f * z + 0.55f) + 65f * z
+		val z = (refY - 1760f) / 800f
+		val refX = 956f - 232f * z / (z + 0.08f) - 420f * z * z
 
 		return (refX * 0.25f).toInt()
 	}

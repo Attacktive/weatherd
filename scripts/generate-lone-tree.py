@@ -91,12 +91,13 @@ def paint_grass(land, rgb, index, rng, horizons):
 def paint_trail(land, index):
 	rng = np.random.default_rng(554)
 	y, x = np.ogrid[MEADOW_TOP:H, :W]
-	z = np.clip((y - 1805) / 755, 0, 1)
-	center = 720 + 145 * np.sqrt(z) * np.sin(6.5 * z + 0.55) + 65 * z
-	width = 7 + 167 * z ** 0.92
+	# Keep the bend past the roots and the approach in sync with LoneTreeWildflowerField.
+	z = np.clip((y - 1760) / 800, 0, 1)
+	center = 956 - 232 * z / (z + 0.08) - 420 * z ** 2
+	width = 8 + 166 * z ** 1.1
 	edge = smooth_noise(28, 68, land.size, rng) * 5 + smooth_noise(220, 380, land.size, rng) * 4 + smooth_noise(810, 260, land.size, rng) * 3
 	d = (np.abs(x - center) + edge * (0.18 + z ** 0.6)) / width
-	mask = np.clip((1.04 - d) * 5, 0, 1) * np.clip(z * 75, 0, 1)
+	mask = np.clip((1.04 - d) * 5, 0, 1) * np.clip((y - horizon(x)) / 7, 0, 1)
 	grain = smooth_noise(19, 50, land.size, rng) * 6 + smooth_noise(180, 350, land.size, rng) * 6 + smooth_noise(850, 770, land.size, rng) * 10
 	soil = ((180, 148, 107), (190, 153, 106), (170, 126, 83), (169, 165, 157))[index]
 	light = (grain - 13 * np.clip(d, 0, 1) ** 3) * (0.24 + z ** 0.55) + 13 * (1 - z)

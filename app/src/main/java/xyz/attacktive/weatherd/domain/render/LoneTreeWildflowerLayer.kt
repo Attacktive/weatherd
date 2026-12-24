@@ -12,7 +12,6 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
-import kotlin.math.sqrt
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 private const val REFERENCE_WIDTH = 1440f
@@ -48,7 +47,12 @@ internal object LoneTreeWildflowerField {
 			return true
 		}
 
-		return distanceToTrail(refX, refY) < trailExclusionHalfWidth(refY)
+		// Mirror paint_trail in generate-lone-tree.py, allowing for the verge and windblown stems.
+		val z = (refY - 1760f) / 800f
+		val center = 956f - 232f * z / (z + 0.08f) - 420f * z * z
+		val halfWidth = 8f + 166f * z.pow(1.1f)
+
+		return abs(refX - center) < halfWidth * 1.18f + 18f
 	}
 
 	fun centralMeadowFlowers(): List<LoneTreeWildflower> {
@@ -103,20 +107,6 @@ internal object LoneTreeWildflowerField {
 		val bend = wind * gust * (0.55f + 0.45f * flower.depth)
 
 		return flower.lean + bend
-	}
-
-	private fun trailExclusionHalfWidth(refY: Float): Float {
-		val z = ((refY - 1805f) / 755f).coerceIn(0f, 1f)
-		val baseWidth = 7f + 167f * z.pow(0.92f)
-
-		return baseWidth * 1.18f + 18f
-	}
-
-	private fun distanceToTrail(refX: Float, refY: Float): Float {
-		val z = ((refY - 1805f) / 755f).coerceIn(0f, 1f)
-		val center = 720f + 145f * sqrt(z) * sin(6.5f * z + 0.55f) + 65f * z
-
-		return abs(refX - center)
 	}
 
 	private fun nextClusterSize(state: LcgState) = if (state.nextFloat() < 0.36f) { 2 } else { 1 }
