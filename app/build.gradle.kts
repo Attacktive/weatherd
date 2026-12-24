@@ -45,8 +45,8 @@ android {
 		applicationId = "xyz.attacktive.weatherd"
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 225
-		versionName = "3.13.4"
+		versionCode = 226
+		versionName = "3.13.5"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 		testInstrumentationRunnerArguments["notClass"] = "xyz.attacktive.weatherd.data.provider.ProviderEvaluationCaptureTest,xyz.attacktive.weatherd.domain.render.LakeWallpaperCaptureSetup"
 	}
