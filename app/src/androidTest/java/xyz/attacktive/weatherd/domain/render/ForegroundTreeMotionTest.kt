@@ -75,40 +75,39 @@ class ForegroundTreeMotionTest {
 	@Test
 	fun visibleGroundIsFixedAndCrownTravelIsProgressive() {
 		for (style in TreeStyle.entries) {
-			val evergreen = style == TreeStyle.EVERGREEN
 			val params = village(style).copy(christmasTreeEnabled = false)
-			var ordinary = 0f
-			for (wind in listOf(params.windFactor, 0.85f)) {
-				val settings = params.copy(windFactor = wind)
-				val crowns = FloatArray(41)
-				val trunks = FloatArray(41)
-				val ground = IntArray(360 * 3)
-				val sample = IntArray(ground.size)
-				for (i in crowns.indices) {
-					val image = frame(settings, i * 0.2f)
-					crowns[i] = if (evergreen) { center(image, 55..190, 360..387) } else { center(image, 10..266, 674..692) }
-					trunks[i] = if (evergreen) { center(image, 42..188, 526..530) } else { center(image, 80..210, 737..743) }
-					image.getPixels(sample, 0, 360, 0, 777, 360, 3)
-					image.recycle()
-					if (i == 0) {
-						sample.copyInto(ground)
-					} else {
-						assertTrue("$style visible base moved", ground.contentEquals(sample))
-					}
-				}
+			val ordinary = measureCrownTravel(params)
+			val strong = measureCrownTravel(params.copy(windFactor = 0.85f))
+			assertTrue("$style strong wind $strong vs $ordinary", strong > ordinary * 1.55f)
+		}
+	}
 
-				val travel = crowns.max() - crowns.min()
-				val lower = trunks.max() - trunks.min()
-				assertTrue("$style crown travel $travel", travel > if (evergreen) { 7f } else { 3f })
-				assertTrue("$style rigid lean $lower / $travel", lower < travel * 0.46f)
-
-				if (wind == params.windFactor) {
-					ordinary = travel
-				} else {
-					assertTrue("$style strong wind $travel vs $ordinary", travel > ordinary * 1.55f)
-				}
+	private fun measureCrownTravel(params: SceneParams): Float {
+		val style = params.treeStyle
+		val evergreen = style == TreeStyle.EVERGREEN
+		val crowns = FloatArray(41)
+		val trunks = FloatArray(41)
+		val ground = IntArray(360 * 3)
+		val sample = IntArray(ground.size)
+		for (i in crowns.indices) {
+			val image = frame(params, i * 0.2f)
+			crowns[i] = if (evergreen) { center(image, 55..190, 360..387) } else { center(image, 10..266, 674..692) }
+			trunks[i] = if (evergreen) { center(image, 42..188, 526..530) } else { center(image, 80..210, 737..743) }
+			image.getPixels(sample, 0, 360, 0, 777, 360, 3)
+			image.recycle()
+			if (i == 0) {
+				sample.copyInto(ground)
+			} else {
+				assertTrue("$style visible base moved", ground.contentEquals(sample))
 			}
 		}
+
+		val travel = crowns.max() - crowns.min()
+		val lower = trunks.max() - trunks.min()
+		assertTrue("$style crown travel $travel", travel > if (evergreen) { 7f } else { 3f })
+		assertTrue("$style rigid lean $lower / $travel", lower < travel * 0.46f)
+
+		return travel
 	}
 
 	@Test
