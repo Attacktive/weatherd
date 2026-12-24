@@ -397,7 +397,7 @@ internal class VillageLayer(private val resources: Resources) {
 
 /** Normalized cottage window coordinates emitted by `scripts/generate-village.py` for dusk and night glow. */
 internal val villageWindows = listOf(
-	VillageWindow(0.10649f, 0.21263f, 0.11689f, 0.21456f, 0.11689f, 0.22675f, 0.10649f, 0.22481f, 0.11169f, 0.21969f, 0.00701f, 1.00f),
+	VillageWindow(0.13212f, 0.21500f, 0.12322f, 0.21279f, 0.12322f, 0.22363f, 0.13212f, 0.22584f, 0.12767f, 0.21932f, 0.00530f, 0.92f),
 	VillageWindow(0.52509f, 0.20174f, 0.51582f, 0.20325f, 0.51582f, 0.21904f, 0.52509f, 0.21753f, 0.52046f, 0.21039f, 0.00740f, 1.00f),
 	VillageWindow(0.50908f, 0.20435f, 0.49981f, 0.20587f, 0.49981f, 0.22165f, 0.50908f, 0.22014f, 0.50444f, 0.21300f, 0.00740f, 0.85f),
 	VillageWindow(0.46412f, 0.20339f, 0.45574f, 0.20190f, 0.45574f, 0.21769f, 0.46412f, 0.21918f, 0.45993f, 0.21054f, 0.00635f, 0.92f),
@@ -407,7 +407,7 @@ internal val villageWindows = listOf(
 	VillageWindow(0.30436f, 0.26330f, 0.31556f, 0.26149f, 0.31556f, 0.27889f, 0.30436f, 0.28070f, 0.30996f, 0.27109f, 0.00764f, 0.92f),
 	VillageWindow(0.32116f, 0.26058f, 0.33096f, 0.25900f, 0.33096f, 0.27640f, 0.32116f, 0.27798f, 0.32606f, 0.26849f, 0.00720f, 0.92f),
 	VillageWindow(0.72954f, 0.28002f, 0.71407f, 0.28261f, 0.71407f, 0.30088f, 0.72954f, 0.29829f, 0.72181f, 0.29045f, 0.01040f, 1.00f),
-	VillageWindow(0.64897f, 0.27806f, 0.64000f, 0.27653f, 0.64000f, 0.29277f, 0.64897f, 0.29430f, 0.64448f, 0.28541f, 0.00664f, 0.92f)
+	VillageWindow(0.65601f, 0.27926f, 0.64576f, 0.27751f, 0.64576f, 0.29375f, 0.65601f, 0.29550f, 0.65089f, 0.28651f, 0.00704f, 0.92f)
 )
 
 /** Normalized chimney flue coordinates emitted by `scripts/generate-village.py` for built-in wisps. */

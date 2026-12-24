@@ -322,21 +322,62 @@ def paint_meadow_blades(land, rgb, season, rng, horizons):
 		paint_meadow_blade(draw, rgb, season, straw, rng, horizons)
 
 
+def door_approach(spec):
+	geom = build_cottage_geometry(spec)
+	u = spec['door_u']
+	x, y = quad_lerp(geom['s_tl'], geom['s_tr'], geom['s_br'], geom['s_bl'], u, 1.0)
+
+	return x, y + ART_TOP
+
+
+def add_footpath(dist, edge, points, width):
+	# Stamp overlapping, foreshortened footprints into the same soil mask as the lane.
+	for start, end in zip(points, points[1:]):
+		length = hypot(end[0] - start[0], end[1] - start[1])
+		for x, y in np.linspace(start, end, round(length) + 1):
+			radius = width * (0.72 + (y - 1820) * 0.005)
+			col, row = round(x), round(y) - MEADOW_TOP
+			patch = np.s_[row - 9:row + 10, col - 20:col + 21]
+			dy, dx = np.ogrid[patch]
+			distance = np.hypot(dx - x, (dy + MEADOW_TOP - y) * 2) + edge[patch] * 0.24
+			np.minimum(dist[patch], distance / radius, out=dist[patch])
+
+
+def add_village_square(dist, edge):
+	# Pull the near-left corner back from the end of the fence.
+	patch = np.s_[80:210, 528:877]
+	y, x = np.ogrid[patch]
+	y = y + MEADOW_TOP - 1886
+	dx = (x - 698) / 125
+	inset = 14 * np.clip(-dx * 1.5, 0, 1) * np.clip(y / 20, 0, 1)
+	dy = (y + dx * 3 + inset) / 37
+	square = (abs(dx) ** 2.45 + abs(dy) ** 2.45) ** (1 / 2.45) + edge[patch] * 0.008 + 0.038 * np.sin(dx * 5.5 + dy * 1.4)
+	np.minimum(dist[patch], square, out=dist[patch])
+
+	(_, middle, back_right), (front_left, _) = cottage_specs()
+	add_footpath(dist, edge, [(219, 1809), (283, 1824), (395, 1834), (481, 1855), (536, 1882), (611, 1880)], 10)
+	add_footpath(dist, edge, [door_approach(front_left), (423, 1904), (468, 1899), (520, 1882), (541, 1882)], 8)
+	add_footpath(dist, edge, [door_approach(middle), (687, 1862)], 10)
+	add_footpath(dist, edge, [(791, 1884), (869, 1881), (980, 1832), (1040, 1863), (1108, 1850), (1160, 1839), (1198, 1836), door_approach(back_right)], 10)
+	add_footpath(dist, edge, [(869, 1881), (971, 1865)], 7)
+
+
 def paint_village_lane(land, season):
 	rng = np.random.default_rng(5779)
 	y, x = np.ogrid[MEADOW_TOP:H, :W]
-	lane_start_y = 1848.0
-	z = np.clip((y - lane_start_y) / (H - lane_start_y), 0.0, 1.0)
-	center = 698.0 - 92.0 * np.sin(3.6 * z + 0.20) * np.sqrt(z) + 88.0 * (z ** 1.32)
-	width = 8.0 + 132.0 * (z ** 0.95)
+	z = np.clip((y - 1795) / (H - 1795), 0.0, 1.0)
+	# Slip left of the middle cottage, keeping the animals' greeting on the broad lower bend.
+	center = 665 + 190 * ((y - 2025) / 535) ** 2 - 121 * np.exp(-((y - 1822) / 68) ** 2)
+	width = 5 + 135 * z
 	edge = (
 		smooth_noise(28, 64, land.size, rng) * 4.5
 		+ smooth_noise(200, 340, land.size, rng) * 3.5
 		+ smooth_noise(720, 260, land.size, rng) * 2.5
 	)
 	dist = (np.abs(x - center) + edge * (0.20 + z ** 0.6)) / width
+	add_village_square(dist, edge)
 	rut = 1.0 - 0.28 * np.exp(-((np.abs(x - center) / np.maximum(width * 0.24, 1.0)) ** 2)) * np.clip((z - 0.18) / 0.5, 0.0, 1.0)
-	mask = np.clip((1.03 - dist) * 4.6, 0.0, 1.0) * np.clip(z * 26.0, 0.0, 1.0) * rut
+	mask = np.clip((1.03 - dist) * 4.6, 0.0, 1.0) * np.clip((y - village_horizon(x)) / 7, 0.0, 1.0) * rut
 	grain = (
 		smooth_noise(18, 48, land.size, rng) * 6.0
 		+ smooth_noise(170, 330, land.size, rng) * 6.0
@@ -805,7 +846,10 @@ def paint_cottage_masonry(ctx, geom, spec, colors):
 	eave_shadow = blend_color(colors['side'], (34, 30, 36), 0.36)
 	ctx.draw.polygon(scaled_points(quad_rect(side_quad, 0.0, 1.0, 0.0, 0.15), s), fill=(*eave_shadow, 255))
 
-	door_u = spec.get('door_u', 0.26)
+	if 'door_u' not in spec:
+		return
+
+	door_u = spec['door_u']
 	d_pts = quad_rect(side_quad, door_u - 0.08, door_u + 0.08, 0.36, 0.92)
 	ctx.draw.polygon(scaled_points(d_pts, s), fill=(*colors['door'], 255))
 	ctx.draw.line(scaled_points((d_pts[3], d_pts[0], d_pts[1], d_pts[2]), s), fill=(*timber, 255), width=max(1, int(1.7 * sc * s)))
@@ -1026,12 +1070,12 @@ def paint_foliage_group(ctx, items):
 def cottage_specs():
 	back_cottages = (
 		{
-			'x': 195, 'y': 1832 - ART_TOP, 'scale': 0.65, 'facing': 1, 'haze': 0.16,
-			'gable_w': 72, 'side_w': 92, 'wall_h': 50, 'roof_h': 44,
+			'x': 195, 'y': 1832 - ART_TOP, 'scale': 0.65, 'facing': -1, 'haze': 0.16,
+			'gable_w': 91, 'side_w': 73, 'wall_h': 50, 'roof_h': 44,
 			'wall_lit': (228, 214, 190), 'wall_shade': (178, 166, 148),
 			'roof_lit': (152, 92, 74), 'roof_shade': (112, 66, 56),
-			'timber': (92, 72, 56), 'door_u': 0.26, 'chimney_u': 0.66,
-			'side_windows': ((0.56, 0.78),), 'window_lit': (True, False),
+			'timber': (92, 72, 56), 'chimney_u': 0.66,
+			'side_windows': ((0.28, 0.55),), 'window_lit': (False, True),
 		},
 		{
 			'x': 694, 'y': 1834 - ART_TOP, 'scale': 0.74, 'facing': -1, 'haze': 0.13,
@@ -1067,13 +1111,67 @@ def cottage_specs():
 			'gable_w': 80, 'side_w': 106, 'wall_h': 56, 'roof_h': 48, 'log_cabin': True,
 			'wall_lit': (190, 146, 102), 'wall_shade': (138, 102, 68),
 			'roof_lit': (108, 114, 124), 'roof_shade': (74, 80, 90),
-			'timber': (78, 54, 38), 'door_u': 0.26, 'chimney_u': 0.60,
+			'timber': (78, 54, 38), 'chimney_u': 0.60,
 			'chimney_smoke_weight': 0.88, 'chimney_smoke_phase': 0.64,
-			'side_windows': ((0.52, 0.68), (0.76, 0.90)), 'window_lit': (True, False, True),
+			'side_windows': ((0.21, 0.37), (0.65, 0.81)), 'window_lit': (True, False, True),
 		},
 	)
 
 	return back_cottages, front_cottages
+
+
+def paint_well(ctx, x, y):
+	s = ctx.scale
+	draw = ctx.draw
+	paint_ground_shadow(ctx, x - 4, y, 22, 6, strength=1.15)
+
+	def point(u, v):
+		return ((x + u) * s, (y + v) * s)
+
+	def line(start, end, color, width=1):
+		draw.line([point(*start), point(*end)], fill=color, width=round(width * s))
+
+	def oval(top, bottom, radius, color):
+		draw.ellipse([point(-radius, top), point(radius, bottom)], fill=color)
+
+	oval(-6, 4, 15, '#645a4c')
+	draw.rectangle([point(-15, -11), point(15, -1)], fill='#625948')
+	for row in range(2):
+		for block in range(-1, 9):
+			a = max(0, (block + row * 0.45) * pi / 9)
+			b = min(pi, (block + 1 + row * 0.45) * pi / 9)
+			if b <= a:
+				continue
+
+			top = -11 + 5 * row
+			shade = int(14 * sin(block * 4 + row) - 16 * cos(a))
+			color = (154 + shade, 145 + shade, 125 + shade)
+			corners = [(a, top), (b, top), (b, top + 4.5), (a, top + 4.5)]
+			draw.polygon([point(15 * cos(t), v + 5 * sin(t)) for t, v in corners], fill=color)
+
+	oval(-16, -6, 16, '#c8bda5')
+	oval(-15, -7, 12, '#423f37')
+	oval(-13, -7, 11, '#5f7877')
+	for post in (-12, 12):
+		line((post, -8), (post, -34), '#513a2b', 3)
+		line((post - 1, -9), (post - 1, -34), '#987151')
+
+	line((-16, -26), (17, -26), '#634530', 3)
+	line((-15, -27), (17, -27), '#ac8250')
+	line((17, -26), (17, -20), '#523c2a', 1.5)
+	line((17, -20), (21, -20), '#6d4e36', 1.5)
+	line((0, -26), (0, -11), '#554632')
+	draw.polygon([point(-21, -30), point(-10, -45), point(17, -45), point(7, -30)], fill='#a8543a')
+	draw.polygon([point(7, -30), point(17, -45), point(22, -32)], fill='#713f2a')
+	for offset in range(3):
+		v = -34 - offset * 4
+		line((-17 + offset * 3, v), (9 + offset * 3, v), '#874230')
+
+	line((-10, -45), (17, -45), '#ce8661', 2)
+	line((-21, -30), (8, -30), '#5e382b', 2)
+	if ctx.season == 'winter':
+		draw.polygon([point(-21, -31), point(-10, -47), point(17, -47), point(7, -32)], fill='#e2ecf6')
+		line((-10, -47), (17, -47), '#f7fbff', 2)
 
 
 def paint_village_structures(season):
@@ -1102,6 +1200,7 @@ def paint_village_structures(season):
 	for (x0, y0), (x1, y1), posts, height, haze in FENCE_SEGMENTS:
 		paint_fence(ctx, (x0, y0 - ART_TOP), (x1, y1 - ART_TOP), posts, height, haze)
 
+	paint_well(ctx, 739, 1893 - ART_TOP)
 	paint_foliage_group(ctx, FRONT_FOLIAGE)
 	shadow_soft = shadow_layer.filter(ImageFilter.GaussianBlur(radius=4))
 	combined = Image.alpha_composite(shadow_soft, overlay)
