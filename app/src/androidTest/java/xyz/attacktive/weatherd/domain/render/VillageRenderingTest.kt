@@ -304,6 +304,139 @@ class VillageRenderingTest {
 		}
 	}
 
+	@Test
+	fun villageAnimalsDrawInYardAnimateOverTimeAndShelterInRain() {
+		layer.prewarm(TreeSeason.SPRING)
+		val baseDay = clear.copy(treeSeason = TreeSeason.SPRING)
+		val withPets = baseDay.copy(villageAnimalsEnabled = true)
+		val rainy = baseDay.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
+		val foggy = baseDay.copy(fogDensity = 0.8f)
+		val night = baseDay.copy(dayPhase = DayPhase.NIGHT)
+
+		val disabledDay = renderLayer(720, 1280, baseDay, timeSeconds = 0f)
+		val enabledAt0 = renderLayer(720, 1280, withPets, timeSeconds = 0f)
+		val enabledAt29 = renderLayer(720, 1280, withPets, timeSeconds = 29f)
+		val rainyDisabled = renderLayer(720, 1280, rainy, timeSeconds = 0f)
+		val rainyEnabled = renderLayer(720, 1280, rainy.copy(villageAnimalsEnabled = true), timeSeconds = 0f)
+		val foggyDisabled = renderLayer(720, 1280, foggy, timeSeconds = 0f)
+		val foggyEnabled = renderLayer(720, 1280, foggy.copy(villageAnimalsEnabled = true), timeSeconds = 0f)
+		val nightDisabled = renderLayer(720, 1280, night, timeSeconds = 0f)
+		val nightEnabled = renderLayer(720, 1280, night.copy(villageAnimalsEnabled = true), timeSeconds = 0f)
+		val darkNightEnabled = renderLayer(720, 1280, night.copy(villageAnimalsEnabled = true, nightBrightnessScale = 0f), timeSeconds = 0f)
+		try {
+			assertFalse("enabled animals must draw in the Village yard", disabledDay.sameAs(enabledAt0))
+			assertFalse("animals must animate across timestamps", enabledAt0.sameAs(enabledAt29))
+			assertTrue("rain must shelter Village animals indoors", rainyDisabled.sameAs(rainyEnabled))
+			assertTrue("dense fog must shelter Village animals indoors", foggyDisabled.sameAs(foggyEnabled))
+			assertFalse("animals must remain visible resting at night", nightDisabled.sameAs(nightEnabled))
+
+			val catX = (720f * 0.305f).roundToInt()
+			val catY = (1280f * (1600f / 2560f) + 1280f * (960f / 2560f) * 0.435f).roundToInt()
+			val normalLuma = averageLuma(nightEnabled, catX - 10, catY - 10, catX + 10, catY + 2)
+			val darkLuma = averageLuma(darkNightEnabled, catX - 10, catY - 10, catX + 10, catY + 2)
+			assertTrue("zero night brightness must dim animals ($darkLuma vs $normalLuma)", darkLuma < normalLuma - 4f)
+			assertEquals("zero night brightness must leave no lit shadow or rim pixels", 0, maxChannel(darkNightEnabled, catX - 24, catY - 24, catX + 24, catY + 12))
+		} finally {
+			disabledDay.recycle()
+			enabledAt0.recycle()
+			enabledAt29.recycle()
+			rainyDisabled.recycle()
+			rainyEnabled.recycle()
+			foggyDisabled.recycle()
+			foggyEnabled.recycle()
+			nightDisabled.recycle()
+			nightEnabled.recycle()
+			darkNightEnabled.recycle()
+		}
+	}
+
+	@Test
+	fun villageAnimalsKeepUpperSkyUntouchedAndStayVisibleInLandscape() {
+		val renderer = SceneRenderer(resources)
+		renderer.prewarmSceneryTexture(BackdropScene.VILLAGE, TreeSeason.SPRING)
+
+		val sky = createBitmap(360, 640)
+		val village = createBitmap(360, 640)
+		val landscapeBare = renderLayer(1280, 720, clear.copy(treeSeason = TreeSeason.SPRING), timeSeconds = 10f)
+		val landscapePets = renderLayer(1280, 720, clear.copy(treeSeason = TreeSeason.SPRING, villageAnimalsEnabled = true), timeSeconds = 10f)
+		try {
+			renderer.render(Canvas(sky), 360, 640, clear.copy(backdropScene = BackdropScene.NONE), timeSeconds = 10f)
+			renderer.render(Canvas(village), 360, 640, clear.copy(treeSeason = TreeSeason.SPRING, villageAnimalsEnabled = true), timeSeconds = 10f)
+
+			var upperChanged = 0
+			for (y in 0 until 360) {
+				for (x in 0 until 360) {
+					if (sky.getPixel(x, y) != village.getPixel(x, y)) {
+						upperChanged++
+					}
+				}
+			}
+
+			assertEquals("upper sky must stay untouched by Village animals", 0, upperChanged)
+			assertFalse("animals must remain visible in wide landscape", landscapeBare.sameAs(landscapePets))
+			assertEquals("sky above horizon stays transparent in landscape", 0, Color.alpha(landscapePets.getPixel(640, 100)))
+		} finally {
+			sky.recycle()
+			village.recycle()
+			landscapeBare.recycle()
+			landscapePets.recycle()
+		}
+	}
+
+	private fun averageLuma(bitmap: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Float {
+		var sum = 0.0
+		var count = 0
+		for (y in top.coerceAtLeast(0)..bottom.coerceAtMost(bitmap.height - 1)) {
+			for (x in left.coerceAtLeast(0)..right.coerceAtMost(bitmap.width - 1)) {
+				val pixel = bitmap.getPixel(x, y)
+				sum += 0.299 * Color.red(pixel) + 0.587 * Color.green(pixel) + 0.114 * Color.blue(pixel)
+				count++
+			}
+		}
+
+		return if (count > 0) { (sum / count).toFloat() } else { 0f }
+	}
+
+	private fun maxChannel(bitmap: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Int {
+		var peak = 0
+		for (y in top.coerceAtLeast(0)..bottom.coerceAtMost(bitmap.height - 1)) {
+			for (x in left.coerceAtLeast(0)..right.coerceAtMost(bitmap.width - 1)) {
+				val pixel = bitmap.getPixel(x, y)
+				peak = maxOf(peak, Color.red(pixel), Color.green(pixel), Color.blue(pixel))
+			}
+		}
+
+		return peak
+	}
+
+	@Test
+	fun villageAnimalsFadeUniformlyInModerateFogWithoutInternalOverdraw() {
+		val misty = clear.copy(treeSeason = TreeSeason.SPRING, villageAnimalsEnabled = true, fogDensity = 0.5f)
+		val expectedAlpha = (255f * villageAnimalsVisibility(misty)).roundToInt()
+		val animalsLayer = VillageAnimalsLayer()
+		val sceneDestination = android.graphics.RectF(0f, 800f, 720f, 1280f)
+
+		// Sample across sitting, stretching, walking, pouncing, lane play-bow, and sniffing postures.
+		for (timeSeconds in listOf(0f, 5.5f, 10f, 14.8f, 23f, 33.5f)) {
+			val bitmap = createBitmap(720, 1280)
+			try {
+				animalsLayer.draw(Canvas(bitmap), sceneDestination, misty, timeSeconds = timeSeconds, lighting = null)
+
+				var maxAlpha = 0
+				for (y in 800 until 1280) {
+					for (x in 0 until 720) {
+						maxAlpha = maxOf(maxAlpha, Color.alpha(bitmap.getPixel(x, y)))
+					}
+				}
+
+				assertTrue("moderate fog must still draw visible animals at t=$timeSeconds ($maxAlpha)", maxAlpha >= expectedAlpha - 4)
+				assertTrue("moderate fog must not compound overlapping fills past layer alpha at t=$timeSeconds ($maxAlpha > $expectedAlpha)", maxAlpha <= expectedAlpha + 2)
+			} finally {
+				bitmap.recycle()
+			}
+		}
+	}
+
 	private fun renderLayer(width: Int, height: Int, params: SceneParams, timeSeconds: Float = 0f): Bitmap {
 		val bitmap = createBitmap(width, height)
 		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, timeSeconds)

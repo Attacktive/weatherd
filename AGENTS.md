@@ -111,16 +111,13 @@ Preserve independent resets and missing-field defaults: Classic sun, Through clo
 Tree shape, tree season, bird interval, and Sun horizontal position remain selected when their parent toggles hide those controls. Tree season choices are Auto, Spring, Summer, Autumn, and Winter: Spring preserves the existing tree textures; Auto resolves to the UTC meteorological season in the selected location's hemisphere, falling back to Spring if location is unknown, invalid, or within 15 degrees of the equator. DataStore migration must pin the clean-install Auto or legacy Spring default before any other store writer, including saving a first preset. Only concrete seasons reach the renderer; date/location changes must prewarm the resolved texture without network requests or frame-loop decoding.
 Treescape and Lone tree own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
 Preserve hidden selections and use these preset defaults for missing fields:
+- v43 Cat and dog (Village only, off) stays hidden on other backdrops without losing its saved state.
 - v42 Top-edge arc preserves both Sun sliders and the Moon arc. Older presets retain their path.
 - v41 Village backdrop (4-season cottages, warm dusk/night windows, chimney wisps, independent Trees/Grass).
 - v40 Ground haze intensity (0–200%, reset 100%) survives toggling haze off; 0% draws nothing.
 - v39 Ground haze (off) draws soft mist along the scene bottom on every backdrop behind grass, strongest at dawn, fainter at night, gone in daylight, attenuated by fog/humidity haze.
 - v38 Fireflies (off) glow at night in Spring and Summer in calm dry weather on every backdrop.
-- v37 Grass movement (0–100%, reset 50%) scales only grass sway; 0% stops it.
-- v36 Wooden swing (Lone tree only, off) retains the original crown and shadow when off.
-- v35 Sun vertical offset (−30% to +70% of scene height, reset 0%) follows size clearance in both paths, never Moon or Edge rays.
-- v34 Grass height (40–130%) and density (40–180%) reset to 100%. Grass (v33, off) shares Season with no trees/backdrop required.
-Older schema defaults: v32 sunrise/sunset offsets 0 (Automatic, solar lighting/motion only), v31 Soft glow Sun, v30 Sun opacity 100%, v29 Edge rays, v28 Soft yellow Sun, v27 Contrail Classic, v26 countryside smoke off, v25 Lone tree, v24 butterflies off, v23 Rolling Hills, v1–v21 fixed celestial horizontal position; celebrations on, tree season Spring, custom gradient inactive, frost on glass off. Save Auto, not its resolved season; older builds reject newer banks.
+Older schema defaults: v37 grass movement 50%, v36 wooden swing off (Lone tree only), v35 Sun vertical offset 0%, v34 grass height/density 100%, v33 grass off, v32 sunrise/sunset offsets 0, v31 Soft glow Sun, v30 Sun opacity 100%, v29 Edge rays, v28 Soft yellow Sun, v27 Contrail Classic, v26 countryside smoke off, v25 Lone tree, v24 butterflies off, v23 Rolling Hills, v1–v21 fixed celestial horizontal position; celebrations on, tree season Spring, custom gradient inactive, frost on glass off. Save Auto, not its resolved season; older builds reject newer banks.
 
 Read the [custom sky gradient contract](docs/development.md#custom-sky-gradients) before changing its editor, persistence, or shared rendering.
 

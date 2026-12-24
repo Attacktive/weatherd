@@ -359,6 +359,38 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `older presets hide village animals but saved selections survive a change of scenery`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val original = repository.settings.first()
+		assertFalse(original.villageAnimalsEnabled)
+
+		val village = original.copy(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)
+		repository.update(settingsMutationsBetween(original, village))
+		repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.NONE)))
+		val hidden = SettingsRepository(store).settings.first()
+		assertTrue(hidden.villageAnimalsEnabled)
+
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Village pets", hidden.toAppearancePresetSnapshot()).isSuccess)
+
+		repository.save(original)
+		val saved = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(saved.snapshot)
+		assertTrue(repository.settings.first().villageAnimalsEnabled)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":42")
+				.replace(",\"villageAnimalsEnabled\":true", "")
+		}
+
+		val legacy = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(legacy.snapshot)
+		assertFalse(repository.settings.first().villageAnimalsEnabled)
+	}
+
+	@Test
 	fun `switching scenery preserves smoke and a v25 preset switches it off`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

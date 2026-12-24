@@ -235,6 +235,8 @@
 	<string name="hint_village_season">Mevsim köydeki çatıları, ağaçları ve çayırı değiştirir.</string>
 	<string name="label_wooden_swing">Ahşap salıncak</string>
 	<string name="subtitle_wooden_swing">Dala asılı ahşap salıncak rüzgârda hafifçe sallanır.</string>
+	<string name="label_village_animals">Kedi ve köpek</string>
+	<string name="subtitle_village_animals">Sakin havada bir kedi ve bir köpek köy bahçesinde sessizce dinlenir ve dolaşır.</string>
 	<string name="label_countryside_smoke">Tarla dumanı</string>
 	<string name="subtitle_countryside_smoke">Yağışsız havalarda şafaktan alacakaranlığa kadar uzaktaki bir tarladan ara sıra duman yükselir.</string>
 

@@ -235,6 +235,8 @@
 	<string name="hint_village_season">A estação altera os telhados, as árvores e o prado da vila.</string>
 	<string name="label_wooden_swing">Balanço de madeira</string>
 	<string name="subtitle_wooden_swing">Um balanço pendurado em um galho oscila suavemente com o vento.</string>
+	<string name="label_village_animals">Gato e cachorro</string>
+	<string name="subtitle_village_animals">Um gato e um cachorro descansam e passeiam tranquilamente pelo quintal da vila em tempo calmo.</string>
 	<string name="label_countryside_smoke">Fumaça no campo</string>
 	<string name="subtitle_countryside_smoke">Em tempo seco, do amanhecer ao anoitecer, às vezes sobe fumaça de um campo distante.</string>
 

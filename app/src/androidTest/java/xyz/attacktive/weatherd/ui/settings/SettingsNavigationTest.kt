@@ -310,6 +310,33 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun villageAnimalsReturnsWithVillage() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_village_animals)
+			clickSettingSwitch(R.string.label_village_animals)
+			waitUntil("Village animals enabled") { runBlocking { repository.settings.first().villageAnimalsEnabled } }
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
+			waitUntil("Village animals hidden on rolling hills") { !isVisible(R.string.label_village_animals) }
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.VILLAGE)))
+			scrollTo(R.string.label_village_animals)
+			val restored = settingSwitch(R.string.label_village_animals)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
+			assertTrue(repository.settings.first().villageAnimalsEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun countrysideSmokeIsAvailableOnBothSupportedBackdrops() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

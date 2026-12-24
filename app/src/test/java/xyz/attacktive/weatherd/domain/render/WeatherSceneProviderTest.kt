@@ -555,6 +555,18 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `Village keeps its animals through missing weather and every scene mode`() {
+		val settings = AppSettings(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true, sceneSimulatorEnabled = true)
+		val fallback = WeatherSceneState(settings)
+		assertTrue(provider.paramsFor(100L, fallback).villageAnimalsEnabled)
+
+		for (mode in SceneMode.entries) {
+			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
+			assertTrue(mode.name, provider.paramsFor(100L, state, debugToolsAvailable = true).villageAnimalsEnabled)
+		}
+	}
+
+	@Test
 	fun `christmas evergreen decorations follow seasonal celebrations across missing weather and every scene mode`() {
 		val christmasMidday = Instant.parse("2026-12-24T12:00:00Z").epochSecond
 		val ordinaryDay = Instant.parse("2026-06-15T12:00:00Z").epochSecond

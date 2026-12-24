@@ -219,6 +219,16 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 		)
 	}
 
+	if (settings.backdropScene == BackdropScene.VILLAGE) {
+		Spacer(modifier = Modifier.height(24.dp))
+		ToggleSetting(
+			label = stringResource(R.string.label_village_animals),
+			subtitle = stringResource(R.string.subtitle_village_animals),
+			checked = settings.villageAnimalsEnabled,
+			onToggle = { onSave(settings.copy(villageAnimalsEnabled = it)) }
+		)
+	}
+
 	if (settings.backdropScene.supportsCountrysideSmoke) {
 		Spacer(modifier = Modifier.height(24.dp))
 		ToggleSetting(

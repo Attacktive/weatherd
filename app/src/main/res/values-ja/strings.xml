@@ -235,6 +235,8 @@
 	<string name="hint_village_season">季節によって村の屋根や木、草原が変わります。</string>
 	<string name="label_wooden_swing">木のブランコ</string>
 	<string name="subtitle_wooden_swing">枝に吊るされたブランコが風にやさしく揺れます。</string>
+	<string name="label_village_animals">猫と犬</string>
+	<string name="subtitle_village_animals">穏やかな天気の日に、猫と犬が村の庭でのんびり休んだり歩いたりします。</string>
 	<string name="label_countryside_smoke">野原の煙</string>
 	<string name="subtitle_countryside_smoke">雨や雪が降っていないと、明け方から夕暮れにかけて遠くの野原からときどき煙が上がります。</string>
 

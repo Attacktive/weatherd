@@ -259,6 +259,8 @@
 	<string name="hint_village_season">The season changes the roofs, trees, and meadow in Village.</string>
 	<string name="label_wooden_swing">Wooden swing</string>
 	<string name="subtitle_wooden_swing">A wooden seat hangs from a branch and sways gently in the wind.</string>
+	<string name="label_village_animals">Cat and dog</string>
+	<string name="subtitle_village_animals">A cat and a dog rest and wander quietly in the village yard in calm weather.</string>
 	<string name="label_countryside_smoke">Countryside smoke</string>
 	<string name="subtitle_countryside_smoke">Occasional smoke from a distant field in dry weather, from dawn to dusk.</string>
 

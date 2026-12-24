@@ -238,6 +238,7 @@ private data class StoredSnapshot(
 	val firefliesEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
 	val woodenSwingEnabled: Boolean = false,
+	val villageAnimalsEnabled: Boolean = false,
 	val birdFlockSize: String = BirdFlockSize.SMALL.name,
 	val birdAppearanceInterval: String = BirdAppearanceInterval.NATURAL.name,
 	val treesEnabled: Boolean = false,
@@ -295,6 +296,7 @@ private data class StoredSnapshot(
 		firefliesEnabled = firefliesEnabled,
 		countrysideSmokeEnabled = countrysideSmokeEnabled,
 		woodenSwingEnabled = woodenSwingEnabled,
+		villageAnimalsEnabled = villageAnimalsEnabled,
 		birdFlockSize = enumValue(birdFlockSize, BirdFlockSize.entries),
 		birdAppearanceInterval = enumValue(birdAppearanceInterval, BirdAppearanceInterval.entries),
 		treesEnabled = treesEnabled,
@@ -360,6 +362,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	firefliesEnabled = firefliesEnabled,
 	countrysideSmokeEnabled = countrysideSmokeEnabled,
 	woodenSwingEnabled = woodenSwingEnabled,
+	villageAnimalsEnabled = villageAnimalsEnabled,
 	birdFlockSize = birdFlockSize.name,
 	birdAppearanceInterval = birdAppearanceInterval.name,
 	treesEnabled = treesEnabled,
@@ -416,7 +419,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 42
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 43
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

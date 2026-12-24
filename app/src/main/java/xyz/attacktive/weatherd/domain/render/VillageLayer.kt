@@ -54,6 +54,7 @@ internal class VillageLayer(private val resources: Resources) {
 	private val leftExtensionSource = Rect(0, 0, 720, 960)
 	private val rightExtensionSource = Rect(720, 0, 1440, 960)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
+	private val animals = VillageAnimalsLayer()
 	private val windowPath = Path()
 	private val panePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFDD8A.toInt() }
 	private val mullionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -155,6 +156,7 @@ internal class VillageLayer(private val resources: Resources) {
 		canvas.drawBitmap(artwork.scene, null, sceneDestination, paint)
 		drawChimneySmoke(canvas, params, timeSeconds)
 		drawWindowLights(canvas, params)
+		animals.draw(canvas, sceneDestination, params, timeSeconds, paint.colorFilter)
 	}
 
 	private fun drawChimneySmoke(canvas: Canvas, params: SceneParams, timeSeconds: Float) {

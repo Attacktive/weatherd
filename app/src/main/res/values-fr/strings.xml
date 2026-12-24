@@ -235,6 +235,8 @@
 	<string name="hint_village_season">La saison modifie les toits, les arbres et la prairie du village.</string>
 	<string name="label_wooden_swing">Balançoire en bois</string>
 	<string name="subtitle_wooden_swing">Une balançoire suspendue à une branche oscille doucement au gré du vent.</string>
+	<string name="label_village_animals">Chat et chien</string>
+	<string name="subtitle_village_animals">Un chat et un chien se reposent et flânent tranquillement dans la cour du village par temps calme.</string>
 	<string name="label_countryside_smoke">Fumée à la campagne</string>
 	<string name="subtitle_countryside_smoke">Par temps sec, de la fumée monte parfois d’un champ lointain, de l’aube au crépuscule.</string>
 

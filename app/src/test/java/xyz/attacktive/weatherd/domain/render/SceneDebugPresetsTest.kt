@@ -33,6 +33,16 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `simulated village animals change only the foreground`() {
+		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
+		val pets = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)
+
+		assertFalse(original.villageAnimalsEnabled)
+		assertTrue(pets.villageAnimalsEnabled)
+		assertEquals(backdropSignature(original), backdropSignature(pets))
+	}
+
+	@Test
 	fun `christmas celebration dresses foreground evergreen across every day phase without altering backdrop`() {
 		for (phase in DayPhase.entries) {
 			val plain = debugSceneParams(SCENE_PRESETS.first(), phase, treesEnabled = true, treeStyle = TreeStyle.EVERGREEN)

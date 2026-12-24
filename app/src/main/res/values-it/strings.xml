@@ -235,6 +235,8 @@
 	<string name="hint_village_season">La stagione cambia i tetti, gli alberi e il prato del villaggio.</string>
 	<string name="label_wooden_swing">Altalena di legno</string>
 	<string name="subtitle_wooden_swing">Un’altalena appesa a un ramo oscilla dolcemente al vento.</string>
+	<string name="label_village_animals">Gatto e cane</string>
+	<string name="subtitle_village_animals">Un gatto e un cane riposano e gironzolano tranquilli nel cortile del villaggio con il tempo calmo.</string>
 	<string name="label_countryside_smoke">Fumo in campagna</string>
 	<string name="subtitle_countryside_smoke">Con tempo asciutto, dall’alba al crepuscolo, a volte si alza del fumo da un campo lontano.</string>
 
