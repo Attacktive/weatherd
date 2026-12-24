@@ -166,7 +166,7 @@ internal class VillageAnimals {
 		pose.depthScale = depthScaleForY(pose.y)
 		pose.moveDirX = active.moveDirX
 		pose.moveDirY = active.moveDirY
-		pose.strideBlend = computeStrideBlend(moving, previous.isMoving, next.isMoving, localTime, active.duration)
+		pose.strideBlend = computeStrideBlend(active, previous, next, localTime)
 		pose.stridePhase = if (moving) {
 			active.startStridePhase + (active.distanceArt * u / strideLength) * TWO_PI
 		} else {
@@ -174,16 +174,18 @@ internal class VillageAnimals {
 		}
 	}
 
-	private fun computeStrideBlend(moving: Boolean, prevMoving: Boolean, nextMoving: Boolean, localTime: Float, duration: Float): Float {
-		if (!moving) {
+	private fun computeStrideBlend(active: AnimalBeat, previous: AnimalBeat, next: AnimalBeat, localTime: Float): Float {
+		if (!active.isMoving) {
 			return 0f
 		}
 
-		val rampIn = if (prevMoving) { 1f } else { smoothStep((localTime / STRIDE_RAMP_SECONDS).coerceIn(0f, 1f)) }
-		val rampOut = if (nextMoving) { 1f } else { smoothStep(((duration - localTime) / STRIDE_RAMP_SECONDS).coerceIn(0f, 1f)) }
+		val rampIn = if (sameDirection(active, previous)) { 1f } else { smoothStep((localTime / STRIDE_RAMP_SECONDS).coerceIn(0f, 1f)) }
+		val rampOut = if (sameDirection(active, next)) { 1f } else { smoothStep(((active.duration - localTime) / STRIDE_RAMP_SECONDS).coerceIn(0f, 1f)) }
 
 		return minOf(rampIn, rampOut)
 	}
+
+	private fun sameDirection(first: AnimalBeat, second: AnimalBeat) = first.isMoving && second.isMoving && (first.moveDirX * second.moveDirX + first.moveDirY * second.moveDirY) >= 0.999f
 
 	private fun computeBowBlend(active: AnimalBeat, previousPosture: AnimalPosture, localTime: Float, isDog: Boolean): Float {
 		if (active.posture != AnimalPosture.STRETCHING && active.posture != AnimalPosture.PLAYING) {

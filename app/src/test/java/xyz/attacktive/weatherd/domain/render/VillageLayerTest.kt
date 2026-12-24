@@ -366,6 +366,57 @@ class VillageLayerTest {
 	}
 
 	@Test
+	fun `all four projected paws remain continuous across beat boundaries and direction changes`() {
+		val day = base.copy(dayPhase = DayPhase.DAY, villageAnimalsEnabled = true)
+		val animals = VillageAnimals()
+		val beforePaw = FloatArray(2)
+		val afterPaw = FloatArray(2)
+		var verifiedDirectionChanges = 0
+
+		for (tenth in 0 until 600) {
+			val boundary = tenth * 0.1f
+			val beforeTime = if (tenth == 0) { 59.999f } else { boundary - 0.001f }
+			val afterTime = boundary + 0.001f
+
+			for (isDog in listOf(false, true)) {
+				animals.update(day, beforeTime)
+				val beforePose = if (isDog) { animals.dog } else { animals.cat }
+				val beforeFacingPositive = beforePose.facing >= 0f
+				val beforeDirX = beforePose.moveDirX
+				val beforeDirY = beforePose.moveDirY
+
+				animals.update(day, afterTime)
+				val afterPose = if (isDog) { animals.dog } else { animals.cat }
+				val afterFacingPositive = afterPose.facing >= 0f
+				val directionChanged = (beforeDirX * beforeDirX + beforeDirY * beforeDirY) > 0.5f && (afterPose.moveDirX * afterPose.moveDirX + afterPose.moveDirY * afterPose.moveDirY) > 0.5f && (beforeDirX * afterPose.moveDirX + beforeDirY * afterPose.moveDirY) < 0.99f
+
+				if (beforeFacingPositive != afterFacingPositive) {
+					continue
+				}
+
+				if (directionChanged) {
+					verifiedDirectionChanges++
+				}
+
+				for (isFront in listOf(false, true)) {
+					for (isNear in listOf(false, true)) {
+						animals.update(day, beforeTime)
+						projectedPawArtPosition(if (isDog) { animals.dog } else { animals.cat }, isDog = isDog, isFront = isFront, isNear = isNear, out = beforePaw)
+
+						animals.update(day, afterTime)
+						projectedPawArtPosition(if (isDog) { animals.dog } else { animals.cat }, isDog = isDog, isFront = isFront, isNear = isNear, out = afterPaw)
+
+						val pawJump = hypot(afterPaw[0] - beforePaw[0], afterPaw[1] - beforePaw[1])
+						assertTrue("paw jumped across t=$boundary (isDog=$isDog, isFront=$isFront, isNear=$isNear, jump=$pawJump)", pawJump < 0.5f)
+					}
+				}
+			}
+		}
+
+		assertTrue("should verify all moving direction-change boundaries ($verifiedDirectionChanges)", verifiedDirectionChanges >= 7)
+	}
+
+	@Test
 	fun `village animals greet nose-to-nose chase across meadow and nap side-by-side without overlapping`() {
 		val day = base.copy(dayPhase = DayPhase.DAY, villageAnimalsEnabled = true)
 		val animals = VillageAnimals()
