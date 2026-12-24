@@ -18,6 +18,7 @@ import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 @RunWith(AndroidJUnit4::class)
 class RollingHillsRenderingTest {
@@ -103,6 +104,36 @@ class RollingHillsRenderingTest {
 	}
 
 	@Test
+	fun hilltopWindowsGlowAfterSunsetAndDimInFog() {
+		renderer.prewarmSceneryTexture(BackdropScene.ROLLING_HILLS)
+		val night = day.copy(dayPhase = DayPhase.NIGHT, nightBrightnessScale = 1f)
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			fun windowWarmth(params: SceneParams): Int {
+				val bitmap = render(width, height, params)
+				val top = height - minOf(width * 589f / 845f, height * 2f / 3f)
+				val x = (width * 0.674f).toInt()
+				val y = (top + width * 72f / 845f).toInt()
+				var warmth = 0
+				for (row in y - 2..y + 2) {
+					for (column in x - 2..x + 2) {
+						val color = bitmap.getPixel(column, row)
+						warmth = maxOf(warmth, Color.red(color) - Color.blue(color))
+					}
+				}
+
+				bitmap.recycle()
+
+				return warmth
+			}
+
+			val lit = windowWarmth(night)
+			assertTrue("Warm windows at night", lit > 30)
+			assertTrue("Fog dims windows", lit > windowWarmth(night.copy(fogDensity = 1f)))
+			assertTrue("Dusk reaches night strength", abs(lit - windowWarmth(night.copy(dayPhase = DayPhase.DUSK, celestialProgress = 1f))) <= 2)
+		}
+	}
+
+	@Test
 	fun optionalTreesRemainIndependentOfHills() {
 		val withTrees = day.copy(treesEnabled = true)
 		renderer.prewarmSceneryTexture(BackdropScene.ROLLING_HILLS)
@@ -133,6 +164,32 @@ class RollingHillsRenderingTest {
 		renderer.prewarmCloudTextures()
 		renderer.prewarmMoonPhase(day.moonPhase)
 		val sample = day.copy(sunVisible = true, moonVisible = true)
+		for (style in TreeStyle.entries) {
+			val still = sample.copy(treesEnabled = true, treeStyle = style)
+			val windy = still.copy(windFactor = 1f)
+			renderer.prewarmTreeTextures(still)
+			val bitmap = createBitmap(360, 780)
+			val canvas = Canvas(bitmap)
+			val timings = Array(2) { LongArray(32) }
+			for (frame in -8 until 32) {
+				for (index in 0..1) {
+					val params = if (index == 0) { still } else { windy }
+					val start = System.nanoTime()
+					renderer.render(canvas, 360, 780, params, timeSeconds = frame * 0.1f)
+					if (frame >= 0) {
+						timings[index][frame] = System.nanoTime() - start
+					}
+
+					if (index == 1 && (frame == 0 || frame == 15)) {
+						File(context.getExternalFilesDir(null), "rolling_hills_${capture}_${style}_$frame.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+					}
+				}
+			}
+
+			bitmap.recycle()
+			android.util.Log.i("RollingHills", "$style median software frame ns: still=${timings[0].sorted()[16]} windy=${timings[1].sorted()[16]}")
+		}
+
 		val scenes = mapOf(
 			"day" to sample,
 			"dawn" to sample.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0.4f),

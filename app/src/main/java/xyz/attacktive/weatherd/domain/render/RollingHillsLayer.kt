@@ -13,6 +13,7 @@ internal class RollingHillsLayer(private val resources: Resources, private val s
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val destination = RectF()
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
+	private val lights = DistantLights(LIGHT_ANCHORS)
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 
@@ -50,6 +51,7 @@ internal class RollingHillsLayer(private val resources: Resources, private val s
 
 		lighting.applyTo(paint, params)
 		canvas.drawBitmap(artwork, null, destination, paint)
+		lights.draw(canvas, destination, params)
 
 		if (smokeAge != null) {
 			val terrainWidth = destination.width()
@@ -60,6 +62,22 @@ internal class RollingHillsLayer(private val resources: Resources, private val s
 	}
 
 	private companion object {
+		// Hilltop farmhouse, lower ridge and valley, in artwork coordinates.
+		val LIGHT_ANCHORS = floatArrayOf(
+			0.667f,
+			0.123f,
+			0.674f,
+			0.122f,
+			0.701f,
+			0.133f,
+			0.518f,
+			0.226f,
+			0.526f,
+			0.228f,
+			0.816f,
+			0.328f
+		)
+
 		@Volatile private var prepared: Bitmap? = null
 	}
 }

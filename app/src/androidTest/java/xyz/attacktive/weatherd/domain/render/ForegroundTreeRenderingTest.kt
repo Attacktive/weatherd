@@ -353,6 +353,32 @@ class ForegroundTreeRenderingTest {
 	}
 
 	@Test
+	fun windMovesBothTreeStylesButZeroIntensityPreservesStillArtwork() {
+		val layer = ForegroundTreeLayer(resources)
+		for (style in TreeStyle.entries) {
+			val calm = clearParams(style)
+			val windy = calm.copy(windFactor = 1f, windScale = 1f)
+			layer.prewarm(calm)
+			val still = renderTrees(layer, calm)
+			val disabled = renderTrees(layer, windy.copy(windScale = 0f))
+			val start = renderTrees(layer, windy, timeSeconds = 0f)
+			val later = renderTrees(layer, windy, timeSeconds = 1.5f)
+			try {
+				assertTrue("$style must stay still with wind disabled", still.sameAs(disabled))
+				assertFalse("$style must sway in wind", start.sameAs(later))
+
+				val baseChange = (0 until WIDTH).sumOf { x -> kotlin.math.abs(Color.alpha(start.getPixel(x, HEIGHT - 1)) - Color.alpha(later.getPixel(x, HEIGHT - 1))) }
+				assertTrue("$style bases must remain grounded", baseChange < 255)
+			} finally {
+				still.recycle()
+				disabled.recycle()
+				start.recycle()
+				later.recycle()
+			}
+		}
+	}
+
+	@Test
 	fun onlyDecoratedEvergreensTwinkleAtNight() {
 		val layer = ForegroundTreeLayer(resources)
 		val plain = clearParams().copy(dayPhase = DayPhase.NIGHT)

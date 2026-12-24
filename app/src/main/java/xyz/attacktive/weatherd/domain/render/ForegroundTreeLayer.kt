@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.domain.render
 
+import kotlin.math.sin
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -11,7 +12,7 @@ import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.usesSpringArtwork
 
-/** Fixed foreground composition using shared, immutable first-party tree sprites decoded outside the frame loop. */
+/** Shared, immutable first-party tree sprites decoded outside the frame loop. */
 internal class ForegroundTreeLayer(private val resources: Resources) {
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val destinations = Array(EVERGREEN_PLACEMENTS.size) { RectF() }
@@ -99,21 +100,28 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 	private fun drawTrees(canvas: Canvas, sources: Array<Bitmap>, params: SceneParams, timeSeconds: Float) {
 		val placements = placementsFor(params.treeStyle)
 		val decorate = params.christmasTreeEnabled && params.treeStyle == TreeStyle.EVERGREEN
+		val wind = (params.windFactor * params.windScale).coerceIn(0f, 2f)
 		for (index in placements.indices) {
 			val placement = placements[index]
 			val destination = destinations[index]
-			if (placement.mirror) {
-				val saved = canvas.save()
-				canvas.scale(-1f, 1f, destination.centerX(), destination.centerY())
-				canvas.drawBitmap(sources[placement.sprite], null, destination, paint)
-				canvas.restoreToCount(saved)
-			} else {
-				canvas.drawBitmap(sources[placement.sprite], null, destination, paint)
+			val saved = canvas.save()
+			if (wind > 0f) {
+				val sway = wind * (0.012f + 0.009f * sin(timeSeconds * 1.6f + index * 0.42f) + 0.004f * sin(timeSeconds * 2.7f + index))
+				// Pivot at the visible ground because sprite bases extend below the viewport.
+				canvas.translate(cachedHeight * sway, 0f)
+				canvas.skew(-sway, 0f)
 			}
 
+			if (placement.mirror) {
+				canvas.scale(-1f, 1f, destination.centerX(), destination.centerY())
+			}
+
+			canvas.drawBitmap(sources[placement.sprite], null, destination, paint)
 			if (decorate && index == HERO_EVERGREEN_INDEX) {
 				decorations.draw(canvas, destination, params, timeSeconds, paint.colorFilter)
 			}
+
+			canvas.restoreToCount(saved)
 		}
 	}
 
