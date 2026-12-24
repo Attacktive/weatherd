@@ -147,13 +147,14 @@ internal class EvergreenDecorationLayer {
 	private val lightCorePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val starPath = Path()
 	private val garlandPath = Path()
+	private val movingGarlands = Path()
 
 	init {
 		buildStarPath(starPath)
 		buildGarlandPath(garlandPath)
 	}
 
-	fun draw(canvas: Canvas, destination: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?) {
+	fun draw(canvas: Canvas, destination: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?, bend: TreeBend?) {
 		if (destination.width() <= 0f || destination.height() <= 0f) {
 			return
 		}
@@ -165,33 +166,41 @@ internal class EvergreenDecorationLayer {
 		canvas.withSave {
 			translate(destination.left, destination.top)
 			scale(scaleX, scaleY)
-			drawGarlands(this, colorFilter)
-			drawOrnaments(this, colorFilter)
-			drawLights(this, lightStrength, timeSeconds)
-			drawStarTopper(this, colorFilter, lightStrength, timeSeconds)
+			drawGarlands(this, colorFilter, bend)
+			drawOrnaments(this, colorFilter, bend)
+			drawLights(this, lightStrength, timeSeconds, bend)
+			drawStarTopper(this, colorFilter, lightStrength, timeSeconds, bend)
 		}
 	}
 
-	private fun drawGarlands(canvas: Canvas, colorFilter: ColorFilter?) {
+	private fun drawGarlands(canvas: Canvas, colorFilter: ColorFilter?, bend: TreeBend?) {
+		val path = if (bend == null) {
+			garlandPath
+		} else {
+			buildGarlandPath(movingGarlands, bend)
+			movingGarlands
+		}
+
 		garlandPaint.colorFilter = colorFilter
 		garlandPaint.color = GARLAND_SHADOW_COLOR
 		garlandPaint.strokeWidth = 5.4f
-		canvas.drawPath(garlandPath, garlandPaint)
+		canvas.drawPath(path, garlandPaint)
 		garlandPaint.color = GARLAND_GOLD_COLOR
 		garlandPaint.strokeWidth = 2.6f
-		canvas.drawPath(garlandPath, garlandPaint)
+		canvas.drawPath(path, garlandPaint)
 	}
 
-	private fun drawOrnaments(canvas: Canvas, colorFilter: ColorFilter?) {
+	private fun drawOrnaments(canvas: Canvas, colorFilter: ColorFilter?, bend: TreeBend?) {
 		ornamentPaint.colorFilter = colorFilter
 		highlightPaint.colorFilter = colorFilter
 		for (ornament in evergreenOrnamentAnchors) {
+			val x = bend?.artworkX(ornament.x, ornament.y) ?: ornament.x
 			ornamentPaint.color = ORNAMENT_CAP_COLOR
-			canvas.drawCircle(ornament.x, ornament.y - ornament.radius * 0.92f, 1.8f, ornamentPaint)
+			canvas.drawCircle(x, ornament.y - ornament.radius * 0.92f, 1.8f, ornamentPaint)
 			ornamentPaint.color = ORNAMENT_COLORS[ornament.colorIndex]
-			canvas.drawCircle(ornament.x, ornament.y, ornament.radius, ornamentPaint)
+			canvas.drawCircle(x, ornament.y, ornament.radius, ornamentPaint)
 			canvas.drawCircle(
-				ornament.x - ornament.radius * 0.28f,
+				x - ornament.radius * 0.28f,
 				ornament.y - ornament.radius * 0.28f,
 				ornament.radius * 0.34f,
 				highlightPaint
@@ -199,7 +208,7 @@ internal class EvergreenDecorationLayer {
 		}
 	}
 
-	private fun drawLights(canvas: Canvas, lightStrength: Float, timeSeconds: Float) {
+	private fun drawLights(canvas: Canvas, lightStrength: Float, timeSeconds: Float, bend: TreeBend?) {
 		if (lightStrength <= LIGHT_VISIBILITY_FLOOR) {
 			return
 		}
@@ -210,19 +219,21 @@ internal class EvergreenDecorationLayer {
 			val coreAlpha = (245f * lightStrength * twinkle).roundToInt().coerceIn(0, 255)
 			val glowPaint = lightGlowPaints[light.colorIndex]
 			glowPaint.alpha = glowAlpha
-			canvas.withTranslation(light.x, light.y) {
+			val x = bend?.artworkX(light.x, light.y) ?: light.x
+			canvas.withTranslation(x, light.y) {
 				scale(LIGHT_GLOW_RADIUS, LIGHT_GLOW_RADIUS)
 				drawCircle(0f, 0f, 1f, glowPaint)
 			}
 
 			lightCorePaint.color = Color.argb(coreAlpha, 255, 250, 232)
-			canvas.drawCircle(light.x, light.y, LIGHT_CORE_RADIUS, lightCorePaint)
+			canvas.drawCircle(x, light.y, LIGHT_CORE_RADIUS, lightCorePaint)
 		}
 	}
 
-	private fun drawStarTopper(canvas: Canvas, colorFilter: ColorFilter?, lightStrength: Float, timeSeconds: Float) {
+	private fun drawStarTopper(canvas: Canvas, colorFilter: ColorFilter?, lightStrength: Float, timeSeconds: Float, bend: TreeBend?) {
 		val pulse = evergreenLightTwinkle(timeSeconds, 0.4f, 1.4f)
-		canvas.withTranslation(EVERGREEN_STAR_X, EVERGREEN_STAR_Y) {
+		val x = bend?.artworkX(EVERGREEN_STAR_X, EVERGREEN_STAR_Y) ?: EVERGREEN_STAR_X
+		canvas.withTranslation(x, EVERGREEN_STAR_Y) {
 			if (lightStrength > LIGHT_VISIBILITY_FLOOR) {
 				starGlowPaint.alpha = (210f * lightStrength * pulse).roundToInt().coerceIn(0, 255)
 				withSave {
@@ -264,16 +275,30 @@ internal class EvergreenDecorationLayer {
 		path.close()
 	}
 
-	private fun buildGarlandPath(path: Path) {
-		path.reset()
-		path.moveTo(224f, 252f)
-		path.quadTo(258f, 294f, 288f, 266f)
-		path.moveTo(200f, 418f)
-		path.quadTo(258f, 476f, 312f, 434f)
-		path.moveTo(176f, 598f)
-		path.quadTo(256f, 672f, 336f, 616f)
-		path.moveTo(156f, 782f)
-		path.quadTo(258f, 862f, 354f, 800f)
+	private fun buildGarlandPath(path: Path, bend: TreeBend? = null) {
+		path.rewind()
+		strand(path, bend, 224f, 252f, 258f, 294f, 288f, 266f)
+		strand(path, bend, 200f, 418f, 258f, 476f, 312f, 434f)
+		strand(path, bend, 176f, 598f, 256f, 672f, 336f, 616f)
+		strand(path, bend, 156f, 782f, 258f, 862f, 354f, 800f)
+	}
+
+	private fun strand(path: Path, bend: TreeBend?, x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float) {
+		if (bend == null) {
+			path.moveTo(x0, y0)
+			path.quadTo(cx, cy, x1, y1)
+
+			return
+		}
+
+		path.moveTo(bend.artworkX(x0, y0), y0)
+		for (i in 1..16) {
+			val t = i / 16f
+			val s = 1f - t
+			val x = s * s * x0 + 2f * s * t * cx + t * t * x1
+			val y = s * s * y0 + 2f * s * t * cy + t * t * y1
+			path.lineTo(bend.artworkX(x, y), y)
+		}
 	}
 
 	private companion object {

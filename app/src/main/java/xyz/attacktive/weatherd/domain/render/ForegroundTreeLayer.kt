@@ -1,6 +1,5 @@
 package xyz.attacktive.weatherd.domain.render
 
-import kotlin.math.sin
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -16,6 +15,7 @@ import xyz.attacktive.weatherd.domain.model.usesSpringArtwork
 internal class ForegroundTreeLayer(private val resources: Resources) {
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val destinations = Array(EVERGREEN_PLACEMENTS.size) { RectF() }
+	private val bend = TreeBend()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var cachedStyle: TreeStyle? = null
@@ -105,20 +105,19 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 			val placement = placements[index]
 			val destination = destinations[index]
 			val saved = canvas.save()
-			if (wind > 0f) {
-				val sway = wind * (0.012f + 0.009f * sin(timeSeconds * 1.6f + index * 0.42f) + 0.004f * sin(timeSeconds * 2.7f + index))
-				// Pivot at the visible ground because sprite bases extend below the viewport.
-				canvas.translate(cachedHeight * sway, 0f)
-				canvas.skew(-sway, 0f)
-			}
-
 			if (placement.mirror) {
 				canvas.scale(-1f, 1f, destination.centerX(), destination.centerY())
 			}
 
-			canvas.drawBitmap(sources[placement.sprite], null, destination, paint)
+			val source = sources[placement.sprite]
+			if (wind > 0f) {
+				bend.draw(canvas, source, paint, destination, cachedHeight, wind, timeSeconds, placement)
+			} else {
+				canvas.drawBitmap(source, null, destination, paint)
+			}
+
 			if (decorate && index == HERO_EVERGREEN_INDEX) {
-				decorations.draw(canvas, destination, params, timeSeconds, paint.colorFilter)
+				decorations.draw(canvas, destination, params, timeSeconds, paint.colorFilter, if (wind > 0f) { bend } else { null })
 			}
 
 			canvas.restoreToCount(saved)
@@ -169,11 +168,12 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 	}
 }
 
-private data class TreePlacement(
+internal data class TreePlacement(
 	val sprite: Int,
 	val center: Float,
 	val height: Float,
 	val bottom: Float,
+	val flexibility: Float,
 	val mirror: Boolean = false,
 	val maxWidth: Float = Float.POSITIVE_INFINITY,
 	val minLeft: Float = Float.NEGATIVE_INFINITY
@@ -181,15 +181,15 @@ private data class TreePlacement(
 
 // Smaller trees draw first; the dominant tree and asymmetric right tree anchor the near foreground.
 private val EVERGREEN_PLACEMENTS = arrayOf(
-	TreePlacement(sprite = 1, center = 0.02f, height = 0.39f, bottom = 1.10f),
-	TreePlacement(sprite = 2, center = 0.65f, height = 0.37f, bottom = 1.08f),
-	TreePlacement(sprite = 2, center = 0.57f, height = 0.45f, bottom = 1.12f, mirror = true),
-	TreePlacement(sprite = 0, center = 0.32f, height = 0.64f, bottom = 1.08f),
-	TreePlacement(sprite = 1, center = 0.97f, height = 0.53f, bottom = 1.09f, mirror = true)
+	TreePlacement(sprite = 1, center = 0.02f, height = 0.39f, bottom = 1.10f, flexibility = 0.94f),
+	TreePlacement(sprite = 2, center = 0.65f, height = 0.37f, bottom = 1.08f, flexibility = 1.12f),
+	TreePlacement(sprite = 2, center = 0.57f, height = 0.45f, bottom = 1.12f, flexibility = 0.87f, mirror = true),
+	TreePlacement(sprite = 0, center = 0.32f, height = 0.64f, bottom = 1.08f, flexibility = 1f),
+	TreePlacement(sprite = 1, center = 0.97f, height = 0.53f, bottom = 1.09f, flexibility = 1.07f, mirror = true)
 )
 
 // Keep the full primary crown inset through launcher scrolling without reducing its scale.
 private val BROADLEAF_PLACEMENTS = arrayOf(
-	TreePlacement(sprite = 0, center = 0.25f, height = 0.43f, bottom = 1.02f, maxWidth = 0.58f, minLeft = 0.12f),
-	TreePlacement(sprite = 1, center = 0.86f, height = 0.30f, bottom = 1.02f, maxWidth = 0.22f)
+	TreePlacement(sprite = 0, center = 0.25f, height = 0.43f, bottom = 1.02f, flexibility = 1.65f, maxWidth = 0.58f, minLeft = 0.12f),
+	TreePlacement(sprite = 1, center = 0.86f, height = 0.30f, bottom = 1.02f, flexibility = 1.85f, maxWidth = 0.22f)
 )
