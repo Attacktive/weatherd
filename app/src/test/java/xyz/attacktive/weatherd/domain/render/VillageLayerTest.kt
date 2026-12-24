@@ -2,6 +2,7 @@ package xyz.attacktive.weatherd.domain.render
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -270,6 +271,98 @@ class VillageLayerTest {
 		}
 
 		assertTrue("postures should pass through intermediate blended frames", sawIntermediateBlend)
+	}
+
+	@Test
+	fun `projected head stays centered without jumping as facing crosses zero`() {
+		val day = base.copy(dayPhase = DayPhase.DAY, villageAnimalsEnabled = true)
+		val animals = VillageAnimals()
+		var prevCatFacing = Float.NaN
+		var prevCatHeadX = Float.NaN
+		var prevDogFacing = Float.NaN
+		var prevDogHeadX = Float.NaN
+		var catCrossings = 0
+		var dogCrossings = 0
+
+		for (step in 0..6000) {
+			val time = step * 0.01f
+			animals.update(day, time)
+			val catHeadX = projectedHeadArtX(animals.cat, isDog = false)
+			val dogHeadX = projectedHeadArtX(animals.dog, isDog = true)
+
+			if (!prevCatFacing.isNaN() && ((prevCatFacing >= 0f && animals.cat.facing < 0f) || (prevCatFacing < 0f && animals.cat.facing >= 0f))) {
+				catCrossings++
+				assertTrue("cat head jumped across turn midpoint at t=$time ($prevCatHeadX -> $catHeadX)", abs(catHeadX - prevCatHeadX) < 1.5f)
+			}
+
+			if (!prevDogFacing.isNaN() && ((prevDogFacing >= 0f && animals.dog.facing < 0f) || (prevDogFacing < 0f && animals.dog.facing >= 0f))) {
+				dogCrossings++
+				assertTrue("dog head jumped across turn midpoint at t=$time ($prevDogHeadX -> $dogHeadX)", abs(dogHeadX - prevDogHeadX) < 1.5f)
+			}
+
+			prevCatFacing = animals.cat.facing
+			prevCatHeadX = catHeadX
+			prevDogFacing = animals.dog.facing
+			prevDogHeadX = dogHeadX
+		}
+
+		assertTrue("should observe cat turn zero-crossings ($catCrossings)", catCrossings >= 2)
+		assertTrue("should observe dog turn zero-crossings ($dogCrossings)", dogCrossings >= 2)
+	}
+
+	@Test
+	fun `planted paws stay approximately fixed in scene coordinates including vertical walks`() {
+		val day = base.copy(dayPhase = DayPhase.DAY, villageAnimalsEnabled = true)
+		val animals = VillageAnimals()
+		val prevPaw = FloatArray(2)
+		val currPaw = FloatArray(2)
+		var verticalStanceSamples = 0
+		var totalStanceSamples = 0
+
+		for (isDog in listOf(false, true)) {
+			var prevTime = Float.NaN
+			var prevBodyX = 0f
+			var prevBodyY = 0f
+			var prevStrideBlend = 0f
+			var prevFacing = Float.NaN
+			var prevCos = 0f
+
+			for (step in 0..1200) {
+				val time = step * 0.05f
+				animals.update(day, time)
+				val pose = if (isDog) { animals.dog } else { animals.cat }
+				projectedPawArtPosition(pose, isDog = isDog, isFront = false, isNear = true, out = currPaw)
+				val bodyX = pose.x * 1440f
+				val bodyY = pose.y * 960f
+				val stanceCos = cos(pose.stridePhase)
+				val steadyFacing = abs(pose.facing) >= 0.99f && prevFacing == pose.facing
+
+				if (!prevTime.isNaN() && steadyFacing && prevStrideBlend >= 0.95f && pose.strideBlend >= 0.95f && prevCos <= -0.55f && stanceCos <= -0.55f) {
+					val bodyMove = hypot(bodyX - prevBodyX, bodyY - prevBodyY)
+					if (bodyMove > 0.5f) {
+						val pawMove = hypot(currPaw[0] - prevPaw[0], currPaw[1] - prevPaw[1])
+						totalStanceSamples++
+						if (isDog && time in 30.9f..33.1f) {
+							verticalStanceSamples++
+						}
+
+						assertTrue("planted paw slid too far at t=$time (isDog=$isDog, paw=$pawMove, body=$bodyMove)", pawMove < bodyMove * 0.45f)
+					}
+				}
+
+				prevTime = time
+				prevBodyX = bodyX
+				prevBodyY = bodyY
+				prevStrideBlend = pose.strideBlend
+				prevFacing = pose.facing
+				prevCos = stanceCos
+				prevPaw[0] = currPaw[0]
+				prevPaw[1] = currPaw[1]
+			}
+		}
+
+		assertTrue("should verify stance contact across many steps ($totalStanceSamples)", totalStanceSamples >= 100)
+		assertTrue("should verify stance contact on dog vertical walk ($verticalStanceSamples)", verticalStanceSamples >= 5)
 	}
 
 	@Test

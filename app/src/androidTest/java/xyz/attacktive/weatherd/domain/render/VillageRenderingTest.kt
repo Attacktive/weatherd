@@ -314,6 +314,7 @@ class VillageRenderingTest {
 		val night = baseDay.copy(dayPhase = DayPhase.NIGHT)
 
 		val disabledDay = renderLayer(720, 1280, baseDay, timeSeconds = 0f)
+		val disabledAt29 = renderLayer(720, 1280, baseDay, timeSeconds = 29f)
 		val enabledAt0 = renderLayer(720, 1280, withPets, timeSeconds = 0f)
 		val enabledAt29 = renderLayer(720, 1280, withPets, timeSeconds = 29f)
 		val rainyDisabled = renderLayer(720, 1280, rainy, timeSeconds = 0f)
@@ -325,7 +326,8 @@ class VillageRenderingTest {
 		val darkNightEnabled = renderLayer(720, 1280, night.copy(villageAnimalsEnabled = true, nightBrightnessScale = 0f), timeSeconds = 0f)
 		try {
 			assertFalse("enabled animals must draw in the Village yard", disabledDay.sameAs(enabledAt0))
-			assertFalse("animals must animate across timestamps", enabledAt0.sameAs(enabledAt29))
+			assertEquals("meadow below cottages must stay static without animals", 0, countRegionPixelDiffs(disabledDay, disabledAt29, top = 990, bottom = 1280))
+			assertTrue("animals must animate inside the meadow below chimney smoke", countRegionPixelDiffs(enabledAt0, enabledAt29, top = 990, bottom = 1280) > 100)
 			assertTrue("rain must shelter Village animals indoors", rainyDisabled.sameAs(rainyEnabled))
 			assertTrue("dense fog must shelter Village animals indoors", foggyDisabled.sameAs(foggyEnabled))
 			assertFalse("animals must remain visible resting at night", nightDisabled.sameAs(nightEnabled))
@@ -338,6 +340,7 @@ class VillageRenderingTest {
 			assertEquals("zero night brightness must leave no lit shadow or rim pixels", 0, maxChannel(darkNightEnabled, catX - 24, catY - 24, catX + 24, catY + 12))
 		} finally {
 			disabledDay.recycle()
+			disabledAt29.recycle()
 			enabledAt0.recycle()
 			enabledAt29.recycle()
 			rainyDisabled.recycle()
@@ -383,6 +386,19 @@ class VillageRenderingTest {
 		}
 	}
 
+	private fun countRegionPixelDiffs(first: Bitmap, second: Bitmap, top: Int, bottom: Int): Int {
+		var diffs = 0
+		for (y in top.coerceAtLeast(0) until bottom.coerceAtMost(first.height)) {
+			for (x in 0 until first.width) {
+				if (first.getPixel(x, y) != second.getPixel(x, y)) {
+					diffs++
+				}
+			}
+		}
+
+		return diffs
+	}
+
 	private fun averageLuma(bitmap: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Float {
 		var sum = 0.0
 		var count = 0
@@ -416,8 +432,8 @@ class VillageRenderingTest {
 		val animalsLayer = VillageAnimalsLayer()
 		val sceneDestination = android.graphics.RectF(0f, 800f, 720f, 1280f)
 
-		// Sample across sitting, stretching, walking, pouncing, lane play-bow, and sniffing postures.
-		for (timeSeconds in listOf(0f, 5.5f, 10f, 14.8f, 23f, 33.5f)) {
+		// Sample across sitting, stretching, walking, sniffing, lane play-bow, and resting postures.
+		for (timeSeconds in listOf(0f, 5.5f, 10f, 18f, 23f, 45f)) {
 			val bitmap = createBitmap(720, 1280)
 			try {
 				animalsLayer.draw(Canvas(bitmap), sceneDestination, misty, timeSeconds = timeSeconds, lighting = null)
