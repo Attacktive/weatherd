@@ -346,6 +346,50 @@ class GrassLayerRenderingTest {
 		}
 	}
 
+	@Test
+	@SdkSuppress(minSdkVersion = 29)
+	fun goldenUndergrassDrawsWarmBladesBehindGreenGrassAndInvalidatesHardwareCache() {
+		val base = day.copy(goldenUndergrassEnabled = false)
+		val golden = day.copy(goldenUndergrassEnabled = true)
+
+		val greenOnly = render(base)
+		val withUndergrass = render(golden)
+		assertFalse(greenOnly.sameAs(withUndergrass))
+
+		val upperRows = 410 until 450
+		for (y in upperRows) {
+			for (x in 0 until greenOnly.width) {
+				assertTrue("Row $y col $x upper green tip must remain untouched by shorter undergrass", greenOnly.getPixel(x, y) == withUndergrass.getPixel(x, y))
+			}
+		}
+
+		val lowerBand = 560 until 635
+		var warmPixelsAdded = 0
+		for (y in lowerBand) {
+			for (x in 0 until greenOnly.width) {
+				val before = greenOnly.getPixel(x, y)
+				val after = withUndergrass.getPixel(x, y)
+				if (Color.alpha(after) > Color.alpha(before) && Color.red(after) >= 130 && Color.green(after) >= 130 && Color.blue(after) < 105) {
+					warmPixelsAdded += 1
+				}
+			}
+		}
+
+		assertTrue("Golden undergrass must visibly fill lower gaps (added=$warmPixelsAdded)", warmPixelsAdded > 100)
+		assertTrue(greenOnly.sameAs(render(base)))
+
+		HardwareFrameCapture(320, 640).use { capture ->
+			fun hwFrame(params: SceneParams) = capture.capture { canvas ->
+				layer.draw(canvas, 320f, 640f, params, 0f)
+			}
+
+			val hwBase = hwFrame(base)
+			val hwGolden = hwFrame(golden)
+			assertFalse(hwBase.sameAs(hwGolden))
+			assertTrue(hwBase.sameAs(hwFrame(base)))
+		}
+	}
+
 	private fun render(params: SceneParams, time: Float = 0f, width: Int = 320, height: Int = 640) = createBitmap(width, height).also {
 		layer.draw(Canvas(it), width.toFloat(), height.toFloat(), params, time)
 	}

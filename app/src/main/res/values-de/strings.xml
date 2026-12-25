@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Lichter</string>
 	<string name="grass_denser">Dichter</string>
 	<string name="subtitle_grass">Vor jedem Hintergrund wiegt sich hohes Gras im Wind.</string>
+	<string name="label_golden_undergrass">Goldenes Untergras</string>
+	<string name="subtitle_golden_undergrass">Fügt hinter den vorderen Halmen eine kürzere Schicht warmen goldfarbenen Grases hinzu.</string>
 	<string name="label_ground_haze">Bodendunst</string>
 	<string name="label_scenery_vertical_position">Vertikale Position · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Verschiebe die Landschaft, damit die Symbole auf dem Startbildschirm sie nicht verdecken. Fotos können zugeschnitten werden.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">Pastell</string>
 	<string name="sky_color_cyberpunk">Cyberpunk</string>
 	<string name="sky_color_clear_blue">Klares Blau</string>
+	<string name="sky_color_sunlit_blue">Sonnenblau</string>
 	<string name="sky_color_custom">Benutzerdefiniert</string>
+	<string name="label_pollen">Pollen</string>
+	<string name="subtitle_pollen">Bei trockenem Wetter schweben tagsüber sonnenbeschienene Pollen über den Himmel.</string>
 	<string name="edit_custom_sky_gradient">Farbverlauf bearbeiten</string>
 	<string name="section_sky_brightness">Helligkeit des Himmels · %1$d%%</string>
 	<string name="sky_brightness_darker">Dunkler</string>

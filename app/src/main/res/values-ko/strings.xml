@@ -71,6 +71,8 @@
 	<string name="grass_sparser">성기게</string>
 	<string name="grass_denser">빽빽하게</string>
 	<string name="subtitle_grass">어떤 배경을 선택해도 앞쪽에 키 큰 풀이 바람에 흔들립니다.</string>
+	<string name="label_golden_undergrass">황금빛 뒷풀</string>
+	<string name="subtitle_golden_undergrass">앞쪽 풀잎 뒤편에 키가 낮은 따뜻한 황금빛 풀을 더합니다.</string>
 	<string name="label_ground_haze">지면 안개</string>
 	<string name="label_scenery_vertical_position">세로 위치 %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">홈 화면 아이콘에 가리지 않도록 풍경을 위아래로 옮깁니다. 사진은 일부가 잘릴 수 있습니다.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">파스텔</string>
 	<string name="sky_color_cyberpunk">사이버펑크</string>
 	<string name="sky_color_clear_blue">맑은 파랑</string>
+	<string name="sky_color_sunlit_blue">햇살 파랑</string>
 	<string name="sky_color_custom">사용자 지정</string>
+	<string name="label_pollen">꽃가루</string>
+	<string name="subtitle_pollen">비나 눈이 오지 않는 낮에 햇빛을 받은 꽃가루가 하늘을 떠다닙니다.</string>
 	<string name="edit_custom_sky_gradient">그라데이션 수정</string>
 	<string name="section_sky_brightness">하늘 밝기 · %1$d%%</string>
 	<string name="sky_brightness_darker">더 어둡게</string>

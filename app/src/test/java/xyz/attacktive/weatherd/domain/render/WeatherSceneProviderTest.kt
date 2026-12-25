@@ -2431,6 +2431,39 @@ class WeatherSceneProviderTest {
 		assertTrue(simulated.treesEnabled)
 	}
 
+	@Test
+	fun `sunlit blue pollen and golden undergrass reach fallback live and simulated scenes`() = runTest {
+		val settings = AppSettings(
+			useDeviceLocation = false,
+			manualLatitude = 41.90,
+			manualLongitude = 12.49,
+			skyColorPreset = SkyColorPreset.SUNLIT_BLUE,
+			pollenEnabled = true,
+			grassEnabled = true,
+			goldenUndergrassEnabled = true
+		)
+
+		persistedSettings.value = settings
+		val fallback = provider.paramsFor(1_000_000L)
+		assertEquals(SkyColorPreset.SUNLIT_BLUE, fallback.skyColorPreset)
+		assertTrue(fallback.pollenEnabled)
+		assertTrue(fallback.grassEnabled)
+		assertTrue(fallback.goldenUndergrassEnabled)
+
+		coEvery { weatherRepository.current(41.90, 12.49) } returns Result.success(snapshotWith(weatherCode = 0))
+		provider.refresh(1_000_000L)
+		val live = provider.paramsFor(1_000_000L)
+		assertEquals(SkyColorPreset.SUNLIT_BLUE, live.skyColorPreset)
+		assertTrue(live.pollenEnabled)
+		assertTrue(live.goldenUndergrassEnabled)
+
+		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
+		val simulated = provider.paramsFor(1_000_000L)
+		assertEquals(SkyColorPreset.SUNLIT_BLUE, simulated.skyColorPreset)
+		assertTrue(simulated.pollenEnabled)
+		assertTrue(simulated.goldenUndergrassEnabled)
+	}
+
 	private suspend fun assertSettingsLocationStatus(settings: AppSettings) {
 		persistedSettings.value = settings
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)

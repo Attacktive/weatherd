@@ -71,11 +71,19 @@ class DawnSkyGradientRenderingTest {
 	fun naturalAndClearBlueMeetTheirDaytimeBackdropWithoutASeam() {
 		for ((width, height) in viewports) {
 			val renderer = SceneRenderer(resources, epochDay = 20_000L)
-			for (preset in listOf(SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE)) {
+			for (preset in listOf(SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE, SkyColorPreset.SUNLIT_BLUE)) {
 				val params = clearDawn().copy(skyColorPreset = preset)
 				assertBackdropsNear(renderer, width, height, params.copy(celestialProgress = 0.849f), params.copy(celestialProgress = 0.85f), 3)
 				assertBackdropsNear(renderer, width, height, params.copy(celestialProgress = 0.85f), params.copy(celestialProgress = 1f), 0)
 				assertBackdropsNear(renderer, width, height, params.copy(celestialProgress = 1f), params.copy(dayPhase = DayPhase.DAY, celestialProgress = 0f), 0)
+			}
+
+			val sunlitDusk = clearDawn().copy(dayPhase = DayPhase.DUSK, skyColorPreset = SkyColorPreset.SUNLIT_BLUE)
+			for ((brightness, saturation) in listOf(1f to 1f, 1.5f to 1f, 1.5f to 1.5f, 0.6f to 0.5f)) {
+				val tunedDusk = sunlitDusk.copy(skyBrightnessScale = brightness, skySaturationScale = saturation)
+				assertBackdropsNear(renderer, width, height, tunedDusk.copy(celestialProgress = 0.149f), tunedDusk.copy(celestialProgress = 0.15f), 2)
+				assertBackdropsNear(renderer, width, height, tunedDusk.copy(celestialProgress = 0.499f), tunedDusk.copy(celestialProgress = 0.5f), 3)
+				assertBackdropsNear(renderer, width, height, tunedDusk.copy(celestialProgress = 0.5f), tunedDusk.copy(celestialProgress = 0.501f), 2)
 			}
 		}
 	}

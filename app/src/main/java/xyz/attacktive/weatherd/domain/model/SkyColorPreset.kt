@@ -6,6 +6,7 @@ enum class SkyColorPreset {
 	PASTEL,
 	CYBERPUNK,
 	CLEAR_BLUE,
+	SUNLIT_BLUE,
 	CUSTOM;
 
 	companion object {

@@ -71,6 +71,8 @@
 	<string name="grass_sparser">更稀疏</string>
 	<string name="grass_denser">更茂密</string>
 	<string name="subtitle_grass">无论选择哪种背景，前景的高草都会随风摇曳。</string>
+	<string name="label_golden_undergrass">金色衬草</string>
+	<string name="subtitle_golden_undergrass">在前景草叶后方添加一层较矮的暖金色草丛。</string>
 	<string name="label_ground_haze">地面薄雾</string>
 	<string name="label_scenery_vertical_position">垂直位置 · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">上下移动风景，避免主屏幕图标遮挡。照片可能会被裁剪。</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">粉彩</string>
 	<string name="sky_color_cyberpunk">赛博朋克</string>
 	<string name="sky_color_clear_blue">晴空蓝</string>
+	<string name="sky_color_sunlit_blue">晴阳蓝</string>
 	<string name="sky_color_custom">自定义</string>
+	<string name="label_pollen">花粉</string>
+	<string name="subtitle_pollen">白天无雨雪时，阳光照亮的花粉在空中飘散。</string>
 	<string name="edit_custom_sky_gradient">编辑渐变</string>
 	<string name="section_sky_brightness">天空亮度 · %1$d%%</string>
 	<string name="sky_brightness_darker">更暗</string>

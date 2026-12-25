@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Menos densa</string>
 	<string name="grass_denser">Más densa</string>
 	<string name="subtitle_grass">La hierba alta se mece con el viento delante de cualquier fondo.</string>
+	<string name="label_golden_undergrass">Hierba dorada de fondo</string>
+	<string name="subtitle_golden_undergrass">Añade una capa más baja de hierba dorada cálida detrás de los tallos del primer plano.</string>
 	<string name="label_ground_haze">Bruma baja</string>
 	<string name="label_scenery_vertical_position">Posición vertical · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Mueve el paisaje para que los iconos de la pantalla de inicio no lo tapen. Las fotos pueden recortarse.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">Pastel</string>
 	<string name="sky_color_cyberpunk">Ciberpunk</string>
 	<string name="sky_color_clear_blue">Azul despejado</string>
+	<string name="sky_color_sunlit_blue">Azul soleado</string>
 	<string name="sky_color_custom">Personalizado</string>
+	<string name="label_pollen">Polen</string>
+	<string name="subtitle_pollen">El polen iluminado por el sol flota por el cielo de día con tiempo seco.</string>
 	<string name="edit_custom_sky_gradient">Editar degradado</string>
 	<string name="section_sky_brightness">Brillo del cielo · %1$d%%</string>
 	<string name="sky_brightness_darker">Más oscuro</string>

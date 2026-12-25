@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Plus clairsemée</string>
 	<string name="grass_denser">Plus dense</string>
 	<string name="subtitle_grass">Les hautes herbes ondulent au vent devant le décor de votre choix.</string>
+	<string name="label_golden_undergrass">Herbe dorée d’arrière-plan</string>
+	<string name="subtitle_golden_undergrass">Ajoute une couche plus basse d’herbe dorée chaleureuse derrière les brins du premier plan.</string>
 	<string name="label_ground_haze">Brume au sol</string>
 	<string name="label_scenery_vertical_position">Position verticale · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Déplacez le paysage pour éviter que les icônes de l’écran d’accueil ne le masquent. Les photos peuvent être recadrées.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">Pastel</string>
 	<string name="sky_color_cyberpunk">Cyberpunk</string>
 	<string name="sky_color_clear_blue">Bleu clair</string>
+	<string name="sky_color_sunlit_blue">Bleu ensoleillé</string>
 	<string name="sky_color_custom">Personnalisé</string>
+	<string name="label_pollen">Pollen</string>
+	<string name="subtitle_pollen">Du pollen doré par le soleil flotte dans le ciel en journée par temps sec.</string>
 	<string name="edit_custom_sky_gradient">Modifier le dégradé</string>
 	<string name="section_sky_brightness">Luminosité du ciel · %1$d%%</string>
 	<string name="sky_brightness_darker">Plus sombre</string>

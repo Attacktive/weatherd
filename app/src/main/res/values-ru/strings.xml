@@ -94,6 +94,8 @@
 	<string name="grass_sparser">Реже</string>
 	<string name="grass_denser">Гуще</string>
 	<string name="subtitle_grass">Высокая трава колышется на ветру перед любым фоном.</string>
+	<string name="label_golden_undergrass">Золотистая трава на заднем плане</string>
+	<string name="subtitle_golden_undergrass">Добавляет более низкий слой тёплой золотистой травы за передними стеблями.</string>
 	<string name="label_ground_haze">Приземная дымка</string>
 	<string name="label_scenery_vertical_position">Положение по вертикали · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Сдвиньте пейзаж, чтобы его не закрывали значки на главном экране. Фотографии могут быть обрезаны.</string>
@@ -201,7 +203,10 @@
 	<string name="sky_color_pastel">Пастельная</string>
 	<string name="sky_color_cyberpunk">Киберпанк</string>
 	<string name="sky_color_clear_blue">Ясно-голубая</string>
+	<string name="sky_color_sunlit_blue">Солнечно-голубая</string>
 	<string name="sky_color_custom">Своя</string>
+	<string name="label_pollen">Пыльца</string>
+	<string name="subtitle_pollen">Подсвеченная солнцем пыльца кружит в небе днём в сухую погоду.</string>
 	<string name="edit_custom_sky_gradient">Настроить градиент</string>
 	<string name="section_sky_brightness">Яркость неба · %1$d%%</string>
 	<string name="sky_brightness_darker">Темнее</string>

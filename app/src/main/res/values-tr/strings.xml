@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Daha seyrek</string>
 	<string name="grass_denser">Daha sık</string>
 	<string name="subtitle_grass">Her arka planın önünde uzun çimenler rüzgârda sallanır.</string>
+	<string name="label_golden_undergrass">Altın alt çimen</string>
+	<string name="subtitle_golden_undergrass">Öndeki yaprakların arkasına daha kısa, sıcak altın tonlarında bir çimen katmanı ekler.</string>
 	<string name="label_ground_haze">Alçak sis</string>
 	<string name="label_scenery_vertical_position">Dikey konum · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Ana ekran simgeleri manzarayı kapatmasın diye manzarayı kaydırın. Fotoğraflar kırpılabilir.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">Pastel</string>
 	<string name="sky_color_cyberpunk">Siberpunk</string>
 	<string name="sky_color_clear_blue">Berrak mavi</string>
+	<string name="sky_color_sunlit_blue">Güneşli mavi</string>
 	<string name="sky_color_custom">Özel</string>
+	<string name="label_pollen">Polen</string>
+	<string name="subtitle_pollen">Yağışsız günlerde güneşle aydınlanan polenler gökyüzünde süzülür.</string>
 	<string name="edit_custom_sky_gradient">Degradeyi düzenle</string>
 	<string name="section_sky_brightness">Gökyüzü parlaklığı · %1$d%%</string>
 	<string name="sky_brightness_darker">Daha koyu</string>

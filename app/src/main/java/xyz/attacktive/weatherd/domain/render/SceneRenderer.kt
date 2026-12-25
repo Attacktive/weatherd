@@ -116,6 +116,7 @@ class SceneRenderer private constructor(
 	private val birdFrame = BirdFlockFrame()
 	private val butterflies = ButterflyLayer()
 	private val fireflies = FireflyLayer()
+	private val pollen = PollenLayer()
 	private val sunCloudUpperSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudLowerSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudEdgeEnergy = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
@@ -491,6 +492,7 @@ class SceneRenderer private constructor(
 		drawForegroundVegetation(canvas, w, h, params, timeSeconds)
 
 		fireflies.draw(canvas, w, h, params, timeSeconds)
+		pollen.draw(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 
 		if (showsButterflies(params)) {
 			butterflies.draw(canvas, w, h, timeSeconds, grass)
@@ -5042,7 +5044,7 @@ internal fun dawnHorizonHazeStrength(params: SceneParams): Float {
 
 internal fun dawnHorizonHazeAlpha(params: SceneParams) = (DAWN_HORIZON_HAZE_MAX_ALPHA * dawnHorizonHazeStrength(params)).roundToInt().coerceIn(0, DAWN_HORIZON_HAZE_MAX_ALPHA)
 
-private fun usesDawnHorizonHaze(preset: SkyColorPreset) = preset == SkyColorPreset.NATURAL || preset == SkyColorPreset.CLEAR_BLUE || preset == SkyColorPreset.CUSTOM
+private fun usesDawnHorizonHaze(preset: SkyColorPreset) = preset == SkyColorPreset.NATURAL || preset == SkyColorPreset.CLEAR_BLUE || preset == SkyColorPreset.SUNLIT_BLUE || preset == SkyColorPreset.CUSTOM
 
 internal fun dawnHorizonHazeCrestColor(params: SceneParams, skyBottom: Int) = lerpColor(skyBottom, tuneSkyColor(DAWN_HORIZON_WARM_GOLD, params.skyBrightnessScale, params.skySaturationScale), DAWN_HORIZON_HAZE_CREST_GOLD_BLEND)
 
@@ -5064,10 +5066,6 @@ private const val DAWN_HORIZON_HAZE_CREST_GOLD_BLEND = 0.88f
 private const val DAWN_HORIZON_HAZE_BOTTOM_GOLD_BLEND = 0.94f
 private const val DAWN_HORIZON_WARM_GOLD = 0xFFFFF2C8.toInt()
 private const val DAWN_HORIZON_WHITE_GOLD = 0xFFFFFBF0.toInt()
-
-/** Keeps most twilight warmth below the middle of the frame instead of washing the upper sky brown. */
-private const val TWILIGHT_SKY_COLOR_MIDDLE_STOP = 0.72f
-private const val TWILIGHT_SKY_COLOR_MIDDLE_BLEND = 0.18f
 
 /** Lowest dawn/dusk sun position as a fraction of screen height, placing it in the horizon band rather than mid-sky. */
 private const val TWILIGHT_HORIZON_HEIGHT_FRACTION = 0.58f

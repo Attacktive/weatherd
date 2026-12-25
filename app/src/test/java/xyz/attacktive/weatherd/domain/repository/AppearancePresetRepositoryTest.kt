@@ -1094,5 +1094,42 @@ class AppearancePresetRepositoryTest {
 		}
 	}
 
+	@Test
+	fun `sunlit blue pollen and golden undergrass roundtrip and older presets default new toggles off`() = runTest {
+		val store = dataStore("preset-v45.preferences_pb")
+		val repository = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val snapshot = AppSettings(
+			skyColorPreset = SkyColorPreset.SUNLIT_BLUE,
+			pollenEnabled = true,
+			grassEnabled = true,
+			goldenUndergrassEnabled = true
+		).toAppearancePresetSnapshot()
+
+		assertTrue(repository.create("Spring meadow", snapshot).isSuccess)
+
+		val restored = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(restored.snapshot)
+		val applied = settings.settings.first()
+		assertEquals(SkyColorPreset.SUNLIT_BLUE, applied.skyColorPreset)
+		assertTrue(applied.pollenEnabled)
+		assertTrue(applied.goldenUndergrassEnabled)
+
+		val raw = store.data.first()[key]!!
+		store.edit {
+			it[key] = raw.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":44")
+				.replace("\"pollenEnabled\":true,", "")
+				.replace("\"goldenUndergrassEnabled\":true,", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		val legacyApplied = settings.settings.first()
+		assertEquals(SkyColorPreset.SUNLIT_BLUE, legacyApplied.skyColorPreset)
+		assertFalse(legacyApplied.pollenEnabled)
+		assertFalse(legacyApplied.goldenUndergrassEnabled)
+	}
+
 	private fun storedCloudSize(raw: String) = Json.parseToJsonElement(raw).jsonObject.getValue("presets").jsonArray.single().jsonObject.getValue("snapshot").jsonObject.getValue("cloudSizeScale").jsonPrimitive.float
 }

@@ -639,4 +639,49 @@ class SceneDebugPresetsTest {
 		assertEquals(SkyColorPreset.CUSTOM, params.skyColorPreset)
 	}
 
+	@Test
+	fun `pollen and golden undergrass reach debug scene params without changing the backdrop`() {
+		val clear = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val baseline = debugSceneParams(clear, DayPhase.DAY)
+		val updated = debugSceneParams(
+			preset = clear,
+			dayPhase = DayPhase.DAY,
+			skyColorPreset = SkyColorPreset.SUNLIT_BLUE,
+			pollenEnabled = true,
+			goldenUndergrassEnabled = true
+		)
+
+		assertTrue(updated.pollenEnabled)
+		assertTrue(updated.goldenUndergrassEnabled)
+		assertEquals(SkyColorPreset.SUNLIT_BLUE, updated.skyColorPreset)
+		assertEquals(backdropSignature(baseline.copy(skyColorPreset = SkyColorPreset.SUNLIT_BLUE)), backdropSignature(updated))
+		assertTrue(backdropSignature(baseline) != backdropSignature(updated))
+	}
+
+	@Test
+	fun `pollen visibility follows dry daylight, sunset, heavy cloud cover, and sun opacity`() {
+		val clear = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val enabled = debugSceneParams(clear, DayPhase.DAY, pollenEnabled = true)
+
+		assertEquals(0f, pollenVisibility(enabled.copy(pollenEnabled = false)), 0f)
+		assertTrue(pollenVisibility(enabled) > 0.9f)
+		assertEquals(0f, pollenVisibility(enabled.copy(dayPhase = DayPhase.NIGHT)), 0f)
+		assertEquals(0.4f, pollenVisibility(enabled.copy(sunOpacity = 0.4f)) / pollenVisibility(enabled), 0.01f)
+		assertEquals(0f, pollenVisibility(enabled.copy(fogDensity = 0.5f)), 0f)
+		assertEquals(0f, pollenVisibility(enabled.copy(thunder = true)), 0f)
+		assertEquals(0f, pollenVisibility(enabled.copy(cloudiness = 0.85f)), 0f)
+		assertEquals(0f, pollenVisibility(enabled.copy(precipitation = debugSceneParams(SCENE_PRESETS.first { it.name == "RAIN" }, DayPhase.DAY).precipitation)), 0f)
+
+		val earlyDawn = pollenVisibility(enabled.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0.1f))
+		val lateDawn = pollenVisibility(enabled.copy(dayPhase = DayPhase.DAWN, celestialProgress = 0.5f))
+		assertTrue(earlyDawn > 0f && lateDawn > earlyDawn)
+
+		val lateDusk = pollenVisibility(enabled.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.92f))
+		assertEquals(0f, lateDusk, 0f)
+
+		for (season in TreeSeason.entries) {
+			assertTrue(season.name, pollenVisibility(enabled.copy(treeSeason = season)) > 0.9f)
+		}
+	}
+
 }

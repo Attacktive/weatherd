@@ -231,6 +231,15 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 		checked = settings.firefliesEnabled,
 		onToggle = { onSave(settings.copy(firefliesEnabled = it)) }
 	)
+
+	Spacer(modifier = Modifier.height(16.dp))
+
+	ToggleSetting(
+		label = stringResource(R.string.label_pollen),
+		subtitle = stringResource(R.string.subtitle_pollen),
+		checked = settings.pollenEnabled,
+		onToggle = { onSave(settings.copy(pollenEnabled = it)) }
+	)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1109,6 +1118,14 @@ internal fun VegetationSection(
 				snapToWholePercent = true,
 				onCommit = onGrassMovement
 			)
+
+			Spacer(modifier = Modifier.height(16.dp))
+			ToggleSetting(
+				label = stringResource(R.string.label_golden_undergrass),
+				subtitle = stringResource(R.string.subtitle_golden_undergrass),
+				checked = settings.goldenUndergrassEnabled,
+				onToggle = { onSave(settings.copy(goldenUndergrassEnabled = it)) }
+			)
 		}
 	}
 
@@ -1314,6 +1331,7 @@ internal fun formatSkyColor(preset: SkyColorPreset) = when (preset) {
 	SkyColorPreset.PASTEL -> stringResource(R.string.sky_color_pastel)
 	SkyColorPreset.CYBERPUNK -> stringResource(R.string.sky_color_cyberpunk)
 	SkyColorPreset.CLEAR_BLUE -> stringResource(R.string.sky_color_clear_blue)
+	SkyColorPreset.SUNLIT_BLUE -> stringResource(R.string.sky_color_sunlit_blue)
 	SkyColorPreset.CUSTOM -> stringResource(R.string.sky_color_custom)
 }
 

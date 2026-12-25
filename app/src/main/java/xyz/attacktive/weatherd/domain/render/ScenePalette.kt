@@ -39,7 +39,7 @@ internal fun customDaylightSkyGradientFor(params: SceneParams) = weatherAdjusted
 )
 
 private fun weatherAdjustedSkyGradient(params: SceneParams, gradient: SkyGradient): SkyGradient {
-	val base = tuneSkyGradient(gradient, params.skyBrightnessScale, params.skySaturationScale)
+	val base = resolveTunedDuskMiddle(params, tuneSkyGradient(gradient, params.skyBrightnessScale, params.skySaturationScale))
 	val gray = if (params.precipitation?.kind == PrecipitationKind.SNOW) {
 		snowGray(params.dayPhase)
 	} else {
@@ -169,44 +169,78 @@ private fun builtInBasePhaseGradient(
 	return when (dayPhase) {
 		DayPhase.DAWN -> blendDawnGradient(phase, phaseGradient(DayPhase.DAY, preset), dawnDaylightStrength(celestialProgress))
 
-		DayPhase.DUSK -> {
-			val warmth = duskWarmStrength(celestialProgress)
-			val nightfall = duskNightStrength(celestialProgress)
-			val day = phaseGradient(DayPhase.DAY, preset)
-			val night = phaseGradient(DayPhase.NIGHT, preset)
-			val sunset = SkyGradient(
-				lerpColor(day.topColor, phase.topColor, warmth),
-				lerpColor(day.bottomColor, phase.bottomColor, warmth)
-			)
-
-			SkyGradient(
-				lerpColor(sunset.topColor, night.topColor, nightfall),
-				lerpColor(sunset.bottomColor, night.bottomColor, nightfall)
-			)
-		}
+		DayPhase.DUSK -> blendDuskGradient(
+			phaseGradient(DayPhase.DAY, preset),
+			phase,
+			phaseGradient(DayPhase.NIGHT, preset),
+			celestialProgress
+		)
 
 		DayPhase.DAY, DayPhase.NIGHT -> phase
 	}
 }
 
-/** Move the explicit dawn stops onto the daytime ramp before removing the middle stop. */
-private fun blendDawnGradient(dawn: SkyGradient, day: SkyGradient, daylight: Float): SkyGradient {
-	val top = lerpColor(dawn.topColor, day.topColor, daylight)
-	val bottom = lerpColor(dawn.bottomColor, day.bottomColor, daylight)
-	val middle = dawn.middleColor
-	if (middle == null || daylight >= 1f) {
+private fun blendDuskGradient(day: SkyGradient, dusk: SkyGradient, night: SkyGradient, celestialProgress: Float): SkyGradient {
+	val warmth = duskWarmStrength(celestialProgress)
+	val nightfall = duskNightStrength(celestialProgress)
+	val sunsetTop = lerpColor(day.topColor, dusk.topColor, warmth)
+	val sunsetBottom = lerpColor(day.bottomColor, dusk.bottomColor, warmth)
+	val top = lerpColor(sunsetTop, night.topColor, nightfall)
+	val bottom = lerpColor(sunsetBottom, night.bottomColor, nightfall)
+	val dayMiddle = day.middleColor
+	if (dayMiddle == null || warmth >= 1f) {
 		return SkyGradient(top, bottom)
 	}
-
-	val middlePosition = lerp(dawn.middlePosition, day.middlePosition, daylight)
-	val dayMiddle = lerpColor(day.topColor, day.bottomColor, middlePosition)
 
 	return SkyGradient(
 		topColor = top,
 		bottomColor = bottom,
-		middleColor = lerpColor(middle, dayMiddle, daylight),
+		middleColor = dayMiddle,
+		startPosition = lerp(day.startPosition, 0f, warmth),
+		middlePosition = lerp(day.middlePosition, TWILIGHT_SKY_COLOR_MIDDLE_STOP, warmth),
+		endPosition = lerp(day.endPosition, 1f, warmth)
+	)
+}
+
+/** Blend a three-stop dusk transition after brightness/saturation tuning so clipped sunset stops match the shader's twilight midpoint at warmth == 1. */
+private fun resolveTunedDuskMiddle(params: SceneParams, tuned: SkyGradient): SkyGradient {
+	if (params.dayPhase != DayPhase.DUSK || params.skyColorPreset == SkyColorPreset.CUSTOM) {
+		return tuned
+	}
+
+	val dayMiddle = tuned.middleColor ?: return tuned
+	val warmth = duskWarmStrength(params.celestialProgress)
+	val targetMiddle = lerpColor(tuned.topColor, tuned.bottomColor, TWILIGHT_SKY_COLOR_MIDDLE_BLEND)
+
+	return tuned.copy(middleColor = lerpColor(dayMiddle, targetMiddle, warmth))
+}
+
+/** Move the explicit dawn stops onto the daytime ramp before removing the middle stop when the day palette has only two. */
+private fun blendDawnGradient(dawn: SkyGradient, day: SkyGradient, daylight: Float): SkyGradient {
+	if (daylight >= 1f) {
+		return day
+	}
+
+	val top = lerpColor(dawn.topColor, day.topColor, daylight)
+	val bottom = lerpColor(dawn.bottomColor, day.bottomColor, daylight)
+	if (dawn.middleColor == null && day.middleColor == null) {
+		return SkyGradient(top, bottom)
+	}
+
+	val startPosition = lerp(dawn.startPosition, day.startPosition, daylight)
+	val middlePosition = lerp(dawn.middlePosition, day.middlePosition, daylight)
+	val endPosition = lerp(dawn.endPosition, day.endPosition, daylight)
+	val dawnMiddle = dawn.middleColor ?: lerpColor(dawn.topColor, dawn.bottomColor, middlePosition)
+	val dayMiddle = day.middleColor ?: lerpColor(day.topColor, day.bottomColor, middlePosition)
+
+	return SkyGradient(
+		topColor = top,
+		bottomColor = bottom,
+		middleColor = lerpColor(dawnMiddle, dayMiddle, daylight),
+		startPosition = startPosition,
 		middlePosition = middlePosition,
-		endPosition = lerp(dawn.endPosition, day.endPosition, daylight)
+		endPosition = endPosition,
+		direction = day.direction
 	)
 }
 
@@ -296,11 +330,16 @@ private fun smoothStep(from: Float, to: Float, value: Float): Float {
 }
 
 private fun phaseGradient(dayPhase: DayPhase, preset: SkyColorPreset): SkyGradient = when (preset) {
-	SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE -> when (dayPhase) {
-		DayPhase.DAY -> if (preset == SkyColorPreset.CLEAR_BLUE) {
-			SkyGradient(rgb(4, 98, 221), rgb(209, 239, 253))
-		} else {
-			SkyGradient(rgb(74, 144, 217), rgb(169, 214, 245))
+	SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE, SkyColorPreset.SUNLIT_BLUE -> when (dayPhase) {
+		DayPhase.DAY -> when (preset) {
+			SkyColorPreset.CLEAR_BLUE -> SkyGradient(rgb(4, 98, 221), rgb(209, 239, 253))
+			SkyColorPreset.SUNLIT_BLUE -> SkyGradient(
+				topColor = rgb(0, 121, 196),
+				bottomColor = rgb(218, 228, 229),
+				middleColor = rgb(137, 187, 228),
+				middlePosition = 0.52f
+			)
+			else -> SkyGradient(rgb(74, 144, 217), rgb(169, 214, 245))
 		}
 
 		DayPhase.DAWN -> SkyGradient(
@@ -469,6 +508,10 @@ private fun lerpColor(from: Int, to: Int, fraction: Float): Int {
 private fun lerpChannel(from: Int, to: Int, fraction: Float) = (from + (to - from) * fraction).roundToInt()
 
 private fun rgb(red: Int, green: Int, blue: Int) = (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
+
+/** Keeps most twilight warmth below the middle of the frame instead of washing the upper sky brown. */
+internal const val TWILIGHT_SKY_COLOR_MIDDLE_STOP = 0.72f
+internal const val TWILIGHT_SKY_COLOR_MIDDLE_BLEND = 0.18f
 
 private val BLACK = rgb(0, 0, 0)
 

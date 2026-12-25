@@ -16,7 +16,7 @@ import xyz.attacktive.weatherd.domain.model.SkyGradientDirection
 class DawnSkyGradientTest {
 	@Test
 	fun naturalDawnHasAnExplicitCoolBridgeAndTheOriginalBronze() {
-		for (preset in listOf(SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE, SkyColorPreset.CUSTOM)) {
+		for (preset in listOf(SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE, SkyColorPreset.SUNLIT_BLUE, SkyColorPreset.CUSTOM)) {
 			for (progress in listOf(0f, 0.25f, 0.5f)) {
 				val gradient = skyGradientFor(clearDawn().copy(skyColorPreset = preset, celestialProgress = progress))
 				assertEquals(0xFF3A6797.toInt(), gradient.topColor)
@@ -57,6 +57,23 @@ class DawnSkyGradientTest {
 			assertEquals(skyGradientFor(params.copy(dayPhase = DayPhase.DAY)), previous)
 			assertNull(previous.middleColor)
 		}
+	}
+
+	@Test
+	fun allSkySamplesConvergeContinuouslyIntoSunlitBlueDayPalette() {
+		val params = clearDawn().copy(skyColorPreset = SkyColorPreset.SUNLIT_BLUE)
+		var previous = skyGradientFor(params)
+		for (step in 501..850) {
+			val current = skyGradientFor(params.copy(celestialProgress = step / 1000f))
+			for (row in 0..200) {
+				assertColorsNear("SUNLIT_BLUE progress=$step row=$row", sample(previous, row / 200f), sample(current, row / 200f), 3)
+			}
+
+			assertTrue(current.startPosition < current.middlePosition && current.middlePosition < current.endPosition)
+			previous = current
+		}
+
+		assertEquals(skyGradientFor(params.copy(dayPhase = DayPhase.DAY)), previous)
 	}
 
 	@Test
@@ -156,7 +173,7 @@ class DawnSkyGradientTest {
 			assertEquals(0, dawnHorizonHazeAlpha(stylized))
 		}
 
-		for (preset in listOf(SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE, SkyColorPreset.CUSTOM)) {
+		for (preset in listOf(SkyColorPreset.NATURAL, SkyColorPreset.CLEAR_BLUE, SkyColorPreset.SUNLIT_BLUE, SkyColorPreset.CUSTOM)) {
 			assertEquals(132, dawnHorizonHazeAlpha(clearDawn().copy(skyColorPreset = preset)))
 		}
 	}

@@ -777,6 +777,93 @@ class ScenePaletteTest {
 		}
 	}
 
+	@Test
+	fun `sunlit blue keeps a serene three-stop cerulean sky and preserves twilight and night`() {
+		val dayParams = clearParams(DayPhase.DAY).copy(skyColorPreset = SkyColorPreset.SUNLIT_BLUE)
+		val natural = skyGradientFor(clearParams(DayPhase.DAY))
+		val sunlit = skyGradientFor(dayParams)
+
+		assertEquals(0xFF0079C4.toInt(), sunlit.topColor)
+		assertEquals(0xFF89BBE4.toInt(), sunlit.middleColor)
+		assertEquals(0.52f, sunlit.middlePosition, 0f)
+		assertEquals(0xFFDAE4E5.toInt(), sunlit.bottomColor)
+		assertTrue(channelSum(sunlit.bottomColor) > channelSum(checkNotNull(sunlit.middleColor)) && channelSum(checkNotNull(sunlit.middleColor)) > channelSum(sunlit.topColor))
+		assertTrue(channelSum(skyGradientFor(dayParams.copy(skyBrightnessScale = 0.7f)).topColor) < channelSum(sunlit.topColor))
+		assertTrue(channelSpread(skyGradientFor(dayParams.copy(skySaturationScale = 0.5f)).topColor) < channelSpread(sunlit.topColor))
+
+		for (phase in listOf(DayPhase.DAWN, DayPhase.DUSK, DayPhase.NIGHT)) {
+			val progress = if (phase == DayPhase.DAWN) { 0.5f } else { 1f }
+			assertEquals(
+				skyGradientFor(clearParams(phase).copy(celestialProgress = progress)),
+				skyGradientFor(clearParams(phase).copy(skyColorPreset = SkyColorPreset.SUNLIT_BLUE, celestialProgress = progress))
+			)
+		}
+
+		val overcast = skyGradientFor(dayParams.copy(cloudiness = 0.85f))
+		val naturalOvercast = skyGradientFor(clearParams(DayPhase.DAY).copy(cloudiness = 0.85f))
+		assertEquals(naturalOvercast.topColor, overcast.topColor)
+		assertEquals(naturalOvercast.bottomColor, overcast.bottomColor)
+		assertEquals(naturalOvercast.topColor, overcast.middleColor)
+
+		assertNotEquals(natural, sunlit)
+	}
+
+	@Test
+	fun `dusk transitions cleanly from sunlit blue into sunset without color jumps`() {
+		val start = clearParams(DayPhase.DUSK).copy(skyColorPreset = SkyColorPreset.SUNLIT_BLUE, celestialProgress = 0.15f)
+		assertEquals(skyGradientFor(clearParams(DayPhase.DAY).copy(skyColorPreset = SkyColorPreset.SUNLIT_BLUE)), skyGradientFor(start))
+
+		var previous = skyGradientFor(start)
+		for (step in 151..499) {
+			val current = skyGradientFor(start.copy(celestialProgress = step / 1000f))
+			assertNotNull("step $step keeps balanced three-stop transition", current.middleColor)
+			assertTrue(abs(red(current.topColor) - red(previous.topColor)) <= 2)
+			assertTrue(abs(green(current.topColor) - green(previous.topColor)) <= 2)
+			assertTrue(abs(blue(current.topColor) - blue(previous.topColor)) <= 2)
+			assertTrue(abs(red(current.bottomColor) - red(previous.bottomColor)) <= 2)
+			assertTrue(abs(green(current.bottomColor) - green(previous.bottomColor)) <= 2)
+			assertTrue(abs(blue(current.bottomColor) - blue(previous.bottomColor)) <= 2)
+			previous = current
+		}
+
+		val twilightMid = lerpColorApprox(previous.topColor, previous.bottomColor, TWILIGHT_SKY_COLOR_MIDDLE_BLEND)
+		val prevMid = checkNotNull(previous.middleColor)
+		assertTrue(channelDistance(prevMid, twilightMid) <= 4)
+	}
+
+	@Test
+	fun `sunlit blue dusk middle stop matches adjusted twilight midpoint across brightness and saturation`() {
+		for ((brightness, saturation) in listOf(1.5f to 1f, 1.5f to 1.5f, 0.6f to 0.5f)) {
+			val base = clearParams(DayPhase.DUSK).copy(
+				skyColorPreset = SkyColorPreset.SUNLIT_BLUE,
+				skyBrightnessScale = brightness,
+				skySaturationScale = saturation
+			)
+
+			val day = skyGradientFor(base.copy(dayPhase = DayPhase.DAY))
+			val duskStart = skyGradientFor(base.copy(celestialProgress = 0.15f))
+			assertEquals("brightness=$brightness saturation=$saturation start", day, duskStart)
+
+			val beforeSunset = skyGradientFor(base.copy(celestialProgress = 0.499f))
+			val atSunset = skyGradientFor(base.copy(celestialProgress = 0.5f))
+			val expectedMid = lerpColorApprox(atSunset.topColor, atSunset.bottomColor, TWILIGHT_SKY_COLOR_MIDDLE_BLEND)
+			val actualMid = checkNotNull(beforeSunset.middleColor)
+			assertNull(atSunset.middleColor)
+			assertTrue(
+				"brightness=$brightness saturation=$saturation mid=${actualMid.toUInt().toString(16)} expected=${expectedMid.toUInt().toString(16)}",
+				channelDistance(actualMid, expectedMid) <= 4
+			)
+		}
+	}
+
+	private fun lerpColorApprox(from: Int, to: Int, fraction: Float): Int {
+		val r = (red(from) + (red(to) - red(from)) * fraction).toInt()
+		val g = (green(from) + (green(to) - green(from)) * fraction).toInt()
+		val b = (blue(from) + (blue(to) - blue(from)) * fraction).toInt()
+
+		return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+	}
+
 	private fun clearParams(dayPhase: DayPhase) = SceneParams(
 		dayPhase = dayPhase,
 		cloudiness = 0.05f,

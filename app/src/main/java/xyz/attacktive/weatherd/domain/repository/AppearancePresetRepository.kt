@@ -237,6 +237,7 @@ private data class StoredSnapshot(
 	val contrailStyle: String = ContrailStyle.CLASSIC.name,
 	val butterfliesEnabled: Boolean = false,
 	val firefliesEnabled: Boolean = false,
+	val pollenEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
 	val woodenSwingEnabled: Boolean = false,
 	val villageAnimalsEnabled: Boolean = false,
@@ -244,6 +245,7 @@ private data class StoredSnapshot(
 	val birdAppearanceInterval: String = BirdAppearanceInterval.NATURAL.name,
 	val treesEnabled: Boolean = false,
 	val grassEnabled: Boolean = false,
+	val goldenUndergrassEnabled: Boolean = false,
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
@@ -296,6 +298,7 @@ private data class StoredSnapshot(
 		contrailStyle = enumValue(contrailStyle, ContrailStyle.entries),
 		butterfliesEnabled = butterfliesEnabled,
 		firefliesEnabled = firefliesEnabled,
+		pollenEnabled = pollenEnabled,
 		countrysideSmokeEnabled = countrysideSmokeEnabled,
 		woodenSwingEnabled = woodenSwingEnabled,
 		villageAnimalsEnabled = villageAnimalsEnabled,
@@ -303,6 +306,7 @@ private data class StoredSnapshot(
 		birdAppearanceInterval = enumValue(birdAppearanceInterval, BirdAppearanceInterval.entries),
 		treesEnabled = treesEnabled,
 		grassEnabled = grassEnabled,
+		goldenUndergrassEnabled = goldenUndergrassEnabled,
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
@@ -363,6 +367,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	contrailStyle = contrailStyle.name,
 	butterfliesEnabled = butterfliesEnabled,
 	firefliesEnabled = firefliesEnabled,
+	pollenEnabled = pollenEnabled,
 	countrysideSmokeEnabled = countrysideSmokeEnabled,
 	woodenSwingEnabled = woodenSwingEnabled,
 	villageAnimalsEnabled = villageAnimalsEnabled,
@@ -370,6 +375,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	birdAppearanceInterval = birdAppearanceInterval.name,
 	treesEnabled = treesEnabled,
 	grassEnabled = grassEnabled,
+	goldenUndergrassEnabled = goldenUndergrassEnabled,
 	grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 	grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
@@ -423,7 +429,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 44
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 45
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

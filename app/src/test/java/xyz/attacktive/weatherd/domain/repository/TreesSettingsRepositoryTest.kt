@@ -319,4 +319,21 @@ class TreesSettingsRepositoryTest {
 		assertFalse(persisted.treesEnabled)
 		assertEquals(TreeStyle.BROADLEAF, persisted.treeStyle)
 	}
+
+	@Test
+	fun `golden undergrass survives disabling grass and pollen persists independently`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertFalse(initial.goldenUndergrassEnabled)
+		assertFalse(initial.pollenEnabled)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(grassEnabled = true, goldenUndergrassEnabled = true, pollenEnabled = true)))
+		repository.update(listOf(SettingsMutation.GrassEnabled(false)))
+
+		val hidden = SettingsRepository(store).settings.first()
+		assertFalse(hidden.grassEnabled)
+		assertTrue(hidden.goldenUndergrassEnabled)
+		assertTrue(hidden.pollenEnabled)
+	}
 }

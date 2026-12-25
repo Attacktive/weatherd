@@ -126,6 +126,7 @@ data class SceneParams(
 	val contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	val butterfliesEnabled: Boolean = false,
 	val firefliesEnabled: Boolean = false,
+	val pollenEnabled: Boolean = false,
 	val countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	val woodenSwingEnabled: Boolean = false,
 	val villageAnimalsEnabled: Boolean = false,
@@ -134,6 +135,7 @@ data class SceneParams(
 	val treesEnabled: Boolean = false,
 	val christmasTreeEnabled: Boolean = false,
 	val grassEnabled: Boolean = false,
+	val goldenUndergrassEnabled: Boolean = false,
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
@@ -221,6 +223,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		contrailStyle = ContrailStyle.CLASSIC,
 		butterfliesEnabled = false,
 		firefliesEnabled = false,
+		pollenEnabled = false,
 		countrysideSmokeSlotStartEpochSeconds = null,
 		woodenSwingEnabled = false,
 		villageAnimalsEnabled = false,
@@ -229,6 +232,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		treesEnabled = false,
 		christmasTreeEnabled = false,
 		grassEnabled = false,
+		goldenUndergrassEnabled = false,
 		grassHeightScale = 1f,
 		grassDensityScale = 1f,
 		grassMovementScale = 0.5f,
@@ -282,6 +286,23 @@ internal fun fireflyVisibility(params: SceneParams) = when {
 	params.treeSeason != TreeSeason.SPRING && params.treeSeason != TreeSeason.SUMMER -> 0f
 	!dryFlyingWeather(params) || params.windFactor >= FIREFLY_MAX_WIND_FACTOR -> 0f
 	else -> sceneryNightStrength(params).coerceIn(0f, 1f)
+}
+
+/** Sunlit pollen drifts in dry daylight and twilight across every season and fades behind heavy overcast or dimmed sun. */
+internal fun pollenVisibility(params: SceneParams): Float {
+	if (!params.pollenEnabled || params.dayPhase == DayPhase.NIGHT || !dryFlyingWeather(params)) {
+		return 0f
+	}
+
+	val progress = params.celestialProgress.coerceIn(0f, 1f)
+	val phaseStrength = when (params.dayPhase) {
+		DayPhase.DAWN -> dawnSunriseStrength(progress)
+		DayPhase.DAY -> 1f
+		DayPhase.DUSK -> sunVisibility(DayPhase.DUSK, progress)
+		DayPhase.NIGHT -> 0f
+	}
+
+	return phaseStrength * directSunCloudFade(params) * normalizeSunOpacity(params.sunOpacity)
 }
 
 private const val FIREFLY_MAX_WIND_FACTOR = 0.6f
@@ -377,6 +398,7 @@ fun sceneParamsFor(
 	contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	butterfliesEnabled: Boolean = false,
 	firefliesEnabled: Boolean = false,
+	pollenEnabled: Boolean = false,
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	woodenSwingEnabled: Boolean = false,
 	villageAnimalsEnabled: Boolean = false,
@@ -384,6 +406,7 @@ fun sceneParamsFor(
 	frostOnGlassEnabled: Boolean = false,
 	treesEnabled: Boolean = false,
 	grassEnabled: Boolean = false,
+	goldenUndergrassEnabled: Boolean = false,
 	grassHeightScale: Float = 1f,
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
@@ -471,6 +494,7 @@ fun sceneParamsFor(
 		contrailStyle = contrailStyle,
 		butterfliesEnabled = butterfliesEnabled,
 		firefliesEnabled = firefliesEnabled,
+		pollenEnabled = pollenEnabled,
 		countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 		woodenSwingEnabled = woodenSwingEnabled,
 		villageAnimalsEnabled = villageAnimalsEnabled,
@@ -479,6 +503,7 @@ fun sceneParamsFor(
 		treesEnabled = treesEnabled,
 		christmasTreeEnabled = christmasTreeEnabled,
 		grassEnabled = grassEnabled,
+		goldenUndergrassEnabled = goldenUndergrassEnabled,
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),

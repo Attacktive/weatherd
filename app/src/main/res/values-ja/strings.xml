@@ -71,6 +71,8 @@
 	<string name="grass_sparser">まばらに</string>
 	<string name="grass_denser">密に</string>
 	<string name="subtitle_grass">どの背景でも、手前で背の高い草が風に揺れます。</string>
+	<string name="label_golden_undergrass">黄金色の下草</string>
+	<string name="subtitle_golden_undergrass">手前の草の後ろに、背の低い暖かな黄金色の草の層を加えます。</string>
 	<string name="label_ground_haze">地霧</string>
 	<string name="label_scenery_vertical_position">上下の位置 · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">ホーム画面のアイコンに隠れないように景色を移動します。写真の一部が切り取られる場合があります。</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">パステル</string>
 	<string name="sky_color_cyberpunk">サイバーパンク</string>
 	<string name="sky_color_clear_blue">澄んだ青</string>
+	<string name="sky_color_sunlit_blue">日差しの青</string>
 	<string name="sky_color_custom">カスタム</string>
+	<string name="label_pollen">花粉</string>
+	<string name="subtitle_pollen">雨や雪のない日中に、陽光にきらめく花粉が空を舞います。</string>
 	<string name="edit_custom_sky_gradient">グラデーションを編集</string>
 	<string name="section_sky_brightness">空の明るさ · %1$d%%</string>
 	<string name="sky_brightness_darker">暗く</string>

@@ -603,6 +603,7 @@ class CustomSkyGradientEditorTest {
 			SkyColorPreset.PASTEL -> R.string.sky_color_pastel
 			SkyColorPreset.CYBERPUNK -> R.string.sky_color_cyberpunk
 			SkyColorPreset.CLEAR_BLUE -> R.string.sky_color_clear_blue
+			SkyColorPreset.SUNLIT_BLUE -> R.string.sky_color_sunlit_blue
 			SkyColorPreset.CUSTOM -> R.string.sky_color_custom
 		}
 
@@ -615,6 +616,7 @@ class CustomSkyGradientEditorTest {
 				matchesText(it, text(R.string.sky_color_pastel)) ||
 				matchesText(it, text(R.string.sky_color_cyberpunk)) ||
 				matchesText(it, text(R.string.sky_color_clear_blue)) ||
+				matchesText(it, text(R.string.sky_color_sunlit_blue)) ||
 				matchesText(it, text(R.string.sky_color_custom))
 			)
 		}

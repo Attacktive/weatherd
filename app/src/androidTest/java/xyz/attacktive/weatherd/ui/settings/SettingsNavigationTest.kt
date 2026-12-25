@@ -1669,4 +1669,47 @@ class SettingsNavigationTest {
 		}
 	}
 
+	@Test
+	fun goldenUndergrassHidesWithGrassWhileKeepingChoiceAndPollenPersists() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+
+		try {
+			repository.save(original.copy(grassEnabled = false, goldenUndergrassEnabled = false, pollenEnabled = false))
+
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_grass)
+			assertAbsent(R.string.label_golden_undergrass)
+
+			clickSettingSwitch(R.string.label_grass)
+			waitUntil("Grass enabled") { runBlocking { repository.settings.first().grassEnabled } }
+
+			scrollTo(R.string.label_golden_undergrass)
+			assertVisible(R.string.label_golden_undergrass)
+			clickSettingSwitch(R.string.label_golden_undergrass)
+			waitUntil("Golden undergrass persisted") { runBlocking { repository.settings.first().goldenUndergrassEnabled } }
+
+			scrollBackTo(R.string.label_grass)
+			clickSettingSwitch(R.string.label_grass)
+			waitUntil("Grass disabled") { runBlocking { !repository.settings.first().grassEnabled } }
+			waitUntil("Golden undergrass hidden while Grass is off") { !isVisible(R.string.label_golden_undergrass) }
+			assertTrue(repository.settings.first().goldenUndergrassEnabled)
+
+			clickDescription(R.string.content_description_back)
+			waitUntil("Hub visible") { isVisible(R.string.appearance_category_sky) }
+
+			openSky()
+			scrollTo(R.string.label_pollen)
+			assertVisible(R.string.label_pollen)
+			clickSettingSwitch(R.string.label_pollen)
+			waitUntil("Pollen persisted") { runBlocking { repository.settings.first().pollenEnabled } }
+		} finally {
+			repository.save(original)
+		}
+	}
+
 }

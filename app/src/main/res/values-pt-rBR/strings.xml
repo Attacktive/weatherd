@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Mais rala</string>
 	<string name="grass_denser">Mais densa</string>
 	<string name="subtitle_grass">A grama alta balança ao vento em primeiro plano em qualquer cenário.</string>
+	<string name="label_golden_undergrass">Grama dourada ao fundo</string>
+	<string name="subtitle_golden_undergrass">Adiciona uma camada mais baixa de grama dourada atrás das folhas em primeiro plano.</string>
 	<string name="label_ground_haze">Névoa baixa</string>
 	<string name="label_scenery_vertical_position">Posição vertical · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Mova a paisagem para que os ícones da tela inicial não a cubram. As fotos podem ser cortadas.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">Pastel</string>
 	<string name="sky_color_cyberpunk">Cyberpunk</string>
 	<string name="sky_color_clear_blue">Azul límpido</string>
+	<string name="sky_color_sunlit_blue">Azul ensolarado</string>
 	<string name="sky_color_custom">Personalizado</string>
+	<string name="label_pollen">Pólen</string>
+	<string name="subtitle_pollen">Pólen iluminado pelo sol flutua pelo céu durante o dia com tempo seco.</string>
 	<string name="edit_custom_sky_gradient">Editar gradiente</string>
 	<string name="section_sky_brightness">Brilho do céu · %1$d%%</string>
 	<string name="sky_brightness_darker">Mais escuro</string>

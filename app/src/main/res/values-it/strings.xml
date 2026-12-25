@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Più rada</string>
 	<string name="grass_denser">Più fitta</string>
 	<string name="subtitle_grass">L\'erba alta ondeggia al vento in primo piano con qualsiasi sfondo.</string>
+	<string name="label_golden_undergrass">Erba dorata sullo sfondo</string>
+	<string name="subtitle_golden_undergrass">Aggiunge uno strato più basso di erba dorata e calda dietro gli steli in primo piano.</string>
 	<string name="label_ground_haze">Foschia bassa</string>
 	<string name="label_scenery_vertical_position">Posizione verticale · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Sposta il paesaggio per evitare che le icone della schermata Home lo coprano. Le foto possono essere ritagliate.</string>
@@ -178,7 +180,10 @@
 	<string name="sky_color_pastel">Pastello</string>
 	<string name="sky_color_cyberpunk">Cyberpunk</string>
 	<string name="sky_color_clear_blue">Azzurro limpido</string>
+	<string name="sky_color_sunlit_blue">Azzurro soleggiato</string>
 	<string name="sky_color_custom">Personalizzato</string>
+	<string name="label_pollen">Polline</string>
+	<string name="subtitle_pollen">Il polline illuminato dal sole fluttua nel cielo di giorno con tempo asciutto.</string>
 	<string name="edit_custom_sky_gradient">Modifica gradiente</string>
 	<string name="section_sky_brightness">Luminosità del cielo · %1$d%%</string>
 	<string name="sky_brightness_darker">Più scuro</string>

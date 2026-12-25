@@ -94,6 +94,8 @@
 	<string name="grass_sparser">Sparser</string>
 	<string name="grass_denser">Denser</string>
 	<string name="subtitle_grass">Tall grass sways in the wind in front of any backdrop.</string>
+	<string name="label_golden_undergrass">Golden undergrass</string>
+	<string name="subtitle_golden_undergrass">Add a shorter layer of warm golden grass behind the foreground blades.</string>
 	<string name="label_ground_haze">Ground haze</string>
 	<string name="label_scenery_vertical_position">Vertical position · %1$d%%</string>
 	<string name="subtitle_scenery_vertical_position">Move the scenery clear of home screen icons. Photos may be cropped.</string>
@@ -202,7 +204,10 @@
 	<string name="sky_color_pastel">Pastel</string>
 	<string name="sky_color_cyberpunk">Cyberpunk</string>
 	<string name="sky_color_clear_blue">Clear blue</string>
+	<string name="sky_color_sunlit_blue">Sunlit blue</string>
 	<string name="sky_color_custom">Custom</string>
+	<string name="label_pollen">Pollen</string>
+	<string name="subtitle_pollen">Sunlit pollen drifts across the sky in dry daylight.</string>
 	<string name="edit_custom_sky_gradient">Edit gradient</string>
 	<string name="section_sky_brightness">Sky brightness · %1$d%%</string>
 	<string name="sky_brightness_darker">Darker</string>
