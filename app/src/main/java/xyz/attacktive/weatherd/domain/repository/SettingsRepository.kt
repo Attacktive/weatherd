@@ -91,6 +91,7 @@ sealed interface SettingsMutation {
 	data class FrameRate(val value: FrameRateCap) : SettingsMutation
 	data class AnimationIdleTimeoutValue(val value: AnimationIdleTimeout) : SettingsMutation
 	data class WallpaperScrolling(val enabled: Boolean) : SettingsMutation
+	data class UnlockEffectEnabled(val enabled: Boolean) : SettingsMutation
 	data class PrecipitationIntensity(val value: Float) : SettingsMutation
 	data class GlassDropletsEnabled(val enabled: Boolean) : SettingsMutation
 	data class FrostOnGlassEnabled(val enabled: Boolean) : SettingsMutation
@@ -179,6 +180,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.frameRateCap, updated.frameRateCap, SettingsMutation::FrameRate)
 		addIfChanged(previous.animationIdleTimeout, updated.animationIdleTimeout, SettingsMutation::AnimationIdleTimeoutValue)
 		addIfChanged(previous.wallpaperScrollingEnabled, updated.wallpaperScrollingEnabled, SettingsMutation::WallpaperScrolling)
+		addIfChanged(previous.unlockEffectEnabled, updated.unlockEffectEnabled, SettingsMutation::UnlockEffectEnabled)
 		addIfChanged(previous.precipitationIntensityScale, updated.precipitationIntensityScale, SettingsMutation::PrecipitationIntensity)
 		addIfChanged(previous.glassDropletsEnabled, updated.glassDropletsEnabled, SettingsMutation::GlassDropletsEnabled)
 		addIfChanged(previous.frostOnGlassEnabled, updated.frostOnGlassEnabled, SettingsMutation::FrostOnGlassEnabled)
@@ -311,6 +313,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.FrameRate -> settings.copy(frameRateCap = value)
 	is SettingsMutation.AnimationIdleTimeoutValue -> settings.copy(animationIdleTimeout = value)
 	is SettingsMutation.WallpaperScrolling -> settings.copy(wallpaperScrollingEnabled = enabled)
+	is SettingsMutation.UnlockEffectEnabled -> settings.copy(unlockEffectEnabled = enabled)
 	is SettingsMutation.PrecipitationIntensity -> settings.copy(precipitationIntensityScale = value)
 	is SettingsMutation.GlassDropletsEnabled -> settings.copy(glassDropletsEnabled = enabled)
 	is SettingsMutation.FrostOnGlassEnabled -> settings.copy(frostOnGlassEnabled = enabled)
@@ -427,6 +430,7 @@ class SettingsRepository internal constructor(
 		val FRAME_RATE_CAP = stringPreferencesKey("frame_rate_cap")
 		val ANIMATION_IDLE_TIMEOUT = stringPreferencesKey("animation_idle_timeout")
 		val WALLPAPER_SCROLLING_ENABLED = booleanPreferencesKey("wallpaper_scrolling_enabled")
+		val UNLOCK_EFFECT_ENABLED = booleanPreferencesKey("unlock_effect_enabled")
 		val PRECIPITATION_INTENSITY_SCALE = floatPreferencesKey("precipitation_intensity_scale")
 		val GLASS_DROPLETS_ENABLED = booleanPreferencesKey("glass_droplets_enabled")
 		val FROST_ON_GLASS_ENABLED = booleanPreferencesKey("frost_on_glass_enabled")
@@ -533,6 +537,7 @@ class SettingsRepository internal constructor(
 			frameRateCap = enumOrDefault(preferences[Keys.FRAME_RATE_CAP], FrameRateCap.entries, defaults.frameRateCap),
 			animationIdleTimeout = enumOrDefault(preferences[Keys.ANIMATION_IDLE_TIMEOUT], AnimationIdleTimeout.entries, defaults.animationIdleTimeout),
 			wallpaperScrollingEnabled = preferences[Keys.WALLPAPER_SCROLLING_ENABLED] ?: defaults.wallpaperScrollingEnabled,
+			unlockEffectEnabled = preferences[Keys.UNLOCK_EFFECT_ENABLED] ?: defaults.unlockEffectEnabled,
 			precipitationIntensityScale = preferences[Keys.PRECIPITATION_INTENSITY_SCALE] ?: defaults.precipitationIntensityScale,
 			glassDropletsEnabled = preferences[Keys.GLASS_DROPLETS_ENABLED] ?: defaults.glassDropletsEnabled,
 			frostOnGlassEnabled = preferences[Keys.FROST_ON_GLASS_ENABLED] ?: defaults.frostOnGlassEnabled,
@@ -664,6 +669,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.FRAME_RATE_CAP] = settings.frameRateCap.name
 			preferences[Keys.ANIMATION_IDLE_TIMEOUT] = settings.animationIdleTimeout.name
 			preferences[Keys.WALLPAPER_SCROLLING_ENABLED] = settings.wallpaperScrollingEnabled
+			preferences[Keys.UNLOCK_EFFECT_ENABLED] = settings.unlockEffectEnabled
 			preferences[Keys.PRECIPITATION_INTENSITY_SCALE] = settings.precipitationIntensityScale
 			preferences[Keys.GLASS_DROPLETS_ENABLED] = settings.glassDropletsEnabled
 			preferences[Keys.FROST_ON_GLASS_ENABLED] = settings.frostOnGlassEnabled
@@ -760,6 +766,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.FrameRate -> this[Keys.FRAME_RATE_CAP] = mutation.value.name
 			is SettingsMutation.AnimationIdleTimeoutValue -> this[Keys.ANIMATION_IDLE_TIMEOUT] = mutation.value.name
 			is SettingsMutation.WallpaperScrolling -> this[Keys.WALLPAPER_SCROLLING_ENABLED] = mutation.enabled
+			is SettingsMutation.UnlockEffectEnabled -> this[Keys.UNLOCK_EFFECT_ENABLED] = mutation.enabled
 			is SettingsMutation.PrecipitationIntensity -> this[Keys.PRECIPITATION_INTENSITY_SCALE] = mutation.value
 			is SettingsMutation.GlassDropletsEnabled -> this[Keys.GLASS_DROPLETS_ENABLED] = mutation.enabled
 			is SettingsMutation.FrostOnGlassEnabled -> this[Keys.FROST_ON_GLASS_ENABLED] = mutation.enabled
