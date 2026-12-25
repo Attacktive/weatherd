@@ -32,6 +32,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeSceneryVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
@@ -137,6 +138,7 @@ data class SceneParams(
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
 	val groundHazeEnabled: Boolean = false,
+	val sceneryVerticalOffset: Float = 0f,
 	val groundHazeIntensityScale: Float = 1f,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.SPRING,
@@ -231,6 +233,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		grassDensityScale = 1f,
 		grassMovementScale = 0.5f,
 		groundHazeEnabled = false,
+		sceneryVerticalOffset = if (backgroundPhotoAvailable && params.backdropScene == BackdropScene.PHOTO) { params.sceneryVerticalOffset } else { 0f },
 		groundHazeIntensityScale = 1f,
 		treeStyle = TreeStyle.EVERGREEN,
 		treeSeason = TreeSeason.SPRING,
@@ -385,6 +388,7 @@ fun sceneParamsFor(
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
 	groundHazeEnabled: Boolean = false,
+	sceneryVerticalOffset: Float = 0f,
 	groundHazeIntensityScale: Float = 1f,
 	treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	treeSeason: TreeSeason = TreeSeason.SPRING,
@@ -479,6 +483,7 @@ fun sceneParamsFor(
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 		groundHazeEnabled = groundHazeEnabled,
+		sceneryVerticalOffset = normalizeSceneryVerticalOffset(sceneryVerticalOffset),
 		groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 		treeStyle = treeStyle,
 		treeSeason = treeSeason,

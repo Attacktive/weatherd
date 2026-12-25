@@ -237,6 +237,31 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `applying a pre-position preset restores the original framing`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Raised", AppSettings(sceneryVerticalOffset = 0.12f).toAppearancePresetSnapshot()).isSuccess)
+
+		suspend fun restore() {
+			val preset = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+			repository.applyAppearancePreset(preset.snapshot)
+		}
+
+		restore()
+		assertEquals(0.12f, repository.settings.first().sceneryVerticalOffset)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":43")
+				.replace(",\"sceneryVerticalOffset\":0.12", "")
+		}
+
+		restore()
+		assertEquals(0f, repository.settings.first().sceneryVerticalOffset)
+	}
+
+	@Test
 	fun `ground haze intensity survives preset round trips and defaults in older presets`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

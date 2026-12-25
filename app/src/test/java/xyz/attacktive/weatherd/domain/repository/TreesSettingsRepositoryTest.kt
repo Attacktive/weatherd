@@ -78,6 +78,23 @@ class TreesSettingsRepositoryTest {
 	}
 
 	@Test
+	fun `scenery position survives reload and rejects invalid values`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertEquals(0f, initial.sceneryVerticalOffset)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(sceneryVerticalOffset = 0.2f)))
+		assertEquals(0.15f, SettingsRepository(store).settings.first().sceneryVerticalOffset)
+
+		repository.save(initial.copy(sceneryVerticalOffset = -0.2f))
+		assertEquals(-0.15f, repository.settings.first().sceneryVerticalOffset)
+
+		repository.update(listOf(SettingsMutation.SceneryVerticalOffset(Float.NaN)))
+		assertEquals(0f, repository.settings.first().sceneryVerticalOffset)
+	}
+
+	@Test
 	fun `ground haze intensity persists independently of its toggle and normalizes updates and saves`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

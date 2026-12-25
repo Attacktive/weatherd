@@ -32,6 +32,49 @@ class SceneryLightingRenderingTest {
 	)
 
 	@Test
+	fun sceneryMovesAgainstFixedSkyWithoutExposingTheBottom() {
+		val renderer = SceneRenderer(resources, epochDay = 123L)
+		val params = clear.copy(treesEnabled = false, sunVisible = false)
+		for ((width, height) in listOf(240 to 480, 480 to 240)) {
+			val baseline = createBitmap(width, height)
+			val shifted = createBitmap(width, height)
+			val sky = createBitmap(width, height)
+			renderer.render(Canvas(sky), width, height, params.copy(backdropScene = BackdropScene.NONE), 0f)
+			for (scene in BackdropScene.entries - setOf(BackdropScene.NONE, BackdropScene.PHOTO)) {
+				val original = params.copy(backdropScene = scene)
+				renderer.prewarmSceneryTexture(scene, original.treeSeason)
+				renderer.render(Canvas(baseline), width, height, original, 0f)
+				for (offset in listOf(-0.15f, 0.15f)) {
+					renderer.render(Canvas(shifted), width, height, original.copy(sceneryVerticalOffset = offset), 0f)
+					val description = "$scene at $offset on $width x $height"
+					assertTrue(description, !baseline.sameAs(shifted))
+
+					if (scene != BackdropScene.CLOUD_MOUNTAINS) {
+						assertEquals(description, baseline.getPixel(width / 2, 0), shifted.getPixel(width / 2, 0))
+					}
+
+					if (offset > 0f && scene != BackdropScene.CLOUD_MOUNTAINS) {
+						for (x in listOf(1, width / 2, width - 2)) {
+							assertTrue(description, shifted.getPixel(x, height - 1) != sky.getPixel(x, height - 1))
+						}
+					}
+
+					if (scene == BackdropScene.VILLAGE || scene == BackdropScene.LONE_TREE) {
+						val dy = (height * offset).toInt()
+						for (y in height * 71 / 100 until height * 78 / 100) {
+							assertEquals(description, baseline.getPixel(width / 2, y), shifted.getPixel(width / 2, y - dy))
+						}
+					}
+				}
+			}
+
+			baseline.recycle()
+			shifted.recycle()
+			sky.recycle()
+		}
+	}
+
+	@Test
 	fun overcastDesaturatesMountainArtworkInsteadOfOnlyDarkeningIt() {
 		val layer = CloudMountainLayer(resources)
 		layer.prewarm()
@@ -92,6 +135,35 @@ class SceneryLightingRenderingTest {
 		} finally {
 			day.recycle()
 		}
+	}
+
+	@Test
+	fun liftingTheEvergreenPreservesTheLowestOrnaments() {
+		val trees = ForegroundTreeLayer(resources)
+		val params = clear.copy(treeStyle = TreeStyle.EVERGREEN, christmasTreeEnabled = true)
+		trees.prewarm(params)
+		val original = createBitmap(360, 640)
+		val raised = createBitmap(360, 640)
+		trees.draw(Canvas(original), 360f, 640f, params)
+		trees.draw(Canvas(raised), 360f, 640f, params.copy(sceneryVerticalOffset = 0.15f))
+
+		fun ornamentPixels(bitmap: Bitmap, lift: Int) = buildSet {
+			for (y in 615..635) {
+				for (x in 120..142) {
+					val color = bitmap.getPixel(x, y - lift)
+					if (Color.red(color) > 140 && Color.green(color) < 100) {
+						add(x to y)
+					}
+				}
+			}
+		}
+
+		val ornament = ornamentPixels(original, 0)
+		assertTrue(ornament.isNotEmpty())
+		assertEquals(ornament, ornamentPixels(raised, 96))
+
+		original.recycle()
+		raised.recycle()
 	}
 
 	@Test

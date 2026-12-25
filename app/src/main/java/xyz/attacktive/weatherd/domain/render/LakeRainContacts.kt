@@ -37,10 +37,10 @@ internal class LakeRainContacts {
 		val count = precipitationDropCount(precipitation, params.precipitationScale, 360f, 780f).coerceIn(0, CONTACT_COUNT)
 		val time = ((timeSeconds % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS
 		paint.strokeWidth = (width / 1200f).coerceAtLeast(1f)
-		drawApproachDrops(canvas, width, height, time, count)
+		drawApproachDrops(canvas, width, height, time, count, params.sceneryVerticalOffset)
 
 		if (ringsEnabled) {
-			drawRings(canvas, width, height, time, count)
+			drawRings(canvas, width, height, time, count, params.sceneryVerticalOffset)
 		}
 	}
 
@@ -48,13 +48,19 @@ internal class LakeRainContacts {
 
 	private fun validRainScale(scale: Float) = scale.isFinite() && scale > 0f
 
-	private fun drawApproachDrops(canvas: Canvas, width: Float, height: Float, time: Float, count: Int) {
+	private fun contactY(index: Int, offset: Float): Float {
+		val y = yPositions[index]
+
+		return y - offset * (1f - y) / (1f - LAKE_WATER_START)
+	}
+
+	private fun drawApproachDrops(canvas: Canvas, width: Float, height: Float, time: Float, count: Int, offset: Float) {
 		for (index in 0 until count) {
 			val until = (phases[index] - time + CYCLE_SECONDS) % CYCLE_SECONDS
 			if (until > 0f && until < APPROACH_SECONDS) {
 				val distance = until * height * 0.733f
 				val x = xPositions[index] * width - distance * 0.08f
-				val y = yPositions[index] * height - distance
+				val y = contactY(index, offset) * height - distance
 				val alpha = (95f * strengths[index])
 					.toInt()
 					.coerceIn(0, 255)
@@ -65,7 +71,7 @@ internal class LakeRainContacts {
 		}
 	}
 
-	private fun drawRings(canvas: Canvas, width: Float, height: Float, time: Float, count: Int) {
+	private fun drawRings(canvas: Canvas, width: Float, height: Float, time: Float, count: Int, offset: Float) {
 		for (index in 0 until count) {
 			val age = (time - phases[index] + CYCLE_SECONDS) % CYCLE_SECONDS
 			if (age >= RING_SECONDS) {
@@ -77,7 +83,7 @@ internal class LakeRainContacts {
 			val radiusX = (2f + 18f * progress.pow(0.74f)) * strengths[index] * (0.65f + 0.35f * depth) * width / 1200f
 			val radiusY = radiusX * (0.25f + 0.09f * depth) * height / width
 			val x = xPositions[index] * width
-			val y = yPositions[index] * height
+			val y = contactY(index, offset) * height
 			val fade = strengths[index] * (1f - progress).pow(1.15f) * (1f - 0.18f * progress)
 			val shadowAlpha = (140f * fade)
 				.toInt()

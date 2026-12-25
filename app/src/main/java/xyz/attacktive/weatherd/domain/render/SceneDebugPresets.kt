@@ -32,6 +32,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeSceneryVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
@@ -146,6 +147,7 @@ fun debugSceneParams(
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
 	groundHazeEnabled: Boolean = false,
+	sceneryVerticalOffset: Float = 0f,
 	groundHazeIntensityScale: Float = 1f,
 	treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	treeSeason: TreeSeason = TreeSeason.SPRING,
@@ -223,6 +225,7 @@ fun debugSceneParams(
 	grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 	grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 	groundHazeEnabled = groundHazeEnabled,
+	sceneryVerticalOffset = normalizeSceneryVerticalOffset(sceneryVerticalOffset),
 	groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 	treeStyle = treeStyle,
 	treeSeason = treeSeason,

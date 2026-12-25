@@ -224,6 +224,8 @@ internal class LoneTreeWildflowerLayer {
 		}
 
 		frame.scale = height / REFERENCE_HEIGHT
+		frame.split = groundSplit(meadowDestination)
+		frame.extensionScale = height * params.sceneryVerticalOffset.coerceAtLeast(0f) / (height - frame.split)
 		frame.span = height * PORTRAIT_ASPECT
 		frame.wind = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
 		frame.season = params.treeSeason
@@ -295,7 +297,8 @@ internal class LoneTreeWildflowerLayer {
 				continue
 			}
 
-			val rootY = flower.refY * frame.scale
+			val originalY = flower.refY * frame.scale
+			val rootY = originalY + (originalY - frame.split).coerceAtLeast(0f) * frame.extensionScale
 			val slope = LoneTreeWildflowerField.currentSlope(flower, rootX, centerX, frame.span, frame.wind, frame.timeSeconds)
 			val tipX = rootX + stemPx * slope
 			val tipY = rootY - stemPx * (1f - 0.48f * slope * slope)
@@ -417,6 +420,8 @@ internal class LoneTreeWildflowerLayer {
 	private class FrameState {
 		var individual = false
 		var scale = 0f
+		var split = 0f
+		var extensionScale = 0f
 		var span = 0f
 		var wind = 0f
 		var season = TreeSeason.SPRING

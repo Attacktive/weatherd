@@ -77,7 +77,7 @@ internal class TreescapeLayer(private val resources: Resources) {
 		}
 
 		lighting.applyTo(paint, params)
-		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
+		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, height + height * params.sceneryVerticalOffset)
 		canvas.drawBitmap(artwork.trees, null, treeDestination, paint)
 	}
 

@@ -72,6 +72,8 @@
 	<string name="grass_denser">빽빽하게</string>
 	<string name="subtitle_grass">어떤 배경을 선택해도 앞쪽에 키 큰 풀이 바람에 흔들립니다.</string>
 	<string name="label_ground_haze">지면 안개</string>
+	<string name="label_scenery_vertical_position">세로 위치 %1$d%%</string>
+	<string name="subtitle_scenery_vertical_position">홈 화면 아이콘에 가리지 않도록 풍경을 위아래로 옮깁니다. 사진은 일부가 잘릴 수 있습니다.</string>
 	<string name="label_ground_haze_intensity">지면 안개 강도 · %1$d%%</string>
 	<string name="subtitle_ground_haze">새벽과 밤에 화면 아래쪽으로 옅은 안개가 깔립니다.</string>
 	<string name="label_trees">나무</string>

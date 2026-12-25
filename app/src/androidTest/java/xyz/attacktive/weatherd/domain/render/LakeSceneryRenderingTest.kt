@@ -18,6 +18,28 @@ import xyz.attacktive.weatherd.domain.model.DayPhase
 
 class LakeSceneryRenderingTest {
 	@Test
+	fun shimmerDisappearsWhenTheRaisedShoreHidesTheSun() {
+		val lake = LakeLayer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+		lake.prewarm()
+		val reflection = createBitmap(120, 200)
+		val clear = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY).copy(backdropScene = BackdropScene.LAKE, cloudiness = 0f, sunVisible = true)
+		val sunOffset = 0.6f - celestialYFraction(clear, 240f, 400f)
+		for (lift in listOf(0.15f, -0.15f)) {
+			val params = clear.copy(sunVerticalOffset = sunOffset, sceneryVerticalOffset = lift)
+			val lit = createBitmap(240, 400)
+			val unlit = createBitmap(240, 400)
+			lake.draw(Canvas(lit), 240f, 400f, params, 1f, reflection)
+			lake.draw(Canvas(unlit), 240f, 400f, params.copy(sunVisible = false), 1f, reflection)
+			assertEquals(lift > 0f, lit.sameAs(unlit))
+
+			lit.recycle()
+			unlit.recycle()
+		}
+
+		reflection.recycle()
+	}
+
+	@Test
 	fun windMovesOpenWaterWithoutMovingTheWoodedBank() {
 		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
 		renderer.prewarmSceneryTexture(BackdropScene.LAKE)

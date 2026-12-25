@@ -10,6 +10,25 @@ import org.junit.Test
  */
 class PhotoSourceRectTest {
 	@Test
+	fun `a raised photo uses spare height before zooming and preserves aspect when zoom is necessary`() {
+		val tall = photoSourceRect(1000, 3000, 500f, 1000f, 0.15f)
+		assertEquals(0, tall.left)
+		assertEquals(800, tall.top)
+		assertEquals(2800, tall.bottom)
+
+		for (width in listOf(650, 2600)) {
+			val raised = photoSourceRect(width, 1300, 500f, 1000f, 0.15f)
+			assertEquals(300, raised.top)
+			assertEquals(1300, raised.bottom)
+			assertEquals(500, raised.right - raised.left)
+
+			val lowered = photoSourceRect(width, 1300, 500f, 1000f, -0.15f)
+			assertEquals(0, lowered.top)
+			assertEquals(1000, lowered.bottom)
+			assertEquals(raised.left, lowered.left)
+		}
+	}
+	@Test
 	fun `a landscape source on a portrait destination trims the sides and keeps the full height`() {
 		val crop = photoSourceRect(4000, 3000, PHONE_WIDTH, PHONE_HEIGHT)
 

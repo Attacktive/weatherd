@@ -95,6 +95,8 @@
 	<string name="grass_denser">Гуще</string>
 	<string name="subtitle_grass">Высокая трава колышется на ветру перед любым фоном.</string>
 	<string name="label_ground_haze">Приземная дымка</string>
+	<string name="label_scenery_vertical_position">Положение по вертикали · %1$d%%</string>
+	<string name="subtitle_scenery_vertical_position">Сдвиньте пейзаж, чтобы его не закрывали значки на главном экране. Фотографии могут быть обрезаны.</string>
 	<string name="label_ground_haze_intensity">Интенсивность приземной дымки · %1$d%%</string>
 	<string name="subtitle_ground_haze">На рассвете и ночью по нижней части сцены стелется мягкая дымка.</string>
 	<string name="label_trees">Деревья</string>

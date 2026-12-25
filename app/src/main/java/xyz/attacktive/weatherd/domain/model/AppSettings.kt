@@ -72,6 +72,7 @@ data class AppSettings(
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
 	val groundHazeEnabled: Boolean = false,
+	val sceneryVerticalOffset: Float = 0f,
 	val groundHazeIntensityScale: Float = 1f,
 	val treeStyle: TreeStyle = TreeStyle.EVERGREEN,
 	val treeSeason: TreeSeason = TreeSeason.AUTO,
@@ -106,11 +107,18 @@ val CLOUD_COUNT_SCALE_RANGE = 0.5f..2f
 internal val GRASS_HEIGHT_SCALE_RANGE = 0.4f..1.3f
 internal val GRASS_DENSITY_SCALE_RANGE = 0.4f..1.8f
 internal val GRASS_MOVEMENT_SCALE_RANGE = 0f..1f
+internal val SCENERY_VERTICAL_OFFSET_RANGE = -0.15f..0.15f
 internal val GROUND_HAZE_INTENSITY_SCALE_RANGE = 0f..2f
 
 internal fun normalizeGrassHeightScale(value: Float) = normalizeGrassScale(value, GRASS_HEIGHT_SCALE_RANGE)
 internal fun normalizeGrassDensityScale(value: Float) = normalizeGrassScale(value, GRASS_DENSITY_SCALE_RANGE)
 internal fun normalizeGrassMovementScale(value: Float) = normalizeGrassScale(value, GRASS_MOVEMENT_SCALE_RANGE, 0.5f)
+internal fun normalizeSceneryVerticalOffset(value: Float) = if (value.isFinite()) {
+	value.coerceIn(SCENERY_VERTICAL_OFFSET_RANGE)
+} else {
+	0f
+}
+
 internal fun normalizeGroundHazeIntensityScale(value: Float) = if (value.isFinite()) {
 	value.coerceIn(GROUND_HAZE_INTENSITY_SCALE_RANGE)
 } else {

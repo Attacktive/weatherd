@@ -279,6 +279,17 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun liftingTheMeadowKeepsFlowersInTheNewForeground() {
+		val bitmap = createBitmap(360, 640)
+		val canvas = Canvas(bitmap)
+		canvas.translate(0f, -96f)
+		LoneTreeWildflowerLayer().draw(canvas, 360f, 640f, RectF(0f, 400f, 360f, 640f), clear.copy(treeSeason = TreeSeason.SPRING, sceneryVerticalOffset = 0.15f), 0f)
+		assertTrue(collectBlossomCoordinates(bitmap).any { it.second > 544 })
+
+		bitmap.recycle()
+	}
+
+	@Test
 	fun wildflowersAppearAcrossSeasonalMeadowAndStayAbsentInWinter() {
 		assertWinterMatchesRawArtwork()
 

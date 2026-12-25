@@ -243,6 +243,29 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun sceneryPositionMovesBothWaysAndResets() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		fun label(percent: Int) = context.getString(R.string.label_scenery_vertical_position, percent)
+
+		try {
+			repository.save(original.copy(sceneryVerticalOffset = 0f))
+			clickText(R.string.appearance_category_scenery)
+			scrollForwardToSlider(label(0))
+			setSliderProgress(label(0), -0.15f)
+			waitUntil("Scenery lowered") { runBlocking { repository.settings.first().sceneryVerticalOffset == -0.15f } }
+			setSliderProgress(label(-15), 0.15f)
+			waitUntil("Scenery raised") { runBlocking { repository.settings.first().sceneryVerticalOffset == 0.15f } }
+			val reset = context.getString(R.string.content_description_reset_to_default, label(15))
+			click(waitForNode("Scenery position reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Scenery reset") { runBlocking { repository.settings.first().sceneryVerticalOffset == 0f } }
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun groundHazeIntensityRetainsItsValueWhenHiddenAndResets() = runBlocking {
 		val context = instrumentation.targetContext
 		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
@@ -404,7 +427,7 @@ class SettingsNavigationTest {
 			assertEquals(TreeSeason.WINTER, restored.treeSeason)
 			assertTrue(restored.butterfliesEnabled)
 			repository.save(restored.copy(backdropScene = BackdropScene.LONE_TREE, treesEnabled = false))
-			scrollTo(R.string.section_tree_season)
+			scrollTo(R.string.tree_season_winter)
 			assertVisible(R.string.tree_season_winter)
 			waitUntil("Tree shape hidden") { !isVisible(R.string.section_tree_style) }
 			assertFalse(repository.settings.first().treesEnabled)
@@ -433,7 +456,7 @@ class SettingsNavigationTest {
 			scrollBackTo(R.string.label_trees)
 			assertTrue(settingSwitch(R.string.label_trees).isEnabled)
 
-			scrollTo(R.string.section_tree_season)
+			scrollTo(R.string.tree_season_spring)
 			assertVisible(R.string.tree_season_spring)
 			clickText(R.string.tree_season_spring)
 			clickText(R.string.tree_season_winter)
@@ -455,7 +478,7 @@ class SettingsNavigationTest {
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.TREESCAPE, treesEnabled = false, treeSeason = TreeSeason.SPRING))
 			clickText(R.string.appearance_category_scenery)
-			scrollTo(R.string.section_tree_season)
+			scrollTo(R.string.tree_season_spring)
 			assertAbsent(R.string.section_tree_style)
 			clickText(R.string.tree_season_spring)
 			clickText(R.string.tree_season_winter)
@@ -463,7 +486,7 @@ class SettingsNavigationTest {
 
 			for (enabled in listOf(true, false)) {
 				repository.save(repository.settings.first().copy(treesEnabled = enabled))
-				scrollTo(R.string.section_tree_season)
+				scrollTo(R.string.tree_season_winter)
 				assertVisible(R.string.tree_season_winter)
 
 				fun countSeasonLabels(node: AccessibilityNodeInfo?): Int {
@@ -548,7 +571,7 @@ class SettingsNavigationTest {
 			waitUntil("Trees remain independently switchable elsewhere") { runBlocking { !repository.settings.first().treesEnabled } }
 
 			repository.save(repository.settings.first().copy(backdropScene = BackdropScene.TREESCAPE))
-			scrollTo(R.string.section_tree_season)
+			scrollTo(R.string.tree_season_winter)
 			assertVisible(R.string.tree_season_winter)
 			assertAbsent(R.string.section_tree_style)
 			assertFalse("Treescape must also preserve a saved off choice", repository.settings.first().treesEnabled)

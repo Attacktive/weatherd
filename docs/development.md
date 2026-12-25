@@ -400,6 +400,8 @@ The shared screen pass draws frost above the world and below readability overlay
 
 ### Scenery and Tree Artwork
 
+**Appearance → Scenery & photos → Vertical position** moves the scenery up or down by up to 15% of screen height to clear launcher icons. Positive values raise it. Reset to 0% for the original framing. The sky, weather, grass, ground haze, and on-screen text stay in place. Photos use available crop space first, then zoom just enough to fill the screen. Appearance presets save the position starting with v44; older presets restore 0%.
+
 **Appearance → Scenery & photos → Grass** adds windblown grass in front of any backdrop and trees. Select None and turn off Trees for grass against open sky. Grass defaults off. Height (40–130%) and density (40–180%) each reset to 100%. **Grass movement** scales the sway from weather and **Weather effects → Wind intensity** without changing other effects. At 0% the blades stay still; 50% is the new default and 100% restores the original sway. Turning Grass off hides the sliders without losing their values. Appearance presets save all three; older presets use the defaults for missing values. The blades follow foliage lighting and settle with the wallpaper. On hardware-accelerated Android 10+ surfaces, grass updates at up to 12 Hz independently of the scene frame cap; lighting and setting changes still take effect immediately.
 
 During rain, droplets gather on grass blades, slide down them, or fall from their tips. Heavier rain brings more frequent droplets. Setting Grass movement to 0% stops sway, not rain. Droplets freeze with the wallpaper and disappear when precipitation intensity is zero, regardless of the glass droplets setting.

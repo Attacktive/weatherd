@@ -23,6 +23,16 @@ import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 class SceneDebugPresetsTest {
 	@Test
+	fun `simulation clamps scenery height independently of sky position`() {
+		val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, sceneryVerticalOffset = -1f)
+		assertEquals(-0.15f, params.sceneryVerticalOffset, 0f)
+		assertEquals(backdropSignature(params), backdropSignature(params.copy(sceneryVerticalOffset = 0f)))
+
+		val photo = params.copy(backdropScene = BackdropScene.PHOTO)
+		assertFalse(backdropSignature(photo, true) == backdropSignature(photo.copy(sceneryVerticalOffset = 0f), true))
+	}
+
+	@Test
 	fun `simulated swing changes only the foreground`() {
 		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
 		val swing = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true)

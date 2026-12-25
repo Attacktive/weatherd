@@ -42,6 +42,7 @@ import xyz.attacktive.weatherd.domain.model.LABEL_VERTICAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.NIGHT_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
+import xyz.attacktive.weatherd.domain.model.SCENERY_VERTICAL_OFFSET_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
@@ -446,6 +447,9 @@ class SceneRenderer private constructor(
 			drawOvercastSunTransmission(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 		}
 
+		val lift = h * params.sceneryVerticalOffset
+		val scenerySave = canvas.save()
+		canvas.translate(0f, -lift)
 		// The scenery draws after the celestial body and clouds (they belong to the sky behind it) but before fog, rain, and lightning (weather happens in front of the horizon).
 		if (params.backdropScene.drawsScenery) {
 			drawScenery(canvas, w, h, params, timeSeconds)
@@ -458,6 +462,7 @@ class SceneRenderer private constructor(
 		loneTree.draw(canvas, w, h, params, smokeAge, timeSeconds, sunOpticalTransmission, lightX)
 		village.draw(canvas, w, h, params, timeSeconds)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
+		canvas.restoreToCount(scenerySave)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
 			val sky = lakeSky.sample(
 				width = width,
@@ -623,7 +628,7 @@ class SceneRenderer private constructor(
 		if (params.backdropScene == BackdropScene.PHOTO && photo != null && !photo.isRecycled) {
 			// The photo supplies the whole sky, so everything renderBackdrop draws after this — overcast ceiling, fog base, haze, vignette — composites onto it with no tinting pass of its own.
 			photoDest.set(0f, 0f, width, height)
-			canvas.drawBitmap(photo, photoSourceRect(photo.width, photo.height, width, height), photoDest, photoPaint)
+			canvas.drawBitmap(photo, photoSourceRect(photo.width, photo.height, width, height, params.sceneryVerticalOffset), photoDest, photoPaint)
 
 			return
 		}
@@ -1446,8 +1451,10 @@ class SceneRenderer private constructor(
 			path.lineTo(outline[index].x * width, outline[index].y * height)
 		}
 
-		path.lineTo(width, height)
-		path.lineTo(0f, height)
+		// Keep the cached terrain closed below the viewport even at maximum lift.
+		val bottom = height + height * SCENERY_VERTICAL_OFFSET_RANGE.endInclusive
+		path.lineTo(width, bottom)
+		path.lineTo(0f, bottom)
 		path.close()
 	}
 
@@ -4627,12 +4634,11 @@ private class RadiantSunLayer(private val resources: Resources) {
 }
 
 /**
- * The centered crop of a source photo whose aspect ratio matches the destination, so the photo fills the surface without stretching.
- * A source proportionally wider than the destination keeps its full height and is trimmed at the sides; a taller one keeps its full width and is trimmed at the top and bottom.
+ * Shift the crop within the photo first, zooming uniformly only when the requested displacement would expose an edge.
  * Cropping through a source rect beats scaling past the destination's edges: the blit then rasterizes only the pixels that land on screen.
  * A zero or negative source or destination dimension short-circuits to the source bounds instead of dividing by zero, which is an empty rect only when the source itself is empty.
  */
-internal fun photoSourceRect(sourceWidth: Int, sourceHeight: Int, destinationWidth: Float, destinationHeight: Float): Rect {
+internal fun photoSourceRect(sourceWidth: Int, sourceHeight: Int, destinationWidth: Float, destinationHeight: Float, verticalOffset: Float = 0f): Rect {
 	/*
 	 * The fields are assigned directly because the mockable android.jar that JVM unit tests run against stubs out Rect's constructors and its `set`, which would hand every test a 0x0 rect.
 	 * On a device this is precisely what `Rect(left, top, right, bottom)` does, so the arithmetic stays testable without dragging in Robolectric.
@@ -4645,18 +4651,14 @@ internal fun photoSourceRect(sourceWidth: Int, sourceHeight: Int, destinationWid
 		return crop
 	}
 
-	val sourceAspect = sourceWidth.toFloat() / sourceHeight.toFloat()
-	val destinationAspect = destinationWidth / destinationHeight
-	if (sourceAspect > destinationAspect) {
-		val width = (sourceHeight * destinationAspect).roundToInt().coerceIn(1, sourceWidth)
-		// Integer division leaves the odd leftover pixel on the right, which is half a pixel of off-center at worst.
-		crop.left = (sourceWidth - width) / 2
-		crop.right = crop.left + width
-	} else if (sourceAspect < destinationAspect) {
-		val height = (sourceWidth / destinationAspect).roundToInt().coerceIn(1, sourceHeight)
-		crop.top = (sourceHeight - height) / 2
-		crop.bottom = crop.top + height
-	}
+	val aspect = destinationWidth / destinationHeight
+	val cropHeight = minOf(sourceWidth / aspect, sourceHeight / (1f + 2f * abs(verticalOffset)))
+	val height = cropHeight.roundToInt().coerceIn(1, sourceHeight)
+	val width = (cropHeight * aspect).roundToInt().coerceIn(1, sourceWidth)
+	crop.left = (sourceWidth - width) / 2
+	crop.right = crop.left + width
+	crop.top = ((sourceHeight - height) / 2 + (height * verticalOffset).roundToInt()).coerceIn(0, sourceHeight - height)
+	crop.bottom = crop.top + height
 
 	return crop
 }

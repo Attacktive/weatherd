@@ -26,6 +26,7 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.GROUND_HAZE_INTENSITY_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.SCENERY_VERTICAL_OFFSET_RANGE
 import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetStorageState
 
@@ -156,6 +157,20 @@ private fun appearanceSummary(category: AppearanceCategory, settings: AppSetting
 @Composable
 private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings, onSave: (AppSettings) -> Unit) {
 	BackdropSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
+
+	Spacer(modifier = Modifier.height(24.dp))
+	PercentageSlider(
+		label = R.string.label_scenery_vertical_position,
+		value = settings.sceneryVerticalOffset,
+		defaultValue = viewModel.defaults.sceneryVerticalOffset,
+		valueRange = SCENERY_VERTICAL_OFFSET_RANGE,
+		lowLabel = R.string.sun_vertical_offset_down,
+		highLabel = R.string.sun_vertical_offset_up,
+		snapToWholePercent = true,
+		onCommit = viewModel::setSceneryVerticalOffset
+	)
+
+	HintText(stringResource(R.string.subtitle_scenery_vertical_position))
 
 	AnimatedVisibility(visible = settings.backdropScene == BackdropScene.PHOTO) {
 		val photoBuckets by viewModel.photoBuckets.collectAsStateWithLifecycle()

@@ -91,12 +91,13 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 
 		lighting.applyTo(paint, params)
+		val visibleBottom = height + height * params.sceneryVerticalOffset
 		val tileWidth = meadowDestination.width() * 0.5f
 		var edge = meadowDestination.left
 		var mirrored = false
 		while (edge > 0f) {
 			extensionDestination.set(edge - tileWidth, meadowDestination.top, edge, height)
-			drawExtension(canvas, artwork.extension, leftExtensionSource, mirrored)
+			drawExtension(canvas, artwork.extension, leftExtensionSource, mirrored, visibleBottom)
 			edge -= tileWidth
 			mirrored = !mirrored
 		}
@@ -105,12 +106,12 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		mirrored = false
 		while (edge < width) {
 			extensionDestination.set(edge, meadowDestination.top, edge + tileWidth, height)
-			drawExtension(canvas, artwork.extension, rightExtensionSource, mirrored)
+			drawExtension(canvas, artwork.extension, rightExtensionSource, mirrored, visibleBottom)
 			edge += tileWidth
 			mirrored = !mirrored
 		}
 
-		canvas.drawBitmap(artwork.meadow, null, meadowDestination, paint)
+		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, visibleBottom)
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
 		drawShadow(canvas, tree.shadow)
@@ -157,14 +158,14 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean) {
+	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean, visibleBottom: Float) {
 		if (mirrored) {
 			val saveCount = canvas.save()
 			canvas.scale(-1f, 1f, extensionDestination.centerX(), 0f)
-			canvas.drawBitmap(extension, source, extensionDestination, paint)
+			canvas.drawGround(extension, source, extensionDestination, paint, visibleBottom)
 			canvas.restoreToCount(saveCount)
 		} else {
-			canvas.drawBitmap(extension, source, extensionDestination, paint)
+			canvas.drawGround(extension, source, extensionDestination, paint, visibleBottom)
 		}
 	}
 

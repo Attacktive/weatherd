@@ -40,7 +40,7 @@ internal class LakeSkyReflection {
 		val signature = resolvedBackdropSignature(params)
 		val backdropChanged = needsBackdropRedraw(width, height, signature)
 		if (backdropChanged) {
-			renderReflectionSlice(backdropCanvas, width, height, drawBackdrop)
+			renderReflectionSlice(backdropCanvas, width, height, params.sceneryVerticalOffset, drawBackdrop)
 			recordBackdrop(width, height, params, signature)
 		}
 
@@ -50,7 +50,7 @@ internal class LakeSkyReflection {
 
 		if (backdropChanged || needsCloudRedraw(width, height, params, timeSeconds, cloudReadiness)) {
 			canvas.drawBitmap(backdropPixels, 0f, 0f, copyPaint)
-			renderReflectionSlice(canvas, width, height, drawClouds)
+			renderReflectionSlice(canvas, width, height, params.sceneryVerticalOffset, drawClouds)
 			recordClouds(width, height, params, timeSeconds, cloudReadiness)
 		}
 
@@ -64,7 +64,7 @@ internal class LakeSkyReflection {
 			return cached
 		}
 
-		val signature = backdropSignature(params)
+		val signature = backdropSignature(params).copy(sceneryVerticalOffset = params.sceneryVerticalOffset)
 		if (cached == signature) {
 			lastBackdropInput = params
 		}
@@ -99,12 +99,12 @@ internal class LakeSkyReflection {
 	}
 
 	@PublishedApi
-	internal inline fun renderReflectionSlice(target: Canvas, width: Int, height: Int, draw: (Canvas) -> Unit) {
+	internal inline fun renderReflectionSlice(target: Canvas, width: Int, height: Int, offset: Float, draw: (Canvas) -> Unit) {
 		val x = target.width.toFloat() / width
 		val y = target.height.toFloat() / (height * LAKE_REFLECTION_SKY_SPAN)
 
 		target.withScale(x, y) {
-			target.translate(0f, -height * LAKE_REFLECTION_SKY_TOP)
+			target.translate(0f, -height * (LAKE_REFLECTION_SKY_TOP - offset))
 			draw(target)
 		}
 	}

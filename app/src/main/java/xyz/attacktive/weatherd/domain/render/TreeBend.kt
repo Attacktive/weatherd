@@ -16,7 +16,7 @@ internal class TreeBend {
 	private var pressure = 0f
 	private var flutter = 0f
 
-	fun draw(canvas: Canvas, bitmap: Bitmap, paint: Paint, bounds: RectF, ground: Float, wind: Float, time: Float, placement: TreePlacement) {
+	fun draw(canvas: Canvas, bitmap: Bitmap, paint: Paint, bounds: RectF, ground: Float, wind: Float, time: Float, placement: TreePlacement, visibleBottom: Float) {
 		val visible = ground - bounds.top
 		val sustained = smooth((wind - 0.3f) / 0.55f)
 		val t = time - placement.center * (0.98f - 0.38f * sustained) - placement.height * 0.3f
@@ -40,7 +40,12 @@ internal class TreeBend {
 		left = bounds.left
 		width = bounds.width()
 		for (row in 0..ROWS) {
-			val y = bounds.top + bounds.height() * row / ROWS
+			val y = if (row == ROWS && visibleBottom > bounds.bottom) {
+				visibleBottom
+			} else {
+				bounds.top + bounds.height() * row / ROWS
+			}
+
 			// Pin an entire mesh interval above the viewport edge, not the cropped sprite bottom.
 			val h = ((ground - y - pinned) * inverseHeight).coerceIn(0f, 1f)
 			val trunk = amplitude * h * h * (gust + follow * h)
@@ -114,7 +119,9 @@ internal class TreeBend {
 
 	private companion object {
 		const val GUST_INTERVAL = 5.8f
-		const val ROWS = 16
+		const val ROWS = TREE_MESH_ROWS
 		const val STRIDE = 6
 	}
 }
+
+internal const val TREE_MESH_ROWS = 16

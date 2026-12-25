@@ -48,6 +48,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeSceneryVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
@@ -334,6 +335,7 @@ class WeatherSceneProvider @Inject constructor(
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 			groundHazeEnabled = groundHazeEnabled,
+			sceneryVerticalOffset = normalizeSceneryVerticalOffset(sceneryVerticalOffset),
 			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 			treeStyle = treeStyle,
 			treeSeason = effectiveTreeSeason,
@@ -751,6 +753,7 @@ class WeatherSceneProvider @Inject constructor(
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 			groundHazeEnabled = groundHazeEnabled,
+			sceneryVerticalOffset = normalizeSceneryVerticalOffset(sceneryVerticalOffset),
 			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 			treeStyle = treeStyle,
 			treeSeason = season,
@@ -1074,6 +1077,7 @@ class WeatherSceneProvider @Inject constructor(
 			grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(grassMovementScale),
 			groundHazeEnabled = groundHazeEnabled,
+			sceneryVerticalOffset = normalizeSceneryVerticalOffset(sceneryVerticalOffset),
 			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(groundHazeIntensityScale),
 			treeStyle = treeStyle,
 			treeSeason = season,

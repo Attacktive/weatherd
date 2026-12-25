@@ -72,6 +72,8 @@
 	<string name="grass_denser">密に</string>
 	<string name="subtitle_grass">どの背景でも、手前で背の高い草が風に揺れます。</string>
 	<string name="label_ground_haze">地霧</string>
+	<string name="label_scenery_vertical_position">上下の位置 · %1$d%%</string>
+	<string name="subtitle_scenery_vertical_position">ホーム画面のアイコンに隠れないように景色を移動します。写真の一部が切り取られる場合があります。</string>
 	<string name="label_ground_haze_intensity">地霧の濃さ · %1$d%%</string>
 	<string name="subtitle_ground_haze">夜明けや夜に、画面の下部へ柔らかな霧が漂います。</string>
 	<string name="label_trees">樹木</string>

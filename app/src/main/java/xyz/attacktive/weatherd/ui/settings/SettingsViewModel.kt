@@ -118,6 +118,10 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GrassMovement(scale))) }
 	}
 
+	fun setSceneryVerticalOffset(offset: Float) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.SceneryVerticalOffset(offset))) }
+	}
+
 	fun setGroundHazeIntensityScale(scale: Float) {
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GroundHazeIntensityScale(scale))) }
 	}

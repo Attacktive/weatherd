@@ -50,7 +50,7 @@ internal class RollingHillsLayer(private val resources: Resources, private val s
 		}
 
 		lighting.applyTo(paint, params)
-		canvas.drawBitmap(artwork, null, destination, paint)
+		canvas.drawGround(artwork, null, destination, paint, height + height * params.sceneryVerticalOffset)
 		lights.draw(canvas, destination, params)
 
 		if (smokeAge != null) {

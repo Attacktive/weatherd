@@ -60,6 +60,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
+import xyz.attacktive.weatherd.domain.model.normalizeSceneryVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
@@ -99,6 +100,7 @@ sealed interface SettingsMutation {
 	data class GrassDensity(val value: Float) : SettingsMutation
 	data class GrassMovement(val value: Float) : SettingsMutation
 	data class GroundHazeEnabled(val enabled: Boolean) : SettingsMutation
+	data class SceneryVerticalOffset(val value: Float) : SettingsMutation
 	data class GroundHazeIntensityScale(val value: Float) : SettingsMutation
 	data class TreeStyle(val value: xyz.attacktive.weatherd.domain.model.TreeStyle) : SettingsMutation
 	data class TreeSeason(val value: xyz.attacktive.weatherd.domain.model.TreeSeason) : SettingsMutation
@@ -216,6 +218,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.butterfliesEnabled, updated.butterfliesEnabled, SettingsMutation::ButterfliesEnabled)
 		addIfChanged(previous.firefliesEnabled, updated.firefliesEnabled, SettingsMutation::FirefliesEnabled)
 		addIfChanged(previous.groundHazeEnabled, updated.groundHazeEnabled, SettingsMutation::GroundHazeEnabled)
+		addIfChanged(previous.sceneryVerticalOffset, normalizeSceneryVerticalOffset(updated.sceneryVerticalOffset), SettingsMutation::SceneryVerticalOffset)
 		addIfChanged(previous.groundHazeIntensityScale, normalizeGroundHazeIntensityScale(updated.groundHazeIntensityScale), SettingsMutation::GroundHazeIntensityScale)
 		addIfChanged(previous.countrysideSmokeEnabled, updated.countrysideSmokeEnabled, SettingsMutation::CountrysideSmokeEnabled)
 		addIfChanged(previous.woodenSwingEnabled, updated.woodenSwingEnabled, SettingsMutation::WoodenSwingEnabled)
@@ -247,6 +250,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		grassHeightScale = normalizeGrassHeightScale(updated.grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(updated.grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(updated.grassMovementScale),
+		sceneryVerticalOffset = normalizeSceneryVerticalOffset(updated.sceneryVerticalOffset),
 		groundHazeIntensityScale = normalizeGroundHazeIntensityScale(updated.groundHazeIntensityScale),
 		sunVerticalOffset = sunVerticalOffset,
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunriseOffsetMinutes),
@@ -310,6 +314,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.GrassDensity -> settings.copy(grassDensityScale = normalizeGrassDensityScale(value))
 	is SettingsMutation.GrassMovement -> settings.copy(grassMovementScale = normalizeGrassMovementScale(value))
 	is SettingsMutation.GroundHazeEnabled -> settings.copy(groundHazeEnabled = enabled)
+	is SettingsMutation.SceneryVerticalOffset -> settings.copy(sceneryVerticalOffset = normalizeSceneryVerticalOffset(value))
 	is SettingsMutation.GroundHazeIntensityScale -> settings.copy(groundHazeIntensityScale = normalizeGroundHazeIntensityScale(value))
 	is SettingsMutation.TreeStyle -> settings.copy(treeStyle = value)
 	is SettingsMutation.TreeSeason -> settings.copy(treeSeason = value)
@@ -456,6 +461,7 @@ class SettingsRepository internal constructor(
 		val BUTTERFLIES_ENABLED = booleanPreferencesKey("butterflies_enabled")
 		val FIREFLIES_ENABLED = booleanPreferencesKey("fireflies_enabled")
 		val GROUND_HAZE_ENABLED = booleanPreferencesKey("ground_haze_enabled")
+		val SCENERY_VERTICAL_OFFSET = floatPreferencesKey("scenery_vertical_offset")
 		val GROUND_HAZE_INTENSITY_SCALE = floatPreferencesKey("ground_haze_intensity_scale")
 		val COUNTRYSIDE_SMOKE_ENABLED = booleanPreferencesKey("countryside_smoke_enabled")
 		val WOODEN_SWING_ENABLED = booleanPreferencesKey("wooden_swing_enabled")
@@ -557,6 +563,7 @@ class SettingsRepository internal constructor(
 			butterfliesEnabled = preferences[Keys.BUTTERFLIES_ENABLED] ?: defaults.butterfliesEnabled,
 			firefliesEnabled = preferences[Keys.FIREFLIES_ENABLED] ?: defaults.firefliesEnabled,
 			groundHazeEnabled = preferences[Keys.GROUND_HAZE_ENABLED] ?: defaults.groundHazeEnabled,
+			sceneryVerticalOffset = normalizeSceneryVerticalOffset(preferences[Keys.SCENERY_VERTICAL_OFFSET] ?: defaults.sceneryVerticalOffset),
 			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(preferences[Keys.GROUND_HAZE_INTENSITY_SCALE] ?: defaults.groundHazeIntensityScale),
 			countrysideSmokeEnabled = preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] ?: defaults.countrysideSmokeEnabled,
 			woodenSwingEnabled = preferences[Keys.WOODEN_SWING_ENABLED] ?: defaults.woodenSwingEnabled,
@@ -684,6 +691,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.BUTTERFLIES_ENABLED] = settings.butterfliesEnabled
 			preferences[Keys.FIREFLIES_ENABLED] = settings.firefliesEnabled
 			preferences[Keys.GROUND_HAZE_ENABLED] = settings.groundHazeEnabled
+			preferences[Keys.SCENERY_VERTICAL_OFFSET] = normalizeSceneryVerticalOffset(settings.sceneryVerticalOffset)
 			preferences[Keys.GROUND_HAZE_INTENSITY_SCALE] = normalizeGroundHazeIntensityScale(settings.groundHazeIntensityScale)
 			preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] = settings.countrysideSmokeEnabled
 			preferences[Keys.WOODEN_SWING_ENABLED] = settings.woodenSwingEnabled
@@ -776,6 +784,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.ButterfliesEnabled -> this[Keys.BUTTERFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.FirefliesEnabled -> this[Keys.FIREFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.GroundHazeEnabled -> this[Keys.GROUND_HAZE_ENABLED] = mutation.enabled
+			is SettingsMutation.SceneryVerticalOffset -> this[Keys.SCENERY_VERTICAL_OFFSET] = normalizeSceneryVerticalOffset(mutation.value)
 			is SettingsMutation.GroundHazeIntensityScale -> this[Keys.GROUND_HAZE_INTENSITY_SCALE] = normalizeGroundHazeIntensityScale(mutation.value)
 			is SettingsMutation.CountrysideSmokeEnabled -> this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = mutation.enabled
 			is SettingsMutation.WoodenSwingEnabled -> this[Keys.WOODEN_SWING_ENABLED] = mutation.enabled
@@ -950,6 +959,7 @@ class SettingsRepository internal constructor(
 		this[Keys.BUTTERFLIES_ENABLED] = snapshot.butterfliesEnabled
 		this[Keys.FIREFLIES_ENABLED] = snapshot.firefliesEnabled
 		this[Keys.GROUND_HAZE_ENABLED] = snapshot.groundHazeEnabled
+		this[Keys.SCENERY_VERTICAL_OFFSET] = normalizeSceneryVerticalOffset(snapshot.sceneryVerticalOffset)
 		this[Keys.GROUND_HAZE_INTENSITY_SCALE] = normalizeGroundHazeIntensityScale(snapshot.groundHazeIntensityScale)
 		this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = snapshot.countrysideSmokeEnabled
 		this[Keys.WOODEN_SWING_ENABLED] = snapshot.woodenSwingEnabled

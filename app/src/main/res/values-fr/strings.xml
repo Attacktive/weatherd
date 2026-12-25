@@ -72,6 +72,8 @@
 	<string name="grass_denser">Plus dense</string>
 	<string name="subtitle_grass">Les hautes herbes ondulent au vent devant le décor de votre choix.</string>
 	<string name="label_ground_haze">Brume au sol</string>
+	<string name="label_scenery_vertical_position">Position verticale · %1$d%%</string>
+	<string name="subtitle_scenery_vertical_position">Déplacez le paysage pour éviter que les icônes de l’écran d’accueil ne le masquent. Les photos peuvent être recadrées.</string>
 	<string name="label_ground_haze_intensity">Intensité de la brume au sol · %1$d%%</string>
 	<string name="subtitle_ground_haze">Une douce brume enveloppe le bas de la scène à l’aube et la nuit.</string>
 	<string name="label_trees">Arbres</string>

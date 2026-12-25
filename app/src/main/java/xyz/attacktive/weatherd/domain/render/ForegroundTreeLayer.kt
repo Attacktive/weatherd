@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import androidx.core.graphics.withSave
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
@@ -94,10 +95,14 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 
 		updateDestinations(width, height, style, sources)
 		lighting.applyTo(paint, params)
-		drawTrees(canvas, sources, params, timeSeconds)
+		val lift = height * params.sceneryVerticalOffset
+		canvas.withSave {
+			translate(0f, -lift)
+			drawTrees(this, sources, params, timeSeconds, height + lift)
+		}
 	}
 
-	private fun drawTrees(canvas: Canvas, sources: Array<Bitmap>, params: SceneParams, timeSeconds: Float) {
+	private fun drawTrees(canvas: Canvas, sources: Array<Bitmap>, params: SceneParams, timeSeconds: Float, visibleBottom: Float) {
 		val placements = placementsFor(params.treeStyle)
 		val decorate = params.christmasTreeEnabled && params.treeStyle == TreeStyle.EVERGREEN
 		val wind = (params.windFactor * params.windScale).coerceIn(0f, 2f)
@@ -111,9 +116,9 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 
 			val source = sources[placement.sprite]
 			if (wind > 0f) {
-				bend.draw(canvas, source, paint, destination, cachedHeight, wind, timeSeconds, placement)
+				bend.draw(canvas, source, paint, destination, cachedHeight, wind, timeSeconds, placement, visibleBottom)
 			} else {
-				canvas.drawBitmap(source, null, destination, paint)
+				canvas.drawGround(source, null, destination, paint, visibleBottom, destination.bottom - destination.height() / TREE_MESH_ROWS)
 			}
 
 			if (decorate && index == HERO_EVERGREEN_INDEX) {

@@ -715,10 +715,11 @@ class WeatherSceneProviderTest {
 
 	@Test
 	fun `ground haze opt-in follows scene state across modes without invalidating the backdrop`() = runTest {
-		persistedSettings.value = AppSettings(useDeviceLocation = true, groundHazeEnabled = true, groundHazeIntensityScale = 1.7f)
+		persistedSettings.value = AppSettings(useDeviceLocation = true, groundHazeEnabled = true, groundHazeIntensityScale = 1.7f, sceneryVerticalOffset = 0.08f)
 		val fallback = provider.paramsFor(1_000_000L)
 		assertTrue(fallback.groundHazeEnabled)
 		assertEquals(1.7f, fallback.groundHazeIntensityScale, 0f)
+		assertEquals(0.08f, fallback.sceneryVerticalOffset, 0f)
 
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
@@ -733,6 +734,7 @@ class WeatherSceneProviderTest {
 			assertTrue(mode.name, enabled.groundHazeEnabled)
 			assertFalse(mode.name, disabled.groundHazeEnabled)
 			assertEquals(1.7f, enabled.groundHazeIntensityScale, 0f)
+			assertEquals(0.08f, enabled.sceneryVerticalOffset, 0f)
 			assertEquals(1.7f, disabled.groundHazeIntensityScale, 0f)
 			assertEquals(backdropSignature(enabled), backdropSignature(enabled.copy(groundHazeIntensityScale = 0f)))
 			assertEquals(backdropSignature(enabled), backdropSignature(disabled))

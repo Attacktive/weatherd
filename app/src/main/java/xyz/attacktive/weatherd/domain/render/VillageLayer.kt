@@ -134,12 +134,13 @@ internal class VillageLayer(private val resources: Resources) {
 		updateDestinations(width, height)
 
 		lighting.applyTo(paint, params)
+		val visibleBottom = height + height * params.sceneryVerticalOffset
 		val tileWidth = sceneDestination.width() * 0.5f
 		var edge = sceneDestination.left
 		var mirrored = false
 		while (edge > 0f) {
 			extensionDestination.set(edge - tileWidth, sceneDestination.top, edge, height)
-			drawExtension(canvas, artwork.extension, leftExtensionSource, mirrored)
+			drawExtension(canvas, artwork.extension, leftExtensionSource, mirrored, visibleBottom)
 			edge -= tileWidth
 			mirrored = !mirrored
 		}
@@ -148,12 +149,12 @@ internal class VillageLayer(private val resources: Resources) {
 		mirrored = false
 		while (edge < width) {
 			extensionDestination.set(edge, sceneDestination.top, edge + tileWidth, height)
-			drawExtension(canvas, artwork.extension, rightExtensionSource, mirrored)
+			drawExtension(canvas, artwork.extension, rightExtensionSource, mirrored, visibleBottom)
 			edge += tileWidth
 			mirrored = !mirrored
 		}
 
-		canvas.drawBitmap(artwork.scene, null, sceneDestination, paint)
+		canvas.drawGround(artwork.scene, null, sceneDestination, paint, visibleBottom)
 		drawChimneySmoke(canvas, params, timeSeconds)
 		drawWindowLights(canvas, params)
 		animals.draw(canvas, sceneDestination, params, timeSeconds, paint.colorFilter)
@@ -341,14 +342,14 @@ internal class VillageLayer(private val resources: Resources) {
 		}
 	}
 
-	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean) {
+	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean, visibleBottom: Float) {
 		if (mirrored) {
 			val saveCount = canvas.save()
 			canvas.scale(-1f, 1f, extensionDestination.centerX(), 0f)
-			canvas.drawBitmap(extension, source, extensionDestination, paint)
+			canvas.drawGround(extension, source, extensionDestination, paint, visibleBottom)
 			canvas.restoreToCount(saveCount)
 		} else {
-			canvas.drawBitmap(extension, source, extensionDestination, paint)
+			canvas.drawGround(extension, source, extensionDestination, paint, visibleBottom)
 		}
 	}
 

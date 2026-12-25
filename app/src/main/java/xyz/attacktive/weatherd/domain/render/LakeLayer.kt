@@ -91,7 +91,8 @@ internal class LakeLayer(private val resources: Resources) {
 			paletteParams = params
 		}
 
-		val waterTop = height * LAKE_WATER_START
+		val lift = height * params.sceneryVerticalOffset
+		val waterTop = height * LAKE_WATER_START - lift
 		val waterHeight = height - waterTop
 		val wind = (params.windFactor * params.windScale).coerceIn(0f, 1f)
 		val overscan = width * .025f * wind
@@ -136,7 +137,7 @@ internal class LakeLayer(private val resources: Resources) {
 			drawGlints(this, width, waterTop, waterHeight, params, timeSeconds, wind)
 		}
 
-		destination.set(0f, 0f, width, height)
+		destination.set(0f, -lift, width, height - lift)
 		canvas.drawBitmap(land, null, destination, bankPaint)
 	}
 
@@ -209,7 +210,8 @@ internal class LakeLayer(private val resources: Resources) {
 		}
 
 		val sunY = celestialYFraction(params, width, height)
-		if (celestialXFraction(params) !in 0f..1f || sunY !in 0f..LAKE_WATER_START) {
+		val shoreline = LAKE_WATER_START - params.sceneryVerticalOffset
+		if (celestialXFraction(params) !in 0f..1f || sunY !in 0f..shoreline) {
 			return 0f
 		}
 
