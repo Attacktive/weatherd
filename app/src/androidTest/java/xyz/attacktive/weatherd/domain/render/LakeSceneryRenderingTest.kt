@@ -18,6 +18,40 @@ import xyz.attacktive.weatherd.domain.model.DayPhase
 
 class LakeSceneryRenderingTest {
 	@Test
+	fun calmLeftBankAndItsReflectionMoveTogetherAtBothPositionLimits() {
+		val lake = LakeLayer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+		lake.prewarm()
+
+		val sky = createBitmap(64, 64).apply { eraseColor(Color.WHITE) }
+		val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY).copy(backdropScene = BackdropScene.LAKE, windFactor = 0f, sunVisible = false)
+		val original = createBitmap(500, 900)
+		val shifted = createBitmap(500, 900)
+		lake.draw(Canvas(original), 500f, 900f, params, 0f, sky)
+
+		// Sample the reflection just below the left bank, which ends at row 633 in these columns.
+		for (lift in listOf(-135, 135)) {
+			lake.draw(Canvas(shifted), 500f, 900f, params.copy(sceneryVerticalOffset = lift / 900f), 0f, sky)
+			for (x in 5..20) {
+				for (y in 634..644) {
+					val expected = original.getPixel(x, y)
+					val actual = shifted.getPixel(x, y - lift)
+					val position = "Lift $lift at ($x, $y)"
+					// The dithered bank can round adjacent screen rows to slightly different channel values.
+					assertEquals(position, Color.red(expected).toFloat(), Color.red(actual).toFloat(), 2f)
+					assertEquals(position, Color.green(expected).toFloat(), Color.green(actual).toFloat(), 2f)
+					assertEquals(position, Color.blue(expected).toFloat(), Color.blue(actual).toFloat(), 2f)
+				}
+			}
+
+			assertEquals(original.getPixel(10, 899), shifted.getPixel(10, 899))
+		}
+
+		original.recycle()
+		shifted.recycle()
+		sky.recycle()
+	}
+
+	@Test
 	fun shimmerDisappearsWhenTheRaisedShoreHidesTheSun() {
 		val lake = LakeLayer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
 		lake.prewarm()

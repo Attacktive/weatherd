@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.domain.render
 
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 import android.content.res.Resources
@@ -94,6 +95,10 @@ internal class LakeLayer(private val resources: Resources) {
 		val lift = height * params.sceneryVerticalOffset
 		val waterTop = height * LAKE_WATER_START - lift
 		val waterHeight = height - waterTop
+		// Keep the reflected shoreline at the land's scale and fill any extra bands with sky alone.
+		val bankHeight = height - height * LAKE_WATER_START
+		val visibleBands = ceil(BAND_COUNT * waterHeight / bankHeight).toInt()
+		val depthScale = bankHeight / waterHeight
 		val wind = (params.windFactor * params.windScale).coerceIn(0f, 1f)
 		val overscan = width * .025f * wind
 		val skyScaleX = (width + overscan * 2f) / reflectedSky.width
@@ -106,16 +111,20 @@ internal class LakeLayer(private val resources: Resources) {
 			withSave {
 				var appliedShift = 0f
 
-				for (band in 0 until BAND_COUNT) {
+				for (band in 0 until visibleBands) {
 					val start = band.toFloat() / BAND_COUNT
 					val end = (band + 1f) / BAND_COUNT
-					val top = waterTop + waterHeight * start
-					val bottom = waterTop + waterHeight * end + 1f
-					val movement = sin(start * 67f - timeSeconds * (.35f + wind * .7f)) + .45f * cos(start * 111f - timeSeconds * .5f)
-					val shift = width * .012f * wind * movement * (.35f + .65f * start)
+					val top = waterTop + bankHeight * start
+					val bottom = waterTop + bankHeight * end + 1f
+					val depth = start * depthScale
+					val movement = sin(depth * 67f - timeSeconds * (.35f + wind * .7f)) + .45f * cos(depth * 111f - timeSeconds * .5f)
+					val shift = width * .012f * wind * movement * (.35f + .65f * depth)
 					translate(shift - appliedShift, 0f)
 					appliedShift = shift
 					drawRect(-shift, top, width - shift, bottom, skyReflectionPaint)
+					if (band >= BAND_COUNT) {
+						continue
+					}
 
 					destination.set(-overscan, top, width + overscan, bottom)
 					val bankTop = ((LAKE_WATER_START + (1f - LAKE_WATER_START) * start) * reflection.height)
