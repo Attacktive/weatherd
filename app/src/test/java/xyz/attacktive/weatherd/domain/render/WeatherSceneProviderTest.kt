@@ -567,6 +567,18 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `unlock effect reaches fallback and every scene mode`() {
+		val settings = AppSettings(unlockEffectEnabled = true, sceneSimulatorEnabled = true)
+		val fallback = WeatherSceneState(settings)
+		assertTrue(provider.paramsFor(100L, fallback).unlockEffectEnabled)
+
+		for (mode in SceneMode.entries) {
+			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
+			assertTrue(mode.name, provider.paramsFor(100L, state, debugToolsAvailable = true).unlockEffectEnabled)
+		}
+	}
+
+	@Test
 	fun `Village keeps its animals through missing weather and every scene mode`() {
 		val settings = AppSettings(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true, sceneSimulatorEnabled = true)
 		val fallback = WeatherSceneState(settings)
