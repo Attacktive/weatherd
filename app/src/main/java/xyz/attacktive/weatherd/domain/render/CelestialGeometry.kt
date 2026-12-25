@@ -75,6 +75,8 @@ internal fun edgeRaySourceX(progress: Float) = -0.14f + 1.28f * progress
 
 internal fun edgeRayElevation(progress: Float) = 4f * progress * (1f - progress)
 
+internal fun edgeRaySourceY(progress: Float) = -0.053f - 0.165f * edgeRayElevation(progress)
+
 internal fun nightArcProgressAtX(x: Float) = ((x - NIGHT_ARC_START_X) / NIGHT_ARC_WIDTH).coerceIn(0f, 1f)
 
 internal fun nightArcYFraction(progress: Float) = 0.58f - 0.34f * (4f * progress * (1f - progress))
