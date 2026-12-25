@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="label_unlock_effect">Эффект при разблокировке</string>
+	<string name="subtitle_unlock_effect">Проигрывает короткую погодную анимацию позади значков при разблокировке устройства. Требуется экран блокировки.</string>
+	<string name="content_description_preview_unlock_effect">Предпросмотр эффекта при разблокировке</string>
+</resources>

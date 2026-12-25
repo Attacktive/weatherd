@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -77,6 +78,8 @@ import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
 import xyz.attacktive.weatherd.domain.render.SceneRenderer
 import xyz.attacktive.weatherd.domain.render.SceneScreenEffects
+import xyz.attacktive.weatherd.domain.render.UnlockEffectFrame
+import xyz.attacktive.weatherd.domain.render.UnlockEffectTracker
 import xyz.attacktive.weatherd.domain.render.backdropSignature
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
@@ -112,6 +115,7 @@ internal fun HomeScreen(
 
 	val sceneState by viewModel.sceneState.collectAsStateWithLifecycle()
 	val settings = sceneState.settings
+	val unlockEffect = rememberUnlockEffectState(settings.unlockEffectEnabled)
 	var sunTextureReady by remember(renderer, settings.sunStyle, settings.sunColorPreset) { mutableStateOf(renderer.isSunTextureReady(settings.sunStyle, settings.sunColorPreset)) }
 
 	val sceneSimulatorVisible = debugToolsEnabled || settings.sceneSimulatorEnabled
@@ -136,6 +140,7 @@ internal fun HomeScreen(
 
 	// Read inside the frame loop, which stays alive for the current motion window and has to see a cap the user changes while it runs.
 	val currentCap = rememberUpdatedState(settings.frameRateCap)
+	val currentUnlockEffectEnabled = rememberUpdatedState(settings.unlockEffectEnabled)
 
 	val params = remember(sceneState, clockSeconds, debugCelestialProgress) {
 		val sharedParams = viewModel.currentParams(clockSeconds, sceneState)
@@ -243,7 +248,8 @@ internal fun HomeScreen(
 		while (true) {
 			val continueAnimating = withFrameNanos { frameNanos ->
 				frameTimeNanos = frameNanos
-				val active = wallpaperAnimationActive(settings.animationIdleTimeout, previewMotionStartedAtNanos, frameNanos)
+				val unlockActive = unlockEffect.advance(currentUnlockEffectEnabled.value, frameNanos)
+				val active = wallpaperAnimationActive(settings.animationIdleTimeout, previewMotionStartedAtNanos, frameNanos) || unlockActive
 				previewMotionActive = active
 				if (active) {
 					motionSensor.advance(frameNanos)
@@ -345,13 +351,28 @@ internal fun HomeScreen(
 						allowNewSmokePlumes = previewMotionActive
 					)
 
-					screenEffects.render(canvas.nativeCanvas, widthPx, heightPx, params, timeSeconds, noticeEpochSeconds)
+					screenEffects.render(
+						canvas = canvas.nativeCanvas,
+						width = widthPx,
+						height = heightPx,
+						params = params,
+						timeSeconds = timeSeconds,
+						noticeEpochSeconds = noticeEpochSeconds,
+						unlockEffect = unlockEffect.frameFor(widthPx)
+					)
 				}
 			}
 		}
 
 		PreviewActions(
 			controlsVisible = controlsVisible,
+			showUnlockEffectReplay = settings.unlockEffectEnabled,
+			onReplayUnlockEffect = {
+				val nowNanos = System.nanoTime()
+				unlockEffect.trigger(nowNanos)
+				previewMotionStartedAtNanos = nowNanos
+				previewMotionActive = true
+			},
 			onNavigateToSettings = onNavigateToSettings
 		) {
 			TextButton(onClick = { context.startActivity(Intent(context, WeatherOverrideActivity::class.java)) }) {
@@ -401,6 +422,8 @@ internal fun HomeScreen(
 @Composable
 private fun BoxScope.PreviewActions(
 	controlsVisible: Boolean,
+	showUnlockEffectReplay: Boolean,
+	onReplayUnlockEffect: () -> Unit,
 	onNavigateToSettings: () -> Unit,
 	bottomContent: @Composable ColumnScope.() -> Unit
 ) {
@@ -411,6 +434,12 @@ private fun BoxScope.PreviewActions(
 			.padding(top = 16.dp, end = 4.dp)
 	) {
 		if (controlsVisible) {
+			if (showUnlockEffectReplay) {
+				IconButton(onClick = onReplayUnlockEffect) {
+					Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.content_description_preview_unlock_effect), tint = Color.White)
+				}
+			}
+
 			val context = LocalContext.current
 			IconButton(onClick = { openCoffeeLink(context) }) {
 				Icon(Icons.Filled.LocalCafe, contentDescription = stringResource(R.string.content_description_buy_coffee), tint = Color.White)
@@ -554,4 +583,54 @@ private fun previewViewportSize(constraints: Constraints) = if (constraints.hasB
 	IntSize(constraints.maxWidth, constraints.maxHeight)
 } else {
 	null
+}
+
+private class UnlockEffectPreviewState {
+	private val tracker = UnlockEffectTracker()
+	private val renderFrame = UnlockEffectFrame()
+	var progress by mutableStateOf<Float?>(null)
+		private set
+
+	fun frameFor(sceneWidth: Int): UnlockEffectFrame? {
+		val current = progress ?: return null
+		renderFrame.progress = current
+		renderFrame.sceneWidth = sceneWidth
+		renderFrame.viewportLeft = 0f
+
+		return renderFrame
+	}
+
+	fun trigger(nowNanos: Long) {
+		tracker.triggerImmediate(nowNanos)
+		progress = 0f
+	}
+
+	fun advance(enabled: Boolean, frameNanos: Long): Boolean {
+		val current = if (enabled) {
+			tracker.progress(frameNanos)
+		} else {
+			null
+		}
+
+		progress = current
+
+		return current != null
+	}
+
+	fun reset() {
+		tracker.reset()
+		progress = null
+	}
+}
+
+@Composable
+private fun rememberUnlockEffectState(enabled: Boolean): UnlockEffectPreviewState {
+	val state = remember { UnlockEffectPreviewState() }
+	LaunchedEffect(enabled) {
+		if (!enabled) {
+			state.reset()
+		}
+	}
+
+	return state
 }

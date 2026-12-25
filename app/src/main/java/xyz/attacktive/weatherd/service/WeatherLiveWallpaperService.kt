@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.app.WallpaperColors
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Build
@@ -18,6 +22,7 @@ import android.service.wallpaper.WallpaperService
 import android.view.Choreographer
 import android.view.SurfaceHolder
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import xyz.attacktive.weatherd.diagnostics.Diagnostics
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
@@ -30,6 +35,8 @@ import xyz.attacktive.weatherd.domain.render.SceneAnimationRestartController
 import xyz.attacktive.weatherd.domain.render.SceneParams
 import xyz.attacktive.weatherd.domain.render.SceneRenderer
 import xyz.attacktive.weatherd.domain.render.SceneScreenEffects
+import xyz.attacktive.weatherd.domain.render.UnlockEffectFrame
+import xyz.attacktive.weatherd.domain.render.UnlockEffectTracker
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.render.WeatherSceneState
 import xyz.attacktive.weatherd.domain.render.backdropSignature
@@ -100,8 +107,24 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		@Volatile private var frameRateCap = FrameRateCap.UNCAPPED
 		@Volatile private var animationIdleTimeout = AnimationIdleTimeout.NEVER
 		@Volatile private var wallpaperScrollingPreferenceEnabled = false
+		@Volatile private var unlockEffectEnabled = false
 		@Volatile private var wallpaperScrollingSupported = wallpaperScrollingSupportedBy(currentHomeLauncher(this@WeatherLiveWallpaperService)?.packageName)
 		@Volatile private var wallpaperOffsetX = 0.5f
+		private val unlockEffectTracker = UnlockEffectTracker()
+		private val unlockEffectFrame = UnlockEffectFrame()
+		private var unlockReceiverRegistered = false
+		private val unlockReceiver = object : BroadcastReceiver() {
+			override fun onReceive(context: Context?, intent: Intent?) {
+				if (intent?.action != Intent.ACTION_USER_PRESENT || !unlockEffectEnabled || isPreview) {
+					return
+				}
+
+				unlockEffectTracker.onDeviceUnlock(System.nanoTime(), visible)
+				if (visible) {
+					restartAnimationWindow()
+				}
+			}
+		}
 
 		init {
 			scope.launch(Dispatchers.Default) {
@@ -117,6 +140,13 @@ class WeatherLiveWallpaperService : WallpaperService() {
 					frameRateCap = it.frameRateCap
 					animationIdleTimeout = it.animationIdleTimeout
 					wallpaperScrollingPreferenceEnabled = it.wallpaperScrollingEnabled
+					val previousUnlockEffect = unlockEffectEnabled
+					unlockEffectEnabled = it.unlockEffectEnabled
+					updateUnlockReceiverRegistration()
+					if (previousUnlockEffect && !unlockEffectEnabled) {
+						unlockEffectTracker.reset()
+					}
+
 					if (!renderer.isSunTextureReady(it.sunStyle, it.sunColorPreset)) {
 						withContext(Dispatchers.Default) {
 							renderer.prewarmSunTexture(it.sunStyle, it.sunColorPreset)
@@ -157,11 +187,18 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			weatherRefreshJob?.cancel()
 			choreographer.removeFrameCallback(this)
 			if (!visible) {
+				unlockEffectTracker.onVisibilityChanged(false, System.nanoTime())
 				frozenAnimationTimeSeconds = null
 				frozenCelebrationEpochMillis = null
 				updateReflectionMotion(false)
 
 				return
+			}
+
+			if (unlockEffectEnabled && !isPreview) {
+				unlockEffectTracker.onVisibilityChanged(true, System.nanoTime())
+			} else {
+				unlockEffectTracker.reset()
 			}
 
 			wallpaperScrollingSupported = wallpaperScrollingSupportedBy(currentHomeLauncher(this@WeatherLiveWallpaperService)?.packageName)
@@ -206,6 +243,8 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		override fun onComputeColors() = reportedColors
 
 		override fun onDestroy() {
+			unregisterUnlockReceiver()
+			unlockEffectTracker.reset()
 			choreographer.removeFrameCallback(this)
 			surfaceCanvasSession.onSurfaceDestroyed()
 			updateReflectionMotion(false)
@@ -227,7 +266,13 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			val calendarEpochMillis = System.currentTimeMillis()
-			val motionActive = wallpaperAnimationActive(animationIdleTimeout, motionStartedAtNanos, frameTimeNanos)
+			val unlockEffectProgress = if (unlockEffectEnabled) {
+				unlockEffectTracker.progress(frameTimeNanos)
+			} else {
+				null
+			}
+
+			val motionActive = wallpaperAnimationActive(animationIdleTimeout, motionStartedAtNanos, frameTimeNanos) || unlockEffectProgress != null
 			val timeSeconds = if (motionActive) {
 				frozenAnimationTimeSeconds = null
 				sceneAnimationTimeSeconds(frameTimeNanos)
@@ -243,7 +288,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			// Use the shared monotonic frame clock while motion is active, then hold its final phase while the wallpaper is settled.
-			when (drawFrame(frameTimeNanos, timeSeconds, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
+			when (drawFrame(frameTimeNanos, timeSeconds, calendarEpochMillis, celebrationEpochMillis, motionActive, unlockEffectProgress)) {
 				WallpaperSurfaceDrawResult.POSTED -> scheduleNextFrame(motionActive, frameTimeNanos, calendarEpochMillis)
 				WallpaperSurfaceDrawResult.LOCK_FAILED -> {
 					updateReflectionMotion(false)
@@ -368,7 +413,40 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
-		private fun drawFrame(frameTimeNanos: Long, timeSeconds: Float, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean): WallpaperSurfaceDrawResult {
+		private fun updateUnlockReceiverRegistration() {
+			if (unlockEffectEnabled && !isPreview) {
+				if (!unlockReceiverRegistered) {
+					ContextCompat.registerReceiver(
+						this@WeatherLiveWallpaperService,
+						unlockReceiver,
+						IntentFilter(Intent.ACTION_USER_PRESENT),
+						ContextCompat.RECEIVER_NOT_EXPORTED
+					)
+
+					unlockReceiverRegistered = true
+				}
+			} else {
+				unregisterUnlockReceiver()
+			}
+		}
+
+		private fun unregisterUnlockReceiver() {
+			if (!unlockReceiverRegistered) {
+				return
+			}
+
+			this@WeatherLiveWallpaperService.unregisterReceiver(unlockReceiver)
+			unlockReceiverRegistered = false
+		}
+
+		private fun drawFrame(
+			frameTimeNanos: Long,
+			timeSeconds: Float,
+			calendarEpochMillis: Long,
+			celebrationEpochMillis: Long,
+			motionActive: Boolean,
+			unlockEffectProgress: Float?
+		): WallpaperSurfaceDrawResult {
 			val holder = surfaceHolder
 			if (width <= 0 || height <= 0 || !surfaceCanvasSession.surfaceAvailable || holder.surface?.isValid != true) {
 				return WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE
@@ -407,7 +485,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				render = { canvas ->
 					updateAnimatedMotion(params, frameTimeNanos, motionActive)
 					val viewportLeft = wallpaperViewportLeft(width, current.width, wallpaperOffsetX, wallpaperScrollingEnabled)
-					drawScene(canvas, current.value, params, timeSeconds, celebrationEpochMillis, viewportLeft, motionActive)
+					drawScene(canvas, current.value, params, timeSeconds, celebrationEpochMillis, viewportLeft, motionActive, unlockEffectProgress)
 				}
 			)
 		}
@@ -422,7 +500,16 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		/** Draws the scene, crossfading only world-space content before the screen-anchored effects are composited once at full strength. */
-		private fun drawScene(canvas: Canvas, backdrop: Bitmap, params: SceneParams, timeSeconds: Float, celebrationEpochMillis: Long, viewportLeft: Float, motionActive: Boolean) {
+		private fun drawScene(
+			canvas: Canvas,
+			backdrop: Bitmap,
+			params: SceneParams,
+			timeSeconds: Float,
+			celebrationEpochMillis: Long,
+			viewportLeft: Float,
+			motionActive: Boolean,
+			unlockEffectProgress: Float?
+		) {
 			val outgoing = backdropCache.previous?.value
 			val elapsed = timeSeconds - backdropCache.fadeStartSeconds
 			if (outgoing == null || elapsed < 0f || elapsed >= SCENE_FADE_SECONDS) {
@@ -444,7 +531,23 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				canvas.restoreToCount(saved)
 			}
 
-			screenEffects.render(canvas, width, height, params, timeSeconds)
+			val unlockFrame = if (unlockEffectProgress != null) {
+				unlockEffectFrame.progress = unlockEffectProgress
+				unlockEffectFrame.sceneWidth = backdrop.width
+				unlockEffectFrame.viewportLeft = viewportLeft
+				unlockEffectFrame
+			} else {
+				null
+			}
+
+			screenEffects.render(
+				canvas = canvas,
+				width = width,
+				height = height,
+				params = params,
+				timeSeconds = timeSeconds,
+				unlockEffect = unlockFrame
+			)
 		}
 
 		/** Draws one world-space viewport into the wider virtual wallpaper scene without scaling it, so launcher offsets reveal real off-screen content instead of stretching the current frame. */

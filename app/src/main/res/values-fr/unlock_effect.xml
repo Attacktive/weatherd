@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="label_unlock_effect">Effet au déverrouillage</string>
+	<string name="subtitle_unlock_effect">Joue une brève animation météo derrière vos icônes lorsque vous déverrouillez votre appareil. Nécessite un écran de verrouillage.</string>
+	<string name="content_description_preview_unlock_effect">Aperçu de l’effet au déverrouillage</string>
+</resources>
