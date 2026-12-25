@@ -43,6 +43,16 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `simulated path walker changes only the foreground`() {
+		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
+		val walker = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true)
+
+		assertFalse(original.loneTreeWalkerEnabled)
+		assertTrue(walker.loneTreeWalkerEnabled)
+		assertEquals(backdropSignature(original), backdropSignature(walker))
+	}
+
+	@Test
 	fun `simulated village animals change only the foreground`() {
 		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
 		val pets = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)

@@ -242,6 +242,8 @@
 	<string name="hint_village_season">Die Jahreszeit verändert die Dächer, Bäume und Wiese im Dorf.</string>
 	<string name="label_wooden_swing">Holzschaukel</string>
 	<string name="subtitle_wooden_swing">Eine Holzschaukel hängt an einem Ast und schwingt sanft im Wind.</string>
+	<string name="label_lone_tree_walker">Spaziergänger auf dem Pfad</string>
+	<string name="subtitle_lone_tree_walker">Eine einsame Gestalt geht langsam den Wiesenpfad entlang.</string>
 	<string name="label_village_animals">Katze und Hund</string>
 	<string name="subtitle_village_animals">Bei ruhigem Wetter ruhen und streifen Katze und Hund gemächlich im Dorfhof.</string>
 	<string name="label_countryside_smoke">Rauch vom Feld</string>

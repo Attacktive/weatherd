@@ -265,6 +265,8 @@
 	<string name="hint_village_season">Время года меняет крыши, деревья и луг в сцене «Деревня».</string>
 	<string name="label_wooden_swing">Деревянные качели</string>
 	<string name="subtitle_wooden_swing">Качели на ветке дерева слегка покачиваются на ветру.</string>
+	<string name="label_lone_tree_walker">Путник на тропинке</string>
+	<string name="subtitle_lone_tree_walker">Одинокий путник неспешно идёт по луговой тропинке.</string>
 	<string name="label_village_animals">Кошка и собака</string>
 	<string name="subtitle_village_animals">В спокойную погоду кошка и собака отдыхают и неспешно прогуливаются во дворе деревни.</string>
 	<string name="label_countryside_smoke">Дым за городом</string>

@@ -11,6 +11,8 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +23,8 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.Precipitation
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 @RunWith(AndroidJUnit4::class)
@@ -158,6 +162,157 @@ class LoneTreeRenderingTest {
 		} finally {
 			listOf(before, rest, calm, moving, frozen, returning, after).forEach { it.recycle() }
 		}
+	}
+
+	@Test
+	fun pathWalkerDrawsAlongTrailWithSeasonalOutfitsAndSheltersInBadWeather() {
+		val winterOff = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF)
+		val winterOn = winterOff.copy(loneTreeWalkerEnabled = true, windFactor = 0.45f)
+		val rainyOn = winterOn.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.6f, 0.6f))
+		val rainyOff = rainyOn.copy(loneTreeWalkerEnabled = false)
+		val nightOn = winterOn.copy(dayPhase = DayPhase.NIGHT)
+		val nightOff = nightOn.copy(loneTreeWalkerEnabled = false)
+		layer.prewarm(TreeSeason.WINTER)
+		val off = render(720, 1280, winterOff, 0f)
+		val onStart = render(720, 1280, winterOn, 0f)
+		val onRepeat = render(720, 1280, winterOn, 0f)
+		val onLater = render(720, 1280, winterOn, 12f)
+		val rainEnabled = render(720, 1280, rainyOn, 0f)
+		val rainDisabled = render(720, 1280, rainyOff, 0f)
+		val nightEnabled = render(720, 1280, nightOn, 0f)
+		val nightDisabled = render(720, 1280, nightOff, 0f)
+		try {
+			assertFalse("winter walker must draw over the path", off.sameAs(onStart))
+			assertTrue("fixed frame time must be deterministic", onStart.sameAs(onRepeat))
+			assertFalse("walker must advance along the path over time", onStart.sameAs(onLater))
+			assertTrue("walker must shelter during rain", rainEnabled.sameAs(rainDisabled))
+			assertTrue("walker must stay absent at deep night", nightEnabled.sameAs(nightDisabled))
+			assertTrue("winter walker should include red scarf accents", hasRedScarfPixel(onStart))
+		} finally {
+			listOf(off, onStart, onRepeat, onLater, rainEnabled, rainDisabled, nightEnabled, nightDisabled).forEach { it.recycle() }
+		}
+
+		// Verify all four seasonal outfits render cleanly, remain distinct, and keep torso connected to legs throughout the stride.
+		val walkerLayer = LoneTreeWalkerLayer()
+		val meadow = RectF(0f, 800f, 720f, 1280f)
+		val seasons = listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)
+		val seasonal = seasons.map { season ->
+			createBitmap(720, 1280).also { bitmap ->
+				walkerLayer.prepare(1280f, meadow, winterOn.copy(treeSeason = season), 0f, lighting = null)
+				walkerLayer.drawFigure(Canvas(bitmap), meadow, winterOn.copy(treeSeason = season))
+			}
+		}
+
+		try {
+			for (index in seasonal.indices) {
+				assertContinuousWalkerSilhouette(seasonal[index], seasons[index].name)
+
+				if (index > 0) {
+					assertFalse("seasons must wear distinct outfits", seasonal[0].sameAs(seasonal[index]))
+				}
+			}
+		} finally {
+			seasonal.forEach { it.recycle() }
+		}
+
+		assertBehindTreeOcclusion(winterOn)
+		captureIssue612EvidenceIfRequested()
+	}
+
+	private fun assertBehindTreeOcclusion(winterOn: SceneParams) {
+		val winterOff = winterOn.copy(loneTreeWalkerEnabled = false)
+		val enteringBehindTime = 132f - INITIAL_WALK_PHASE_SECONDS
+		val enteringState = LoneTreeWalker().apply { update(winterOn, enteringBehindTime) }.state
+		assertTrue("entering behind-tree probe must be visible behind the root line", enteringState.visible && enteringState.behindTree)
+
+		// Positive control: right after crossing the root line, the walker is drawn in the behind-tree pass and still visible to the right of the trunk above the footprints.
+		val enteringOn = render(720, 1280, winterOn, enteringBehindTime)
+		val enteringOff = render(720, 1280, winterOff, enteringBehindTime)
+		try {
+			val upperBodyVisible = (888..896).any { y ->
+				(365..375).any { x -> enteringOn.getPixel(x, y) != enteringOff.getPixel(x, y) }
+			}
+
+			assertTrue("behind-tree pass must still draw the walker to the right of the trunk", upperBodyVisible)
+		} finally {
+			enteringOn.recycle()
+			enteringOff.recycle()
+		}
+
+		// Occlusion check: once directly behind the trunk center, the tree occludes the walker.
+		val behindTreeTime = WALK_DURATION_SECONDS - INITIAL_WALK_PHASE_SECONDS - 4f
+		val behindOn = render(720, 1280, winterOn, behindTreeTime)
+		val behindOff = render(720, 1280, winterOff, behindTreeTime)
+		try {
+			for (y in 888..898) {
+				assertEquals("tree trunk must occlude walker behind it at y=$y", behindOff.getPixel(360, y), behindOn.getPixel(360, y))
+			}
+		} finally {
+			behindOn.recycle()
+			behindOff.recycle()
+		}
+	}
+
+	private fun assertContinuousWalkerSilhouette(bitmap: Bitmap, label: String) {
+		var topY = -1
+		var bottomY = -1
+		for (y in 940 until 1060) {
+			val hasOpaque = (320 until 390).any { x -> Color.alpha(bitmap.getPixel(x, y)) >= 180 }
+			if (hasOpaque) {
+				if (topY == -1) {
+					topY = y
+				}
+
+				bottomY = y
+			}
+		}
+
+		assertTrue("$label walker should render with full height (top=$topY, bottom=$bottomY)", topY != -1 && bottomY - topY >= 35)
+
+		for (y in topY..bottomY) {
+			val hasOpaque = (320 until 390).any { x -> Color.alpha(bitmap.getPixel(x, y)) >= 180 }
+			assertTrue("$label walker silhouette has a horizontal gap at y=$y (span=$topY..$bottomY)", hasOpaque)
+		}
+	}
+
+	private fun captureIssue612EvidenceIfRequested() {
+		val tag = InstrumentationRegistry.getArguments().getString("issue612Evidence") ?: return
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val previewRenderer = SceneRenderer(context.resources, epochDay = 20_000L).apply { prewarmCloudTextures() }
+		val base = clear.copy(
+			cloudiness = 0.2f,
+			windFactor = 0.35f,
+			woodenSwingEnabled = true,
+			loneTreeWalkerEnabled = true,
+			grassEnabled = true,
+			birdFlockSize = BirdFlockSize.OFF
+		)
+
+		for (season in listOf(TreeSeason.WINTER, TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN)) {
+			previewRenderer.prewarmSceneryTexture(BackdropScene.LONE_TREE, season, woodenSwingEnabled = true)
+			val frame = createBitmap(720, 1560)
+			try {
+				previewRenderer.render(Canvas(frame), 720, 1560, base.copy(treeSeason = season), timeSeconds = 0f)
+				FileOutputStream(File(context.getExternalFilesDir(null), "issue612_${tag}_${season.name.lowercase()}.png")).use { out ->
+					frame.compress(Bitmap.CompressFormat.PNG, 100, out)
+				}
+			} finally {
+				frame.recycle()
+			}
+		}
+	}
+
+	private fun hasRedScarfPixel(bitmap: Bitmap): Boolean {
+		for (y in 900 until 1060) {
+			for (x in 280 until 440) {
+				val pixel = bitmap.getPixel(x, y)
+				if (Color.red(pixel) > 135 && Color.red(pixel) - Color.green(pixel) > 65 && Color.red(pixel) - Color.blue(pixel) > 65) {
+					return true
+				}
+			}
+		}
+
+		return false
 	}
 
 	@Test

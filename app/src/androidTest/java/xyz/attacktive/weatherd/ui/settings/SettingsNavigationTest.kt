@@ -333,6 +333,33 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun pathWalkerReturnsWithLoneTree() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_lone_tree_walker)
+			clickSettingSwitch(R.string.label_lone_tree_walker)
+			waitUntil("Path walker enabled") { runBlocking { repository.settings.first().loneTreeWalkerEnabled } }
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
+			waitUntil("Path walker hidden on rolling hills") { !isVisible(R.string.label_lone_tree_walker) }
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollTo(R.string.label_lone_tree_walker)
+			val restored = settingSwitch(R.string.label_lone_tree_walker)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
+			assertTrue(repository.settings.first().loneTreeWalkerEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun villageAnimalsReturnsWithVillage() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

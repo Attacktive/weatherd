@@ -56,6 +56,7 @@ data class AppSettings(
 	val pollenEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
 	val woodenSwingEnabled: Boolean = false,
+	val loneTreeWalkerEnabled: Boolean = false,
 	val villageAnimalsEnabled: Boolean = false,
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,

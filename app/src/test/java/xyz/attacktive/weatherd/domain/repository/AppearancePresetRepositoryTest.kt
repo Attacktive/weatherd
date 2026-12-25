@@ -384,6 +384,38 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `older presets hide lone tree walker but saved selections survive a change of scenery`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val original = repository.settings.first()
+		assertFalse(original.loneTreeWalkerEnabled)
+
+		val loneTree = original.copy(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true)
+		repository.update(settingsMutationsBetween(original, loneTree))
+		repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.NONE)))
+		val hidden = SettingsRepository(store).settings.first()
+		assertTrue(hidden.loneTreeWalkerEnabled)
+
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Winter walk", hidden.toAppearancePresetSnapshot()).isSuccess)
+
+		repository.save(original)
+		val saved = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(saved.snapshot)
+		assertTrue(repository.settings.first().loneTreeWalkerEnabled)
+
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":45")
+				.replace(",\"loneTreeWalkerEnabled\":true", "")
+		}
+
+		val legacy = (presets.state.first() as AppearancePresetStorageState.Ready).presets.single()
+		repository.applyAppearancePreset(legacy.snapshot)
+		assertFalse(repository.settings.first().loneTreeWalkerEnabled)
+	}
+
+	@Test
 	fun `older presets hide village animals but saved selections survive a change of scenery`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

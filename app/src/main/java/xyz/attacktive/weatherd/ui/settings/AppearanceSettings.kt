@@ -232,6 +232,14 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 			checked = settings.woodenSwingEnabled,
 			onToggle = { onSave(settings.copy(woodenSwingEnabled = it)) }
 		)
+
+		Spacer(modifier = Modifier.height(24.dp))
+		ToggleSetting(
+			label = stringResource(R.string.label_lone_tree_walker),
+			subtitle = stringResource(R.string.subtitle_lone_tree_walker),
+			checked = settings.loneTreeWalkerEnabled,
+			onToggle = { onSave(settings.copy(loneTreeWalkerEnabled = it)) }
+		)
 	}
 
 	if (settings.backdropScene == BackdropScene.VILLAGE) {

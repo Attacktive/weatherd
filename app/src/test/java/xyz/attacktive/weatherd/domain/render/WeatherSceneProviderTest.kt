@@ -555,6 +555,18 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `Lone tree keeps its path walker through missing weather and every scene mode`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, sceneSimulatorEnabled = true)
+		val fallback = WeatherSceneState(settings)
+		assertTrue(provider.paramsFor(100L, fallback).loneTreeWalkerEnabled)
+
+		for (mode in SceneMode.entries) {
+			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
+			assertTrue(mode.name, provider.paramsFor(100L, state, debugToolsAvailable = true).loneTreeWalkerEnabled)
+		}
+	}
+
+	@Test
 	fun `Village keeps its animals through missing weather and every scene mode`() {
 		val settings = AppSettings(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true, sceneSimulatorEnabled = true)
 		val fallback = WeatherSceneState(settings)

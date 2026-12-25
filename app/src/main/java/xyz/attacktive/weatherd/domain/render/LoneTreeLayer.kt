@@ -25,6 +25,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val birds = LoneTreeBirdLayer()
 	private val foliage = LoneTreeFoliageLayer()
 	private val swing = WoodenSwingLayer()
+	private val walker = LoneTreeWalkerLayer()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
@@ -115,11 +116,15 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
 		drawShadow(canvas, tree.shadow)
+		walker.prepare(height, meadowDestination, params, timeSeconds, paint.colorFilter)
+		walker.drawFootprints(canvas, meadowDestination)
+		walker.drawFigure(canvas, meadowDestination, params, behindTree = true)
 		if (extended) {
 			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter)
 		}
 
 		canvas.drawBitmap(tree.crown, null, crownDestination, paint)
+		walker.drawFigure(canvas, meadowDestination, params, behindTree = false)
 		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended)
 		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended)
 	}
