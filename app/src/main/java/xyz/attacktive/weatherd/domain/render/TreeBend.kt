@@ -9,14 +9,14 @@ import android.graphics.Paint
 import android.graphics.RectF
 
 /** Reused sequentially: deform a sprite, then map its decorations before drawing the next tree. */
-internal class TreeBend {
+internal class TreeBend(private val paint: Paint) {
 	private val vertices = FloatArray((ROWS + 1) * STRIDE)
 	private var left = 0f
 	private var width = 0f
 	private var pressure = 0f
 	private var flutter = 0f
 
-	fun draw(canvas: Canvas, bitmap: Bitmap, paint: Paint, bounds: RectF, ground: Float, wind: Float, time: Float, placement: TreePlacement, visibleBottom: Float) {
+	fun draw(canvas: Canvas, bitmap: Bitmap, bounds: RectF, ground: Float, wind: Float, time: Float, placement: TreePlacement, visibleBottom: Float) {
 		val visible = ground - bounds.top
 		val sustained = smooth((wind - 0.3f) / 0.55f)
 		val t = time - placement.center * (0.98f - 0.38f * sustained) - placement.height * 0.3f

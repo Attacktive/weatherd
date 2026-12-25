@@ -46,31 +46,37 @@ class SceneryLightingRenderingTest {
 				renderer.render(Canvas(baseline), width, height, original, 0f)
 				for (offset in listOf(-0.15f, 0.15f)) {
 					renderer.render(Canvas(shifted), width, height, original.copy(sceneryVerticalOffset = offset), 0f)
-					val description = "$scene at $offset on $width x $height"
-					assertTrue(description, !baseline.sameAs(shifted))
-
-					if (scene != BackdropScene.CLOUD_MOUNTAINS) {
-						assertEquals(description, baseline.getPixel(width / 2, 0), shifted.getPixel(width / 2, 0))
-					}
-
-					if (offset > 0f && scene != BackdropScene.CLOUD_MOUNTAINS) {
-						for (x in listOf(1, width / 2, width - 2)) {
-							assertTrue(description, shifted.getPixel(x, height - 1) != sky.getPixel(x, height - 1))
-						}
-					}
-
-					if (scene == BackdropScene.VILLAGE || scene == BackdropScene.LONE_TREE) {
-						val dy = (height * offset).toInt()
-						for (y in height * 71 / 100 until height * 78 / 100) {
-							assertEquals(description, baseline.getPixel(width / 2, y), shifted.getPixel(width / 2, y - dy))
-						}
-					}
+					assertSceneryPosition(scene, offset, baseline, shifted, sky)
 				}
 			}
 
 			baseline.recycle()
 			shifted.recycle()
 			sky.recycle()
+		}
+	}
+
+	private fun assertSceneryPosition(scene: BackdropScene, offset: Float, baseline: Bitmap, shifted: Bitmap, sky: Bitmap) {
+		val width = baseline.width
+		val height = baseline.height
+		val description = "$scene at $offset on $width x $height"
+		assertTrue(description, !baseline.sameAs(shifted))
+
+		if (scene != BackdropScene.CLOUD_MOUNTAINS) {
+			assertEquals(description, baseline.getPixel(width / 2, 0), shifted.getPixel(width / 2, 0))
+		}
+
+		if (offset > 0f && scene != BackdropScene.CLOUD_MOUNTAINS) {
+			for (x in listOf(1, width / 2, width - 2)) {
+				assertTrue(description, shifted.getPixel(x, height - 1) != sky.getPixel(x, height - 1))
+			}
+		}
+
+		if (scene == BackdropScene.VILLAGE || scene == BackdropScene.LONE_TREE) {
+			val dy = (height * offset).toInt()
+			for (y in height * 71 / 100 until height * 78 / 100) {
+				assertEquals(description, baseline.getPixel(width / 2, y), shifted.getPixel(width / 2, y - dy))
+			}
 		}
 	}
 
