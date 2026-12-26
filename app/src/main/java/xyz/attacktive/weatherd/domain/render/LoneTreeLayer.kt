@@ -75,7 +75,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		TreeSeason.WINTER -> intArrayOf(R.drawable.lone_tree_meadow_winter, R.drawable.lone_tree_crown_winter, R.drawable.lone_tree_extension_winter, R.drawable.lone_tree_shadow_winter, R.drawable.lone_tree_swing_winter, R.drawable.lone_tree_swing_shadow_winter)
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, timeSeconds: Float = 0f, transmission: Float = 1f, lightX: Float = params.shadowSourceX(width)) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, animationTimeNanos: Long = 0L, transmission: Float = 1f, lightX: Float = params.shadowSourceX(width)) {
 		if (params.backdropScene != BackdropScene.LONE_TREE || width <= 0f || height <= 0f) {
 			return
 		}
@@ -113,18 +113,19 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 
 		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, visibleBottom)
+		val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
 		drawShadow(canvas, tree.shadow)
-		walker.prepare(height, meadowDestination, params, timeSeconds, paint.colorFilter)
+		walker.prepare(height, meadowDestination, params, timeSeconds, paint.colorFilter, extended, animationTimeNanos / 1e9)
 		walker.drawFootprints(canvas, meadowDestination)
 		walker.drawFigure(canvas, meadowDestination, params, behindTree = true)
 		if (extended) {
-			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter)
+			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, walker.riderStrength)
 		}
 
 		canvas.drawBitmap(tree.crown, null, crownDestination, paint)
-		walker.drawFigure(canvas, meadowDestination, params, behindTree = false)
+		walker.drawFigure(canvas, meadowDestination, params, behindTree = false, swing = swing)
 		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended)
 		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended)
 	}

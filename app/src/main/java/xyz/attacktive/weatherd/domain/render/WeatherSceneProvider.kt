@@ -35,6 +35,7 @@ import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.GeoLocation
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
 import xyz.attacktive.weatherd.domain.model.OverrideClockReading
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.TreeSeason
@@ -45,6 +46,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeWalkerPauseSeconds
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
@@ -93,7 +95,8 @@ data class WeatherSceneState(
 	val locationLabelTarget: WeatherSceneTarget? = null,
 	val snapshotNotice: WeatherNotice? = null,
 	val failedRefreshTarget: WeatherSceneTarget? = null,
-	val restoredSnapshot: Boolean = false
+	val restoredSnapshot: Boolean = false,
+	val walkerTrip: WalkerTripAnchor? = null
 ) {
 	val simulatorActive: Boolean
 		get() = sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsEnabled)
@@ -106,6 +109,24 @@ data class WeatherSceneState(
 		} else {
 			null
 		}
+}
+
+private fun AppSettings.visitsSwing() = backdropScene == BackdropScene.LONE_TREE && loneTreeWalkerEnabled && woodenSwingEnabled && walkerSwingVisitEnabled
+
+internal fun WeatherSceneState.withWalkerWeather(clock: Double = System.nanoTime() / 1e9): WeatherSceneState {
+	if (!settings.visitsSwing()) {
+		return if (walkerTrip == null) { this } else { copy(walkerTrip = null) }
+	}
+
+	val precipitation = if (simulatorActive || settings.sceneMode == SceneMode.WEATHER_OVERRIDE) {
+		SCENE_PRESETS[settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)].precipitation?.kind
+	} else {
+		snapshot?.observation?.condition?.precipitationKind
+	}
+
+	val anchor = walkerTrip.forWeather(clock, normalizeWalkerPauseSeconds(settings.walkerPauseSeconds), precipitation != PrecipitationKind.RAIN)
+
+	return if (anchor === walkerTrip) { this } else { copy(walkerTrip = anchor) }
 }
 
 private data class WeatherRefreshTarget(
@@ -213,7 +234,7 @@ class WeatherSceneProvider @Inject constructor(
 
 				settings to photoRevision
 			}.collect { (settings, revision) ->
-				_sceneState.update { it.copy(settings = settings, photoRevision = revision) }
+				_sceneState.update { it.copy(settings = settings, photoRevision = revision).withWalkerWeather() }
 
 				publishStatus()
 			}
@@ -231,7 +252,7 @@ class WeatherSceneProvider @Inject constructor(
 								snapshotTarget = cached.target,
 								snapshotNotice = restored.notice,
 								restoredSnapshot = true
-							)
+							).withWalkerWeather()
 						}
 
 						if (restored !== cached) {
@@ -326,6 +347,9 @@ class WeatherSceneProvider @Inject constructor(
 			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
 			woodenSwingEnabled = woodenSwingEnabled,
 			loneTreeWalkerEnabled = loneTreeWalkerEnabled,
+			walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
+			walkerSwingVisitEnabled = walkerSwingVisitEnabled,
+			walkerTrip = state.walkerTrip,
 			villageAnimalsEnabled = villageAnimalsEnabled,
 			birdFlockSize = birdFlockSize,
 			birdAppearanceInterval = birdAppearanceInterval,
@@ -600,7 +624,7 @@ class WeatherSceneProvider @Inject constructor(
 						snapshotNotice = cached.notice,
 						failedRefreshTarget = refreshFailure?.target,
 						restoredSnapshot = false
-					)
+					).withWalkerWeather()
 				}
 
 				cacheWrites.value = cached
@@ -747,6 +771,9 @@ class WeatherSceneProvider @Inject constructor(
 			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
 			woodenSwingEnabled = woodenSwingEnabled,
 			loneTreeWalkerEnabled = loneTreeWalkerEnabled,
+			walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
+			walkerSwingVisitEnabled = walkerSwingVisitEnabled,
+			walkerTrip = state.walkerTrip,
 			villageAnimalsEnabled = villageAnimalsEnabled,
 			birdFlockSize = birdFlockSize,
 			birdAppearanceInterval = birdAppearanceInterval,
@@ -1073,6 +1100,9 @@ class WeatherSceneProvider @Inject constructor(
 			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
 			woodenSwingEnabled = woodenSwingEnabled,
 			loneTreeWalkerEnabled = loneTreeWalkerEnabled,
+			walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
+			walkerSwingVisitEnabled = walkerSwingVisitEnabled,
+			walkerTrip = state.walkerTrip,
 			villageAnimalsEnabled = villageAnimalsEnabled,
 			birdFlockSize = birdFlockSize,
 			birdAppearanceInterval = birdAppearanceInterval,

@@ -43,6 +43,42 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `walker visit presets restore normalized values and legacy defaults`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val bankKey = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val source = AppSettings(loneTreeWalkerEnabled = true, walkerPauseSeconds = 68, walkerSwingVisitEnabled = true)
+		assertTrue(presets.create("Walker", source.toAppearancePresetSnapshot()).isSuccess)
+
+		val bank = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
+		assertEquals(47, bank.getValue("schemaVersion").jsonPrimitive.int)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		assertEquals(75, SettingsRepository(store).settings.first().walkerPauseSeconds)
+		assertTrue(SettingsRepository(store).settings.first().walkerSwingVisitEnabled)
+
+		store.edit { it[bankKey] = it[bankKey]!!.replace("\"walkerPauseSeconds\":75", "\"walkerPauseSeconds\":999") }
+		val malformed = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(malformed.snapshot)
+		assertEquals(300, settings.settings.first().walkerPauseSeconds)
+
+		store.edit {
+			it[bankKey] = it[bankKey]!!
+				.replace("\"schemaVersion\":47", "\"schemaVersion\":46")
+				.replace(",\"walkerPauseSeconds\":999", "")
+				.replace(",\"walkerSwingVisitEnabled\":true", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		assertEquals(45, settings.settings.first().walkerPauseSeconds)
+		assertFalse(settings.settings.first().walkerSwingVisitEnabled)
+		assertTrue(settings.settings.first().loneTreeWalkerEnabled)
+	}
+
+	@Test
 	fun `top edge preset restores both hidden coordinates and old arc presets stay ordinary`() = runTest {
 		val store = dataStore()
 		val settings = SettingsRepository(store)

@@ -94,7 +94,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var height = 0
 		private var reflectionMotionActive = false
 		private var motionStartedAtNanos = 0L
-		private var frozenAnimationTimeSeconds: Float? = null
+		private var frozenAnimationTimeNanos: Long? = null
 		private var frozenCelebrationEpochMillis: Long? = null
 		@Volatile private var visible = false
 		@Volatile private var frameRateCap = FrameRateCap.UNCAPPED
@@ -157,7 +157,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			weatherRefreshJob?.cancel()
 			choreographer.removeFrameCallback(this)
 			if (!visible) {
-				frozenAnimationTimeSeconds = null
+				frozenAnimationTimeNanos = null
 				frozenCelebrationEpochMillis = null
 				updateReflectionMotion(false)
 
@@ -228,11 +228,11 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
 			val calendarEpochMillis = System.currentTimeMillis()
 			val motionActive = wallpaperAnimationActive(animationIdleTimeout, motionStartedAtNanos, frameTimeNanos)
-			val timeSeconds = if (motionActive) {
-				frozenAnimationTimeSeconds = null
-				sceneAnimationTimeSeconds(frameTimeNanos)
+			val animationTimeNanos = if (motionActive) {
+				frozenAnimationTimeNanos = null
+				frameTimeNanos
 			} else {
-				frozenAnimationTimeSeconds ?: sceneAnimationTimeSeconds(frameTimeNanos).also { frozenAnimationTimeSeconds = it }
+				frozenAnimationTimeNanos ?: frameTimeNanos.also { frozenAnimationTimeNanos = it }
 			}
 
 			val celebrationEpochMillis = if (motionActive) {
@@ -243,7 +243,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			// Use the shared monotonic frame clock while motion is active, then hold its final phase while the wallpaper is settled.
-			when (drawFrame(frameTimeNanos, timeSeconds, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
+			when (drawFrame(animationTimeNanos, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
 				WallpaperSurfaceDrawResult.POSTED -> scheduleNextFrame(motionActive, frameTimeNanos, calendarEpochMillis)
 				WallpaperSurfaceDrawResult.LOCK_FAILED -> {
 					updateReflectionMotion(false)
@@ -274,7 +274,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			motionStartedAtNanos = System.nanoTime()
-			frozenAnimationTimeSeconds = null
+			frozenAnimationTimeNanos = null
 			frozenCelebrationEpochMillis = null
 			requestImmediateFrame()
 		}
@@ -368,7 +368,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
-		private fun drawFrame(frameTimeNanos: Long, timeSeconds: Float, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean): WallpaperSurfaceDrawResult {
+		private fun drawFrame(animationTimeNanos: Long, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean): WallpaperSurfaceDrawResult {
 			val holder = surfaceHolder
 			if (width <= 0 || height <= 0 || !surfaceCanvasSession.surfaceAvailable || holder.surface?.isValid != true) {
 				return WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE
@@ -384,6 +384,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			val outgoing = backdropCache.current
 			val current = backdropFor(params, sceneWidth)
 			requestColorExtraction(current.value)
+			val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
 			backdropCache.updateTransition(outgoing, current, timeSeconds, motionActive)
 
 			/*
@@ -405,9 +406,9 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				},
 				nowNanos = { System.nanoTime() },
 				render = { canvas ->
-					updateAnimatedMotion(params, frameTimeNanos, motionActive)
+					updateAnimatedMotion(params, animationTimeNanos, motionActive)
 					val viewportLeft = wallpaperViewportLeft(width, current.width, wallpaperOffsetX, wallpaperScrollingEnabled)
-					drawScene(canvas, current.value, params, timeSeconds, celebrationEpochMillis, viewportLeft, motionActive)
+					drawScene(canvas, current.value, params, timeSeconds, animationTimeNanos, celebrationEpochMillis, viewportLeft, motionActive)
 				}
 			)
 		}
@@ -422,12 +423,12 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		/** Draws the scene, crossfading only world-space content before the screen-anchored effects are composited once at full strength. */
-		private fun drawScene(canvas: Canvas, backdrop: Bitmap, params: SceneParams, timeSeconds: Float, celebrationEpochMillis: Long, viewportLeft: Float, motionActive: Boolean) {
+		private fun drawScene(canvas: Canvas, backdrop: Bitmap, params: SceneParams, timeSeconds: Float, animationTimeNanos: Long, celebrationEpochMillis: Long, viewportLeft: Float, motionActive: Boolean) {
 			val outgoing = backdropCache.previous?.value
 			val elapsed = timeSeconds - backdropCache.fadeStartSeconds
 			if (outgoing == null || elapsed < 0f || elapsed >= SCENE_FADE_SECONDS) {
 				backdropCache.clearPrevious()
-				drawWorldViewport(canvas, backdrop, params, timeSeconds, celebrationEpochMillis, viewportLeft, motionActive)
+				drawWorldViewport(canvas, backdrop, params, timeSeconds, animationTimeNanos, celebrationEpochMillis, viewportLeft, motionActive)
 			} else {
 				/*
 				 * A smoothstepped layer alpha eases the incoming scene in over the outgoing backdrop.
@@ -440,7 +441,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
 				val alpha = (eased * 255f).roundToInt().coerceIn(0, 255)
 				val saved = canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), alpha)
-				drawWorldViewport(canvas, backdrop, params, timeSeconds, celebrationEpochMillis, viewportLeft, motionActive)
+				drawWorldViewport(canvas, backdrop, params, timeSeconds, animationTimeNanos, celebrationEpochMillis, viewportLeft, motionActive)
 				canvas.restoreToCount(saved)
 			}
 
@@ -448,7 +449,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		/** Draws one world-space viewport into the wider virtual wallpaper scene without scaling it, so launcher offsets reveal real off-screen content instead of stretching the current frame. */
-		private fun drawWorldViewport(canvas: Canvas, backdrop: Bitmap, params: SceneParams, timeSeconds: Float, celebrationEpochMillis: Long, viewportLeft: Float, motionActive: Boolean) {
+		private fun drawWorldViewport(canvas: Canvas, backdrop: Bitmap, params: SceneParams, timeSeconds: Float, animationTimeNanos: Long, celebrationEpochMillis: Long, viewportLeft: Float, motionActive: Boolean) {
 			canvas.drawBitmap(backdrop, -viewportLeft, 0f, null)
 
 			val saved = canvas.save()
@@ -465,7 +466,8 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				celebrationEpochMillis = celebrationEpochMillis,
 				allowNewSmokePlumes = motionActive,
 				viewportWidth = width,
-				viewportLeft = viewportLeft
+				viewportLeft = viewportLeft,
+				animationTimeNanos = animationTimeNanos
 			)
 
 			canvas.restoreToCount(saved)

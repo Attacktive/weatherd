@@ -29,6 +29,7 @@ import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeWalkerPauseSeconds
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
@@ -130,6 +131,9 @@ data class SceneParams(
 	val countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	val woodenSwingEnabled: Boolean = false,
 	val loneTreeWalkerEnabled: Boolean = false,
+	val walkerPauseSeconds: Int = 45,
+	val walkerSwingVisitEnabled: Boolean = false,
+	val walkerTrip: WalkerTripAnchor? = null,
 	val villageAnimalsEnabled: Boolean = false,
 	val glassDropletsEnabled: Boolean = false,
 	val frostOnGlassEnabled: Boolean = false,
@@ -228,6 +232,9 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		countrysideSmokeSlotStartEpochSeconds = null,
 		woodenSwingEnabled = false,
 		loneTreeWalkerEnabled = false,
+		walkerPauseSeconds = 45,
+		walkerSwingVisitEnabled = false,
+		walkerTrip = null,
 		villageAnimalsEnabled = false,
 		glassDropletsEnabled = false,
 		frostOnGlassEnabled = false,
@@ -404,6 +411,9 @@ fun sceneParamsFor(
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	woodenSwingEnabled: Boolean = false,
 	loneTreeWalkerEnabled: Boolean = false,
+	walkerPauseSeconds: Int = 45,
+	walkerSwingVisitEnabled: Boolean = false,
+	walkerTrip: WalkerTripAnchor? = null,
 	villageAnimalsEnabled: Boolean = false,
 	glassDropletsEnabled: Boolean = false,
 	frostOnGlassEnabled: Boolean = false,
@@ -501,6 +511,9 @@ fun sceneParamsFor(
 		countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 		woodenSwingEnabled = woodenSwingEnabled,
 		loneTreeWalkerEnabled = loneTreeWalkerEnabled,
+		walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
+		walkerSwingVisitEnabled = walkerSwingVisitEnabled,
+		walkerTrip = walkerTrip,
 		villageAnimalsEnabled = villageAnimalsEnabled,
 		glassDropletsEnabled = glassDropletsEnabled,
 		frostOnGlassEnabled = frostOnGlassEnabled,

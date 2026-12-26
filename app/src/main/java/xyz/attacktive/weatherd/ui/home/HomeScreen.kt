@@ -106,7 +106,7 @@ internal fun HomeScreen(
 	val motionSensor = viewModel.lensFlareMotionSensor
 	val motionOwner = remember { Any() }
 
-	var timeSeconds by remember { mutableFloatStateOf(sceneAnimationTimeSeconds(System.nanoTime())) }
+	var animationTimeNanos by remember { mutableLongStateOf(System.nanoTime()) }
 
 	var celebrationEpochMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -247,7 +247,7 @@ internal fun HomeScreen(
 				previewMotionActive = active
 				if (active) {
 					motionSensor.advance(frameNanos)
-					timeSeconds = sceneAnimationTimeSeconds(frameNanos)
+					animationTimeNanos = frameNanos
 					val nowMillis = System.currentTimeMillis()
 					celebrationEpochMillis = nowMillis
 					val currentSecond = nowMillis / 1000L
@@ -331,6 +331,8 @@ internal fun HomeScreen(
 					)
 			) {
 				drawIntoCanvas { canvas ->
+					val frameNanos = animationTimeNanos
+					val timeSeconds = sceneAnimationTimeSeconds(frameNanos)
 					canvas.nativeCanvas.drawBitmap(backdrop, 0f, 0f, null)
 					renderer.lensFlareOffsetX = motionSensor.offsetX
 					renderer.lensFlareOffsetY = motionSensor.offsetY
@@ -342,7 +344,8 @@ internal fun HomeScreen(
 						timeSeconds,
 						includeOverlayLabels = false,
 						celebrationEpochMillis = celebrationEpochMillis,
-						allowNewSmokePlumes = previewMotionActive
+						allowNewSmokePlumes = previewMotionActive,
+						animationTimeNanos = frameNanos
 					)
 
 					screenEffects.render(canvas.nativeCanvas, widthPx, heightPx, params, timeSeconds, noticeEpochSeconds)

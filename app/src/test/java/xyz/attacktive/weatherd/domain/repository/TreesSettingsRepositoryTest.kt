@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,6 +30,30 @@ class TreesSettingsRepositoryTest {
 
 	private fun TestScope.dataStore(): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile("trees-settings.preferences_pb")
+	}
+
+	@Test
+	fun `walker visit preferences normalize and survive settings changes`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertEquals(45, initial.walkerPauseSeconds)
+		assertFalse(initial.walkerSwingVisitEnabled)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(walkerPauseSeconds = 67, walkerSwingVisitEnabled = true)))
+		repository.update(listOf(SettingsMutation.LoneTreeWalkerEnabled(false)))
+		val reopened = SettingsRepository(store).settings.first()
+		assertEquals(60, reopened.walkerPauseSeconds)
+		assertTrue(reopened.walkerSwingVisitEnabled)
+
+		repository.update(listOf(SettingsMutation.WalkerPauseSeconds(Int.MAX_VALUE)))
+		assertEquals(300, repository.settings.first().walkerPauseSeconds)
+
+		repository.save(reopened.copy(walkerPauseSeconds = Int.MIN_VALUE))
+		assertEquals(15, SettingsRepository(store).settings.first().walkerPauseSeconds)
+
+		store.edit { it[intPreferencesKey("walker_pause_seconds")] = 68 }
+		assertEquals(75, SettingsRepository(store).settings.first().walkerPauseSeconds)
 	}
 
 	@Test

@@ -244,6 +244,10 @@
 	<string name="subtitle_wooden_swing">挂在树枝上的木秋千随风轻轻摇摆。</string>
 	<string name="label_lone_tree_walker">小径行人</string>
 	<string name="subtitle_lone_tree_walker">独行者沿草地小径缓缓前行。</string>
+	<string name="label_walker_pause">散步间隔：%1$d秒</string>
+	<string name="walker_pause_seconds">%1$d秒</string>
+	<string name="label_walker_swing_visit">造访秋千</string>
+	<string name="subtitle_walker_swing_visit">行人偶尔会在秋千旁停留。</string>
 	<string name="label_village_animals">猫和狗</string>
 	<string name="subtitle_village_animals">天气平静时，一只猫和一只狗会在村庄院子里静静歇息、悠闲漫步。</string>
 	<string name="label_countryside_smoke">田间烟雾</string>

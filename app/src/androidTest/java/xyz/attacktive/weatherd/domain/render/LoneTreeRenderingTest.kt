@@ -165,7 +165,7 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
-	fun pathWalkerDrawsAlongTrailWithSeasonalOutfitsAndSheltersInBadWeather() {
+	fun pathWalkerDrawsAlongTrailWithSeasonalOutfitsAndWeatherAccessories() {
 		val winterOff = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF)
 		val winterOn = winterOff.copy(loneTreeWalkerEnabled = true, windFactor = 0.45f)
 		val rainyOn = winterOn.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.6f, 0.6f))
@@ -185,8 +185,9 @@ class LoneTreeRenderingTest {
 			assertFalse("winter walker must draw over the path", off.sameAs(onStart))
 			assertTrue("fixed frame time must be deterministic", onStart.sameAs(onRepeat))
 			assertFalse("walker must advance along the path over time", onStart.sameAs(onLater))
-			assertTrue("walker must shelter during rain", rainEnabled.sameAs(rainDisabled))
-			assertTrue("walker must stay absent at deep night", nightEnabled.sameAs(nightDisabled))
+			assertTrue("umbrella must span the space above the head", (335..373).count { x -> rainEnabled.getPixel(x, 971) != rainDisabled.getPixel(x, 971) } > 20)
+			assertTrue("lantern must light the path", (338..347).any { x -> Color.red(nightEnabled.getPixel(x, 1028)) > Color.red(nightDisabled.getPixel(x, 1028)) + 30 })
+			assertTrue("dog must follow below and beside the walker", (1042..1049).any { y -> (324..334).any { x -> nightEnabled.getPixel(x, y) != nightDisabled.getPixel(x, y) } })
 			assertTrue("winter walker should include red scarf accents", hasRedScarfPixel(onStart))
 		} finally {
 			listOf(off, onStart, onRepeat, onLater, rainEnabled, rainDisabled, nightEnabled, nightDisabled).forEach { it.recycle() }
@@ -217,6 +218,65 @@ class LoneTreeRenderingTest {
 
 		assertBehindTreeOcclusion(winterOn)
 		captureIssue612EvidenceIfRequested()
+	}
+
+	@Test
+	fun seatedWalkerMovesWithTheSwingInCalmAirAndLeavesNoFloatingRiderWhenSheltering() {
+		val visit = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF, woodenSwingEnabled = true, loneTreeWalkerEnabled = true, walkerSwingVisitEnabled = true)
+		layer.prewarm(TreeSeason.WINTER, woodenSwingEnabled = true)
+		for (width in listOf(540, 1000)) {
+			val scale = minOf(width / 1440f, 0.5f)
+			val center = (width / 2 - 90 * scale).toInt()
+			val seat = (902 - 21 * scale).toInt()
+			val empty = render(width, 1280, visit.copy(loneTreeWalkerEnabled = false), 190f)
+			val seated = render(width, 1280, visit, 190f)
+			val later = render(width, 1280, visit, 192f)
+			val frozen = render(width, 1280, visit, 190f)
+			try {
+				assertTrue(seated.sameAs(frozen))
+
+				for (y in seat - 7..seat) {
+					assertTrue("rider must meet the seat at width $width, y=$y", (center - 7..center + 7).any { x -> seated.getPixel(x, y) != empty.getPixel(x, y) })
+				}
+
+				assertTrue("rider must move with the seat", (center - 7..center + 7).any { x -> seated.getPixel(x, seat - 5) != later.getPixel(x, seat - 5) })
+			} finally {
+				listOf(empty, seated, later, frozen).forEach { it.recycle() }
+			}
+		}
+
+		val storm = visit.copy(dayPhase = DayPhase.NIGHT, thunder = true)
+		val sheltered = render(720, 1280, storm, 190f)
+		val off = render(720, 1280, storm.copy(loneTreeWalkerEnabled = false), 190f)
+		try {
+			assertTrue(sheltered.sameAs(off))
+		} finally {
+			sheltered.recycle()
+			off.recycle()
+		}
+	}
+
+	@Test
+	fun continuousRainDoesNotDrawTheSameRiderAfterSixHours() {
+		val renderer = SceneRenderer(resources)
+		renderer.prewarmSceneryTexture(BackdropScene.LONE_TREE, TreeSeason.WINTER, woodenSwingEnabled = true)
+		val trip = WalkerTripAnchor(45, true).forWeather(1100.0, 45, false)
+		val rain = clear.copy(treeSeason = TreeSeason.WINTER, woodenSwingEnabled = true, loneTreeWalkerEnabled = true, walkerSwingVisitEnabled = true, walkerTrip = trip, precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
+		fun frame(seconds: Double) = createBitmap(360, 640).also {
+			renderer.renderForeground(Canvas(it), 360, 640, rain, 1100f, celebrationEpochMillis = 0L, animationTimeNanos = (seconds * 1e9).toLong())
+		}
+
+		val seated = frame(1100.0)
+		val walking = frame(22_700.0)
+		val settled = frame(22_700.0)
+		try {
+			assertFalse(seated.sameAs(walking))
+			assertTrue(walking.sameAs(settled))
+		} finally {
+			seated.recycle()
+			walking.recycle()
+			settled.recycle()
+		}
 	}
 
 	private fun assertBehindTreeOcclusion(winterOn: SceneParams) {
@@ -288,18 +348,37 @@ class LoneTreeRenderingTest {
 			birdFlockSize = BirdFlockSize.OFF
 		)
 
-		for (season in listOf(TreeSeason.WINTER, TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN)) {
-			previewRenderer.prewarmSceneryTexture(BackdropScene.LONE_TREE, season, woodenSwingEnabled = true)
+		fun capture(name: String, params: SceneParams, time: Float) {
+			previewRenderer.prewarmSceneryTexture(BackdropScene.LONE_TREE, params.treeSeason, woodenSwingEnabled = true)
 			val frame = createBitmap(720, 1560)
 			try {
-				previewRenderer.render(Canvas(frame), 720, 1560, base.copy(treeSeason = season), timeSeconds = 0f)
-				FileOutputStream(File(context.getExternalFilesDir(null), "issue612_${tag}_${season.name.lowercase()}.png")).use { out ->
+				previewRenderer.render(Canvas(frame), 720, 1560, params, timeSeconds = time)
+				FileOutputStream(File(context.getExternalFilesDir(null), "issue612_${tag}_$name.png")).use { out ->
 					frame.compress(Bitmap.CompressFormat.PNG, 100, out)
 				}
 			} finally {
 				frame.recycle()
 			}
 		}
+
+		for (season in listOf(TreeSeason.WINTER, TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN)) {
+			capture(season.name.lowercase(), base.copy(treeSeason = season), 0f)
+		}
+
+		val visit = base.copy(treeSeason = TreeSeason.WINTER, walkerSwingVisitEnabled = true)
+		val night = visit.copy(dayPhase = DayPhase.NIGHT)
+		val rain = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f)
+		capture("swing", visit, 190f)
+		capture("night", night, 0f)
+		val dusk = visit.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.75f)
+		capture("approach", dusk, 167f)
+		capture("lower", dusk, 179f)
+		capture("night_swing", night, 190f)
+		capture("lift", night, 203f)
+		capture("turn", night, 205f)
+		capture("return", night, 384f)
+		capture("rain", visit.copy(precipitation = rain), 0f)
+		capture("night_rain", night.copy(precipitation = rain), 0f)
 	}
 
 	private fun hasRedScarfPixel(bitmap: Bitmap): Boolean {
@@ -922,7 +1001,7 @@ class LoneTreeRenderingTest {
 
 	private fun render(width: Int, height: Int, params: SceneParams, timeSeconds: Float = 0f): Bitmap {
 		val bitmap = createBitmap(width, height)
-		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, smokeAge = null, timeSeconds = timeSeconds)
+		layer.draw(Canvas(bitmap), width.toFloat(), height.toFloat(), params, smokeAge = null, animationTimeNanos = (timeSeconds * 1e9).toLong())
 
 		return bitmap
 	}

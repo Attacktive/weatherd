@@ -556,14 +556,110 @@ class WeatherSceneProviderTest {
 
 	@Test
 	fun `Lone tree keeps its path walker through missing weather and every scene mode`() {
-		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, sceneSimulatorEnabled = true)
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, walkerPauseSeconds = 68, walkerSwingVisitEnabled = true, sceneSimulatorEnabled = true)
 		val fallback = WeatherSceneState(settings)
-		assertTrue(provider.paramsFor(100L, fallback).loneTreeWalkerEnabled)
+		val fallbackParams = provider.paramsFor(100L, fallback)
+		assertTrue(fallbackParams.loneTreeWalkerEnabled)
+		assertEquals(75, fallbackParams.walkerPauseSeconds)
+		assertTrue(fallbackParams.walkerSwingVisitEnabled)
 
 		for (mode in SceneMode.entries) {
 			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
-			assertTrue(mode.name, provider.paramsFor(100L, state, debugToolsAvailable = true).loneTreeWalkerEnabled)
+			val params = provider.paramsFor(100L, state, debugToolsAvailable = true)
+			assertTrue(mode.name, params.loneTreeWalkerEnabled)
+			assertEquals(mode.name, 75, params.walkerPauseSeconds)
+			assertTrue(mode.name, params.walkerSwingVisitEnabled)
 		}
+	}
+
+	@Test
+	fun `fresh wallpaper and existing preview share the same trip after rain arrives`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, treeSeason = TreeSeason.WINTER)
+		val clear = WeatherSceneState(settings).withWalkerWeather(910.0)
+		val rain = clear.copy(snapshot = snapshotWith(63)).withWalkerWeather(910.125)
+		val preview = LoneTreeWalker()
+		preview.update(provider.paramsFor(100L, clear), 910f)
+		preview.update(provider.paramsFor(101L, rain), 910.125f)
+		preview.update(provider.paramsFor(190L, rain), 1000f)
+		val wallpaper = LoneTreeWalker()
+		wallpaper.update(provider.paramsFor(190L, rain), 1000f)
+		assertTrue(preview.state.visible)
+		assertTrue(wallpaper.state.visible)
+		assertEquals(preview.state.refY, wallpaper.state.refY, 0.001f)
+		assertTrue(preview.state.footprintCount > 0)
+		assertEquals(preview.state.footprintCount, wallpaper.state.footprintCount)
+		assertEquals(preview.state.footprints[0].refY, wallpaper.state.footprints[0].refY, 0.001f)
+	}
+
+	@Test
+	fun `rain after a frozen pause cannot start the next walk until motion resumes`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, treeSeason = TreeSeason.WINTER)
+		val clear = WeatherSceneState(settings).withWalkerWeather(896.0)
+		val rain = clear.copy(snapshot = snapshotWith(63)).withWalkerWeather(910.0)
+		val walker = LoneTreeWalker()
+		walker.update(provider.paramsFor(100L, clear), 896f)
+		assertFalse(walker.state.visible)
+
+		val rainy = provider.paramsFor(114L, rain)
+		walker.update(rainy, 896f)
+		assertFalse(walker.state.visible)
+
+		walker.update(rainy, 910f)
+		assertTrue(walker.state.visible)
+
+		val fresh = LoneTreeWalker()
+		fresh.update(rainy, 910f)
+		assertEquals(fresh.state.refY, walker.state.refY, 0.001f)
+	}
+
+	@Test
+	fun `a frozen return walk keeps its direction and tracks across multiple provider changes`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, treeSeason = TreeSeason.WINTER)
+		val clear = WeatherSceneState(settings).withWalkerWeather(825.0)
+		val rain = clear.copy(snapshot = snapshotWith(63)).withWalkerWeather(910.0)
+		val dryAgain = rain.copy(snapshot = snapshotWith(0)).withWalkerWeather(1400.0)
+		val walker = LoneTreeWalker()
+		walker.update(provider.paramsFor(100L, clear), 825f)
+		assertTrue(walker.state.facingViewer)
+		assertTrue(walker.state.footprintCount > 0)
+
+		val position = walker.state.refY
+		val track = walker.state.footprints[0].refY
+		walker.update(provider.paramsFor(185L, rain), 825f)
+		walker.update(provider.paramsFor(675L, dryAgain), 825f)
+		assertTrue(walker.state.visible)
+		assertTrue(walker.state.facingViewer)
+		assertEquals(position, walker.state.refY, 0f)
+		assertTrue(walker.state.footprintCount > 0)
+		assertEquals(track, walker.state.footprints[0].refY, 0f)
+	}
+
+	@Test
+	fun `continuous rain never replays a seated visit when the frame clock wraps`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true)
+		val clear = WeatherSceneState(settings).withWalkerWeather(1099.0)
+		val rain = clear.copy(snapshot = snapshotWith(63)).withWalkerWeather(1100.0)
+		val rainy = provider.paramsFor(100L, rain)
+		val walker = LoneTreeWalker()
+		walker.update(rainy, 1100f)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		val later = 22_700_000_000_000L
+		val wrapped = sceneAnimationTimeSeconds(later)
+		walker.update(rainy, wrapped, animationSeconds = later / 1e9)
+		assertTrue(walker.state.visible)
+		assertEquals(0f, walker.state.seated, 0f)
+
+		// The first visit ended at 1,357s including its pause; the rainy walk is now 23s in.
+		val outbound = LoneTreeWalker()
+		outbound.update(rainy.copy(walkerTrip = null), 9f)
+		assertEquals(outbound.state.refY, walker.state.refY, 0.001f)
+
+		val fresh = LoneTreeWalker()
+		fresh.update(provider.paramsFor(21_701L, rain), sceneAnimationTimeSeconds(later + 1_000_000_000L), animationSeconds = 22_701.0)
+		assertTrue(fresh.state.visible)
+		assertEquals(0f, fresh.state.seated, 0f)
+		assertTrue(fresh.state.refY < walker.state.refY)
 	}
 
 	@Test

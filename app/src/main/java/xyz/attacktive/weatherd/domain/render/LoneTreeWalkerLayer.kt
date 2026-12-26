@@ -13,24 +13,16 @@ import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.sqrt
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
-/** Visibility factor in `[0, 1]` for the Lone tree path walker; stays active in snow and shelters during rain, sleet, thunder, heavy fog, or deep night. */
 internal fun loneTreeWalkerVisibility(params: SceneParams): Float {
-	if (params.backdropScene != BackdropScene.LONE_TREE || !params.loneTreeWalkerEnabled || params.thunder) {
+	if (params.backdropScene != BackdropScene.LONE_TREE || !params.loneTreeWalkerEnabled || params.thunder || params.precipitation?.kind == PrecipitationKind.SLEET) {
 		return 0f
 	}
 
-	val precipitation = params.precipitation
-	if (precipitation != null && precipitation.kind != PrecipitationKind.SNOW) {
-		return 0f
-	}
-
-	val fogVisibility = inverseSmoothRange(effectiveFogDensity(params), WALKER_FOG_FADE_START, WALKER_FOG_HIDE)
-	val nightVisibility = inverseSmoothRange(sceneryNightStrength(params), WALKER_NIGHT_FADE_START, WALKER_NIGHT_HIDE)
-
-	return fogVisibility * nightVisibility
+	return inverseSmoothRange(effectiveFogDensity(params), WALKER_FOG_FADE_START, WALKER_FOG_HIDE)
 }
 
 internal fun loneTreeShowsFootprints(params: SceneParams): Boolean {
@@ -77,7 +69,11 @@ internal class LoneTreeFootprint {
 internal class LoneTreeWalkerState {
 	var visible = false
 	var behindTree = false
-	var progress = 0f
+	var seated = 0f
+	var turn = 0f
+	val facingViewer get() = turn >= 0.5f
+	var approach = 0f
+	var crossing = 0f
 	var refX = 0f
 	var refY = 0f
 	var depthZ = 0f
@@ -90,111 +86,218 @@ internal class LoneTreeWalkerState {
 	val footprints = Array(MAX_VISIBLE_FOOTPRINTS) { LoneTreeFootprint() }
 }
 
-/** Pure-JVM deterministic scheduler and stride-locked trail kinematics for the Lone tree path walker. */
+/** The figure and the last few seconds of footprints sample the same route in either direction. */
+private class WalkerRoute {
+	var x = 0f
+	var y = 0f
+	var depth = 0f
+	var approach = 0f
+
+	fun sample(time: Float) {
+		val u = (time / WALK_DURATION_SECONDS).coerceIn(0f, 1f)
+		val distance = D_START + (D_END - D_START) * u
+		val pathDepth = (1f / distance - PACE_Z0).coerceIn(END_Z, START_Z)
+		approach = smoothStep((time - WALK_DURATION_SECONDS) / CROSSING_SECONDS)
+		depth = pathDepth + (ROOT_DEPTH - pathDepth) * approach
+		y = TRAIL_HORIZON_Y + depth * TRAIL_HEIGHT
+		x = if (approach > 0f) {
+			TREE_TRUNK_X - SWING_DISTANCE_FROM_TRUNK * approach
+		} else {
+			loneTreeWalkerPathX(y)
+		}
+	}
+}
+
+private fun tripDuration(visit: Boolean) = if (visit) { VISIT_SECONDS } else { WALK_DURATION_SECONDS }
+
+/** Immutable schedule shared by preview and wallpaper, rebased only when the weather changes the route. */
+class WalkerTripAnchor internal constructor(
+	internal val pause: Int,
+	internal val nextVisit: Boolean,
+	private val start: Double = -INITIAL_WALK_PHASE_SECONDS.toDouble(),
+	private val currentVisit: Boolean = nextVisit,
+	private val previousVisit: Boolean = nextVisit
+) {
+	private val currentCycle = tripDuration(currentVisit) + pause
+	private val nextCycle = tripDuration(nextVisit) + pause
+
+	internal fun elapsed(clock: Double) = clock - start
+
+	internal fun phase(elapsed: Double) = when {
+		elapsed < 0.0 -> elapsed.mod((tripDuration(previousVisit) + pause).toDouble())
+		elapsed < currentCycle -> elapsed
+		else -> (elapsed - currentCycle) % nextCycle
+	}
+
+	internal fun visiting(elapsed: Double) = when {
+		elapsed < 0.0 -> previousVisit
+		elapsed < currentCycle -> currentVisit
+		else -> nextVisit
+	}
+
+	internal fun precedingVisit(elapsed: Double) = when {
+		elapsed < currentCycle -> previousVisit
+		elapsed < currentCycle + nextCycle -> currentVisit
+		else -> nextVisit
+	}
+}
+
+internal fun WalkerTripAnchor?.forWeather(clock: Double, pause: Int, visit: Boolean): WalkerTripAnchor {
+	if (this == null || this.pause != pause) {
+		return WalkerTripAnchor(pause, visit)
+	}
+
+	if (nextVisit == visit) {
+		return this
+	}
+
+	val elapsed = elapsed(clock)
+	val phase = phase(elapsed)
+	// Once the routes diverge, finish the chosen trip and its pause before changing course.
+	val current = if (phase < EXIT_FADE_START) { visit } else { visiting(elapsed) }
+
+	return WalkerTripAnchor(pause, visit, clock - phase, current, precedingVisit(elapsed))
+}
+
 internal class LoneTreeWalker {
 	val state = LoneTreeWalkerState()
+	private val route = WalkerRoute()
+	private var sampledTrip: WalkerTripAnchor? = null
+	private var sampledVisitsEnabled = false
+	private var sampledClock = Double.NaN
 
-	fun update(params: SceneParams, timeSeconds: Float) {
+	fun update(params: SceneParams, timeSeconds: Float, swingReady: Boolean = true, animationSeconds: Double = timeSeconds.toDouble()) {
 		val safeTime = if (timeSeconds.isFinite()) { timeSeconds } else { 0f }
+		val clock = if (animationSeconds.isFinite()) { animationSeconds } else { 0.0 }
+		val trip = tripFor(params, clock, swingReady)
+		val elapsed = trip.elapsed(clock)
+		val time = trip.phase(elapsed).toFloat()
+		val visiting = trip.visiting(elapsed)
 		state.timeSeconds = safeTime
 		state.windStrength = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
 		state.footprintCount = 0
-
-		val cycleTime = positiveMod(safeTime + INITIAL_WALK_PHASE_SECONDS, WALKER_CYCLE_SECONDS)
-		if (cycleTime < WALK_DURATION_SECONDS) {
-			updateWalkingPose(cycleTime)
-		} else {
-			state.visible = false
-			state.behindTree = true
-			state.progress = 1f
-			state.alpha = 0f
+		state.visible = time < tripDuration(visiting)
+		state.alpha = 0f
+		state.seated = 0f
+		if (state.visible) {
+			updatePose(time, visiting)
 		}
 
 		if (loneTreeShowsFootprints(params)) {
-			populateFootprints(cycleTime)
+			populateFootprints(time, visiting)
+			if (time + trip.pause < FOOTPRINT_LIFETIME_SECONDS) {
+				val previousVisit = trip.precedingVisit(elapsed)
+				populateFootprints(time + trip.pause + tripDuration(previousVisit), previousVisit)
+			}
 		}
 	}
 
-	private fun updateWalkingPose(walkTime: Float) {
-		val u = (walkTime / WALK_DURATION_SECONDS).coerceIn(0f, 1f)
-		val z = depthForProgress(u)
-		val refY = TRAIL_HORIZON_Y + z * TRAIL_HEIGHT
-		val refX = loneTreeWalkerPathX(refY)
-		val heightArt = loneTreeWalkerHeightArt(z)
-		val entryAlpha = smoothStep((walkTime / ENTRY_FADE_SECONDS).coerceIn(0f, 1f))
-		val exitProgress = ((u - EXIT_FADE_START_PROGRESS) / (1f - EXIT_FADE_START_PROGRESS)).coerceIn(0f, 1f)
-		val exitAlpha = 1f - smoothStep(exitProgress)
+	private fun tripFor(params: SceneParams, clock: Double, swingReady: Boolean): WalkerTripAnchor {
+		val enabled = swingReady && params.woodenSwingEnabled && params.walkerSwingVisitEnabled
+		val sampled = if (enabled == sampledVisitsEnabled && clock >= sampledClock) { sampledTrip } else { null }
+		// A settled surface may redraw through several weather changes without advancing its frame.
+		if (clock == sampledClock && sampled?.pause == params.walkerPauseSeconds) {
+			return sampled
+		}
 
-		state.visible = exitAlpha > 0.001f && entryAlpha > 0.001f
-		state.behindTree = refY <= TREE_ROOT_Y
-		state.progress = u
-		state.depthZ = z
-		state.refY = refY
-		state.refX = refX
-		state.heightArt = heightArt
-		state.alpha = entryAlpha * exitAlpha
-		state.stridePhase = (walkTime / STEP_DURATION_SECONDS) * PI.toFloat()
+		val trip = params.tripAt(clock, enabled, sampled)
+		sampledClock = clock
+		sampledVisitsEnabled = enabled
+		sampledTrip = trip
+
+		return trip
 	}
 
-	private fun populateFootprints(cycleTime: Float) {
-		val latestStep = floor(minOf(cycleTime, WALK_DURATION_SECONDS) / STEP_DURATION_SECONDS).toInt()
-		var count = 0
-		var step = latestStep
-		while (step >= 0 && count < MAX_VISIBLE_FOOTPRINTS) {
+	private fun SceneParams.tripAt(clock: Double, enabled: Boolean, sampled: WalkerTripAnchor?): WalkerTripAnchor {
+		val anchor = if (enabled) { walkerTrip ?: sampled } else { sampled }
+		val visit = enabled && precipitation?.kind != PrecipitationKind.RAIN
+
+		return anchor.forWeather(clock, walkerPauseSeconds, visit)
+	}
+
+	private fun updatePose(time: Float, visiting: Boolean) {
+		val routeTime = if (visiting) { minOf(time, ARRIVAL, VISIT_SECONDS - time) } else { time }
+		route.sample(routeTime)
+		val entry = smoothStep(routeTime / ENTRY_FADE_SECONDS)
+		val exit = if (visiting) { 1f } else { 1f - smoothStep((time - EXIT_FADE_START) / (WALK_DURATION_SECONDS - EXIT_FADE_START)) }
+		state.alpha = entry * exit
+		state.visible = state.alpha > 0.001f
+		state.behindTree = route.y <= TREE_ROOT_Y && route.approach < 0.6f
+		state.approach = route.approach
+		state.crossing = if (visiting) { smoothStep((routeTime - WALK_DURATION_SECONDS + 16f) / 16f) } else { 0f }
+		state.depthZ = route.depth
+		state.refY = route.y
+		state.refX = route.x
+		state.heightArt = loneTreeWalkerHeightArt(route.depth)
+		state.turn = smoothStep((time - TURN_START) / TURN_SECONDS)
+		state.seated = smoothStep(minOf(time - ARRIVAL, TURN_START - time) / SIT_SECONDS)
+		val strideTime = if (time >= DEPARTURE) { time - DEPARTURE } else { routeTime }
+		state.stridePhase = strideTime / STEP_DURATION_SECONDS * PI.toFloat()
+	}
+
+	private fun populateFootprints(time: Float, visiting: Boolean) {
+		if (visiting && time >= DEPARTURE) {
+			traceSteps(time - DEPARTURE, ARRIVAL, returning = true)
+		}
+
+		val end = if (visiting) { ARRIVAL } else { EXIT_FADE_START }
+		if (time - end < FOOTPRINT_LIFETIME_SECONDS) {
+			traceSteps(time, end, returning = false)
+		}
+	}
+
+	private fun traceSteps(time: Float, end: Float, returning: Boolean) {
+		var step = floor(minOf(time, end) / STEP_DURATION_SECONDS).toInt()
+		while (step >= 0 && state.footprintCount < MAX_VISIBLE_FOOTPRINTS) {
 			val stepTime = step * STEP_DURATION_SECONDS
-			val age = cycleTime - stepTime
+			val age = time - stepTime
 			if (age > FOOTPRINT_LIFETIME_SECONDS) {
 				break
 			}
 
-			val u = (stepTime / WALK_DURATION_SECONDS).coerceIn(0f, 1f)
-			if (u < EXIT_FADE_START_PROGRESS && age >= 0.12f && writeFootprint(state.footprints[count], step, u, stepTime, age)) {
-				count++
+			if (age >= 0.12f) {
+				val routeTime = if (returning) { ARRIVAL - stepTime } else { stepTime }
+				writeFootprint(step, routeTime, age, returning)
 			}
 
 			step--
 		}
-
-		state.footprintCount = count
 	}
 
-	private fun writeFootprint(target: LoneTreeFootprint, stepIndex: Int, progress: Float, stepTimeSeconds: Float, ageSeconds: Float): Boolean {
-		val z = depthForProgress(progress)
-		val refY = TRAIL_HORIZON_Y + z * TRAIL_HEIGHT
-		val centerX = loneTreeWalkerPathX(refY)
-		val aheadY = maxOf(TRAIL_HORIZON_Y, refY - 8f)
-		val aheadX = loneTreeWalkerPathX(aheadY)
-		val tangentX = aheadX - centerX
-		val tangentY = aheadY - refY
-		val sideSign = if (stepIndex % 2 == 0) { -1f } else { 1f }
-		val lateralOffset = sideSign * (2.2f + 8.5f * z)
-		val fx = centerX + lateralOffset
-		if (refY - loneTreeFootprintMaxRadiusArt(z) <= loneTreeTrailHorizonY(fx)) {
-			return false
+	private fun writeFootprint(step: Int, routeTime: Float, age: Float, returning: Boolean) {
+		route.sample(routeTime)
+		val z = route.depth
+		val refY = route.y
+		val side = if ((step % 2 == 0) != returning) { -1f } else { 1f }
+		val offset = side * (2.2f + 8.5f * z)
+		val crossing = route.approach > 0f
+		val fx = route.x + if (crossing) { offset * CROSSING_SLOPE } else { offset }
+		val fy = if (crossing) { refY + offset } else { refY }
+		if (fy - loneTreeFootprintMaxRadiusArt(z) <= loneTreeTrailHorizonY(fx)) {
+			return
 		}
 
-		val fadeOut = 1f - smoothStep((ageSeconds / FOOTPRINT_LIFETIME_SECONDS).coerceIn(0f, 1f))
-		val entryFade = smoothStep((stepTimeSeconds / ENTRY_FADE_SECONDS).coerceIn(0f, 1f))
-		val appearFade = smoothStep(((ageSeconds - 0.12f) / 0.35f).coerceIn(0f, 1f))
+		val angle = if (crossing) {
+			CROSSING_ANGLE
+		} else {
+			val aheadY = maxOf(TRAIL_HORIZON_Y, refY - 8f)
+			val aheadX = loneTreeWalkerPathX(aheadY)
+			Math.toDegrees(atan2((aheadY - refY).toDouble(), (aheadX - route.x).toDouble())).toFloat() + 90f
+		}
 
+		val target = state.footprints[state.footprintCount++]
 		target.refX = fx
-		target.refY = refY
+		target.refY = fy
 		target.depthZ = z
-		target.angleDegrees = Math.toDegrees(atan2(tangentY.toDouble(), tangentX.toDouble())).toFloat() + 90f
-		target.alpha = fadeOut * entryFade * appearFade
-
-		return true
-	}
-
-	private fun depthForProgress(u: Float): Float {
-		val worldDistance = D_START + (D_END - D_START) * u.coerceIn(0f, 1f)
-
-		return (1f / worldDistance - PACE_Z0).coerceIn(END_Z, START_Z)
+		target.angleDegrees = angle
+		target.alpha = (1f - smoothStep(age / FOOTPRINT_LIFETIME_SECONDS)) * smoothStep(routeTime / ENTRY_FADE_SECONDS) * smoothStep((age - 0.12f) / 0.35f)
 	}
 }
 
 internal class LoneTreeWalkerLayer {
 	private val walker = LoneTreeWalker()
+	private val accessories = WalkerAccessories()
+	val riderStrength get() = walker.state.seated * frame.visibility
 	private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 	private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 		style = Paint.Style.STROKE
@@ -211,7 +314,7 @@ internal class LoneTreeWalkerLayer {
 	private val pose = PoseFrame()
 	private val ribbon = RibbonGeometry()
 
-	fun prepare(height: Float, meadowDestination: RectF, params: SceneParams, timeSeconds: Float, lighting: ColorFilter?) {
+	fun prepare(height: Float, meadowDestination: RectF, params: SceneParams, timeSeconds: Float, lighting: ColorFilter?, swingReady: Boolean = false, animationSeconds: Double = timeSeconds.toDouble()) {
 		val visibility = loneTreeWalkerVisibility(params)
 		if (visibility <= 0f || height <= 0f || meadowDestination.width() <= 0f) {
 			frame.visibility = 0f
@@ -219,7 +322,8 @@ internal class LoneTreeWalkerLayer {
 			return
 		}
 
-		walker.update(params, timeSeconds)
+		walker.update(params, timeSeconds, swingReady, animationSeconds)
+		accessories.prepare(lighting)
 		frame.scale = height / WALKER_ART_HEIGHT
 		frame.split = groundSplit(meadowDestination)
 		frame.extensionScale = height * params.sceneryVerticalOffset.coerceAtLeast(0f) / (height - frame.split)
@@ -269,13 +373,15 @@ internal class LoneTreeWalkerLayer {
 		}
 	}
 
-	fun drawFigure(canvas: Canvas, meadowDestination: RectF, params: SceneParams, behindTree: Boolean? = null) {
+	fun drawFigure(canvas: Canvas, meadowDestination: RectF, params: SceneParams, behindTree: Boolean? = null, swing: WoodenSwingLayer? = null) {
 		val state = walker.state
 		if (frame.visibility <= 0f || !state.visible || (behindTree != null && state.behindTree != behindTree)) {
 			return
 		}
 
-		val figureScale = (state.heightArt * frame.scale) / 100f
+		val treeScale = meadowDestination.width() / WALKER_ART_WIDTH
+		val trailHeight = state.heightArt * frame.scale
+		val figureScale = (trailHeight + (RIDER_HEIGHT * treeScale - trailHeight) * state.approach) / 100f
 		val totalAlpha = frame.visibility * state.alpha
 		if (totalAlpha <= 0.004f || figureScale <= 0f) {
 			return
@@ -287,18 +393,73 @@ internal class LoneTreeWalkerLayer {
 		val save = canvas.save()
 		canvas.translate(screenX, screenY)
 		canvas.scale(figureScale, figureScale)
-		drawWalkerFigure(canvas, state, params, outfit, totalAlpha)
+		preparePose(state, params, totalAlpha)
+		drawGroundShadow(canvas, params, totalAlpha)
+		drawCompanions(canvas, state, totalAlpha)
+		alignWithSeat(canvas, swing, treeScale, figureScale)
+		canvas.scale(pose.turnScale, 1f)
+		drawWalkerFigure(canvas, state, outfit, totalAlpha)
 		canvas.restoreToCount(save)
 	}
 
-	private fun drawWalkerFigure(canvas: Canvas, state: LoneTreeWalkerState, params: SceneParams, outfit: OutfitPalette, alpha: Float) {
-		val phi = state.stridePhase
-		pose.leftSwing = sin(phi)
-		pose.swayX = -cos(phi) * 1.15f
-		pose.bobY = -abs(sin(phi)) * 1.65f
-		pose.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
+	private fun alignWithSeat(canvas: Canvas, swing: WoodenSwingLayer?, treeScale: Float, figureScale: Float) {
+		if (pose.seated > 0f && swing != null) {
+			val pixelsToFigure = treeScale / figureScale
+			canvas.translate(swing.dx * pixelsToFigure * pose.seated, ((swing.seatY - 340f) * pixelsToFigure + 44f) * pose.seated)
+		}
+	}
 
-		drawGroundShadow(canvas, params, alpha)
+	private fun preparePose(state: LoneTreeWalkerState, params: SceneParams, alpha: Float) {
+		val phi = state.stridePhase
+		val walking = 1f - state.seated
+		pose.leftSwing = sin(phi) * walking
+		pose.swayX = -cos(phi) * 1.15f * walking
+		pose.bobY = -abs(pose.leftSwing) * 1.65f
+		pose.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
+		pose.umbrella = params.precipitation?.kind == PrecipitationKind.RAIN && state.seated == 0f
+		pose.evening = when (params.dayPhase) {
+			DayPhase.NIGHT -> 1f
+			DayPhase.DUSK -> smoothStep(params.celestialProgress * 2f)
+			DayPhase.DAY, DayPhase.DAWN -> 0f
+		}
+
+		pose.turnScale = 1f - 0.42f * sin(PI.toFloat() * state.turn)
+		pose.seated = state.seated
+		if (pose.evening > 0f) {
+			// Set the lantern down before reaching for the ropes; undo that motion when standing up.
+			val lowering = minOf(1f, 2f * state.seated)
+			pose.seated = maxOf(0f, 2f * state.seated - 1f)
+			pose.lampX = (pose.swayX - 22f) * (1f - lowering) - 34f * lowering
+			pose.lampY = (pose.bobY - 49f) * (1f - lowering) - 18f * lowering
+			pose.bobY += 24f * (lowering - pose.seated)
+		}
+	}
+
+	private fun drawCompanions(canvas: Canvas, state: LoneTreeWalkerState, alpha: Float) {
+		if (pose.evening <= 0f) {
+			return
+		}
+
+		val light = pose.evening * alpha
+		val dogX = -46f + state.crossing * (104f - 130f * state.turn)
+		val dogY = (45f - 75f * state.turn) * (1f - state.crossing) + 6f * state.crossing + 30f * sin(PI.toFloat() * state.turn)
+		val towardSwing = dogX > 0f
+		canvas.save()
+		canvas.translate(dogX, dogY)
+		if (towardSwing) {
+			canvas.scale(-1f, 1f)
+		}
+
+		accessories.drawDog(canvas, state.stridePhase * 1.8f + 2f * PI.toFloat() * state.turn, state.seated, state.facingViewer && state.crossing < 0.5f, light)
+		canvas.restore()
+		accessories.drawLantern(canvas, pose.lampX * pose.turnScale, pose.lampY, 0f, light)
+	}
+
+	private fun drawWalkerFigure(canvas: Canvas, state: LoneTreeWalkerState, outfit: OutfitPalette, alpha: Float) {
+		if (pose.umbrella) {
+			accessories.drawUmbrella(canvas, pose.swayX + 12f, pose.bobY - 60f, alpha)
+		}
+
 		drawPelvis(canvas, outfit)
 		drawSingleLeg(canvas, outfit, side = -1f, swing = pose.leftSwing)
 		drawSingleLeg(canvas, outfit, side = 1f, swing = -pose.leftSwing)
@@ -336,10 +497,10 @@ internal class LoneTreeWalkerLayer {
 		val lift = maxOf(0f, swing)
 		val hipX = pose.swayX + side * 3.1f
 		val hipY = -47.5f + pose.bobY
-		val ankleX = pose.swayX * 0.4f + side * (2.0f - lift * 0.45f)
-		val ankleY = -3.8f - lift * 3.8f
-		val kneeX = (hipX + ankleX) * 0.5f + side * 0.25f
-		val kneeY = (hipY + ankleY) * 0.5f - lift * 0.9f
+		val ankleX = pose.swayX * 0.4f + side * (2.0f - lift * 0.45f + pose.seated * 4f)
+		val ankleY = -3.8f - lift * 3.8f - pose.seated * 11f
+		val kneeX = (hipX + ankleX) * 0.5f + side * (0.25f + 5f * pose.seated)
+		val kneeY = (hipY + ankleY) * 0.5f - lift * 0.9f - pose.seated * 9f
 		val legColor = if (lift > 0.2f) { outfit.trousersShade } else { outfit.trousers }
 
 		setStroke(legColor, pose.alpha, 5.4f)
@@ -355,10 +516,11 @@ internal class LoneTreeWalkerLayer {
 	private fun drawSingleArm(canvas: Canvas, outfit: OutfitPalette, side: Float, swing: Float) {
 		val shoulderX = pose.swayX + side * 9.6f
 		val shoulderY = -74.0f + pose.bobY
-		val elbowX = pose.swayX + side * (12.2f + swing * 0.6f)
-		val elbowY = -57.0f + pose.bobY + swing * 1.0f
-		val wristX = pose.swayX + side * (11.5f + swing * 1.2f)
-		val wristY = -43.0f + pose.bobY + swing * 2.1f
+		pose.placeHand(side, swing)
+		val elbowX = pose.swayX + side * (12.2f + swing * 0.6f + pose.seated * 8f + pose.bend)
+		val elbowY = -57.0f + pose.bobY + swing - pose.seated * 5f
+		val wristX = pose.handX * (1f - pose.seated) + side * 30f * pose.seated
+		val wristY = pose.handY * (1f - pose.seated) + (pose.bobY - 72f) * pose.seated
 
 		setStroke(outfit.sleeve, pose.alpha, 5.0f)
 		if (outfit.shortSleeves) {
@@ -380,7 +542,7 @@ internal class LoneTreeWalkerLayer {
 	private fun drawTorso(canvas: Canvas, state: LoneTreeWalkerState, outfit: OutfitPalette) {
 		val swayX = pose.swayX
 		val bobY = pose.bobY
-		val hemY = outfit.hemY + bobY
+		val hemY = outfit.hemY + bobY + (-43f - outfit.hemY) * pose.seated
 		val hemShift = -cos(state.stridePhase) * 0.9f + minOf(1.4f, state.windStrength * 0.9f)
 		val shoulderY = -76.5f + bobY
 		val waistY = -57f + bobY
@@ -491,6 +653,12 @@ internal class LoneTreeWalkerLayer {
 		setFill(HAIR_SHEEN_COLOR, (pose.alpha * 0.42f).toInt())
 		oval.set(swayX - 3.6f, headCenterY - 5.2f, swayX + 3.2f, headCenterY - 1.2f)
 		canvas.drawOval(oval, fillPaint)
+
+		if (state.facingViewer) {
+			setFill(SKIN_COLOR, pose.alpha)
+			oval.set(swayX - 4.6f, headCenterY - 2.4f, swayX + 4.6f, headCenterY + 6f)
+			canvas.drawOval(oval, fillPaint)
+		}
 	}
 
 	private fun outfitFor(season: TreeSeason) = when (season) {
@@ -522,10 +690,38 @@ internal class LoneTreeWalkerLayer {
 	}
 
 	private class PoseFrame {
+		var evening = 0f
+		var turnScale = 1f
+		var lampX = 0f
+		var lampY = 0f
+		var seated = 0f
+		var umbrella = false
 		var leftSwing = 0f
 		var swayX = 0f
 		var bobY = 0f
 		var alpha = 255
+		var handX = 0f
+		var handY = 0f
+		var bend = 0f
+
+		fun placeHand(side: Float, swing: Float) {
+			bend = 5f * (1f - seated)
+			when {
+				side < 0f && evening > 0f -> {
+					handX = lampX
+					handY = lampY
+				}
+				side > 0f && umbrella -> {
+					handX = swayX + 12f
+					handY = bobY - 60f
+				}
+				else -> {
+					bend = 0f
+					handX = swayX + side * (11.5f + swing * 1.2f)
+					handY = bobY - 43f + swing * 2.1f
+				}
+			}
+		}
 	}
 
 	private class RibbonGeometry {
@@ -647,12 +843,7 @@ private fun smoothStep(t: Float): Float {
 	return u * u * (3f - 2f * u)
 }
 
-private fun positiveMod(value: Float, modulus: Float): Float {
-	val remainder = value % modulus
-
-	return if (remainder < 0f) { remainder + modulus } else { remainder }
-}
-
+private const val RIDER_HEIGHT = 46f
 private const val WALKER_ART_WIDTH = 1440f
 private const val WALKER_ART_HEIGHT = 2560f
 private const val TRAIL_HORIZON_Y = 1760f
@@ -670,19 +861,26 @@ private const val D_START = 1f / (START_Z + PACE_Z0)
 private const val D_END = 1f / (END_Z + PACE_Z0)
 
 internal const val WALK_DURATION_SECONDS = 160f
-internal const val WALKER_QUIET_INTERVAL_SECONDS = 45f
-internal const val WALKER_CYCLE_SECONDS = WALK_DURATION_SECONDS + WALKER_QUIET_INTERVAL_SECONDS
+private const val ROOT_DEPTH = (TREE_ROOT_Y - TRAIL_HORIZON_Y) / TRAIL_HEIGHT
+private const val CROSSING_SECONDS = 32f
+private const val CROSSING_SLOPE = (ROOT_DEPTH - END_Z) * TRAIL_HEIGHT / SWING_DISTANCE_FROM_TRUNK
+private val CROSSING_ANGLE = Math.toDegrees(atan2(1.0, -CROSSING_SLOPE.toDouble())).toFloat() - 180f
+private const val SIT_SECONDS = 3f
+private const val SEATED_SECONDS = 20f
+private const val TURN_SECONDS = 2f
+private const val ARRIVAL = WALK_DURATION_SECONDS + CROSSING_SECONDS
+private const val TURN_START = ARRIVAL + SIT_SECONDS * 2 + SEATED_SECONDS
+private const val DEPARTURE = TURN_START + TURN_SECONDS
+private const val VISIT_SECONDS = DEPARTURE + ARRIVAL
 internal const val INITIAL_WALK_PHASE_SECONDS = 14f
 private const val ENTRY_FADE_SECONDS = 3.5f
-private const val EXIT_FADE_START_PROGRESS = 0.93f
+private const val EXIT_FADE_START = WALK_DURATION_SECONDS * 0.93f
 private const val STEP_DURATION_SECONDS = 1.05f
 private const val FOOTPRINT_LIFETIME_SECONDS = 32f
 private const val MAX_VISIBLE_FOOTPRINTS = 32
 
 private const val WALKER_FOG_FADE_START = 0.35f
 private const val WALKER_FOG_HIDE = 0.65f
-private const val WALKER_NIGHT_FADE_START = 0.55f
-private const val WALKER_NIGHT_HIDE = 0.85f
 private const val WALKER_SHADOW_ALPHA = 72f
 private const val WALKER_SHADOW_COLOR = 0xFF161D24.toInt()
 private const val FOOTPRINT_MAX_ALPHA = 136f

@@ -244,6 +244,10 @@
 	<string name="subtitle_wooden_swing">Um baloiço pendurado num ramo oscila suavemente ao vento.</string>
 	<string name="label_lone_tree_walker">Caminhante no trilho</string>
 	<string name="subtitle_lone_tree_walker">Uma pessoa caminha devagar pelo trilho do prado.</string>
+	<string name="label_walker_pause">Pausa entre caminhadas: %1$d segundos</string>
+	<string name="walker_pause_seconds">%1$d segundos</string>
+	<string name="label_walker_swing_visit">Visitar o baloiço</string>
+	<string name="subtitle_walker_swing_visit">A pessoa para no baloiço de vez em quando.</string>
 	<string name="label_village_animals">Gato e cão</string>
 	<string name="subtitle_village_animals">Um gato e um cão descansam e passeiam tranquilamente pelo quintal da aldeia com tempo calmo.</string>
 	<string name="label_countryside_smoke">Fumo no campo</string>

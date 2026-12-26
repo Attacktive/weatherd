@@ -244,6 +244,10 @@
 	<string name="subtitle_wooden_swing">나뭇가지에 매달린 그네가 바람에 살며시 흔들립니다.</string>
 	<string name="label_lone_tree_walker">오솔길을 걷는 사람</string>
 	<string name="subtitle_lone_tree_walker">한 사람이 들판 오솔길을 천천히 걸어갑니다.</string>
+	<string name="label_walker_pause">산책 사이의 휴식: %1$d초</string>
+	<string name="walker_pause_seconds">%1$d초</string>
+	<string name="label_walker_swing_visit">그네에 들르기</string>
+	<string name="subtitle_walker_swing_visit">산책하는 사람이 가끔 그네에 들릅니다.</string>
 	<string name="label_village_animals">고양이와 강아지</string>
 	<string name="subtitle_village_animals">날씨가 잔잔할 때 고양이와 강아지가 마을 마당에서 쉬거나 천천히 거닙니다.</string>
 	<string name="label_countryside_smoke">들판의 연기</string>

@@ -360,6 +360,66 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun walkerControlsKeepTheirValuesWhenParentsAreHidden() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		fun pause(seconds: Int) = context.getString(R.string.label_walker_pause, seconds)
+		fun missing(label: String) = findNode(automation.rootInActiveWindow) { matchesText(it, label) } == null
+		val visit = text(R.string.label_walker_swing_visit)
+
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true, loneTreeWalkerEnabled = true, walkerPauseSeconds = 45, walkerSwingVisitEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollToSlider(pause(45))
+			setSliderProgress(pause(45), 300f)
+			waitUntil("Maximum walker pause persisted") { runBlocking { repository.settings.first().walkerPauseSeconds == 300 } }
+			setSliderProgress(pause(300), 15f)
+			waitUntil("Minimum walker pause persisted") { runBlocking { repository.settings.first().walkerPauseSeconds == 15 } }
+			setSliderProgress(pause(15), 88f)
+			waitUntil("Walker pause snaps to a 15-second step") { runBlocking { repository.settings.first().walkerPauseSeconds == 90 } }
+			setSliderProgress(pause(90), 15f)
+			waitUntil("Minimum walker pause restored") { runBlocking { repository.settings.first().walkerPauseSeconds == 15 } }
+			scrollTo(R.string.label_walker_swing_visit)
+			clickSettingSwitch(R.string.label_walker_swing_visit)
+			waitUntil("Swing visit enabled") { runBlocking { repository.settings.first().walkerSwingVisitEnabled } }
+
+			scrollBackTo(R.string.label_wooden_swing)
+			clickSettingSwitch(R.string.label_wooden_swing)
+			waitUntil("Swing visit hidden without swing") { runBlocking { !repository.settings.first().woodenSwingEnabled } && missing(visit) }
+			assertTrue(repository.settings.first().walkerSwingVisitEnabled)
+
+			clickSettingSwitch(R.string.label_wooden_swing)
+			scrollTo(R.string.label_walker_swing_visit)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_walker_swing_visit)).checked)
+
+			scrollBackTo(R.string.label_lone_tree_walker)
+			clickSettingSwitch(R.string.label_lone_tree_walker)
+			waitUntil("Walker controls hidden") {
+				runBlocking { !repository.settings.first().loneTreeWalkerEnabled } && missing(visit) && missing(pause(15))
+			}
+
+			assertEquals(15, repository.settings.first().walkerPauseSeconds)
+			assertTrue(repository.settings.first().walkerSwingVisitEnabled)
+
+			clickSettingSwitch(R.string.label_lone_tree_walker)
+			scrollToSlider(pause(15))
+			val reset = context.getString(R.string.content_description_reset_to_default, pause(15))
+			click(waitForNode("Walker pause reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Walker pause reset persisted") { runBlocking { repository.settings.first().walkerPauseSeconds == 45 } }
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
+			waitUntil("Walker controls hidden on another backdrop") { missing(visit) && missing(pause(45)) }
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollToSlider(pause(45))
+			scrollTo(R.string.label_walker_swing_visit)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_walker_swing_visit)).checked)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun villageAnimalsReturnsWithVillage() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

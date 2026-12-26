@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.domain.render
 
+import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +34,7 @@ class LoneTreeWalkerTest {
 	}
 
 	@Test
-	fun `walker stays active in snow and shelters during rain sleet thunder heavy fog and deep night`() {
+	fun `walker stays active in snow rain and night but shelters in sleet thunder and heavy fog`() {
 		val snow = winterClear.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 0.6f, 0.6f))
 		val rain = winterClear.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
 		val sleet = winterClear.copy(precipitation = Precipitation(PrecipitationKind.SLEET, 0.5f, 0.5f))
@@ -44,12 +45,13 @@ class LoneTreeWalkerTest {
 		val earlyDusk = winterClear.copy(dayPhase = DayPhase.DUSK, celestialProgress = 0.2f)
 
 		assertEquals(1f, loneTreeWalkerVisibility(snow), 0.0001f)
-		assertEquals(0f, loneTreeWalkerVisibility(rain), 0.0001f)
+		assertEquals(1f, loneTreeWalkerVisibility(rain), 0.0001f)
 		assertEquals(0f, loneTreeWalkerVisibility(sleet), 0.0001f)
 		assertEquals(0f, loneTreeWalkerVisibility(thunder), 0.0001f)
 		assertTrue(loneTreeWalkerVisibility(lightFog) in 0.05f..0.95f)
 		assertEquals(0f, loneTreeWalkerVisibility(heavyFog), 0.0001f)
-		assertEquals(0f, loneTreeWalkerVisibility(deepNight), 0.0001f)
+		assertEquals(1f, loneTreeWalkerVisibility(deepNight), 0.0001f)
+		assertEquals(0f, loneTreeWalkerVisibility(rain.copy(dayPhase = DayPhase.NIGHT, thunder = true)), 0.0001f)
 		assertTrue(loneTreeWalkerVisibility(earlyDusk) > 0.5f)
 	}
 
@@ -91,7 +93,7 @@ class LoneTreeWalkerTest {
 		assertEquals(0f, walker.state.alpha, 0.0001f)
 
 		// Next cycle restarts deterministically.
-		walker.update(winterClear, WALKER_CYCLE_SECONDS)
+		walker.update(winterClear, 205f)
 		assertEquals(startY, walker.state.refY, 0.01f)
 		assertEquals(startHeight, walker.state.heightArt, 0.01f)
 	}
@@ -129,7 +131,7 @@ class LoneTreeWalkerTest {
 		val walker = LoneTreeWalker()
 		var checked = 0
 		var cycleTime = 0f
-		while (cycleTime <= WALKER_CYCLE_SECONDS) {
+		while (cycleTime <= 205f) {
 			walker.update(winterClear, cycleTime - INITIAL_WALK_PHASE_SECONDS)
 			for (index in 0 until walker.state.footprintCount) {
 				val print = walker.state.footprints[index]
@@ -169,7 +171,7 @@ class LoneTreeWalkerTest {
 		assertFalse(walker.state.visible)
 		assertTrue(walker.state.footprintCount > 0)
 
-		val lateQuiet = WALK_DURATION_SECONDS - INITIAL_WALK_PHASE_SECONDS + WALKER_QUIET_INTERVAL_SECONDS - 2f
+		val lateQuiet = WALK_DURATION_SECONDS - INITIAL_WALK_PHASE_SECONDS + 43f
 		walker.update(winterClear, lateQuiet)
 		assertEquals(0, walker.state.footprintCount)
 
@@ -181,6 +183,151 @@ class LoneTreeWalkerTest {
 
 		walker.update(winterClear.copy(treeSeason = TreeSeason.AUTUMN, precipitation = Precipitation(PrecipitationKind.SNOW, 0.5f, 0.5f)), 0f)
 		assertTrue(walker.state.footprintCount >= 6)
+	}
+
+	@Test
+	fun `only a dry or snowy visit with both switches on continues past the trunk`() {
+		val visit = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true)
+		val crossing = 176f - INITIAL_WALK_PHASE_SECONDS
+		for (params in listOf(visit, visit.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 0.5f, 0.5f)))) {
+			val walker = LoneTreeWalker()
+			walker.update(params, crossing)
+			assertTrue(walker.state.visible)
+			assertTrue(walker.state.refX in 631f..710f)
+		}
+
+		for (params in listOf(visit.copy(woodenSwingEnabled = false), visit.copy(walkerSwingVisitEnabled = false), visit.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.4f, 0.5f)))) {
+			val walker = LoneTreeWalker()
+			walker.update(params, crossing)
+			assertFalse(walker.state.visible)
+		}
+	}
+
+	@Test
+	fun `rain changes after multiple trips keep the current trail and tracks but change the next turn`() {
+		val dry = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true)
+		val rain = dry.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
+		for ((before, after) in listOf(dry to rain, rain to dry)) {
+			val walker = LoneTreeWalker()
+			val reference = LoneTreeWalker()
+			walker.update(before, 910f)
+			reference.update(before, 910.125f)
+			walker.update(after, 910.125f)
+			assertEquals(reference.state.refX, walker.state.refX, 0.001f)
+			assertEquals(reference.state.refY, walker.state.refY, 0.001f)
+			assertEquals(reference.state.footprintCount, walker.state.footprintCount)
+
+			for (index in 0 until reference.state.footprintCount) {
+				assertEquals(reference.state.footprints[index].refY, walker.state.footprints[index].refY, 0.001f)
+			}
+
+			val start = if (before == dry) { 900f } else { 806f }
+			walker.update(after, start + 176f)
+			assertEquals(after == dry, walker.state.visible)
+		}
+	}
+
+	@Test
+	fun `rain cannot teleport a seated rider or resurrect a finished rainy trip`() {
+		val dry = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true)
+		val rain = dry.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
+		val rider = LoneTreeWalker()
+		rider.update(dry, 1100f)
+		rider.update(rain, 1101f)
+		assertEquals(1f, rider.state.seated, 0f)
+
+		rider.update(rain, 1356f)
+		assertFalse(rider.state.visible)
+
+		rider.update(rain, 1367f)
+		assertTrue(rider.state.visible)
+
+		rider.update(rain, 1533f)
+		assertFalse(rider.state.visible)
+
+		rider.update(dry, 1534f)
+		assertFalse(rider.state.visible)
+
+		rider.update(dry, 1572f)
+		assertTrue(rider.state.visible)
+	}
+
+	@Test
+	fun `seated walker stops making tracks then walks back facing the viewer`() {
+		val visit = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true, walkerPauseSeconds = 15)
+		val walker = LoneTreeWalker()
+		fun at(seconds: Float) = walker.update(visit, seconds - INITIAL_WALK_PHASE_SECONDS)
+
+		at(196f)
+		assertEquals(1f, walker.state.seated, 0.001f)
+		assertEquals(630f, walker.state.refX, 0.01f)
+		assertTrue(walker.state.visible)
+		assertFalse(walker.state.behindTree)
+
+		at(214f)
+		assertEquals(1f, walker.state.seated, 0.001f)
+		assertTrue(walker.state.footprintCount > 0)
+		assertTrue(walker.state.footprints[0].alpha < 0.3f)
+
+		at(225f)
+		assertEquals(0f, walker.state.seated, 0.001f)
+		assertTrue(walker.state.refX > 630f)
+		assertTrue(walker.state.facingViewer)
+
+		at(390f)
+		assertTrue(walker.state.refY > 1900f)
+		assertTrue(walker.state.footprintCount > 0)
+
+		for (index in 0 until walker.state.footprintCount) {
+			assertTrue(walker.state.footprints[index].refY < walker.state.refY)
+		}
+
+		at(426f)
+		assertFalse(walker.state.visible)
+		assertTrue(walker.state.footprintCount > 0)
+
+		at(427.1f)
+		assertTrue("last return tracks must fade across the cycle boundary", walker.state.footprintCount > 0)
+		assertFalse(walker.state.facingViewer)
+	}
+
+	@Test
+	fun `tracks alternate on both sides of the diagonal crossing in each direction`() {
+		val visit = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true)
+		val walker = LoneTreeWalker()
+		for (time in listOf(191f, 251f)) {
+			walker.update(visit, time - INITIAL_WALK_PHASE_SECONDS)
+			assertTrue(walker.state.footprintCount >= 27)
+
+			var lastSide = 0f
+			for (index in 0 until 27) {
+				val print = walker.state.footprints[index]
+				val side = print.refY - 1804f + (print.refX - 630f) * 15.2f / 90f
+				assertTrue("track $index at $time should be clear of the centerline", abs(side) > 1f)
+
+				if (index > 0) {
+					assertTrue("two steps on the same side at $time", side * lastSide < 0f)
+				}
+
+				lastSide = side
+			}
+		}
+	}
+
+	@Test
+	fun `pause only changes the gap after a walk`() {
+		val walker = LoneTreeWalker()
+		for (pause in listOf(15, 45, 300)) {
+			val params = winterClear.copy(walkerPauseSeconds = pause)
+			walker.update(params, 0f)
+			val startY = walker.state.refY
+			walker.update(params, 159f + pause - INITIAL_WALK_PHASE_SECONDS)
+			assertFalse(walker.state.visible)
+
+			walker.update(params, 160f + pause)
+			assertTrue(walker.state.visible)
+			assertEquals(startY, walker.state.refY, 0.001f)
+		}
 	}
 
 	@Test

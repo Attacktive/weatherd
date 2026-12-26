@@ -4,21 +4,30 @@ import kotlin.math.roundToInt
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,9 +35,14 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.GROUND_HAZE_INTENSITY_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.MAX_WALKER_PAUSE_SECONDS
+import xyz.attacktive.weatherd.domain.model.MIN_WALKER_PAUSE_SECONDS
 import xyz.attacktive.weatherd.domain.model.SCENERY_VERTICAL_OFFSET_RANGE
+import xyz.attacktive.weatherd.domain.model.WALKER_PAUSE_SECONDS_STEP
 import xyz.attacktive.weatherd.domain.model.normalizeGroundHazeIntensityScale
+import xyz.attacktive.weatherd.domain.model.normalizeWalkerPauseSeconds
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetStorageState
+import xyz.attacktive.weatherd.ui.rememberControlledSliderState
 
 internal enum class AppearanceCategory(@StringRes val label: Int) {
 	SCENERY(R.string.appearance_category_scenery),
@@ -240,6 +254,25 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 			checked = settings.loneTreeWalkerEnabled,
 			onToggle = { onSave(settings.copy(loneTreeWalkerEnabled = it)) }
 		)
+
+		if (settings.loneTreeWalkerEnabled) {
+			Spacer(modifier = Modifier.height(16.dp))
+			WalkerPauseSlider(
+				value = settings.walkerPauseSeconds,
+				defaultValue = viewModel.defaults.walkerPauseSeconds,
+				onCommit = viewModel::setWalkerPauseSeconds
+			)
+
+			if (settings.woodenSwingEnabled) {
+				Spacer(modifier = Modifier.height(24.dp))
+				ToggleSetting(
+					label = stringResource(R.string.label_walker_swing_visit),
+					subtitle = stringResource(R.string.subtitle_walker_swing_visit),
+					checked = settings.walkerSwingVisitEnabled,
+					onToggle = { onSave(settings.copy(walkerSwingVisitEnabled = it)) }
+				)
+			}
+		}
 	}
 
 	if (settings.backdropScene == BackdropScene.VILLAGE) {
@@ -260,6 +293,46 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 			checked = settings.countrysideSmokeEnabled,
 			onToggle = { onSave(settings.copy(countrysideSmokeEnabled = it)) }
 		)
+	}
+}
+
+@Composable
+internal fun WalkerPauseSlider(value: Int, defaultValue: Int, onCommit: (Int) -> Unit) {
+	var committed by remember(value) { mutableIntStateOf(normalizeWalkerPauseSeconds(value)) }
+	var dragging by remember { mutableIntStateOf(0) }
+	val position = if (dragging > 0) { dragging } else { committed }
+
+	val labelText = stringResource(R.string.label_walker_pause, position)
+	ResettableSectionLabel(
+		text = labelText,
+		isDefault = position == defaultValue,
+		onReset = {
+			dragging = 0
+			committed = defaultValue
+			onCommit(defaultValue)
+		}
+	)
+
+	Slider(
+		state = rememberControlledSliderState(
+			position.toFloat(),
+			MIN_WALKER_PAUSE_SECONDS.toFloat()..MAX_WALKER_PAUSE_SECONDS.toFloat(),
+			(MAX_WALKER_PAUSE_SECONDS - MIN_WALKER_PAUSE_SECONDS) / WALKER_PAUSE_SECONDS_STEP - 1
+		),
+		modifier = Modifier.semantics { stateDescription = labelText },
+		onValueChange = { dragging = normalizeWalkerPauseSeconds(it.roundToInt()) },
+		onValueChangeFinished = {
+			if (dragging > 0) {
+				committed = dragging
+				dragging = 0
+				onCommit(committed)
+			}
+		}
+	)
+
+	Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+		HintText(stringResource(R.string.walker_pause_seconds, MIN_WALKER_PAUSE_SECONDS))
+		HintText(stringResource(R.string.walker_pause_seconds, MAX_WALKER_PAUSE_SECONDS))
 	}
 }
 

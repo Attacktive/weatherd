@@ -244,6 +244,10 @@
 	<string name="subtitle_wooden_swing">Un’altalena appesa a un ramo oscilla dolcemente al vento.</string>
 	<string name="label_lone_tree_walker">Viandante sul sentiero</string>
 	<string name="subtitle_lone_tree_walker">Una persona solitaria cammina lentamente lungo il sentiero.</string>
+	<string name="label_walker_pause">Pausa tra le passeggiate: %1$d secondi</string>
+	<string name="walker_pause_seconds">%1$d secondi</string>
+	<string name="label_walker_swing_visit">Visitare l’altalena</string>
+	<string name="subtitle_walker_swing_visit">Il viandante si ferma ogni tanto all’altalena.</string>
 	<string name="label_village_animals">Gatto e cane</string>
 	<string name="subtitle_village_animals">Un gatto e un cane riposano e gironzolano tranquilli nel cortile del villaggio con il tempo calmo.</string>
 	<string name="label_countryside_smoke">Fumo in campagna</string>

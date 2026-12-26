@@ -116,6 +116,8 @@ class SettingsViewModelTest {
 			viewModel.setGrassMovementScale(0f)
 			viewModel.setGroundHazeIntensityScale(2f)
 			viewModel.setGroundHazeIntensityScale(1f)
+			viewModel.setWalkerPauseSeconds(90)
+			viewModel.setWalkerPauseSeconds(45)
 			viewModel.setSceneryVerticalOffset(-0.15f)
 			viewModel.setGrassHeightScale(1f)
 			runCurrent()
@@ -125,6 +127,7 @@ class SettingsViewModelTest {
 			assertEquals(0.4f, sparse.grassDensityScale)
 			assertEquals(0f, sparse.grassMovementScale)
 			assertEquals(1f, sparse.groundHazeIntensityScale)
+			assertEquals(45, sparse.walkerPauseSeconds)
 			assertEquals(-0.15f, sparse.sceneryVerticalOffset)
 
 			viewModel.setGrassHeightScale(0.6f)
@@ -134,6 +137,7 @@ class SettingsViewModelTest {
 			viewModel.setGrassMovementScale(0.5f)
 			viewModel.setGroundHazeIntensityScale(0f)
 			viewModel.setSceneryVerticalOffset(0f)
+			viewModel.setWalkerPauseSeconds(75)
 			runCurrent()
 
 			val short = repository.settings.first()
@@ -141,6 +145,7 @@ class SettingsViewModelTest {
 			assertEquals(1f, short.grassDensityScale)
 			assertEquals(0.5f, short.grassMovementScale)
 			assertEquals(0f, short.groundHazeIntensityScale)
+			assertEquals(75, short.walkerPauseSeconds)
 			assertEquals(0f, short.sceneryVerticalOffset)
 		} finally {
 			viewModel.viewModelScope.cancel()

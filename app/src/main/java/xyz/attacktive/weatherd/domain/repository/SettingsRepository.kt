@@ -70,6 +70,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
 import xyz.attacktive.weatherd.domain.model.normalizeSunOpacity
+import xyz.attacktive.weatherd.domain.model.normalizeWalkerPauseSeconds
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.usesElapsedClock
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
@@ -140,6 +141,8 @@ sealed interface SettingsMutation {
 	data class CountrysideSmokeEnabled(val enabled: Boolean) : SettingsMutation
 	data class WoodenSwingEnabled(val enabled: Boolean) : SettingsMutation
 	data class LoneTreeWalkerEnabled(val enabled: Boolean) : SettingsMutation
+	data class WalkerPauseSeconds(val value: Int) : SettingsMutation
+	data class WalkerSwingVisitEnabled(val enabled: Boolean) : SettingsMutation
 	data class VillageAnimalsEnabled(val enabled: Boolean) : SettingsMutation
 	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize) : SettingsMutation
 	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval) : SettingsMutation
@@ -228,6 +231,8 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.countrysideSmokeEnabled, updated.countrysideSmokeEnabled, SettingsMutation::CountrysideSmokeEnabled)
 		addIfChanged(previous.woodenSwingEnabled, updated.woodenSwingEnabled, SettingsMutation::WoodenSwingEnabled)
 		addIfChanged(previous.loneTreeWalkerEnabled, updated.loneTreeWalkerEnabled, SettingsMutation::LoneTreeWalkerEnabled)
+		addIfChanged(previous.walkerPauseSeconds, normalizeWalkerPauseSeconds(updated.walkerPauseSeconds), SettingsMutation::WalkerPauseSeconds)
+		addIfChanged(previous.walkerSwingVisitEnabled, updated.walkerSwingVisitEnabled, SettingsMutation::WalkerSwingVisitEnabled)
 		addIfChanged(previous.villageAnimalsEnabled, updated.villageAnimalsEnabled, SettingsMutation::VillageAnimalsEnabled)
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
 		addIfChanged(previous.birdAppearanceInterval, updated.birdAppearanceInterval, SettingsMutation::BirdAppearanceInterval)
@@ -258,6 +263,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		grassMovementScale = normalizeGrassMovementScale(updated.grassMovementScale),
 		sceneryVerticalOffset = normalizeSceneryVerticalOffset(updated.sceneryVerticalOffset),
 		groundHazeIntensityScale = normalizeGroundHazeIntensityScale(updated.groundHazeIntensityScale),
+		walkerPauseSeconds = normalizeWalkerPauseSeconds(updated.walkerPauseSeconds),
 		sunVerticalOffset = sunVerticalOffset,
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunriseOffsetMinutes),
 		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(updated.sunsetOffsetMinutes)
@@ -360,6 +366,8 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.CountrysideSmokeEnabled -> settings.copy(countrysideSmokeEnabled = enabled)
 	is SettingsMutation.WoodenSwingEnabled -> settings.copy(woodenSwingEnabled = enabled)
 	is SettingsMutation.LoneTreeWalkerEnabled -> settings.copy(loneTreeWalkerEnabled = enabled)
+	is SettingsMutation.WalkerPauseSeconds -> settings.copy(walkerPauseSeconds = normalizeWalkerPauseSeconds(value))
+	is SettingsMutation.WalkerSwingVisitEnabled -> settings.copy(walkerSwingVisitEnabled = enabled)
 	is SettingsMutation.VillageAnimalsEnabled -> settings.copy(villageAnimalsEnabled = enabled)
 	is SettingsMutation.BirdFlockSize -> settings.copy(birdFlockSize = value)
 	is SettingsMutation.BirdAppearanceInterval -> settings.copy(birdAppearanceInterval = value)
@@ -478,6 +486,8 @@ class SettingsRepository internal constructor(
 		val COUNTRYSIDE_SMOKE_ENABLED = booleanPreferencesKey("countryside_smoke_enabled")
 		val WOODEN_SWING_ENABLED = booleanPreferencesKey("wooden_swing_enabled")
 		val LONE_TREE_WALKER_ENABLED = booleanPreferencesKey("lone_tree_walker_enabled")
+		val WALKER_PAUSE_SECONDS = intPreferencesKey("walker_pause_seconds")
+		val WALKER_SWING_VISIT_ENABLED = booleanPreferencesKey("walker_swing_visit_enabled")
 		val VILLAGE_ANIMALS_ENABLED = booleanPreferencesKey("village_animals_enabled")
 		val BIRD_FLOCK_SIZE = stringPreferencesKey("bird_flock_size")
 		val BIRD_APPEARANCE_INTERVAL = stringPreferencesKey("bird_appearance_interval")
@@ -590,6 +600,8 @@ class SettingsRepository internal constructor(
 			countrysideSmokeEnabled = preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] ?: defaults.countrysideSmokeEnabled,
 			woodenSwingEnabled = preferences[Keys.WOODEN_SWING_ENABLED] ?: defaults.woodenSwingEnabled,
 			loneTreeWalkerEnabled = preferences[Keys.LONE_TREE_WALKER_ENABLED] ?: defaults.loneTreeWalkerEnabled,
+			walkerPauseSeconds = normalizeWalkerPauseSeconds(preferences[Keys.WALKER_PAUSE_SECONDS] ?: defaults.walkerPauseSeconds),
+			walkerSwingVisitEnabled = preferences[Keys.WALKER_SWING_VISIT_ENABLED] ?: defaults.walkerSwingVisitEnabled,
 			villageAnimalsEnabled = preferences[Keys.VILLAGE_ANIMALS_ENABLED] ?: defaults.villageAnimalsEnabled,
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
 			birdAppearanceInterval = enumOrDefault(preferences[Keys.BIRD_APPEARANCE_INTERVAL], BirdAppearanceInterval.entries, defaults.birdAppearanceInterval),
@@ -723,6 +735,8 @@ class SettingsRepository internal constructor(
 			preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] = settings.countrysideSmokeEnabled
 			preferences[Keys.WOODEN_SWING_ENABLED] = settings.woodenSwingEnabled
 			preferences[Keys.LONE_TREE_WALKER_ENABLED] = settings.loneTreeWalkerEnabled
+			preferences[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(settings.walkerPauseSeconds)
+			preferences[Keys.WALKER_SWING_VISIT_ENABLED] = settings.walkerSwingVisitEnabled
 			preferences[Keys.VILLAGE_ANIMALS_ENABLED] = settings.villageAnimalsEnabled
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
 			preferences[Keys.BIRD_APPEARANCE_INTERVAL] = settings.birdAppearanceInterval.name
@@ -819,6 +833,8 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.CountrysideSmokeEnabled -> this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = mutation.enabled
 			is SettingsMutation.WoodenSwingEnabled -> this[Keys.WOODEN_SWING_ENABLED] = mutation.enabled
 			is SettingsMutation.LoneTreeWalkerEnabled -> this[Keys.LONE_TREE_WALKER_ENABLED] = mutation.enabled
+			is SettingsMutation.WalkerPauseSeconds -> this[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(mutation.value)
+			is SettingsMutation.WalkerSwingVisitEnabled -> this[Keys.WALKER_SWING_VISIT_ENABLED] = mutation.enabled
 			is SettingsMutation.VillageAnimalsEnabled -> this[Keys.VILLAGE_ANIMALS_ENABLED] = mutation.enabled
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
 			is SettingsMutation.BirdAppearanceInterval -> this[Keys.BIRD_APPEARANCE_INTERVAL] = mutation.value.name
@@ -1009,6 +1025,8 @@ class SettingsRepository internal constructor(
 		this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = snapshot.countrysideSmokeEnabled
 		this[Keys.WOODEN_SWING_ENABLED] = snapshot.woodenSwingEnabled
 		this[Keys.LONE_TREE_WALKER_ENABLED] = snapshot.loneTreeWalkerEnabled
+		this[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(snapshot.walkerPauseSeconds)
+		this[Keys.WALKER_SWING_VISIT_ENABLED] = snapshot.walkerSwingVisitEnabled
 		this[Keys.VILLAGE_ANIMALS_ENABLED] = snapshot.villageAnimalsEnabled
 		this[Keys.BIRD_FLOCK_SIZE] = snapshot.birdFlockSize.name
 		this[Keys.BIRD_APPEARANCE_INTERVAL] = snapshot.birdAppearanceInterval.name

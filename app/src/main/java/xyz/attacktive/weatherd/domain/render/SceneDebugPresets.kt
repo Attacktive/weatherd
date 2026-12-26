@@ -29,6 +29,7 @@ import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
+import xyz.attacktive.weatherd.domain.model.normalizeWalkerPauseSeconds
 import xyz.attacktive.weatherd.domain.model.normalizeGrassDensityScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassHeightScale
 import xyz.attacktive.weatherd.domain.model.normalizeGrassMovementScale
@@ -140,6 +141,9 @@ fun debugSceneParams(
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	woodenSwingEnabled: Boolean = false,
 	loneTreeWalkerEnabled: Boolean = false,
+	walkerPauseSeconds: Int = 45,
+	walkerSwingVisitEnabled: Boolean = false,
+	walkerTrip: WalkerTripAnchor? = null,
 	villageAnimalsEnabled: Boolean = false,
 	glassDropletsEnabled: Boolean = false,
 	frostOnGlassEnabled: Boolean = false,
@@ -216,6 +220,9 @@ fun debugSceneParams(
 	countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 	woodenSwingEnabled = woodenSwingEnabled,
 	loneTreeWalkerEnabled = loneTreeWalkerEnabled,
+	walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
+	walkerSwingVisitEnabled = walkerSwingVisitEnabled,
+	walkerTrip = walkerTrip,
 	villageAnimalsEnabled = villageAnimalsEnabled,
 	birdFlockSize = birdFlockSize,
 	birdAppearanceInterval = birdAppearanceInterval,

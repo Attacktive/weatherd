@@ -45,10 +45,14 @@ class SceneDebugPresetsTest {
 	@Test
 	fun `simulated path walker changes only the foreground`() {
 		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
-		val walker = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true)
+		val walker = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, walkerPauseSeconds = 68, walkerSwingVisitEnabled = true)
 
 		assertFalse(original.loneTreeWalkerEnabled)
+		assertEquals(45, original.walkerPauseSeconds)
+		assertFalse(original.walkerSwingVisitEnabled)
 		assertTrue(walker.loneTreeWalkerEnabled)
+		assertEquals(75, walker.walkerPauseSeconds)
+		assertTrue(walker.walkerSwingVisitEnabled)
 		assertEquals(backdropSignature(original), backdropSignature(walker))
 	}
 

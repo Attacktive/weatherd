@@ -377,7 +377,8 @@ class SceneRenderer private constructor(
 		celebrationEpochMillis: Long = System.currentTimeMillis(),
 		allowNewSmokePlumes: Boolean = true,
 		viewportWidth: Int = width,
-		viewportLeft: Float = 0f
+		viewportLeft: Float = 0f,
+		animationTimeNanos: Long = (timeSeconds * 1e9).toLong()
 	) {
 		rainCloudClip.boundary.reset(width.toFloat(), height.toFloat())
 		prepareSunShaftFrame(width, height, params, timeSeconds)
@@ -460,7 +461,7 @@ class SceneRenderer private constructor(
 		treescape.draw(canvas, w, h, params)
 		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
 		val lightX = params.shadowSourceX(viewportWidth.toFloat(), viewportLeft, celestialCenterX)
-		loneTree.draw(canvas, w, h, params, smokeAge, timeSeconds, sunOpticalTransmission, lightX)
+		loneTree.draw(canvas, w, h, params, smokeAge, animationTimeNanos, sunOpticalTransmission, lightX)
 		village.draw(canvas, w, h, params, timeSeconds)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
 		canvas.restoreToCount(scenerySave)

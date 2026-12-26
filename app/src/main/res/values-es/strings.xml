@@ -244,6 +244,10 @@
 	<string name="subtitle_wooden_swing">Un columpio cuelga de una rama y se balancea suavemente con el viento.</string>
 	<string name="label_lone_tree_walker">Caminante en el sendero</string>
 	<string name="subtitle_lone_tree_walker">Una persona camina despacio por el sendero de la pradera.</string>
+	<string name="label_walker_pause">Pausa entre paseos: %1$d segundos</string>
+	<string name="walker_pause_seconds">%1$d segundos</string>
+	<string name="label_walker_swing_visit">Visitar el columpio</string>
+	<string name="subtitle_walker_swing_visit">El caminante se detiene de vez en cuando en el columpio.</string>
 	<string name="label_village_animals">Gato y perro</string>
 	<string name="subtitle_village_animals">Un gato y un perro descansan y pasean tranquilamente por el patio del pueblo cuando el tiempo es tranquilo.</string>
 	<string name="label_countryside_smoke">Humo en el campo</string>

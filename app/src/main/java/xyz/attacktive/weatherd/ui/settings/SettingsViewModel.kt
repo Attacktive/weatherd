@@ -126,6 +126,10 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.GroundHazeIntensityScale(scale))) }
 	}
 
+	fun setWalkerPauseSeconds(seconds: Int) {
+		viewModelScope.launch { settingsRepository.update(listOf(SettingsMutation.WalkerPauseSeconds(seconds))) }
+	}
+
 	private val _appearancePresetMutationState = MutableStateFlow<AppearancePresetMutationState>(AppearancePresetMutationState.Idle)
 	val appearancePresetMutationState = _appearancePresetMutationState.asStateFlow()
 

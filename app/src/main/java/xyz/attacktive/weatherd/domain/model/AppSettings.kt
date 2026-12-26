@@ -57,6 +57,8 @@ data class AppSettings(
 	val countrysideSmokeEnabled: Boolean = false,
 	val woodenSwingEnabled: Boolean = false,
 	val loneTreeWalkerEnabled: Boolean = false,
+	val walkerPauseSeconds: Int = 45,
+	val walkerSwingVisitEnabled: Boolean = false,
 	val villageAnimalsEnabled: Boolean = false,
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
@@ -106,6 +108,16 @@ val INTENSITY_SCALE_RANGE = 0.1f..2f
 
 /** Bounds for rendered cloud coverage, independent of cloud body size. */
 val CLOUD_COUNT_SCALE_RANGE = 0.5f..2f
+
+const val MIN_WALKER_PAUSE_SECONDS = 15
+const val MAX_WALKER_PAUSE_SECONDS = 300
+const val WALKER_PAUSE_SECONDS_STEP = 15
+
+fun normalizeWalkerPauseSeconds(value: Int): Int {
+	val bounded = value.coerceIn(MIN_WALKER_PAUSE_SECONDS, MAX_WALKER_PAUSE_SECONDS)
+
+	return ((bounded + WALKER_PAUSE_SECONDS_STEP / 2) / WALKER_PAUSE_SECONDS_STEP) * WALKER_PAUSE_SECONDS_STEP
+}
 
 internal val GRASS_HEIGHT_SCALE_RANGE = 0.4f..1.3f
 internal val GRASS_DENSITY_SCALE_RANGE = 0.4f..1.8f
