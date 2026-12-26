@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">Yolcu ara sıra salıncakta durur.</string>
 	<string name="label_village_animals">Kedi ve köpek</string>
 	<string name="subtitle_village_animals">Sakin havada bir kedi ve bir köpek köy bahçesinde sessizce dinlenir ve dolaşır.</string>
+	<string name="label_village_grandparents">Dede ve nine</string>
+	<string name="subtitle_village_grandparents">Dede ve nine, yağışsız gündüzlerde yol kenarında oturur.</string>
 	<string name="label_countryside_smoke">Tarla dumanı</string>
 	<string name="subtitle_countryside_smoke">Yağışsız havalarda şafaktan alacakaranlığa kadar uzaktaki bir tarladan ara sıra duman yükselir.</string>
 

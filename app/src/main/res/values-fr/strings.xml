@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">Le promeneur s’arrête parfois à la balançoire.</string>
 	<string name="label_village_animals">Chat et chien</string>
 	<string name="subtitle_village_animals">Un chat et un chien se reposent et flânent tranquillement dans la cour du village par temps calme.</string>
+	<string name="label_village_grandparents">Papi et mamie</string>
+	<string name="subtitle_village_grandparents">Papi et mamie sont assis au bord du chemin de jour et par temps sec.</string>
 	<string name="label_countryside_smoke">Fumée à la campagne</string>
 	<string name="subtitle_countryside_smoke">Par temps sec, de la fumée monte parfois d’un champ lointain, de l’aube au crépuscule.</string>
 

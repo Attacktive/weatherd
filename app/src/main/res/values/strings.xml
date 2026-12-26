@@ -274,6 +274,8 @@
 	<string name="subtitle_walker_swing_visit">The walker occasionally stops at the swing.</string>
 	<string name="label_village_animals">Cat and dog</string>
 	<string name="subtitle_village_animals">A cat and a dog rest and wander quietly in the village yard in calm weather.</string>
+	<string name="label_village_grandparents">Grandpa and grandma</string>
+	<string name="subtitle_village_grandparents">Grandpa and grandma sit by the lane in dry daylight.</string>
 	<string name="label_countryside_smoke">Countryside smoke</string>
 	<string name="subtitle_countryside_smoke">Occasional smoke from a distant field in dry weather, from dawn to dusk.</string>
 

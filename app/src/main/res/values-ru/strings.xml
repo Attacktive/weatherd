@@ -273,6 +273,8 @@
 	<string name="subtitle_walker_swing_visit">Путник иногда останавливается у качелей.</string>
 	<string name="label_village_animals">Кошка и собака</string>
 	<string name="subtitle_village_animals">В спокойную погоду кошка и собака отдыхают и неспешно прогуливаются во дворе деревни.</string>
+	<string name="label_village_grandparents">Дедушка и бабушка</string>
+	<string name="subtitle_village_grandparents">Дедушка и бабушка сидят у дорожки днём в сухую погоду.</string>
 	<string name="label_countryside_smoke">Дым за городом</string>
 	<string name="subtitle_countryside_smoke">Редкий дым с далёкого поля в сухую погоду, от рассвета до заката.</string>
 

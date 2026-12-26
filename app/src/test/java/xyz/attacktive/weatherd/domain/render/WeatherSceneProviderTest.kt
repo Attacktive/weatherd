@@ -663,6 +663,21 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `grandparents stay independent of pets and the walker in fallback and every scene mode`() {
+		val settings = AppSettings(backdropScene = BackdropScene.VILLAGE, villageGrandparentsEnabled = true, sceneSimulatorEnabled = true)
+		val fallback = WeatherSceneState(settings)
+		assertTrue(provider.paramsFor(100L, fallback).villageGrandparentsEnabled)
+
+		for (mode in SceneMode.entries) {
+			val state = fallback.copy(settings = settings.copy(sceneMode = mode), snapshot = snapshotWith(0))
+			val params = provider.paramsFor(100L, state, debugToolsAvailable = true)
+			assertTrue(mode.name, params.villageGrandparentsEnabled)
+			assertFalse(mode.name, params.villageAnimalsEnabled)
+			assertFalse(mode.name, params.loneTreeWalkerEnabled)
+		}
+	}
+
+	@Test
 	fun `Village keeps its animals through missing weather and every scene mode`() {
 		val settings = AppSettings(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true, sceneSimulatorEnabled = true)
 		val fallback = WeatherSceneState(settings)

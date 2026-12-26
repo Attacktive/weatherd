@@ -57,6 +57,17 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `simulated grandparents leave the sky and other Village options alone`() {
+		val plain = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
+		val seated = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageGrandparentsEnabled = true)
+		assertFalse(plain.villageGrandparentsEnabled)
+		assertTrue(seated.villageGrandparentsEnabled)
+		assertFalse(seated.villageAnimalsEnabled)
+		assertFalse(seated.loneTreeWalkerEnabled)
+		assertEquals(backdropSignature(plain), backdropSignature(seated))
+	}
+
+	@Test
 	fun `simulated village animals change only the foreground`() {
 		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
 		val pets = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)

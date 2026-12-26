@@ -60,6 +60,7 @@ data class AppSettings(
 	val walkerPauseSeconds: Int = 45,
 	val walkerSwingVisitEnabled: Boolean = false,
 	val villageAnimalsEnabled: Boolean = false,
+	val villageGrandparentsEnabled: Boolean = false,
 	val birdFlockSize: BirdFlockSize = BirdFlockSize.SMALL,
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	val sceneSimulatorEnabled: Boolean = false,

@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">歩く人がときどきブランコに立ち寄ります。</string>
 	<string name="label_village_animals">猫と犬</string>
 	<string name="subtitle_village_animals">穏やかな天気の日に、猫と犬が村の庭でのんびり休んだり歩いたりします。</string>
+	<string name="label_village_grandparents">おじいさんとおばあさん</string>
+	<string name="subtitle_village_grandparents">雨や雪の降っていない昼間に、おじいさんとおばあさんが小道のそばに座ります。</string>
 	<string name="label_countryside_smoke">野原の煙</string>
 	<string name="subtitle_countryside_smoke">雨や雪が降っていないと、明け方から夕暮れにかけて遠くの野原からときどき煙が上がります。</string>
 

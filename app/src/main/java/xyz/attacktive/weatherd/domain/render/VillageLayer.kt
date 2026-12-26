@@ -50,6 +50,7 @@ internal data class VillageChimney(
 internal class VillageLayer(private val resources: Resources) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val sceneDestination = RectF()
+	private val benchDestination = RectF()
 	private val extensionDestination = RectF()
 	private val leftExtensionSource = Rect(0, 0, 720, 960)
 	private val rightExtensionSource = Rect(720, 0, 1440, 960)
@@ -108,7 +109,7 @@ internal class VillageLayer(private val resources: Resources) {
 			val options = BitmapFactory.Options().apply { inScaled = false }
 			val scene = checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[0], options))
 			val extension = checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[1], options))
-			val artwork = Artwork(scene, extension)
+			val artwork = Artwork(scene, extension, grandparents)
 
 			synchronized(prepared) {
 				prepared[selected] = artwork
@@ -158,6 +159,16 @@ internal class VillageLayer(private val resources: Resources) {
 		canvas.drawGround(artwork.scene, null, sceneDestination, paint, visibleBottom)
 		drawChimneySmoke(canvas, params, timeSeconds)
 		drawWindowLights(canvas, params)
+		if (params.villageGrandparentsEnabled && params.precipitation == null && !params.thunder) {
+			val daylight = customDaylightStrength(params.dayPhase, params.celestialProgress)
+			val visibility = daylight * (1f - smoothStep(0.35f, 0.65f, effectiveFogDensity(params)))
+			if (visibility > 0f) {
+				paint.alpha = (visibility * 255f).roundToInt()
+				canvas.drawBitmap(artwork.grandparents, null, benchDestination, paint)
+				paint.alpha = 255
+			}
+		}
+
 		if (params.loneTreeWalkerEnabled) {
 			walker.prepare(height, sceneDestination, params, timeSeconds, paint.colorFilter, animationSeconds = animationSeconds)
 			walker.drawFootprints(canvas, sceneDestination)
@@ -344,6 +355,10 @@ internal class VillageLayer(private val resources: Resources) {
 			val sceneWidth = minOf(width, ART_WIDTH * scale)
 			val sceneLeft = (width - sceneWidth) * 0.5f
 			sceneDestination.set(sceneLeft, 1600f * scale, sceneLeft + sceneWidth, height)
+			val benchScale = minOf(sceneWidth / ART_WIDTH, scale) * 0.86f
+			val center = sceneLeft + sceneWidth * 0.69f
+			val bottom = sceneDestination.top + sceneDestination.height() * 0.41f
+			benchDestination.set(center - 64f * benchScale, bottom - 96f * benchScale, center + 64f * benchScale, bottom)
 			cachedWidth = width
 			cachedHeight = height
 		}
@@ -366,7 +381,7 @@ internal class VillageLayer(private val resources: Resources) {
 		return u * u * (3f - 2f * u)
 	}
 
-	private class Artwork(val scene: Bitmap, val extension: Bitmap)
+	private class Artwork(val scene: Bitmap, val extension: Bitmap, val grandparents: Bitmap)
 
 	private companion object {
 		const val ART_WIDTH = 1440f
@@ -397,6 +412,7 @@ internal class VillageLayer(private val resources: Resources) {
 		const val SMOKE_NIGHT_BLUE = 198f
 
 		val prewarmLock = Any()
+		val grandparents by lazy { villageGrandparentsSprite() }
 		val prepared = LinkedHashMap<TreeSeason, Artwork>(4, 0.75f, true)
 
 		fun concreteSeason(season: TreeSeason) = if (season == TreeSeason.AUTO) { TreeSeason.SPRING } else { season }

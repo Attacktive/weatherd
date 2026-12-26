@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">行人偶尔会在秋千旁停留。</string>
 	<string name="label_village_animals">猫和狗</string>
 	<string name="subtitle_village_animals">天气平静时，一只猫和一只狗会在村庄院子里静静歇息、悠闲漫步。</string>
+	<string name="label_village_grandparents">爷爷和奶奶</string>
+	<string name="subtitle_village_grandparents">没有雨雪的白天，爷爷和奶奶坐在小路旁。</string>
 	<string name="label_countryside_smoke">田间烟雾</string>
 	<string name="subtitle_countryside_smoke">从清晨到黄昏，没有雨雪时，远处的田野偶尔会升起烟雾。</string>
 

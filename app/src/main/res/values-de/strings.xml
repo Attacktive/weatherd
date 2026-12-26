@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">Die Person macht gelegentlich an der Schaukel Halt.</string>
 	<string name="label_village_animals">Katze und Hund</string>
 	<string name="subtitle_village_animals">Bei ruhigem Wetter ruhen und streifen Katze und Hund gemächlich im Dorfhof.</string>
+	<string name="label_village_grandparents">Opa und Oma</string>
+	<string name="subtitle_village_grandparents">Opa und Oma sitzen tagsüber bei trockenem Wetter am Weg.</string>
 	<string name="label_countryside_smoke">Rauch vom Feld</string>
 	<string name="subtitle_countryside_smoke">Bei trockenem Wetter steigt von der Morgen- bis zur Abenddämmerung gelegentlich Rauch von einem entfernten Feld auf.</string>
 

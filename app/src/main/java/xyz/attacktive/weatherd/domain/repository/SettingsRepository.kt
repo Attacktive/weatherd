@@ -144,6 +144,7 @@ sealed interface SettingsMutation {
 	data class WalkerPauseSeconds(val value: Int) : SettingsMutation
 	data class WalkerSwingVisitEnabled(val enabled: Boolean) : SettingsMutation
 	data class VillageAnimalsEnabled(val enabled: Boolean) : SettingsMutation
+	data class VillageGrandparentsEnabled(val enabled: Boolean) : SettingsMutation
 	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize) : SettingsMutation
 	data class BirdAppearanceInterval(val value: xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval) : SettingsMutation
 	data class SceneSimulatorEnabled(val enabled: Boolean) : SettingsMutation
@@ -234,6 +235,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.walkerPauseSeconds, normalizeWalkerPauseSeconds(updated.walkerPauseSeconds), SettingsMutation::WalkerPauseSeconds)
 		addIfChanged(previous.walkerSwingVisitEnabled, updated.walkerSwingVisitEnabled, SettingsMutation::WalkerSwingVisitEnabled)
 		addIfChanged(previous.villageAnimalsEnabled, updated.villageAnimalsEnabled, SettingsMutation::VillageAnimalsEnabled)
+		addIfChanged(previous.villageGrandparentsEnabled, updated.villageGrandparentsEnabled, SettingsMutation::VillageGrandparentsEnabled)
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
 		addIfChanged(previous.birdAppearanceInterval, updated.birdAppearanceInterval, SettingsMutation::BirdAppearanceInterval)
 		addIfChanged(previous.sceneSimulatorEnabled, updated.sceneSimulatorEnabled, SettingsMutation::SceneSimulatorEnabled)
@@ -369,6 +371,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.WalkerPauseSeconds -> settings.copy(walkerPauseSeconds = normalizeWalkerPauseSeconds(value))
 	is SettingsMutation.WalkerSwingVisitEnabled -> settings.copy(walkerSwingVisitEnabled = enabled)
 	is SettingsMutation.VillageAnimalsEnabled -> settings.copy(villageAnimalsEnabled = enabled)
+	is SettingsMutation.VillageGrandparentsEnabled -> settings.copy(villageGrandparentsEnabled = enabled)
 	is SettingsMutation.BirdFlockSize -> settings.copy(birdFlockSize = value)
 	is SettingsMutation.BirdAppearanceInterval -> settings.copy(birdAppearanceInterval = value)
 	is SettingsMutation.SceneSimulatorEnabled -> settings.copy(
@@ -489,6 +492,7 @@ class SettingsRepository internal constructor(
 		val WALKER_PAUSE_SECONDS = intPreferencesKey("walker_pause_seconds")
 		val WALKER_SWING_VISIT_ENABLED = booleanPreferencesKey("walker_swing_visit_enabled")
 		val VILLAGE_ANIMALS_ENABLED = booleanPreferencesKey("village_animals_enabled")
+		val VILLAGE_GRANDPARENTS_ENABLED = booleanPreferencesKey("village_grandparents_enabled")
 		val BIRD_FLOCK_SIZE = stringPreferencesKey("bird_flock_size")
 		val BIRD_APPEARANCE_INTERVAL = stringPreferencesKey("bird_appearance_interval")
 		val SCENE_SIMULATOR_ENABLED = booleanPreferencesKey("scene_simulator_enabled")
@@ -603,6 +607,7 @@ class SettingsRepository internal constructor(
 			walkerPauseSeconds = normalizeWalkerPauseSeconds(preferences[Keys.WALKER_PAUSE_SECONDS] ?: defaults.walkerPauseSeconds),
 			walkerSwingVisitEnabled = preferences[Keys.WALKER_SWING_VISIT_ENABLED] ?: defaults.walkerSwingVisitEnabled,
 			villageAnimalsEnabled = preferences[Keys.VILLAGE_ANIMALS_ENABLED] ?: defaults.villageAnimalsEnabled,
+			villageGrandparentsEnabled = preferences[Keys.VILLAGE_GRANDPARENTS_ENABLED] ?: defaults.villageGrandparentsEnabled,
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
 			birdAppearanceInterval = enumOrDefault(preferences[Keys.BIRD_APPEARANCE_INTERVAL], BirdAppearanceInterval.entries, defaults.birdAppearanceInterval),
 			sceneSimulatorEnabled = preferences[Keys.SCENE_SIMULATOR_ENABLED] ?: defaults.sceneSimulatorEnabled,
@@ -738,6 +743,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(settings.walkerPauseSeconds)
 			preferences[Keys.WALKER_SWING_VISIT_ENABLED] = settings.walkerSwingVisitEnabled
 			preferences[Keys.VILLAGE_ANIMALS_ENABLED] = settings.villageAnimalsEnabled
+			preferences[Keys.VILLAGE_GRANDPARENTS_ENABLED] = settings.villageGrandparentsEnabled
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
 			preferences[Keys.BIRD_APPEARANCE_INTERVAL] = settings.birdAppearanceInterval.name
 			preferences[Keys.SCENE_SIMULATOR_ENABLED] = settings.sceneSimulatorEnabled
@@ -836,6 +842,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.WalkerPauseSeconds -> this[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(mutation.value)
 			is SettingsMutation.WalkerSwingVisitEnabled -> this[Keys.WALKER_SWING_VISIT_ENABLED] = mutation.enabled
 			is SettingsMutation.VillageAnimalsEnabled -> this[Keys.VILLAGE_ANIMALS_ENABLED] = mutation.enabled
+			is SettingsMutation.VillageGrandparentsEnabled -> this[Keys.VILLAGE_GRANDPARENTS_ENABLED] = mutation.enabled
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
 			is SettingsMutation.BirdAppearanceInterval -> this[Keys.BIRD_APPEARANCE_INTERVAL] = mutation.value.name
 			is SettingsMutation.SceneSimulatorEnabled -> {
@@ -1028,6 +1035,7 @@ class SettingsRepository internal constructor(
 		this[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(snapshot.walkerPauseSeconds)
 		this[Keys.WALKER_SWING_VISIT_ENABLED] = snapshot.walkerSwingVisitEnabled
 		this[Keys.VILLAGE_ANIMALS_ENABLED] = snapshot.villageAnimalsEnabled
+		this[Keys.VILLAGE_GRANDPARENTS_ENABLED] = snapshot.villageGrandparentsEnabled
 		this[Keys.BIRD_FLOCK_SIZE] = snapshot.birdFlockSize.name
 		this[Keys.BIRD_APPEARANCE_INTERVAL] = snapshot.birdAppearanceInterval.name
 		this[Keys.LABEL_VERTICAL_POSITION] = snapshot.labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive)

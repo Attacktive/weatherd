@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">A pessoa para no balanço de vez em quando.</string>
 	<string name="label_village_animals">Gato e cachorro</string>
 	<string name="subtitle_village_animals">Um gato e um cachorro descansam e passeiam tranquilamente pelo quintal da vila em tempo calmo.</string>
+	<string name="label_village_grandparents">Vovô e vovó</string>
+	<string name="subtitle_village_grandparents">Vovô e vovó ficam sentados à beira do caminho durante o dia, em tempo seco.</string>
 	<string name="label_countryside_smoke">Fumaça no campo</string>
 	<string name="subtitle_countryside_smoke">Em tempo seco, do amanhecer ao anoitecer, às vezes sobe fumaça de um campo distante.</string>
 

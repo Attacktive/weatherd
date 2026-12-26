@@ -26,6 +26,7 @@ import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdAppearanceInterval
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.CelestialPath
+import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.SkyColorPreset
 import xyz.attacktive.weatherd.domain.model.SunColorPreset
 import xyz.attacktive.weatherd.domain.model.SunStyle
@@ -43,6 +44,41 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `village grandparents presets restore hidden choice and older presets disable it`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val source = AppSettings(backdropScene = BackdropScene.MOUNTAINS, villageGrandparentsEnabled = true, villageAnimalsEnabled = false, loneTreeWalkerEnabled = true)
+		assertTrue(presets.create("Grandparents", source.toAppearancePresetSnapshot()).isSuccess)
+
+		settings.save(AppSettings(villageAnimalsEnabled = true, showWeatherLabel = true, frameRateCap = FrameRateCap.FPS_10))
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		val restored = SettingsRepository(store).settings.first()
+		assertTrue(restored.villageGrandparentsEnabled)
+		assertFalse(restored.villageAnimalsEnabled)
+		assertTrue(restored.loneTreeWalkerEnabled)
+		assertEquals(BackdropScene.MOUNTAINS, restored.backdropScene)
+		assertEquals(FrameRateCap.FPS_10, restored.frameRateCap)
+
+		store.edit {
+			it[key] = it[key]!!
+				.replace("\"schemaVersion\":48", "\"schemaVersion\":47")
+				.replace(",\"villageGrandparentsEnabled\":true", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		val migrated = settings.settings.first()
+		assertFalse(migrated.villageGrandparentsEnabled)
+		assertFalse(migrated.villageAnimalsEnabled)
+		assertTrue(migrated.loneTreeWalkerEnabled)
+		assertEquals(BackdropScene.MOUNTAINS, migrated.backdropScene)
+		assertEquals(FrameRateCap.FPS_10, migrated.frameRateCap)
+	}
+
+	@Test
 	fun `walker visit presets restore normalized values and legacy defaults`() = runTest {
 		val store = dataStore()
 		val presets = AppearancePresetRepository(store)
@@ -52,7 +88,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Walker", source.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
-		assertEquals(47, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(48, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -66,7 +102,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[bankKey] = it[bankKey]!!
-				.replace("\"schemaVersion\":47", "\"schemaVersion\":46")
+				.replace("\"schemaVersion\":48", "\"schemaVersion\":46")
 				.replace(",\"walkerPauseSeconds\":999", "")
 				.replace(",\"walkerSwingVisitEnabled\":true", "")
 		}

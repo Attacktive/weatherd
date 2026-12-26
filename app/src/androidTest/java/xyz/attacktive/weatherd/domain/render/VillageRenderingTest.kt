@@ -321,6 +321,58 @@ class VillageRenderingTest {
 	}
 
 	@Test
+	fun grandparentsStayBesideTheLaneOnWideAndNarrowMeadows() {
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.WINTER)) {
+			layer.prewarm(season)
+			val params = clear.copy(treeSeason = season, villageAnimalsEnabled = true, loneTreeWalkerEnabled = true)
+			for ((width, height) in listOf(540 to 1200, 1280 to 720)) {
+				val without = renderLayer(width, height, params)
+				val with = renderLayer(width, height, params.copy(villageGrandparentsEnabled = true))
+				try {
+					val sceneWidth = minOf(width.toFloat(), height * 0.5625f)
+					val left = (width - sceneWidth) / 2f
+					val area = IntArray(width * height)
+					val baseline = IntArray(width * height)
+					with.getPixels(area, 0, width, 0, 0, width, height)
+					without.getPixels(baseline, 0, width, 0, 0, width, height)
+					var visible = 0
+					for (index in area.indices) {
+						if (area[index] != baseline[index]) {
+							val x = (index % width - left) / sceneWidth
+							val y = (index / width).toFloat() / height
+							assertTrue("outside the right meadow at $x, $y", x in 0.64f..0.74f && y in 0.74f..0.79f)
+
+							visible++
+						}
+					}
+
+					assertTrue("missing bench in $season at $width x $height", visible > 80)
+				} finally {
+					without.recycle()
+					with.recycle()
+				}
+			}
+		}
+	}
+
+	@Test
+	fun grandparentsShelterInPrecipitationThunderFogAndAtNight() {
+		layer.prewarm(TreeSeason.SPRING)
+		val day = clear.copy(treeSeason = TreeSeason.SPRING)
+		val showers = PrecipitationKind.entries.map { day.copy(precipitation = Precipitation(it, 0.6f, 0.5f)) }
+		for (scene in showers + listOf(day.copy(thunder = true), day.copy(fogDensity = 0.8f), day.copy(dayPhase = DayPhase.NIGHT))) {
+			val off = renderLayer(540, 960, scene)
+			val on = renderLayer(540, 960, scene.copy(villageGrandparentsEnabled = true))
+			try {
+				assertTrue("unexpected outdoor visitors in ${scene.dayPhase}, ${scene.precipitation}", off.sameAs(on))
+			} finally {
+				off.recycle()
+				on.recycle()
+			}
+		}
+	}
+
+	@Test
 	fun villageAnimalsDrawInYardAnimateOverTimeAndShelterInRain() {
 		layer.prewarm(TreeSeason.SPRING)
 		val baseDay = clear.copy(treeSeason = TreeSeason.SPRING)

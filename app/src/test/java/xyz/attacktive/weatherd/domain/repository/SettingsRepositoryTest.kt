@@ -80,6 +80,34 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
+	fun `village grandparents persist independently through save and mutations`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val defaults = repository.settings.first()
+		assertFalse(defaults.villageGrandparentsEnabled)
+
+		repository.save(defaults.copy(backdropScene = BackdropScene.MOUNTAINS, villageGrandparentsEnabled = true, loneTreeWalkerEnabled = true))
+		val saved = SettingsRepository(store).settings.first()
+		assertTrue(saved.villageGrandparentsEnabled)
+		assertFalse(saved.villageAnimalsEnabled)
+		assertTrue(saved.loneTreeWalkerEnabled)
+		assertEquals(BackdropScene.MOUNTAINS, saved.backdropScene)
+
+		repository.update(settingsMutationsBetween(saved, saved.copy(villageAnimalsEnabled = true)))
+		repository.update(settingsMutationsBetween(saved, saved.copy(villageGrandparentsEnabled = false)))
+		val updated = SettingsRepository(store).settings.first()
+		assertFalse(updated.villageGrandparentsEnabled)
+		assertTrue(updated.villageAnimalsEnabled)
+		assertTrue(updated.loneTreeWalkerEnabled)
+		assertEquals(BackdropScene.MOUNTAINS, updated.backdropScene)
+
+		repository.update(listOf(SettingsMutation.VillageGrandparentsEnabled(true)))
+		val enabled = SettingsRepository(store).settings.first()
+		assertTrue(enabled.villageGrandparentsEnabled)
+		assertTrue(enabled.villageAnimalsEnabled)
+	}
+
+	@Test
 	fun `temperature defaults follow the regional weather convention`() {
 		assertEquals(TemperatureUnit.FAHRENHEIT, defaultAppSettings(Locale.US).temperatureUnit)
 		assertEquals(TemperatureUnit.FAHRENHEIT, defaultAppSettings(Locale.Builder().setLanguage("es").setRegion("PR").build()).temperatureUnit)

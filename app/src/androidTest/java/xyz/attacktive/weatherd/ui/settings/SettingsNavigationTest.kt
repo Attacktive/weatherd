@@ -451,6 +451,51 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun villageGrandparentsRemainIndependentWhenBackdropChanges() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(
+			instrumentation.targetContext.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.VILLAGE, villageGrandparentsEnabled = false, villageAnimalsEnabled = false, loneTreeWalkerEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_village_grandparents)
+			clickSettingSwitch(R.string.label_village_grandparents)
+			waitUntil("Village grandparents enabled") { runBlocking { repository.settings.first().villageGrandparentsEnabled } }
+			assertFalse(repository.settings.first().villageAnimalsEnabled)
+			assertFalse(repository.settings.first().loneTreeWalkerEnabled)
+
+			scrollBackTo(R.string.label_village_animals)
+			clickSettingSwitch(R.string.label_village_animals)
+			waitUntil("Village animals enabled independently") { runBlocking { repository.settings.first().villageAnimalsEnabled } }
+			scrollBackTo(R.string.label_lone_tree_walker)
+			clickSettingSwitch(R.string.label_lone_tree_walker)
+			waitUntil("Walker enabled independently") { runBlocking { repository.settings.first().loneTreeWalkerEnabled } }
+			assertTrue(repository.settings.first().villageGrandparentsEnabled)
+
+			scrollTo(R.string.label_village_grandparents)
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
+			waitUntil("Grandparents hidden outside Village") { !isVisible(R.string.label_village_grandparents) }
+			assertTrue(repository.settings.first().villageGrandparentsEnabled)
+			assertTrue(repository.settings.first().villageAnimalsEnabled)
+			assertTrue(repository.settings.first().loneTreeWalkerEnabled)
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.VILLAGE)))
+			scrollTo(R.string.label_village_grandparents)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_village_grandparents)).checked)
+
+			clickSettingSwitch(R.string.label_village_grandparents)
+			waitUntil("Village grandparents disabled") { runBlocking { !repository.settings.first().villageGrandparentsEnabled } }
+			assertTrue(repository.settings.first().villageAnimalsEnabled)
+			assertTrue(repository.settings.first().loneTreeWalkerEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun countrysideSmokeIsAvailableOnBothSupportedBackdrops() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

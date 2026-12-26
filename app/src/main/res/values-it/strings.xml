@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">Il viandante si ferma ogni tanto all’altalena.</string>
 	<string name="label_village_animals">Gatto e cane</string>
 	<string name="subtitle_village_animals">Un gatto e un cane riposano e gironzolano tranquilli nel cortile del villaggio con il tempo calmo.</string>
+	<string name="label_village_grandparents">Nonno e nonna</string>
+	<string name="subtitle_village_grandparents">Il nonno e la nonna siedono lungo il sentiero di giorno e con tempo asciutto.</string>
 	<string name="label_countryside_smoke">Fumo in campagna</string>
 	<string name="subtitle_countryside_smoke">Con tempo asciutto, dall’alba al crepuscolo, a volte si alza del fumo da un campo lontano.</string>
 

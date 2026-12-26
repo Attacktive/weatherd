@@ -250,6 +250,8 @@
 	<string name="subtitle_walker_swing_visit">산책하는 사람이 가끔 그네에 들릅니다.</string>
 	<string name="label_village_animals">고양이와 강아지</string>
 	<string name="subtitle_village_animals">날씨가 잔잔할 때 고양이와 강아지가 마을 마당에서 쉬거나 천천히 거닙니다.</string>
+	<string name="label_village_grandparents">할아버지와 할머니</string>
+	<string name="subtitle_village_grandparents">비나 눈이 오지 않는 낮에 할아버지와 할머니가 길가에 앉아 있습니다.</string>
 	<string name="label_countryside_smoke">들판의 연기</string>
 	<string name="subtitle_countryside_smoke">비나 눈이 오지 않으면 새벽부터 해 질 무렵까지 먼 들판에서 가끔 연기가 피어오릅니다.</string>
 
