@@ -65,7 +65,8 @@ internal class LoneTreeFoliage {
 		var color = 0
 		private var launchTime = Double.NaN
 		private var launchWind = 0f
-		private var launchOffset = 0f
+		private var launchX = 0f
+		private var launchY = 0f
 
 		fun update(season: TreeSeason, time: Float, spacing: Float, wind: Float, origins: List<FoliageOrigin>, motion: LoneTreeMotion?) {
 			opacity = 0f
@@ -83,25 +84,26 @@ internal class LoneTreeFoliage {
 
 			// Derive every flight from its start, so skipped frames never trigger catch-up bursts.
 			val seed = ((cycle.toInt() + (offset * 100f).toInt()) * -1640531527) ushr 1
-			val origin = origins[(seed ushr 10) % origins.size]
 			val phase = (seed and 255) * 0.0245f
 			val progress = age / (4f + (seed ushr 24) / 128f)
 			if (progress >= 1f) {
 				return
 			}
 
-			// A weather refresh must not move an airborne leaf retroactively.
+			// Neither a weather refresh nor switching swing artwork should move an airborne leaf.
 			val start = (cycle - offset) * period
 			if (start != launchTime) {
+				val origin = origins[(seed ushr 10) % origins.size]
 				launchTime = start
 				launchWind = wind
-				launchOffset = motion?.releaseOffset(origin, start.toFloat()) ?: 0f
+				launchX = origin.x + (motion?.releaseOffset(origin, start.toFloat()) ?: 0f)
+				launchY = origin.y.toFloat()
 			}
 
 			val flutter = phase + age * 2.7f
 			val sway = 13f * (sin(flutter) - sin(phase))
-			x = origin.x + launchOffset + sway + progress * (launchWind * (155f + 16f * sin(flutter * 0.6f)) + 20f * cos(phase))
-			y = origin.y + (343f - origin.y) * progress + 3f * (cos(phase) - cos(flutter))
+			x = launchX + sway + progress * (launchWind * (155f + 16f * sin(flutter * 0.6f)) + 20f * cos(phase))
+			y = launchY + (343f - launchY) * progress + 3f * (cos(phase) - cos(flutter))
 			angle = phase * 57f + 38f * sin(flutter) + age * 54f
 			tilt = 0.64f + 0.36f * cos(flutter)
 			opacity = minOf(1f, progress * 9f, (1f - progress) * 6f)

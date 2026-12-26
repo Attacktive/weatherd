@@ -43,6 +43,26 @@ class LoneTreeFoliageTest {
 	}
 
 	@Test
+	fun switchingSwingBranchesOnlyMovesNewLeaves() {
+		val foliage = LoneTreeFoliage()
+		val original = listOf(FoliageOrigin(117, 245))
+		val extended = listOf(FoliageOrigin(91, 245))
+		foliage.update(TreeSeason.AUTUMN, 0f, 1f, original)
+		val leaf = foliage.flights.first()
+		assertTrue(leaf.opacity > 0f)
+
+		val airborneX = leaf.x
+		foliage.update(TreeSeason.AUTUMN, 0f, 1f, extended)
+		assertEquals(airborneX, leaf.x, 0f)
+
+		val unchanged = LoneTreeFoliage()
+		unchanged.update(TreeSeason.AUTUMN, 8f, 1f, original)
+		foliage.update(TreeSeason.AUTUMN, 8f, 1f, extended)
+		assertTrue(leaf.opacity > 0f)
+		assertEquals(unchanged.flights.first().x - 26f, leaf.x, 0.001f)
+	}
+
+	@Test
 	fun flightsFadeAtBothEndsAndWindCarriesThemFartherWithoutChangingTheirOrigins() {
 		val calm = LoneTreeFoliage()
 		val windy = LoneTreeFoliage()
