@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">Entsperreffekt</string>
-	<string name="subtitle_unlock_effect">Spielt beim Entsperren des Geräts eine kurze Wetteranimation hinter deinen Symbolen ab. Erfordert einen Sperrbildschirm.</string>
-	<string name="content_description_preview_unlock_effect">Entsperreffekt ansehen</string>
-</resources>

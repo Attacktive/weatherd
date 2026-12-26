@@ -21,7 +21,6 @@ data class AppSettings(
 	val frameRateCap: FrameRateCap = FrameRateCap.UNCAPPED,
 	val animationIdleTimeout: AnimationIdleTimeout = AnimationIdleTimeout.NEVER,
 	val wallpaperScrollingEnabled: Boolean = false,
-	val unlockEffectEnabled: Boolean = false,
 	val precipitationIntensityScale: Float = 1f,
 	val windIntensityScale: Float = 1f,
 	val cloudIntensityScale: Float = 1f,

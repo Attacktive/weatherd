@@ -745,5 +745,32 @@ class SettingsRepositoryTest {
 		assertEquals(SceneMode.LIVE, SettingsRepository(store) { OverrideClockReading(1_000L, 100L, 1) }.settings.first().sceneMode)
 	}
 
+	@Test
+	fun `retired unlock effect preference is removed without disturbing wallpaper or unlock refresh settings`() = runTest {
+		val store = dataStore()
+		val legacyUnlockEffectKey = booleanPreferencesKey("unlock_effect_enabled")
+		store.edit {
+			it[legacyUnlockEffectKey] = true
+			it[booleanPreferencesKey("wallpaper_scrolling_enabled")] = true
+			it[booleanPreferencesKey("refresh_on_unlock_enabled")] = true
+			it[stringPreferencesKey("tree_season")] = TreeSeason.AUTUMN.name
+		}
 
+		val settings = SettingsRepository(store).settings.first()
+		assertTrue(settings.wallpaperScrollingEnabled)
+		assertTrue(settings.refreshOnUnlockEnabled)
+		assertEquals(TreeSeason.AUTUMN, settings.treeSeason)
+		assertNull(store.data.first()[legacyUnlockEffectKey])
+	}
+
+	@Test
+	fun `removing retired unlock effect preference from an unmigrated store preserves legacy spring default`() = runTest {
+		val store = dataStore()
+		val legacyUnlockEffectKey = booleanPreferencesKey("unlock_effect_enabled")
+		store.edit { it[legacyUnlockEffectKey] = true }
+
+		val settings = SettingsRepository(store).settings.first()
+		assertEquals(TreeSeason.SPRING, settings.treeSeason)
+		assertNull(store.data.first()[legacyUnlockEffectKey])
+	}
 }

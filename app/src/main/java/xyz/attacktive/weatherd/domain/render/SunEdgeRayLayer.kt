@@ -56,7 +56,7 @@ internal class SunEdgeRayLayer {
 	private fun prepare(progress: Float, tint: Int, size: Float) {
 		if (progress != lastProgress || tint != lastTint) {
 			sourceX = edgeRaySourceX(progress)
-			sourceY = edgeRaySourceY(progress)
+			sourceY = -0.053f - 0.165f * edgeRayElevation(progress)
 			val aim = 34f + 110f * progress + 11f * sin((2.0 * Math.PI * progress).toFloat())
 			val spread = 0.99f - 0.47f * bell((progress - 0.435f) / 0.103f) + 0.40f * bell((progress - 0.55f) / 0.10f)
 			val softness = spread.pow(0.58f)

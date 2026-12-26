@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">ロック解除エフェクト</string>
-	<string name="subtitle_unlock_effect">端末のロックを解除すると、アイコンの背後に短い天気アニメーションを再生します。ロック画面の設定が必要です。</string>
-	<string name="content_description_preview_unlock_effect">ロック解除エフェクトをプレビュー</string>
-</resources>

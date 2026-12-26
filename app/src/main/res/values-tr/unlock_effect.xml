@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">Kilit açma efekti</string>
-	<string name="subtitle_unlock_effect">Cihazınızın kilidini açtığınızda simgelerin arkasında kısa bir hava durumu animasyonu oynatır. Kilit ekranı gerektirir.</string>
-	<string name="content_description_preview_unlock_effect">Kilit açma efektini önizle</string>
-</resources>

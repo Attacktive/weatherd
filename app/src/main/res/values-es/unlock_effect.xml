@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">Efecto al desbloquear</string>
-	<string name="subtitle_unlock_effect">Reproduce una breve animación meteorológica detrás de los iconos al desbloquear el dispositivo. Requiere pantalla de bloqueo.</string>
-	<string name="content_description_preview_unlock_effect">Vista previa del efecto al desbloquear</string>
-</resources>

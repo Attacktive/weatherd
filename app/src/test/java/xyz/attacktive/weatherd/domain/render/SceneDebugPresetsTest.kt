@@ -53,16 +53,6 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `simulated unlock effect reaches params without altering the backdrop`() {
-		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY)
-		val enabled = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, unlockEffectEnabled = true)
-
-		assertFalse(original.unlockEffectEnabled)
-		assertTrue(enabled.unlockEffectEnabled)
-		assertEquals(backdropSignature(original), backdropSignature(enabled))
-	}
-
-	@Test
 	fun `simulated village animals change only the foreground`() {
 		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
 		val pets = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)

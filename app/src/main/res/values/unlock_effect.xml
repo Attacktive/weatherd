@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">Unlock effect</string>
-	<string name="subtitle_unlock_effect">Play a brief weather animation behind your icons when you unlock your device. Requires a lock screen.</string>
-	<string name="content_description_preview_unlock_effect">Preview unlock effect</string>
-</resources>

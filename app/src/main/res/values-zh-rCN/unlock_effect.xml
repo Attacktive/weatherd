@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">解锁特效</string>
-	<string name="subtitle_unlock_effect">解锁设备时在图标后方播放一段简短的天气动画。需要启用锁屏。</string>
-	<string name="content_description_preview_unlock_effect">预览解锁特效</string>
-</resources>

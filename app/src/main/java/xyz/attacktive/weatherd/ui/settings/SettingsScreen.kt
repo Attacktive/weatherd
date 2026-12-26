@@ -583,15 +583,6 @@ private fun WallpaperMotionSection(settings: AppSettings, onSave: (AppSettings) 
 		onToggle = { onSave(settings.copy(wallpaperScrollingEnabled = it)) },
 		enabled = scrollingSupported
 	)
-
-	Spacer(modifier = Modifier.height(16.dp))
-
-	ToggleSetting(
-		label = stringResource(R.string.label_unlock_effect),
-		subtitle = stringResource(R.string.subtitle_unlock_effect),
-		checked = settings.unlockEffectEnabled,
-		onToggle = { onSave(settings.copy(unlockEffectEnabled = it)) }
-	)
 }
 
 @Composable

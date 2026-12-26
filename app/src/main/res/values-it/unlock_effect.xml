@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-	<string name="label_unlock_effect">Effetto allo sblocco</string>
-	<string name="subtitle_unlock_effect">Riproduce una breve animazione meteo dietro le icone quando sblocchi il dispositivo. Richiede una schermata di blocco.</string>
-	<string name="content_description_preview_unlock_effect">Anteprima effetto allo sblocco</string>
-</resources>
