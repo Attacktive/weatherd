@@ -123,6 +123,48 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun gustsMoveEveryCrownButKeepRootsFixed() {
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
+			for (extended in listOf(false, true)) {
+				layer.prewarm(season, extended)
+				val params = clear.copy(treeSeason = season, woodenSwingEnabled = extended, windFactor = 0.9f, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
+				val gust = render(720, 1280, params, 1.4f)
+				val recovery = render(720, 1280, params, 3.4f)
+				val replay = render(720, 1280, params, 1.4f)
+				try {
+					assertTrue(gust.sameAs(replay))
+					assertTrue("stationary $season crown, swing=$extended", (760..820).sumOf { y -> (240..480).count { x -> gust.getPixel(x, y) != recovery.getPixel(x, y) } } > 100)
+
+					for (y in 896..902) {
+						assertTrue("sliding $season roots at $y", (350..370).all { x -> gust.getPixel(x, y) == recovery.getPixel(x, y) })
+					}
+				} finally {
+					gust.recycle()
+					recovery.recycle()
+					replay.recycle()
+				}
+			}
+		}
+	}
+
+	@Test
+	fun winterShadowFollowsGustsAndZeroIntensityRestoresStillArtwork() {
+		layer.prewarm(TreeSeason.WINTER)
+		val calm = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF, sunHorizontalPosition = 0f)
+		val wind = calm.copy(windFactor = 1f)
+		val original = render(720, 1280, calm)
+		val gust = render(720, 1280, wind, 1.4f)
+		val recovery = render(720, 1280, wind, 3.4f)
+		val disabled = render(720, 1280, wind.copy(windScale = 0f), 1.4f)
+		try {
+			assertTrue(original.sameAs(disabled))
+			assertTrue("static winter shadow", (910..1040).any { y -> (360..719).any { x -> gust.getPixel(x, y) != recovery.getPixel(x, y) } })
+		} finally {
+			listOf(original, gust, recovery, disabled).forEach { it.recycle() }
+		}
+	}
+
+	@Test
 	fun swingMovesOnlyInWindAndSwitchingItOffRestoresTheOriginalTree() {
 		val original = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF)
 		val still = original.copy(woodenSwingEnabled = true)
@@ -135,6 +177,9 @@ class LoneTreeRenderingTest {
 		val moving = render(720, 1280, gust, 0.8f)
 		val frozen = render(720, 1280, gust, 0.8f)
 		val returning = render(720, 1280, gust, 2.4f)
+		val withoutSwing = gust.copy(woodenSwingEnabled = false)
+		val movingTree = render(720, 1280, withoutSwing, 0.8f)
+		val returningTree = render(720, 1280, withoutSwing, 2.4f)
 		val after = render(720, 1280, original)
 		try {
 			assertTrue(before.sameAs(after))
@@ -142,9 +187,9 @@ class LoneTreeRenderingTest {
 			assertTrue(rest.sameAs(calm))
 			assertTrue(moving.sameAs(frozen))
 
-			for (frame in listOf(moving, returning)) {
-				val changed = (280..360).filter { x -> frame.getPixel(x, 892) != before.getPixel(x, 892) }
-				assertTrue(changed.first() >= 300 && changed.last() <= 330)
+			for ((frame, tree) in listOf(moving to movingTree, returning to returningTree)) {
+				val changed = (280..360).filter { x -> frame.getPixel(x, 892) != tree.getPixel(x, 892) }
+				assertTrue("seat row: $changed", changed.first() >= 300 && changed.last() <= 330)
 
 				if (frame === moving) {
 					assertTrue(changed.first() > 306)
@@ -153,12 +198,66 @@ class LoneTreeRenderingTest {
 				}
 
 				for (y in 895..904) {
-					assertTrue((295..335).all { x -> frame.getPixel(x, y) == before.getPixel(x, y) })
+					assertTrue((295..335).all { x -> frame.getPixel(x, y) == tree.getPixel(x, y) })
 				}
 			}
 		} finally {
-			listOf(before, rest, calm, moving, frozen, returning, after).forEach { it.recycle() }
+			listOf(before, rest, calm, moving, frozen, returning, movingTree, returningTree, after).forEach { it.recycle() }
 		}
+	}
+
+	@Test
+	fun perchedBirdsRideTheBranchWithoutChangingTheirSchedule() {
+		val motion = LoneTreeMotion(RectF(0f, 0f, 470f, 345f))
+		val params = clear.copy(birdFlockSize = BirdFlockSize.LARGE, windFactor = 1f, windScale = 2f)
+		val still = LoneTreeBirds()
+		val moving = LoneTreeBirds()
+		var travel = 0f
+		for (tick in 0..300) {
+			val time = tick / 10f
+			still.update(params, time)
+			moving.update(params, time, bend = motion.prepare(params, time))
+			for (index in still.visitors.indices) {
+				val reference = still.visitors[index]
+				val bird = moving.visitors[index]
+				assertEquals(reference.perchIndex, bird.perchIndex)
+				assertEquals(reference.opacity, bird.opacity, 0f)
+
+				if (bird.perched) {
+					assertEquals(reference.y, bird.y, 0f)
+
+					travel = maxOf(travel, kotlin.math.abs(bird.x - reference.x))
+				}
+			}
+		}
+
+		assertTrue("perched birds stayed fixed", travel > 1f)
+	}
+
+	@Test
+	fun aLeafRevealedMidFlightKeepsItsReleasePoint() {
+		val motion = LoneTreeMotion(RectF(0f, 0f, 470f, 345f))
+		val wind = clear.copy(windFactor = 1f, windScale = 2f)
+		val continuous = LoneTreeFoliage()
+		val fixed = LoneTreeFoliage()
+		var shifted = false
+		for (tick in 0..100) {
+			val time = tick / 10f
+			motion.prepare(wind, time)
+			continuous.update(TreeSeason.AUTUMN, time, 1f, motion = motion)
+			fixed.update(TreeSeason.AUTUMN, time, 1f)
+			val fresh = LoneTreeFoliage()
+			fresh.update(TreeSeason.AUTUMN, time, 1f, motion = motion)
+			for ((index, leaf) in continuous.flights.withIndex()) {
+				if (leaf.opacity > 0f) {
+					assertEquals(leaf.x, fresh.flights[index].x, 0.001f)
+
+					shifted = shifted || kotlin.math.abs(leaf.x - fixed.flights[index].x) > 0.5f
+				}
+			}
+		}
+
+		assertTrue("leaves still started at the unbent crown", shifted)
 	}
 
 	@Test

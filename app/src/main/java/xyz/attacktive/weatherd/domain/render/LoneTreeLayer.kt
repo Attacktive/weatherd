@@ -18,6 +18,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val leftExtensionSource = Rect(0, 0, 720, 960)
 	private val rightExtensionSource = Rect(720, 0, 1440, 960)
 	private val crownDestination = RectF()
+	private val motion = LoneTreeMotion(crownDestination)
 	private val shadow = LoneTreeShadow()
 	private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
@@ -115,34 +116,43 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, visibleBottom)
 		val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
+		val bend = motion.prepare(params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
-		drawShadow(canvas, tree.shadow)
+		drawShadow(canvas, tree.shadow, bend)
 		walker.prepare(height, meadowDestination, params, timeSeconds, paint.colorFilter, extended, animationTimeNanos / 1e9)
 		walker.drawFootprints(canvas, meadowDestination)
 		walker.drawFigure(canvas, meadowDestination, params, behindTree = true)
 		if (extended) {
-			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, walker.riderStrength)
+			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, walker.riderStrength, bend)
 		}
 
-		canvas.drawBitmap(tree.crown, null, crownDestination, paint)
+		drawTree(canvas, tree.crown, paint, bend)
 		walker.drawFigure(canvas, meadowDestination, params, behindTree = false, swing = swing)
-		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended)
-		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended)
+		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended, bend)
+		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended, motion)
 	}
 
-	private fun drawShadow(canvas: Canvas, mask: Bitmap) {
+	private fun drawTree(canvas: Canvas, bitmap: Bitmap, paint: Paint, bend: TreeBend?) {
+		if (bend == null) {
+			canvas.drawBitmap(bitmap, null, crownDestination, paint)
+		} else {
+			bend.draw(canvas, bitmap, paint)
+		}
+	}
+
+	private fun drawShadow(canvas: Canvas, mask: Bitmap, bend: TreeBend?) {
 		if (shadow.opacity <= 0f) {
 			return
 		}
 
-		val rootY = crownDestination.top + crownDestination.height() * (340f / 345f)
+		val rootY = motion.rootY
 		val save = canvas.save()
 		canvas.translate(crownDestination.centerX(), rootY)
 		canvas.skew(shadow.horizontal / shadow.depth, 0f)
 		canvas.scale(1f, -shadow.depth)
 		canvas.translate(-crownDestination.centerX(), -rootY)
 		shadowPaint.alpha = (shadow.opacity * 100f).toInt()
-		canvas.drawBitmap(mask, null, crownDestination, shadowPaint)
+		drawTree(canvas, mask, shadowPaint, bend)
 		canvas.restoreToCount(save)
 	}
 
@@ -186,5 +196,36 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		val prepared = LinkedHashMap<TreeSeason, Artwork>(4, 0.75f, true)
 
 		fun concreteSeason(season: TreeSeason) = if (season == TreeSeason.AUTO) { TreeSeason.SPRING } else { season }
+	}
+}
+
+internal class LoneTreeMotion(private val crown: RectF) {
+	private val bend = TreeBend(470f, 345f)
+	private val release = TreeBend(470f, 345f)
+	private val placement = TreePlacement(sprite = 0, center = 0.5f, height = 340f / 2560f, bottom = 1804f / 2560f, flexibility = 1.25f)
+	private var wind = 0f
+
+	val rootY get() = crown.top + crown.height() * (340f / 345f)
+
+	fun prepare(params: SceneParams, time: Float): TreeBend? {
+		wind = (params.windFactor * params.windScale).coerceIn(0f, 2f)
+		if (wind <= 0f) {
+			return null
+		}
+
+		bend.prepare(crown, rootY, wind, time, placement)
+
+		return bend
+	}
+
+	// A skipped frame can reveal a leaf mid-flight. Sample its branch at release, not at first draw.
+	fun releaseOffset(origin: FoliageOrigin, time: Float): Float {
+		if (wind <= 0f) {
+			return 0f
+		}
+
+		release.prepare(crown, rootY, wind, time, placement)
+
+		return release.artworkX(origin.x.toFloat(), origin.y.toFloat()) - origin.x
 	}
 }

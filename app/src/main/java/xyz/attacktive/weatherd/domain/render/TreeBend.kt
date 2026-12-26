@@ -8,15 +8,15 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 
-/** Reused sequentially: deform a sprite, then map its decorations before drawing the next tree. */
-internal class TreeBend(private val paint: Paint) {
+/** Prepare once per tree, then reuse the same mesh for its artwork, shadow and attachments. */
+internal class TreeBend(private val artworkWidth: Float, private val artworkHeight: Float) {
 	private val vertices = FloatArray((ROWS + 1) * STRIDE)
 	private var left = 0f
 	private var width = 0f
 	private var pressure = 0f
 	private var flutter = 0f
 
-	fun draw(canvas: Canvas, bitmap: Bitmap, bounds: RectF, ground: Float, wind: Float, time: Float, placement: TreePlacement, visibleBottom: Float) {
+	fun prepare(bounds: RectF, ground: Float, wind: Float, time: Float, placement: TreePlacement, visibleBottom: Float = bounds.bottom) {
 		val visible = ground - bounds.top
 		val sustained = smooth((wind - 0.3f) / 0.55f)
 		val t = time - placement.center * (0.98f - 0.38f * sustained) - placement.height * 0.3f
@@ -59,9 +59,9 @@ internal class TreeBend(private val paint: Paint) {
 			vertices[offset + 4] = bounds.right + trunk + branches * sin(phase * 0.83f + 1.4f)
 			vertices[offset + 5] = y
 		}
-
-		canvas.drawBitmapMesh(bitmap, 2, ROWS, vertices, 0, null, 0, paint)
 	}
+
+	fun draw(canvas: Canvas, bitmap: Bitmap, paint: Paint) = canvas.drawBitmapMesh(bitmap, 2, ROWS, vertices, 0, null, 0, paint)
 
 	// Sample neighboring events from the scene clock so seeking, freezing and resuming never need integration state.
 	private fun sampleGusts(time: Float, placement: TreePlacement, localPhase: Float) {
@@ -99,8 +99,8 @@ internal class TreeBend(private val paint: Paint) {
 
 	/** Match Android's top-left to bottom-right triangle split when mapping decoration anchors. */
 	fun artworkX(x: Float, y: Float): Float {
-		val u = 2f * x / EVERGREEN_ARTWORK_WIDTH
-		val v = ROWS * y / EVERGREEN_ARTWORK_HEIGHT
+		val u = 2f * x / artworkWidth
+		val v = ROWS * y / artworkHeight
 		val column = u.toInt()
 		val row = v.toInt()
 		val dx = u - column
@@ -114,7 +114,7 @@ internal class TreeBend(private val paint: Paint) {
 			a * (1f - dy) + vertices[start + STRIDE] * (dy - dx) + c * dx
 		}
 
-		return (position - left) * EVERGREEN_ARTWORK_WIDTH / width
+		return (position - left) * artworkWidth / width
 	}
 
 	private companion object {

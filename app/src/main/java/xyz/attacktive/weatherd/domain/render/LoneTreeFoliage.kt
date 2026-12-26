@@ -43,7 +43,7 @@ private val autumnColors = intArrayOf(0xffbe4220.toInt(), 0xffed9b22.toInt(), 0x
 internal class LoneTreeFoliage {
 	val flights = arrayOf(Flight(7.7f, 0.12f), Flight(8.9f, 0.37f), Flight(9.4f, 0.64f), Flight(10.3f, 0.89f))
 
-	fun update(season: TreeSeason, timeSeconds: Float, wind: Float, origins: List<FoliageOrigin> = loneTreeFoliageOrigins) {
+	fun update(season: TreeSeason, timeSeconds: Float, wind: Float, origins: List<FoliageOrigin> = loneTreeFoliageOrigins, motion: LoneTreeMotion? = null) {
 		val spacing = when (season) {
 			TreeSeason.AUTUMN -> 1f
 			TreeSeason.SPRING, TreeSeason.AUTO -> 2.5f
@@ -52,7 +52,7 @@ internal class LoneTreeFoliage {
 		}
 
 		for (flight in flights) {
-			flight.update(season, timeSeconds, spacing, wind, origins)
+			flight.update(season, timeSeconds, spacing, wind, origins, motion)
 		}
 	}
 
@@ -65,8 +65,9 @@ internal class LoneTreeFoliage {
 		var color = 0
 		private var launchTime = Double.NaN
 		private var launchWind = 0f
+		private var launchOffset = 0f
 
-		fun update(season: TreeSeason, time: Float, spacing: Float, wind: Float, origins: List<FoliageOrigin>) {
+		fun update(season: TreeSeason, time: Float, spacing: Float, wind: Float, origins: List<FoliageOrigin>, motion: LoneTreeMotion?) {
 			opacity = 0f
 			if (spacing == 0f) {
 				return
@@ -94,11 +95,12 @@ internal class LoneTreeFoliage {
 			if (start != launchTime) {
 				launchTime = start
 				launchWind = wind
+				launchOffset = motion?.releaseOffset(origin, start.toFloat()) ?: 0f
 			}
 
 			val flutter = phase + age * 2.7f
 			val sway = 13f * (sin(flutter) - sin(phase))
-			x = origin.x + sway + progress * (launchWind * (155f + 16f * sin(flutter * 0.6f)) + 20f * cos(phase))
+			x = origin.x + launchOffset + sway + progress * (launchWind * (155f + 16f * sin(flutter * 0.6f)) + 20f * cos(phase))
 			y = origin.y + (343f - origin.y) * progress + 3f * (cos(phase) - cos(flutter))
 			angle = phase * 57f + 38f * sin(flutter) + age * 54f
 			tilt = 0.64f + 0.36f * cos(flutter)
@@ -122,14 +124,14 @@ internal class LoneTreeFoliageLayer {
 		close()
 	}
 
-	fun draw(canvas: Canvas, crown: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?, extended: Boolean = params.woodenSwingEnabled) {
+	fun draw(canvas: Canvas, crown: RectF, params: SceneParams, timeSeconds: Float, colorFilter: ColorFilter?, extended: Boolean = params.woodenSwingEnabled, motion: LoneTreeMotion? = null) {
 		if (params.treeSeason == TreeSeason.WINTER) {
 			return
 		}
 
 		val wind = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
 		val origins = if (extended) { swingFoliageOrigins } else { loneTreeFoliageOrigins }
-		foliage.update(params.treeSeason, timeSeconds, wind, origins)
+		foliage.update(params.treeSeason, timeSeconds, wind, origins, motion)
 		paint.colorFilter = colorFilter
 		val scale = crown.width() / 470f
 		for (flight in foliage.flights) {

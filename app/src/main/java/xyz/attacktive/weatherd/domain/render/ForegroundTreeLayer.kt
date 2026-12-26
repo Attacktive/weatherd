@@ -16,7 +16,7 @@ import xyz.attacktive.weatherd.domain.model.usesSpringArtwork
 internal class ForegroundTreeLayer(private val resources: Resources) {
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val destinations = Array(EVERGREEN_PLACEMENTS.size) { RectF() }
-	private val bend = TreeBend(paint)
+	private val bend = TreeBend(EVERGREEN_ARTWORK_WIDTH, EVERGREEN_ARTWORK_HEIGHT)
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var cachedStyle: TreeStyle? = null
@@ -116,7 +116,8 @@ internal class ForegroundTreeLayer(private val resources: Resources) {
 
 			val source = sources[placement.sprite]
 			if (wind > 0f) {
-				bend.draw(canvas, source, destination, cachedHeight, wind, timeSeconds, placement, visibleBottom)
+				bend.prepare(destination, cachedHeight, wind, timeSeconds, placement, visibleBottom)
+				bend.draw(canvas, source, paint)
 			} else {
 				canvas.drawGround(source, null, destination, paint, visibleBottom, destination.bottom - destination.height() / TREE_MESH_ROWS)
 			}
