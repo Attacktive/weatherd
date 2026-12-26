@@ -161,6 +161,7 @@ private data class WeatherRefreshFailure(
 
 internal enum class WeatherRefreshOutcome {
 	REFRESHED,
+	PAUSED,
 	SKIPPED
 }
 
@@ -429,7 +430,7 @@ class WeatherSceneProvider @Inject constructor(
 		if (sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsAvailable)) {
 			refreshSimulatorStatus(settings, resolveLocationName)
 
-			return Result.success(WeatherRefreshOutcome.SKIPPED)
+			return Result.success(WeatherRefreshOutcome.PAUSED)
 		}
 
 		refreshLocationLabel(settings, resolveLocationName)

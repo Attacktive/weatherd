@@ -37,6 +37,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.PhotoBucket
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
@@ -169,6 +170,31 @@ class SettingsViewModelTest {
 			val saved = repository.settings.first()
 			assertEquals(0, saved.sunriseOffsetMinutes)
 			assertEquals(-15, saved.sunsetOffsetMinutes)
+		} finally {
+			viewModel.viewModelScope.cancel()
+		}
+	}
+
+	@Test
+	fun `returning to live weather resumes acquisition without disabling simulator controls`() = runTest {
+		val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+			temporaryFolder.newFile("simulation.preferences_pb")
+		}
+
+		val repository = SettingsRepository(store)
+		repository.update(listOf(SettingsMutation.SceneSimulatorEnabled(true), SettingsMutation.SceneModeSelection(SceneMode.FULL_SIMULATION)))
+		val viewModel = viewModel(repository)
+		try {
+			coEvery { sceneProvider.refresh(any(), force = true, resolveLocationName = true) } coAnswers {
+				assertEquals(SceneMode.LIVE, repository.settings.first().sceneMode)
+			}
+
+			viewModel.returnToLiveWeather()
+			runCurrent()
+
+			coVerify(exactly = 1) { sceneProvider.refresh(any(), force = true, resolveLocationName = true) }
+
+			assertTrue(repository.settings.first().sceneSimulatorEnabled)
 		} finally {
 			viewModel.viewModelScope.cancel()
 		}

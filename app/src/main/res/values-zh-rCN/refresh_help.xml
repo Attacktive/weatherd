@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">天气已刷新。立即刷新。</string>
 	<string name="widget_refresh_skipped_description">天气未刷新。立即刷新。</string>
 	<string name="widget_refresh_error_description">天气刷新失败。立即刷新。</string>
+	<string name="weather_refresh_paused">模拟期间，实时天气更新已暂停。</string>
 </resources>

@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.R
+import xyz.attacktive.weatherd.debugToolsEnabled
 import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
@@ -83,6 +84,7 @@ import xyz.attacktive.weatherd.domain.model.WeatherProviderType
 import xyz.attacktive.weatherd.domain.model.WeatherSource
 import xyz.attacktive.weatherd.domain.model.globalWeatherProviders
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
+import xyz.attacktive.weatherd.domain.render.sceneSimulatorOverridesWeather
 import xyz.attacktive.weatherd.domain.render.weatherNoticeTitle
 import xyz.attacktive.weatherd.domain.weather.formatWeatherSummary
 import xyz.attacktive.weatherd.domain.weather.weatherLabelFor
@@ -223,6 +225,7 @@ private fun WeatherSettingsTab(viewModel: SettingsViewModel, scrollState: Scroll
 			locationActions = LocationActions(
 				onToggleDeviceLocation = viewModel::setUseDeviceLocation,
 				onRefresh = viewModel::refreshWeather,
+				onReturnToLive = viewModel::returnToLiveWeather,
 				onClearManualLocation = viewModel::clearManualLocation
 			),
 			citySearchActions = CitySearchActions(
@@ -335,6 +338,7 @@ private data class LocationSectionState(
 private data class LocationActions(
 	val onToggleDeviceLocation: (Boolean) -> Unit,
 	val onRefresh: () -> Unit,
+	val onReturnToLive: () -> Unit,
 	val onClearManualLocation: () -> Unit
 )
 
@@ -727,7 +731,8 @@ private fun LocationSection(
 		weatherStatus = state.weatherStatus,
 		refreshInProgress = state.weatherRefreshInProgress,
 		onClearManualLocation = locationActions.onClearManualLocation,
-		onRefresh = locationActions.onRefresh
+		onRefresh = locationActions.onRefresh,
+		onReturnToLive = locationActions.onReturnToLive
 	)
 
 	AnimatedVisibility(visible = !settings.useDeviceLocation) {
@@ -831,8 +836,10 @@ internal fun CurrentLocationSummary(
 	weatherStatus: WeatherSceneStatus,
 	refreshInProgress: Boolean,
 	onClearManualLocation: () -> Unit,
-	onRefresh: () -> Unit
+	onRefresh: () -> Unit,
+	onReturnToLive: () -> Unit
 ) {
+	val paused = sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsEnabled)
 	val manualLocationSelected = !settings.useDeviceLocation && settings.manualLatitude != null && settings.manualLongitude != null
 	val lastUpdated = formatLastUpdated(weatherStatus.lastRefreshEpochSeconds)
 	val weatherSource = weatherStatus.weatherSource?.let { formatWeatherSource(it) }
@@ -868,7 +875,7 @@ internal fun CurrentLocationSummary(
 				)
 			}
 
-			if (weatherStatus.lastFailureEpochSeconds != null) {
+			if (!paused && weatherStatus.lastFailureEpochSeconds != null) {
 				Text(
 					stringResource(R.string.weather_refresh_failed),
 					style = MaterialTheme.typography.bodySmall,
@@ -894,8 +901,8 @@ internal fun CurrentLocationSummary(
 		}
 	}
 
-	TextButton(onClick = onRefresh, enabled = !refreshInProgress) {
-		if (refreshInProgress) {
+	TextButton(onClick = onRefresh, enabled = !paused && !refreshInProgress) {
+		if (!paused && refreshInProgress) {
 			CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
 			Spacer(modifier = Modifier.width(8.dp))
 		}
@@ -903,7 +910,14 @@ internal fun CurrentLocationSummary(
 		Text(stringResource(R.string.refresh_now))
 	}
 
-	HintText(stringResource(R.string.hint_weather_refresh_widget))
+	if (paused) {
+		HintText(stringResource(R.string.weather_refresh_paused))
+		TextButton(onClick = onReturnToLive) {
+			Text(stringResource(R.string.weather_override_return_live))
+		}
+	} else {
+		HintText(stringResource(R.string.hint_weather_refresh_widget))
+	}
 }
 
 @Composable

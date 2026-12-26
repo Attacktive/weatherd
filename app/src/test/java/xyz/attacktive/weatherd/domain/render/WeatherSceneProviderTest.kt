@@ -526,6 +526,21 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `forced refresh reports paused while full simulation is effective`() = runTest {
+		persistedSettings.value = AppSettings(
+			useDeviceLocation = true,
+			sceneSimulatorEnabled = true,
+			sceneMode = SceneMode.FULL_SIMULATION
+		)
+
+		val result = provider.refreshWithResult(1_000_000L, force = true, debugToolsAvailable = false)
+
+		assertEquals(WeatherRefreshOutcome.PAUSED, result.getOrThrow())
+		coVerify(exactly = 0) { locationRepository.currentLocation() }
+		coVerify(exactly = 0) { weatherRepository.current(any(), any()) }
+	}
+
+	@Test
 	fun `enabled simulator still overrides weather when debug tools are unavailable`() = runTest {
 		persistedSettings.value = AppSettings(
 			useDeviceLocation = true,

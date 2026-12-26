@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.GeoLocation
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
 import xyz.attacktive.weatherd.domain.model.WeatherLabel
 import xyz.attacktive.weatherd.domain.render.WeatherNotice
@@ -34,6 +35,44 @@ import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 
 class CurrentLocationSummaryTest {
 	@get:Rule val compose = createEmptyComposeRule()
+
+	@Test
+	fun onlyFullSimulationPausesRefreshAndOffersToReturnToLiveWeather() {
+		var settings by mutableStateOf(AppSettings(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
+		val status = WeatherSceneStatus(lastFailureEpochSeconds = 1_000_060L, weatherNotice = WeatherNotice(1_000_000L, "Brusciano"))
+
+		showItalianSummary {
+			CurrentLocationSummary(
+				settings = settings,
+				weatherStatus = status,
+				refreshInProgress = false,
+				onClearManualLocation = {},
+				onRefresh = {},
+				onReturnToLive = { settings = settings.copy(sceneMode = SceneMode.LIVE) }
+			)
+		}.use {
+			val refresh = compose.onNodeWithText("Aggiorna ora")
+			val pause = compose.onNodeWithText("Gli aggiornamenti meteo sono sospesi durante la simulazione.")
+			val resume = compose.onNodeWithText("Torna al meteo attuale")
+			val retry = compose.onNodeWithText("Aggiornamento meteo non riuscito", substring = true)
+			refresh.assertIsNotEnabled()
+			pause.assertIsDisplayed()
+			retry.assertDoesNotExist()
+			compose.onNodeWithText("Ultimo meteo disponibile per Brusciano").assertIsDisplayed()
+
+			resume.performClick()
+			refresh.assertIsEnabled()
+			pause.assertDoesNotExist()
+			retry.assertIsDisplayed()
+			resume.assertDoesNotExist()
+
+			compose.runOnIdle { settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE) }
+
+			refresh.assertIsEnabled()
+			pause.assertDoesNotExist()
+			resume.assertDoesNotExist()
+		}
+	}
 
 	@Test
 	fun cityChangeKeepsTheHeadingWithItsWeatherUntilTheStatusUpdates() {
@@ -47,7 +86,8 @@ class CurrentLocationSummaryTest {
 				weatherStatus = weatherStatus,
 				refreshInProgress = false,
 				onClearManualLocation = { cleared = true },
-				onRefresh = {}
+				onRefresh = {},
+				onReturnToLive = {}
 			)
 		}.use {
 			val rain = compose.onNodeWithText("Pioggia · 18°C")
@@ -105,7 +145,8 @@ class CurrentLocationSummaryTest {
 				weatherStatus = weatherStatus,
 				refreshInProgress = false,
 				onClearManualLocation = {},
-				onRefresh = {}
+				onRefresh = {},
+				onReturnToLive = {}
 			)
 		}.use {
 			val unavailable = compose.onNodeWithText("Meteo non disponibile")

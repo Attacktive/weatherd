@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">Meteo aggiornato. Aggiorna ora.</string>
 	<string name="widget_refresh_skipped_description">Il meteo non è stato aggiornato. Aggiorna ora.</string>
 	<string name="widget_refresh_error_description">Aggiornamento del meteo non riuscito. Aggiorna ora.</string>
+	<string name="weather_refresh_paused">Gli aggiornamenti meteo sono sospesi durante la simulazione.</string>
 </resources>

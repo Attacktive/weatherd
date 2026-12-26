@@ -52,6 +52,14 @@ class WeatherRefreshWidgetProviderTest {
 		assertEquals("✓", successResult.text.toString())
 		assertEquals(context.getString(R.string.widget_refresh_success_description), success.root.contentDescription.toString())
 
+		val paused = createFixture(WeatherRefreshWidgetState.PAUSED)
+		val pausedResult = paused.root.findViewById<TextView>(R.id.weather_refresh_widget_result)
+
+		assertEquals(View.GONE, paused.root.findViewById<View>(R.id.weather_refresh_widget).visibility)
+		assertEquals(View.VISIBLE, paused.root.findViewById<View>(R.id.weather_refresh_widget_status).visibility)
+		assertEquals("Ⅱ", pausedResult.text.toString())
+		assertEquals(context.getString(R.string.weather_refresh_paused), paused.root.contentDescription.toString())
+
 		val skipped = createFixture(WeatherRefreshWidgetState.SKIPPED)
 		val skippedResult = skipped.root.findViewById<TextView>(R.id.weather_refresh_widget_result)
 

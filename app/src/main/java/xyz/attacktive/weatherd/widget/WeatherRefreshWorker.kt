@@ -44,6 +44,11 @@ internal class WeatherRefreshWorker(appContext: Context, workerParams: WorkerPar
 				diagnostics.record("worker_result", "work_id" to id.toString(), "result" to "success", "refresh" to "refreshed")
 				Result.success()
 			}
+			refreshOutcome == WeatherRefreshOutcome.PAUSED -> {
+				publishResult(WeatherRefreshWidgetState.PAUSED)
+				diagnostics.record("worker_result", "work_id" to id.toString(), "result" to "success", "refresh" to "paused")
+				Result.success()
+			}
 			refreshOutcome == WeatherRefreshOutcome.SKIPPED -> {
 				publishResult(WeatherRefreshWidgetState.SKIPPED)
 				diagnostics.record("worker_result", "work_id" to id.toString(), "result" to "success", "refresh" to "skipped")

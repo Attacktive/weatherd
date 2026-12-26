@@ -37,6 +37,7 @@ import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.PhotoBucket
 import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
+import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetRepository
@@ -303,6 +304,13 @@ class SettingsViewModel @Inject constructor(
 
 	fun refreshWeather() {
 		viewModelScope.launch { refreshWeatherStatus(force = true) }
+	}
+
+	fun returnToLiveWeather() {
+		viewModelScope.launch {
+			settingsRepository.update(listOf(SettingsMutation.SceneModeSelection(SceneMode.LIVE)))
+			refreshWeatherStatus(force = true)
+		}
 	}
 
 	fun onCityQueryChange(query: String) {

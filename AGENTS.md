@@ -150,9 +150,9 @@ Persist one versioned record with its requested target, actual provider, origina
 Restored, failed-refresh, and target-mismatched weather is explicitly last-known weather until a current-target request succeeds. With no usable history, report weather unavailable.
 The preview and wallpaper share the same screen-anchored notice independently of normal label visibility; **Settings → Weather → Hide stale-weather warning** defaults off and hides only that scene notice, never Settings status. Simulation suppresses the live notice.
 Keep retained-weather provenance separate from the selected location, preserve request-order guards and retry backoff, and keep day/night lighting advancing. See [last-success weather](docs/development.md#last-success-weather-and-stale-status) for the persistence and verification contract.
-The widget queues network-constrained work: acknowledge a tap immediately, animate progress when accepted work starts, then show a brief ✓ for completed refresh or ! for incomplete refresh, including unavailable location/final provider failure.
-Offline requests wait for network; **Settings → Weather → Last updated** reports refresh time even if the scene looks unchanged.
-After app updates, republish the refresh action without opening the app or forcing a fetch; ignore initialization-time taps rather than launching the preview.
+The widget acknowledges taps immediately, waits for network, then animates during work. Briefly show ✓ for success, pause bars for full simulation, ! otherwise (including missing location or final failure).
+Full simulation disables **Refresh now**; **Return to live weather** resumes updates. Keep **Last updated** visible.
+After upgrades, republish the action without launching or fetching. Ignore taps during initialization.
 
 ### Experimental Provider Comparison
 

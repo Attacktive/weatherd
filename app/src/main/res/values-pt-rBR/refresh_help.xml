@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">Clima atualizado. Atualizar agora.</string>
 	<string name="widget_refresh_skipped_description">O clima não foi atualizado. Atualizar agora.</string>
 	<string name="widget_refresh_error_description">Falha ao atualizar o clima. Atualizar agora.</string>
+	<string name="weather_refresh_paused">As atualizações do clima em tempo real ficam pausadas durante a simulação.</string>
 </resources>

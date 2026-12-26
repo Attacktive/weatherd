@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">Weather refreshed. Refresh now.</string>
 	<string name="widget_refresh_skipped_description">Weather was not refreshed. Refresh now.</string>
 	<string name="widget_refresh_error_description">Weather refresh failed. Refresh now.</string>
+	<string name="weather_refresh_paused">Live weather updates are paused during simulation.</string>
 </resources>

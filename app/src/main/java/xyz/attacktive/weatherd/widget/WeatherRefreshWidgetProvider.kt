@@ -26,6 +26,7 @@ internal enum class WeatherRefreshWidgetState {
 	IDLE,
 	LOADING,
 	SUCCESS,
+	PAUSED,
 	SKIPPED,
 	ERROR
 }
@@ -155,8 +156,12 @@ class WeatherRefreshWidgetProvider : AppWidgetProvider() {
 				views.setViewVisibility(R.id.weather_refresh_widget, View.VISIBLE)
 				views.setViewVisibility(R.id.weather_refresh_widget_status, View.GONE)
 			}
-			WeatherRefreshWidgetState.SUCCESS, WeatherRefreshWidgetState.SKIPPED, WeatherRefreshWidgetState.ERROR -> {
-				val resultSymbol = if (state == WeatherRefreshWidgetState.SUCCESS) { "✓" } else { "!" }
+			WeatherRefreshWidgetState.SUCCESS, WeatherRefreshWidgetState.PAUSED, WeatherRefreshWidgetState.SKIPPED, WeatherRefreshWidgetState.ERROR -> {
+				val resultSymbol = when (state) {
+					WeatherRefreshWidgetState.SUCCESS -> "✓"
+					WeatherRefreshWidgetState.PAUSED -> "Ⅱ"
+					else -> "!"
+				}
 
 				views.setViewVisibility(R.id.weather_refresh_widget, View.GONE)
 				views.setViewVisibility(R.id.weather_refresh_widget_status, View.VISIBLE)
@@ -172,6 +177,7 @@ class WeatherRefreshWidgetProvider : AppWidgetProvider() {
 		WeatherRefreshWidgetState.IDLE -> R.string.refresh_now
 		WeatherRefreshWidgetState.LOADING -> R.string.widget_refresh_loading_description
 		WeatherRefreshWidgetState.SUCCESS -> R.string.widget_refresh_success_description
+		WeatherRefreshWidgetState.PAUSED -> R.string.weather_refresh_paused
 		WeatherRefreshWidgetState.SKIPPED -> R.string.widget_refresh_skipped_description
 		WeatherRefreshWidgetState.ERROR -> R.string.widget_refresh_error_description
 	}

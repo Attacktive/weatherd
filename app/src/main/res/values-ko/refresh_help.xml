@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">날씨를 새로고침했습니다. 지금 새로고침.</string>
 	<string name="widget_refresh_skipped_description">날씨가 새로고침되지 않았습니다. 지금 새로고침.</string>
 	<string name="widget_refresh_error_description">날씨 새로고침에 실패했습니다. 지금 새로고침.</string>
+	<string name="weather_refresh_paused">시뮬레이션 중에는 실제 날씨 정보의 업데이트가 일시 중지됩니다.</string>
 </resources>

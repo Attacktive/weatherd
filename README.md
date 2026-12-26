@@ -44,6 +44,8 @@ The refresh interval (**15 minutes–6 hours**) is a minimum between automatic f
 **Refresh now** and the refresh widget bypass it; offline widget requests wait for a network connection.
 Check **Settings → Weather → Last updated** for the last successful refresh.
 
+Full simulation pauses live weather updates. The refresh widget briefly shows two pause bars instead of an error. Choose **Settings → Weather → Return to live weather** to resume updates. A temporary weather override does not pause updates.
+
 ## Building from source
 
 Requires JDK 21 and the Android SDK ([Android Studio](https://developer.android.com/studio) bundles both).

@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">Hava durumu yenilendi. Şimdi yenile.</string>
 	<string name="widget_refresh_skipped_description">Hava durumu yenilenmedi. Şimdi yenile.</string>
 	<string name="widget_refresh_error_description">Hava durumu yenilemesi başarısız oldu. Şimdi yenile.</string>
+	<string name="weather_refresh_paused">Simülasyon sırasında canlı hava durumu güncellemeleri duraklatılır.</string>
 </resources>

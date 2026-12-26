@@ -6,4 +6,5 @@
 	<string name="widget_refresh_success_description">Tempo atualizado. Atualizar agora.</string>
 	<string name="widget_refresh_skipped_description">O tempo não foi atualizado. Atualizar agora.</string>
 	<string name="widget_refresh_error_description">Falha ao atualizar o tempo. Atualizar agora.</string>
+	<string name="weather_refresh_paused">As atualizações do estado do tempo em tempo real ficam em pausa durante a simulação.</string>
 </resources>
