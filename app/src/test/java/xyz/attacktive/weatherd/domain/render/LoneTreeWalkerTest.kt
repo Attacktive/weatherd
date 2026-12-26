@@ -26,11 +26,43 @@ class LoneTreeWalkerTest {
 	)
 
 	@Test
-	fun `visibility requires Lone tree backdrop and opt-in toggle`() {
+	fun `visibility requires a supported backdrop and opt-in toggle`() {
 		assertEquals(1f, loneTreeWalkerVisibility(winterClear), 0.0001f)
 		assertEquals(0f, loneTreeWalkerVisibility(winterClear.copy(loneTreeWalkerEnabled = false)), 0.0001f)
-		assertEquals(0f, loneTreeWalkerVisibility(winterClear.copy(backdropScene = BackdropScene.VILLAGE)), 0.0001f)
+
+		val village = winterClear.copy(backdropScene = BackdropScene.VILLAGE)
+		assertEquals(1f, loneTreeWalkerVisibility(village), 0.0001f)
+		assertEquals(0f, loneTreeWalkerVisibility(village.copy(thunder = true)), 0.0001f)
+		assertEquals(0f, loneTreeWalkerVisibility(village.copy(loneTreeWalkerEnabled = false)), 0.0001f)
 		assertEquals(0f, loneTreeWalkerVisibility(winterClear.copy(backdropScene = BackdropScene.NONE)), 0.0001f)
+	}
+
+	@Test
+	fun `Village follows the lane left of the well and pauses instead of visiting a saved swing`() {
+		val village = winterClear.copy(backdropScene = BackdropScene.VILLAGE, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, walkerPauseSeconds = 45)
+		val walker = LoneTreeWalker()
+		val state = walker.state
+		walker.update(village, 0f)
+		assertTrue(state.visible)
+		assertTrue(state.refX in 650f..690f)
+		assertTrue(state.refY in 2020f..2090f)
+
+		walker.update(village, 125f)
+		assertTrue(state.visible)
+		assertTrue(state.refX in 560f..590f)
+		assertTrue(state.refY in 1815f..1850f)
+		assertTrue(state.footprintCount > 0)
+
+		for (index in 0 until state.footprintCount) {
+			assertTrue(state.footprints[index].refX in 555f..605f)
+		}
+
+		walker.update(village, 180f)
+		assertFalse(state.visible)
+
+		walker.update(village, 205f)
+		assertTrue(state.visible)
+		assertTrue(state.refY > 2020f)
 	}
 
 	@Test

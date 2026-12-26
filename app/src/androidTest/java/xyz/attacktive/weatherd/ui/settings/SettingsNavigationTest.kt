@@ -410,6 +410,10 @@ class SettingsNavigationTest {
 
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
 			waitUntil("Walker controls hidden on another backdrop") { missing(visit) && missing(pause(45)) }
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.VILLAGE)))
+			scrollToSlider(pause(45))
+			assertTrue(missing(visit))
+
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
 			scrollToSlider(pause(45))
 			scrollTo(R.string.label_walker_swing_visit)

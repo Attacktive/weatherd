@@ -305,6 +305,22 @@ class VillageRenderingTest {
 	}
 
 	@Test
+	fun villageLanternLightsTheLaneWithoutAddingTheLoneTreeDog() {
+		layer.prewarm(TreeSeason.SPRING)
+		val night = clear.copy(dayPhase = DayPhase.NIGHT, treeSeason = TreeSeason.SPRING)
+		val off = renderLayer(720, 1280, night)
+		val on = renderLayer(720, 1280, night.copy(loneTreeWalkerEnabled = true))
+		try {
+			assertTrue("bright lamp below the left hand", maxChannel(on, 319, 1015, 326, 1026) > 200)
+			assertTrue("warm light reaches the lane", Color.red(on.getPixel(321, 1039)) > Color.red(off.getPixel(321, 1039)) + 30)
+			assertEquals("no following dog or lingering light", 0, countRegionPixelDiffs(off, on, 1054, 1090))
+		} finally {
+			off.recycle()
+			on.recycle()
+		}
+	}
+
+	@Test
 	fun villageAnimalsDrawInYardAnimateOverTimeAndShelterInRain() {
 		layer.prewarm(TreeSeason.SPRING)
 		val baseDay = clear.copy(treeSeason = TreeSeason.SPRING)

@@ -55,6 +55,7 @@ internal class VillageLayer(private val resources: Resources) {
 	private val rightExtensionSource = Rect(720, 0, 1440, 960)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private val animals = VillageAnimalsLayer()
+	private val walker = LoneTreeWalkerLayer()
 	private val windowPath = Path()
 	private val panePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFDD8A.toInt() }
 	private val mullionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -125,7 +126,7 @@ internal class VillageLayer(private val resources: Resources) {
 		TreeSeason.WINTER -> intArrayOf(R.drawable.village_scene_winter, R.drawable.village_extension_winter)
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float = 0f) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float = 0f, animationSeconds: Double = timeSeconds.toDouble()) {
 		if (params.backdropScene != BackdropScene.VILLAGE || width <= 0f || height <= 0f) {
 			return
 		}
@@ -157,6 +158,12 @@ internal class VillageLayer(private val resources: Resources) {
 		canvas.drawGround(artwork.scene, null, sceneDestination, paint, visibleBottom)
 		drawChimneySmoke(canvas, params, timeSeconds)
 		drawWindowLights(canvas, params)
+		if (params.loneTreeWalkerEnabled) {
+			walker.prepare(height, sceneDestination, params, timeSeconds, paint.colorFilter, animationSeconds = animationSeconds)
+			walker.drawFootprints(canvas, sceneDestination)
+			walker.drawFigure(canvas, sceneDestination, params)
+		}
+
 		animals.draw(canvas, sceneDestination, params, timeSeconds, paint.colorFilter)
 	}
 

@@ -462,7 +462,7 @@ class SceneRenderer private constructor(
 		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
 		val lightX = params.shadowSourceX(viewportWidth.toFloat(), viewportLeft, celestialCenterX)
 		loneTree.draw(canvas, w, h, params, smokeAge, animationTimeNanos, sunOpticalTransmission, lightX)
-		village.draw(canvas, w, h, params, timeSeconds)
+		village.draw(canvas, w, h, params, timeSeconds, animationTimeNanos / 1e9)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
 		canvas.restoreToCount(scenerySave)
 		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
