@@ -24,7 +24,7 @@ The experimental `android.experimental.androidTest.builtin_test_platform=true` o
 Before a full run on a disposable emulator, request host graphics with `-gpu host` and check the active renderer after boot. Automatic selection can pick software rendering even on a machine with a GPU. Substitute your AVD name and serial:
 
 ```sh
-sdk="${ANDROID_HOME:-$(dirname "$(dirname "$(command -v adb)")")}"
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$(dirname "$(dirname "$(command -v adb)")")}}"
 "$sdk/emulator/emulator" -avd Pixel -port 5582 -read-only -no-snapshot -gpu host &
 adb -s emulator-5582 wait-for-device
 adb -s emulator-5582 shell dumpsys SurfaceFlinger | grep 'GLES:'

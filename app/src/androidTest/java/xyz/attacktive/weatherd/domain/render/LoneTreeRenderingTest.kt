@@ -845,7 +845,7 @@ class LoneTreeRenderingTest {
 	}
 
 	private fun assertRidgesBlockSky(bitmap: Bitmap, texture: String) {
-		val ridgeHeight = 150
+		val ridgeHeight = 180
 		val pixels = IntArray(bitmap.width * ridgeHeight)
 		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, ridgeHeight)
 		for (x in 0 until bitmap.width) {
