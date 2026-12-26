@@ -13,7 +13,6 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.io.FileOutputStream
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -66,10 +65,8 @@ class LoneTreeRenderingTest {
 					}
 				}
 
-				for (x in 0 until meadow.width) {
-					assertEquals("meadow must not contain sky", 0, Color.alpha(meadow.getPixel(x, 0)))
-					assertEquals("extension must not contain sky", 0, Color.alpha(extension.getPixel(x, 0)))
-				}
+				assertRidgesBlockSky(meadow, resources.getResourceEntryName(meadows[index]))
+				assertRidgesBlockSky(extension, resources.getResourceEntryName(extensions[index]))
 			} finally {
 				meadow.recycle()
 				extension.recycle()
@@ -429,27 +426,21 @@ class LoneTreeRenderingTest {
 				}
 
 				val horizon = (0 until height).first { y -> (0 until width).count { x -> Color.alpha(bitmap.getPixel(x, y)) >= 245 } > width * 0.9f }
-				assertTrue("meadow horizon stays near 69% of the viewport", horizon / height.toFloat() in 0.68f..0.70f)
-				val ridgeBand = (horizon - maxOf(4, height / 15)) until horizon
-				val clearLeft = (width * 0.15f).toInt()
-				val clearRight = (width * 0.85f).toInt()
+				assertTrue("distant ridge stays near 65% of the viewport", horizon / height.toFloat() in 0.64f..0.66f)
+
 				for (x in 0 until width) {
-					val alphas = ridgeBand.map { y -> Color.alpha(bitmap.getPixel(x, y)) }
-					assertTrue("continuous ridge coverage at x=$x in $width x $height", alphas.any { it >= 64 })
-					if (x < clearLeft || x > clearRight) {
-						assertTrue("hills remain translucent outside crown at x=$x in $width x $height", alphas.any { it in 64..244 })
-					}
+					assertEquals("ridge blocks sky at x=$x in $width x $height", 255, Color.alpha(bitmap.getPixel(x, height * 66 / 100)))
 				}
 
 				for (fraction in listOf(0.05f, 0.10f, 0.90f, 0.95f)) {
 					val x = (width * fraction).toInt()
-					val bands = sustainedTranslucentBands(ridgeBand.map { y -> Color.alpha(bitmap.getPixel(x, y)) })
-					val hasTwoDistinctRidges = bands.indices.any { upper -> (upper + 1 until bands.size).any { lower -> bands[lower] - bands[upper] >= 30 } }
-					assertTrue("two distinct translucent ridge bands at x=$x in $width x $height (bands=$bands)", hasTwoDistinctRidges)
+					val farBlue = Color.blue(bitmap.getPixel(x, height * 66 / 100))
+					val nearBlue = Color.blue(bitmap.getPixel(x, height * 68 / 100))
+					assertTrue("spring ridge behind the green foothills looks bluer at x=$x in $width x $height", farBlue > nearBlue + 10)
 				}
 
-				// Exclude the meadow's uneven skyline and translucent hills; only the tree should contribute opaque pixels above.
-				val crownPixels = (0 until horizon - maxOf(3, height / 100)).flatMap { y -> (0 until width).filter { x -> Color.alpha(bitmap.getPixel(x, y)) >= 240 }.map { x -> x to y } }
+				// Only the crown rises above the top of the meadow artwork.
+				val crownPixels = (0 until height * 1600 / 2560).flatMap { y -> (0 until width).filter { x -> Color.alpha(bitmap.getPixel(x, y)) >= 240 }.map { x -> x to y } }
 				assertTrue("tree rises above the horizon", crownPixels.isNotEmpty())
 				val left = crownPixels.minOf { it.first }
 				val right = crownPixels.maxOf { it.first }
@@ -853,20 +844,17 @@ class LoneTreeRenderingTest {
 		return visited
 	}
 
-	private fun sustainedTranslucentBands(alphas: List<Int>): List<Int> {
-		val runs = mutableListOf(mutableListOf<Int>())
-		for (alpha in alphas) {
-			val current = runs.last()
-			if (alpha !in 64..244) {
-				runs.add(mutableListOf())
-			} else if (current.isEmpty() || abs(alpha - current.first()) <= 8) {
-				current.add(alpha)
-			} else {
-				runs.add(mutableListOf(alpha))
-			}
-		}
+	private fun assertRidgesBlockSky(bitmap: Bitmap, texture: String) {
+		val ridgeHeight = 150
+		val pixels = IntArray(bitmap.width * ridgeHeight)
+		bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, ridgeHeight)
+		for (x in 0 until bitmap.width) {
+			assertEquals("$texture must not contain sky", 0, Color.alpha(pixels[x]))
 
-		return runs.filter { it.size >= 2 }.map { it.sum() / it.size }
+			val skyline = (1 until ridgeHeight).first { y -> Color.alpha(pixels[y * bitmap.width + x]) > 0 }
+			assertTrue("$texture missing distant ridge at x=$x", skyline < 90)
+			assertTrue("$texture leaks sky below the feathered edge at x=$x", (skyline + 4 until ridgeHeight).all { y -> Color.alpha(pixels[y * bitmap.width + x]) == 255 })
+		}
 	}
 
 	private fun assertWinterMatchesRawArtwork() {
