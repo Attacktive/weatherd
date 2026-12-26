@@ -95,6 +95,7 @@ class SceneRenderer private constructor(
 	private val rollingHills = RollingHillsLayer(resources, countrysideSmoke)
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
+	private val meadowContacts by lazy(LazyThreadSafetyMode.NONE) { LoneTreeRain() }
 	private val foregroundTrees = ForegroundTreeLayer(resources)
 	private val groundHaze = GroundHazeLayer()
 	private var grass: GrassLayer? = null
@@ -250,6 +251,8 @@ class SceneRenderer private constructor(
 	 */
 	private val farFlakeSprite = softDotSprite(Color.rgb(235, 240, 248), 140)
 	private val nearFlakeSprite = softDotSprite(Color.rgb(252, 253, 255), 235)
+	private val closeFlakeSprite = closeFlakeSprite()
+	private val powderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
 	private val pelletSprite = softDotSprite(Color.rgb(236, 244, 252), 230)
 
 	/**
@@ -308,6 +311,8 @@ class SceneRenderer private constructor(
 			else -> Unit
 		}
 	}
+
+	internal fun resetSnowfall() = loneTree.resetSnowfall()
 
 	fun isTreeTextureReady(params: SceneParams) = foregroundTrees.isTextureReady(params)
 
@@ -465,7 +470,8 @@ class SceneRenderer private constructor(
 		village.draw(canvas, w, h, params, timeSeconds, animationTimeNanos / 1e9)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
 		canvas.restoreToCount(scenerySave)
-		if (params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()) {
+		val lakeVisible = params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()
+		if (lakeVisible) {
 			val sky = lakeSky.sample(
 				width = width,
 				height = height,
@@ -483,13 +489,9 @@ class SceneRenderer private constructor(
 			)
 
 			lake.draw(canvas, w, h, params, timeSeconds, sky)
-			if (params.precipitation?.kind == PrecipitationKind.RAIN) {
-				rainCloudClip.drawBelowClouds(canvas) {
-					lakeContacts.draw(canvas, w, h, params, timeSeconds, BuildConfig.LAKE_CONTACT_RINGS)
-				}
-			}
 		}
 
+		drawRainContacts(canvas, w, h, params, timeSeconds, lakeVisible)
 		drawForegroundVegetation(canvas, w, h, params, timeSeconds)
 
 		fireflies.draw(canvas, w, h, params, timeSeconds)
@@ -520,6 +522,23 @@ class SceneRenderer private constructor(
 
 		if (includeOverlayLabels) {
 			renderOverlayLabels(canvas, width, height, params)
+		}
+	}
+
+	private fun drawRainContacts(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float, lakeVisible: Boolean) {
+		if (params.precipitation?.kind != PrecipitationKind.RAIN) {
+			return
+		}
+
+		val meadowVisible = params.backdropScene == BackdropScene.LONE_TREE && loneTree.isMeadowReady(params.treeSeason)
+		if (lakeVisible || meadowVisible) {
+			rainCloudClip.drawBelowClouds(canvas) {
+				if (lakeVisible) {
+					lakeContacts.draw(canvas, width, height, params, timeSeconds, BuildConfig.LAKE_CONTACT_RINGS)
+				} else {
+					meadowContacts.draw(canvas, width, height, params, timeSeconds)
+				}
+			}
 		}
 	}
 
@@ -2194,11 +2213,12 @@ class SceneRenderer private constructor(
 		val bridgeAlpha = (255f * 0.50f * params.cloudScale).roundToInt()
 
 		val overcastGrade = cloudGradeFor(params)
+		val snowLift = if (params.precipitation?.kind == PrecipitationKind.SNOW) { height * SNOW_CLOUD_LIFT_FRACTION } else { 0f }
 
-		farOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, farHeight, farOffset, cloudFormationTop(width, height, OVERCAST_FAR_TOP) + bob * 0.25f, OVERCAST_FAR_VIEWPORTS), darken(color, 0.96f), farAlpha, overcastGrade, contrast = params.cloudContrastScale, precipitationBoundary = precipitationBoundary)
-		supportOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, supportHeight, supportOffset, cloudFormationTop(width, height, OVERCAST_SUPPORT_TOP) - bob * 0.35f, OVERCAST_SUPPORT_VIEWPORTS), darken(color, 0.94f), supportAlpha, overcastGrade, contrast = params.cloudContrastScale, precipitationBoundary = precipitationBoundary)
-		heroOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, heroHeight, heroOffset, cloudFormationTop(width, height, OVERCAST_HERO_TOP) - bob, OVERCAST_HERO_VIEWPORTS), color, heroAlpha, overcastGrade, contrast = params.cloudContrastScale, precipitationBoundary = precipitationBoundary)
-		farOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, bridgeHeight, bridgeOffset, cloudFormationTop(width, height, OVERCAST_BRIDGE_TOP) + bob * 0.45f, OVERCAST_BRIDGE_VIEWPORTS), darken(color, 0.91f), bridgeAlpha, overcastGrade, contrast = params.cloudContrastScale)
+		farOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, farHeight, farOffset, cloudFormationTop(width, height, OVERCAST_FAR_TOP) + bob * 0.25f - snowLift, OVERCAST_FAR_VIEWPORTS), darken(color, 0.96f), farAlpha, overcastGrade, contrast = params.cloudContrastScale, precipitationBoundary = precipitationBoundary)
+		supportOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, supportHeight, supportOffset, cloudFormationTop(width, height, OVERCAST_SUPPORT_TOP) - bob * 0.35f - snowLift, OVERCAST_SUPPORT_VIEWPORTS), darken(color, 0.94f), supportAlpha, overcastGrade, contrast = params.cloudContrastScale, precipitationBoundary = precipitationBoundary)
+		heroOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, heroHeight, heroOffset, cloudFormationTop(width, height, OVERCAST_HERO_TOP) - bob - snowLift, OVERCAST_HERO_VIEWPORTS), color, heroAlpha, overcastGrade, contrast = params.cloudContrastScale, precipitationBoundary = precipitationBoundary)
+		farOvercastBank.draw(canvas, cloudDrawGeometry.configure(width, bridgeHeight, bridgeOffset, cloudFormationTop(width, height, OVERCAST_BRIDGE_TOP) + bob * 0.45f - snowLift, OVERCAST_BRIDGE_VIEWPORTS), darken(color, 0.91f), bridgeAlpha, overcastGrade, contrast = params.cloudContrastScale)
 	}
 
 	/**
@@ -2993,7 +3013,7 @@ class SceneRenderer private constructor(
 	}
 
 	/**
-	 * Two depth layers: small dim flakes drifting far away, big bright ones swaying up close — so it reads as snowfall, not stars.
+	 * A few defocused flakes move through the foreground independently of the finer, more distant snow.
 	 * [heavy] means a blizzard: bigger, faster flakes leaning hard on the wind.
 	 * Flakes are blits of the pre-blurred soft-dot sprites, so they stay smooth in motion instead of shimmering as hard-edged discs.
 	 */
@@ -3015,6 +3035,7 @@ class SceneRenderer private constructor(
 		 * Per-layer Randoms and a steady near count keep flakes from teleporting when the squall factor ticks.
 		 */
 		val span = height + FLAKE_WRAP_PAD * 2f
+		drawPowder(canvas, width, span, counts, slant, timeSeconds, speed, size, boundary)
 		val farRandom = Random(PRECIP_SEED)
 
 		repeat(counts.squallCount / 2) { i ->
@@ -3033,16 +3054,56 @@ class SceneRenderer private constructor(
 		val nearRandom = Random(PRECIP_SEED + 1L)
 
 		repeat(counts.steadyCount - counts.steadyCount / 2) { i ->
-			val travel = nearRandom.nextFloat(height) + timeSeconds * 165f * speed
+			val close = i % 9 == 0
+			val fallSpeed = if (close) { 190f } else { 165f }
+			val travel = nearRandom.nextFloat(height) + timeSeconds * fallSpeed * speed
 			val cycle = (travel / span).toInt()
 			val fall = travel % span
 			val x = precipitationHorizontalPosition(laneFraction(i * 2 + 1, cycle), fall, slant, width)
 			val phase = laneFraction(i * 2 + 1, cycle + SWAY_PHASE_SALT) * TAU
 			val y = fall - FLAKE_WRAP_PAD
-			val sway = sin(timeSeconds * 1.1f + phase) * (width * 0.045f)
+			val sway = sin(timeSeconds * 1.1f + phase) * (width * 0.045f).coerceAtMost(45f)
 			val radius = nearRandom.nextFloat(2.6f, 5.8f) * size
+			if (close) {
+				val closeSway = sin(timeSeconds * 0.43f + phase * 1.7f) * (width * 0.012f).coerceAtMost(12f)
+				drawSoftDot(canvas, closeFlakeSprite, x + sway + closeSway, y, radius * 2f, boundary)
+			} else {
+				drawSoftDot(canvas, nearFlakeSprite, x + sway, y, radius * 0.66f, boundary)
+			}
+		}
+	}
 
-			drawSoftDot(canvas, nearFlakeSprite, x + sway, y, radius, boundary)
+	/** Two batches of fine distant snow, reusing the streak buffer while it is idle. */
+	private fun drawPowder(canvas: Canvas, width: Float, span: Float, counts: ParticleCounts, slant: Float, time: Float, speed: Float, size: Float, boundary: CloudRainBoundary?) {
+		val points = rainBuffer(counts.steadyCount * 12)
+		for (layer in 0..1) {
+			val diameter = (1.8f + layer * 1.2f) * size
+			val count = counts.squallCount * (6 - 3 * layer)
+			var end = 0
+			for (index in 0 until count) {
+				val lane = -1 - index * 2 - layer
+				val velocity = (32f + layer * 22f + laneFraction(lane, 3) * 15f) * speed
+				val travel = laneFraction(lane, 4) * span + time * velocity
+				val fall = travel % span
+				val y = fall - FLAKE_WRAP_PAD
+				if (y < -diameter || y > span - 2f * FLAKE_WRAP_PAD + diameter) {
+					continue
+				}
+
+				val cycle = (travel / span).toInt()
+				val sway = sin(time * 0.5f + laneFraction(lane, 5) * TAU) * 9f
+				val x = precipitationHorizontalPosition(laneFraction(lane, cycle + 10), fall, slant, width) + sway
+				if (boundary != null && boundary.roundParticleAlpha(x, y, diameter * 0.5f) < 255) {
+					continue
+				}
+
+				points[end++] = x
+				points[end++] = y
+			}
+
+			powderPaint.color = Color.argb(100 + layer * 45, 246, 250, 255)
+			powderPaint.strokeWidth = diameter
+			canvas.drawPoints(points, 0, end, powderPaint)
 		}
 	}
 
@@ -3301,6 +3362,20 @@ class SceneRenderer private constructor(
 		brush.shader = RadialGradient(center, center, center, intArrayOf(withAlpha(color, alpha), withAlpha(color, alpha), withAlpha(color, 0)), floatArrayOf(0f, DOT_CORE_STOP, 1f), Shader.TileMode.CLAMP)
 
 		return renderImmutableBitmap(SPRITE_SIZE, SPRITE_SIZE) { canvas ->
+			canvas.drawCircle(center, center, center, brush)
+		}
+	}
+
+	private fun closeFlakeSprite(): Bitmap {
+		val center = SPRITE_SIZE / 2f
+		val color = Color.rgb(252, 253, 255)
+		val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+			shader = RadialGradient(center, center, center, intArrayOf(withAlpha(color, 185), withAlpha(color, 140), withAlpha(color, 0)), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+		}
+
+		return renderImmutableBitmap(SPRITE_SIZE, SPRITE_SIZE) { canvas ->
+			canvas.rotate(-28f, center, center)
+			canvas.scale(0.96f, 0.68f, center, center)
 			canvas.drawCircle(center, center, center, brush)
 		}
 	}

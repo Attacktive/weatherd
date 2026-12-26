@@ -148,6 +148,62 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun resumedSnowfallShowsTheSameWinterTracksAsAFreshScene() {
+		layer.prewarm(TreeSeason.WINTER)
+		val snow = clear.copy(
+			treeSeason = TreeSeason.WINTER,
+			precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f),
+			precipitationScale = 2f,
+			loneTreeWalkerEnabled = true
+		)
+
+		render(720, 1280, snow, 0f).recycle()
+		layer.resetSnowfall()
+		val resumed = render(720, 1280, snow, 40f)
+		val fresh = createBitmap(720, 1280)
+		try {
+			val newLayer = LoneTreeLayer(resources, lazy { CountrysideSmokeLayer() })
+			newLayer.draw(Canvas(fresh), 720f, 1280f, snow, smokeAge = null, animationTimeNanos = 40_000_000_000L)
+			assertTrue("time spent hidden must not bury the returning walker's tracks", fresh.sameAs(resumed))
+		} finally {
+			resumed.recycle()
+			fresh.recycle()
+		}
+	}
+
+	@Test
+	fun freshSnowBuildsOnWinterGroundAndBranchesAndClearsBetweenShowers() {
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
+		for (swing in listOf(false, true)) {
+			layer.prewarm(TreeSeason.WINTER, swing)
+			val snow = winter.copy(woodenSwingEnabled = swing, precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+			val start = render(720, 1280, snow, 100f)
+			val covered = render(720, 1280, snow, 140f)
+			val frozen = render(720, 1280, snow, 140f)
+			val shimmer = render(720, 1280, snow, 141f)
+			layer.resetSnowfall()
+			val resumed = render(720, 1280, snow, 200f)
+			render(720, 1280, snow, 240f).recycle()
+			val disabled = render(720, 1280, snow.copy(precipitationScale = 0f), 242f)
+			val restart = render(720, 1280, snow, 260f)
+			try {
+				assertTrue("fresh snow must brighten the path verge", (260..330).count { x -> Color.red(covered.getPixel(x, 1180)) > Color.red(start.getPixel(x, 1180)) + 5 } > 25)
+				assertTrue("bare branches should collect snow", (770..798).sumOf { y -> (260..460).count { x -> start.getPixel(x, y) != covered.getPixel(x, y) } } > 50)
+				assertEquals("sky stays transparent", 0, Color.alpha(covered.getPixel(100, 770)))
+				assertTrue("same clock must freeze the snow", covered.sameAs(frozen))
+				assertFalse("sunlit snow should sparkle after buildup", covered.sameAs(shimmer))
+				assertTrue("a new visible session must not count time spent hidden", start.sameAs(resumed))
+				assertTrue(start.sameAs(disabled))
+				assertTrue(start.sameAs(restart))
+			} finally {
+				listOf(start, covered, frozen, shimmer, resumed, disabled, restart).forEach { it.recycle() }
+			}
+
+			render(720, 1280, winter, 261f).recycle()
+		}
+	}
+
+	@Test
 	fun winterShadowFollowsGustsAndZeroIntensityRestoresStillArtwork() {
 		layer.prewarm(TreeSeason.WINTER)
 		val calm = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF, sunHorizontalPosition = 0f)

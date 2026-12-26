@@ -182,7 +182,9 @@ internal fun HomeScreen(
 	}
 
 	LifecycleResumeEffect(Unit) {
+		renderer.resetSnowfall()
 		previewMotionStartedAtNanos = System.nanoTime()
+		animationTimeNanos = previewMotionStartedAtNanos
 		previewMotionActive = true
 		previewResumed = true
 		onPauseOrDispose {

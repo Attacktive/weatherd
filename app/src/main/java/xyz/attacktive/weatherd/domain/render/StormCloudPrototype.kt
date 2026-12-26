@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import xyz.attacktive.weatherd.BuildConfig
 import xyz.attacktive.weatherd.domain.model.CLOUD_CONTRAST_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 
 /** Shared #405 renderer, enabled only when packaged artwork is available. */
 internal class StormCloudPrototype(
@@ -75,7 +76,7 @@ private class StormCloudSprite(private val plane: StormCloudPlane, val bitmap: B
 	private var previousGrade = CloudColorGrade.IDENTITY
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float, tint: Int, grade: CloudColorGrade, precipitationBoundary: CloudRainBoundary?) {
-		if (!geometry.configure(width, height, bitmap.width, bitmap.height, plane, timeSeconds, params.windFactor, params.windScale, params.cloudSizeScale)) {
+		if (!geometry.configure(width, height, bitmap.width, bitmap.height, plane, timeSeconds, params.windFactor, params.windScale, params.cloudSizeScale, snow = params.precipitation?.kind == PrecipitationKind.SNOW)) {
 			return
 		}
 

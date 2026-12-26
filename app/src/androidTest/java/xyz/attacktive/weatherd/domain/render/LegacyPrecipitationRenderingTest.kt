@@ -22,7 +22,7 @@ class LegacyPrecipitationRenderingTest {
 		renderer.prewarmCloudTextures()
 		val width = 240
 		val height = 528
-		val snow = SceneParams(DayPhase.DAY, 1f, 0f, Precipitation(PrecipitationKind.SNOW, 0.5f, 1f), false, 0.5f, precipitationScale = 16f)
+		val snow = SceneParams(DayPhase.DAY, 1f, 0f, Precipitation(PrecipitationKind.SNOW, 0.5f, 1f), false, 0.5f, windScale = 0f, precipitationScale = 16f)
 		val visibleWithoutSnow = createBitmap(width, height)
 		val visibleWithSnow = createBitmap(width, height)
 		val hiddenWithoutSnow = createBitmap(width, height)

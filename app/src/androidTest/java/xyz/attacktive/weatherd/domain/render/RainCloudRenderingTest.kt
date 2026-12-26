@@ -204,6 +204,9 @@ class RainCloudRenderingTest {
 	fun lakeContactDropsStayBelowTheCloudBoundary() = assertParticlesStayBelowClouds(rainy.copy(backdropScene = BackdropScene.LAKE, cloudSizeScale = 1.5f))
 
 	@Test
+	fun raisedMeadowRainStaysBelowOversizedClouds() = assertParticlesStayBelowClouds(rainy.copy(backdropScene = BackdropScene.LONE_TREE, sceneryVerticalOffset = 0.15f, cloudSizeScale = 1.5f))
+
+	@Test
 	fun sleetChangesPixelsOnlyBelowTheCloudBoundaryAcrossPhasesAndOrientations() = assertParticlesStayBelowClouds(rainy.copy(precipitation = Precipitation(PrecipitationKind.SLEET, 0.5f, 1f)))
 
 	@Test

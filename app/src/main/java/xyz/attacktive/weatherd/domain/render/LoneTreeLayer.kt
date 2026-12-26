@@ -27,9 +27,15 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val foliage = LoneTreeFoliageLayer()
 	private val swing = WoodenSwingLayer()
 	private val walker = LoneTreeWalkerLayer()
+	private val snow = LoneTreeSnow()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
+
+	fun resetSnowfall() {
+		snow.reset()
+		walker.resetSnowfall()
+	}
 
 	fun isMeadowReady(season: TreeSeason) = synchronized(prepared) { prepared.containsKey(concreteSeason(season)) }
 
@@ -52,12 +58,17 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			val options = BitmapFactory.Options().apply { inScaled = false }
 			fun decode(index: Int) = checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[index], options))
 
+			val winter = selected == TreeSeason.WINTER
 			val cached = synchronized(prepared) { prepared[selected] }
+			val crown = decode(if (woodenSwingEnabled) { 4 } else { 1 })
+			val shadow = decode(if (woodenSwingEnabled) { 5 } else { 3 })
+			val tree = Tree(crown, shadow, if (winter) { winterBranchSnow(crown) } else { null })
 			val artwork = Artwork(
 				cached?.meadow ?: decode(0),
 				cached?.extension ?: decode(2),
-				if (woodenSwingEnabled) { cached?.original } else { Tree(decode(1), decode(3)) },
-				if (woodenSwingEnabled) { Tree(decode(4), decode(5)) } else { cached?.extended }
+				if (woodenSwingEnabled) { cached?.original } else { tree },
+				if (woodenSwingEnabled) { tree } else { cached?.extended },
+				if (winter) { cached?.snowField ?: winterSnowField() } else { null }
 			)
 
 			synchronized(prepared) {
@@ -78,9 +89,12 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, animationTimeNanos: Long = 0L, transmission: Float = 1f, lightX: Float = params.shadowSourceX(width)) {
 		if (params.backdropScene != BackdropScene.LONE_TREE || width <= 0f || height <= 0f) {
+			resetSnowfall()
+
 			return
 		}
 
+		val snowAlpha = snow.update(params, animationTimeNanos)
 		val artwork = synchronized(prepared) { prepared[concreteSeason(params.treeSeason)] } ?: return
 		// Keep the prepared scene intact while the other variant decodes off-thread.
 		val tree = artwork.tree(params.woodenSwingEnabled) ?: checkNotNull(artwork.tree(!params.woodenSwingEnabled))
@@ -115,6 +129,12 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 
 		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, visibleBottom)
 		val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
+		if (snowAlpha > 0 && artwork.snowField != null) {
+			paint.alpha = snowAlpha
+			snow.drawField(canvas, artwork.snowField, paint, meadowDestination, width, visibleBottom, timeSeconds)
+			paint.alpha = 255
+		}
+
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
 		val bend = motion.prepare(params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
@@ -127,6 +147,12 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 
 		drawTree(canvas, tree.crown, paint, bend)
+		if (snowAlpha > 0 && tree.snow != null) {
+			paint.alpha = snowAlpha
+			drawTree(canvas, tree.snow, paint, bend)
+			paint.alpha = 255
+		}
+
 		walker.drawFigure(canvas, meadowDestination, params, behindTree = false, swing = swing)
 		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended, bend)
 		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended, motion)
@@ -185,9 +211,9 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	private class Tree(val crown: Bitmap, val shadow: Bitmap)
+	private class Tree(val crown: Bitmap, val shadow: Bitmap, val snow: Bitmap?)
 
-	private class Artwork(val meadow: Bitmap, val extension: Bitmap, val original: Tree?, val extended: Tree?) {
+	private class Artwork(val meadow: Bitmap, val extension: Bitmap, val original: Tree?, val extended: Tree?, val snowField: Bitmap?) {
 		fun tree(swing: Boolean) = if (swing) { extended } else { original }
 	}
 

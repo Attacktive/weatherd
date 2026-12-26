@@ -4,10 +4,54 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StormCloudRainGeometryTest {
+	@Test
+	fun snowRaisesEveryPlaneWithoutChangingItsSizeOrDrift() {
+		for ((width, height) in listOf(480f to 1056f, 1056f to 480f)) {
+			for (plane in StormCloudPlane.entries) {
+				val ordinary = StormCloudGeometry()
+				val snow = StormCloudGeometry()
+				for (time in listOf(0f, 60f, 600f)) {
+					assertTrue(ordinary.configure(width, height, 1600, 800, plane, time, 0.5f, 1f, 1f))
+					assertTrue(snow.configure(width, height, 1600, 800, plane, time, 0.5f, 1f, 1f, snow = true))
+					assertTrue("$plane must rise in snow", snow.top < ordinary.top)
+					assertTrue("$plane must remain a modest lift", ordinary.top - snow.top < height * 0.06f)
+					assertEquals(ordinary.left, snow.left, 0f)
+					assertEquals(ordinary.width, snow.width, 0f)
+					assertEquals(ordinary.height, snow.height, 0f)
+				}
+			}
+		}
+	}
+
+	@Test
+	fun snowBoundaryFollowsLiftedMovingClouds() {
+		val profile = CloudAlphaProfile.fromPixels(4, 4, intArrayOf(-1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, -1, -1, 0, 0, 0))
+		val rain = StormCloudGeometry()
+		val snow = StormCloudGeometry()
+		val rainBoundary = CloudRainBoundary()
+		val snowBoundary = CloudRainBoundary()
+		var previous: FloatArray? = null
+		for (time in listOf(0f, 120f, 300f)) {
+			assertTrue(rain.configure(480f, 1056f, 1600, 800, StormCloudPlane.HERO, time, 0.5f, 1f, 1f))
+			assertTrue(snow.configure(480f, 1056f, 1600, 800, StormCloudPlane.HERO, time, 0.5f, 1f, 1f, snow = true))
+
+			rainBoundary.reset(480f, 1056f)
+			snowBoundary.reset(480f, 1056f)
+			rainBoundary.include(profile, rain.left, rain.top, rain.width, rain.height, 255)
+			snowBoundary.include(profile, snow.left, snow.top, snow.width, snow.height, 255)
+			assertTrue(snowBoundary.lowerEdges.indices.any { snowBoundary.lowerEdges[it] > 0f && snowBoundary.lowerEdges[it] < rainBoundary.lowerEdges[it] })
+
+			previous?.let { assertFalse("Boundary must follow drifting clouds", it.contentEquals(snowBoundary.lowerEdges)) }
+
+			previous = snowBoundary.lowerEdges.copyOf()
+		}
+	}
+
 	@Test
 	fun cloudLiftDoesNotStretchOrChangeHorizontalMotion() {
 		for ((width, height) in listOf(480f to 1056f, 800f to 1280f, 1056f to 480f)) {
@@ -36,17 +80,20 @@ class StormCloudRainGeometryTest {
 		val profile = CloudAlphaProfile.fromPixels(4, 8, pixels)
 		for ((width, height) in listOf(480f to 1056f, 800f to 1280f, 1056f to 480f, 720f to 720f)) {
 			for (size in listOf(0.5f, 1f, 2f)) {
-				val geometry = StormCloudGeometry()
-				assertTrue(geometry.configure(width, height, 1524, 344, StormCloudPlane.UPPER, 0f, 0.5f, 1f, size))
-				val previousWidth = geometry.width
-				val previousHeight = geometry.height
-				val previousLeft = geometry.left
-				geometry.coverTopEdge(profile)
-				val sourceY = -geometry.top / geometry.height
-				assertTrue(sourceY >= profile.coveredTop - 0.000001f && sourceY <= profile.coveredBottom + 0.000001f)
-				assertEquals(previousWidth, geometry.width, 0f)
-				assertEquals(previousHeight, geometry.height, 0f)
-				assertEquals(previousLeft, geometry.left, 0f)
+				for (snow in listOf(false, true)) {
+					val geometry = StormCloudGeometry()
+					assertTrue(geometry.configure(width, height, 1524, 344, StormCloudPlane.UPPER, 0f, 0.5f, 1f, size, snow))
+
+					val previousWidth = geometry.width
+					val previousHeight = geometry.height
+					val previousLeft = geometry.left
+					geometry.coverTopEdge(profile)
+					val sourceY = -geometry.top / geometry.height
+					assertTrue(sourceY >= profile.coveredTop - 0.000001f && sourceY <= profile.coveredBottom + 0.000001f)
+					assertEquals(previousWidth, geometry.width, 0f)
+					assertEquals(previousHeight, geometry.height, 0f)
+					assertEquals(previousLeft, geometry.left, 0f)
+				}
 			}
 		}
 	}

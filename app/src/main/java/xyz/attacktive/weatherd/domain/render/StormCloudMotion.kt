@@ -27,7 +27,7 @@ internal class StormCloudGeometry {
 	private var lastTimeSeconds: Double? = null
 	private var travel = 0.0
 
-	fun configure(viewportWidth: Float, viewportHeight: Float, sourceWidth: Int, sourceHeight: Int, plane: StormCloudPlane, timeSeconds: Float, windFactor: Float, windScale: Float, sizeScale: Float): Boolean {
+	fun configure(viewportWidth: Float, viewportHeight: Float, sourceWidth: Int, sourceHeight: Int, plane: StormCloudPlane, timeSeconds: Float, windFactor: Float, windScale: Float, sizeScale: Float, snow: Boolean = false): Boolean {
 		if (!validSourceAndViewport(viewportWidth, viewportHeight, sourceWidth, sourceHeight)) {
 			return false
 		}
@@ -47,7 +47,7 @@ internal class StormCloudGeometry {
 		val velocity = viewportWidth * plane.scrollRate * (0.35 + wind) * windResponse
 		travel = (travel + elapsed * velocity) % width.toDouble()
 		left = (viewportWidth - width) / 2f + viewportWidth * 0.045f * sin(plane.phase).toFloat() + travel.toFloat()
-		top = depth * size * plane.bottom - height - viewportHeight * RAIN_CLOUD_LIFT_FRACTION
+		top = depth * size * plane.bottom - height - viewportHeight * (RAIN_CLOUD_LIFT_FRACTION + if (snow) { SNOW_CLOUD_LIFT_FRACTION } else { 0f })
 
 		return true
 	}
@@ -71,3 +71,4 @@ internal class StormCloudGeometry {
 }
 
 private const val RAIN_CLOUD_LIFT_FRACTION = 0.15f
+internal const val SNOW_CLOUD_LIFT_FRACTION = 0.03f

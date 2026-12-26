@@ -181,6 +181,66 @@ class LoneTreeWalkerTest {
 	}
 
 	@Test
+	fun `reset clears track burial without changing the trip through the swing`() {
+		val visit = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true)
+		val snow = visit.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f), precipitationScale = 2f)
+		val walker = LoneTreeWalker()
+		walker.update(snow, 0f)
+		walker.update(snow, 20f)
+		walker.resetSnowfall()
+		walker.update(snow, 40f)
+		val fresh = LoneTreeWalker().apply { update(snow, 40f) }.state
+		assertTrue(fresh.footprintCount > 20)
+		assertEquals(fresh.footprintCount, walker.state.footprintCount)
+
+		for (index in 0 until fresh.footprintCount) {
+			assertEquals(fresh.footprints[index].alpha, walker.state.footprints[index].alpha, 0f)
+		}
+
+		walker.update(snow, 190f)
+		walker.resetSnowfall()
+		walker.update(visit.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f)), 191f)
+		assertEquals(1f, walker.state.seated, 0.001f)
+	}
+
+	@Test
+	fun `weaker snowfall cannot uncover buried tracks or darken fading prints`() {
+		val walker = LoneTreeWalker()
+		val snow = winterClear.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f), precipitationScale = 2f)
+		walker.update(snow, 0f)
+		walker.update(snow, 40f)
+		val before = walker.state.footprintCount
+		val fading = walker.state.footprints[before - 2].alpha
+		assertTrue(before in 8..12)
+
+		walker.update(snow.copy(precipitationScale = 0.1f), 40.05f)
+		assertEquals(before, walker.state.footprintCount)
+		assertTrue(walker.state.footprints[before - 2].alpha <= fading)
+
+		walker.update(winterClear, 80f)
+		assertTrue(walker.state.footprintCount > before)
+	}
+
+	@Test
+	fun `fresh winter snow fills old prints faster without hiding new steps or changing Village`() {
+		val snow = winterClear.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+		fun trail(params: SceneParams): LoneTreeWalkerState {
+			val walker = LoneTreeWalker()
+			walker.update(params, 0f)
+			walker.update(params, 20f)
+
+			return walker.state
+		}
+
+		val dry = trail(winterClear)
+		val covered = trail(snow)
+		assertTrue(covered.footprints[1].alpha > 0.9f)
+		assertTrue(covered.footprints[10].alpha < dry.footprints[10].alpha * 0.8f)
+		assertEquals(dry.footprints[10].alpha, trail(snow.copy(precipitationScale = 0f)).footprints[10].alpha, 0f)
+		assertEquals(dry.footprints[10].alpha, trail(snow.copy(backdropScene = BackdropScene.VILLAGE)).footprints[10].alpha, 0f)
+	}
+
+	@Test
 	fun `snow footprints trail alternatingly behind the walker in winter or snowfall and stay absent in dry warm seasons`() {
 		val walker = LoneTreeWalker()
 		walker.update(winterClear, 0f)

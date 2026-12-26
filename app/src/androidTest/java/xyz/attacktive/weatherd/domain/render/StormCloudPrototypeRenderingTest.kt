@@ -77,6 +77,30 @@ class StormCloudPrototypeRenderingTest {
 	}
 
 	@Test
+	fun onlySnowRaisesTheSampledCloudDeck() {
+		val sources = mutableListOf<Bitmap>()
+		val prototype = StormCloudPrototype(resources, enabled = true) { _, _ -> fixture().also { sources.add(it) } }
+		val target = createBitmap(480, 1056)
+		val boundary = CloudRainBoundary()
+		try {
+			prototype.prewarm()
+			val edges = listOf(rainy.precipitation, null, Precipitation(PrecipitationKind.SLEET, 0.5f, 1f), Precipitation(PrecipitationKind.SNOW, 0.5f, 1f)).map { precipitation ->
+				boundary.reset(480f, 1056f)
+				assertTrue(prototype.draw(Canvas(target), 480f, 1056f, rainy.copy(precipitation = precipitation), 0f, Color.WHITE, CloudColorGrade.IDENTITY, boundary))
+
+				boundary.lowerEdges.copyOf()
+			}
+
+			assertTrue(edges[0].contentEquals(edges[1]))
+			assertTrue(edges[0].contentEquals(edges[2]))
+			assertTrue(edges[3].indices.any { edges[3][it] > 0f && edges[3][it] < edges[0][it] })
+		} finally {
+			target.recycle()
+			sources.forEach { it.recycle() }
+		}
+	}
+
+	@Test
 	fun transparentPixelsDoNotPaintRectanglesAndZeroOpacityDrawsNothing() {
 		val sources = mutableListOf<Bitmap>()
 		val prototype = StormCloudPrototype(resources, enabled = true) { _, _ -> fixture().also { sources.add(it) } }

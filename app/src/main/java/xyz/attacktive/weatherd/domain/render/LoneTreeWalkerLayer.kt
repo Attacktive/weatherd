@@ -181,11 +181,19 @@ internal class LoneTreeWalker {
 	private var sampledTrip: WalkerTripAnchor? = null
 	private var sampledVisitsEnabled = false
 	private var sampledClock = Double.NaN
+	private var footprintLifetime = FOOTPRINT_LIFETIME_SECONDS
+	private var footprintClock = Double.NaN
+
+	fun resetSnowfall() {
+		footprintLifetime = FOOTPRINT_LIFETIME_SECONDS
+		footprintClock = Double.NaN
+	}
 
 	fun update(params: SceneParams, timeSeconds: Float, swingReady: Boolean = true, animationSeconds: Double = timeSeconds.toDouble()) {
 		val safeTime = if (timeSeconds.isFinite()) { timeSeconds } else { 0f }
 		val clock = if (animationSeconds.isFinite()) { animationSeconds } else { 0.0 }
 		route.village = params.backdropScene == BackdropScene.VILLAGE
+		updateFootprintLifetime(params, clock)
 		val trip = tripFor(params, clock, swingReady && !route.village)
 		val elapsed = trip.elapsed(clock)
 		val time = trip.phase(elapsed).toFloat()
@@ -202,10 +210,23 @@ internal class LoneTreeWalker {
 
 		if (loneTreeShowsFootprints(params)) {
 			populateFootprints(time, visiting)
-			if (time + trip.pause < FOOTPRINT_LIFETIME_SECONDS) {
+			if (time + trip.pause < footprintLifetime) {
 				val previousVisit = trip.precedingVisit(elapsed)
 				populateFootprints(time + trip.pause + tripDuration(previousVisit), previousVisit)
 			}
+		}
+	}
+
+	private fun updateFootprintLifetime(params: SceneParams, clock: Double) {
+		val rate = winterSnowRate(params)
+		val target = FOOTPRINT_LIFETIME_SECONDS / (1f + rate)
+		val elapsed = (clock - footprintClock).toFloat()
+		footprintClock = clock
+		// A longer window must never reach back past the last buried step when snowfall weakens.
+		footprintLifetime = when {
+			!elapsed.isFinite() || elapsed < 0f || route.village || params.treeSeason != TreeSeason.WINTER -> FOOTPRINT_LIFETIME_SECONDS
+			target > footprintLifetime -> minOf(target, footprintLifetime + elapsed)
+			else -> maxOf(target, footprintLifetime - rate * elapsed)
 		}
 	}
 
@@ -258,7 +279,7 @@ internal class LoneTreeWalker {
 		}
 
 		val end = if (visiting) { ARRIVAL } else { EXIT_FADE_START }
-		if (time - end < FOOTPRINT_LIFETIME_SECONDS) {
+		if (time - end < footprintLifetime) {
 			traceSteps(time, end, returning = false)
 		}
 	}
@@ -268,7 +289,7 @@ internal class LoneTreeWalker {
 		while (step >= 0 && state.footprintCount < MAX_VISIBLE_FOOTPRINTS) {
 			val stepTime = step * STEP_DURATION_SECONDS
 			val age = time - stepTime
-			if (age > FOOTPRINT_LIFETIME_SECONDS) {
+			if (age > footprintLifetime) {
 				break
 			}
 
@@ -307,7 +328,7 @@ internal class LoneTreeWalker {
 		target.refY = fy
 		target.depthZ = z
 		target.angleDegrees = angle
-		target.alpha = (1f - smoothStep(age / FOOTPRINT_LIFETIME_SECONDS)) * smoothStep(routeTime / ENTRY_FADE_SECONDS) * smoothStep((age - 0.12f) / 0.35f)
+		target.alpha = (1f - smoothStep(age / footprintLifetime)) * smoothStep(routeTime / ENTRY_FADE_SECONDS) * smoothStep((age - 0.12f) / 0.35f)
 	}
 }
 
@@ -331,9 +352,12 @@ internal class LoneTreeWalkerLayer {
 	private val pose = PoseFrame()
 	private val ribbon = RibbonGeometry()
 
+	fun resetSnowfall() = walker.resetSnowfall()
+
 	fun prepare(height: Float, meadowDestination: RectF, params: SceneParams, timeSeconds: Float, lighting: ColorFilter?, swingReady: Boolean = false, animationSeconds: Double = timeSeconds.toDouble()) {
 		val visibility = loneTreeWalkerVisibility(params)
 		if (visibility <= 0f || height <= 0f || meadowDestination.width() <= 0f) {
+			resetSnowfall()
 			frame.visibility = 0f
 
 			return

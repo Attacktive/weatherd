@@ -405,6 +405,12 @@ Snow lightening and thunder darkening still apply after the phase tint; storm da
 This is a lighting correction, not new high-definition artwork or a blur/upscaling pass; affected-device graininess needs a matched comparison rather than an assumed resolution fix.
 The clear-sky desktop preview does not implement the overcast bank stack; inspect Android renderer captures for this path.
 
+### Snowfall and rain on Lone tree
+
+Snow and heavy snow mix fine drifting flakes with a few larger, softer flakes close to the viewer. During snow only, the cloud banks and the edge where flakes appear move up together by another 3% of the screen height.
+On **Lone tree** in **Winter**, fresh snow gradually brightens the meadow, path edges, and branches. The surface glints and the path walker's footprints fill in faster. The fresh layer clears when snow stops, precipitation intensity reaches zero, or you leave the winter scene. Each new visible session starts with the original snowy artwork.
+In every Lone tree season, rain makes brief splashes on the ground. These follow the scenery position, independently of glass droplets, grass droplets, and Lake ripples.
+
 ### Snowfall Frost on Glass
 
 **Appearance → Weather effects → Frost on glass** is off by default and stored in appearance presets; older banks default to off.

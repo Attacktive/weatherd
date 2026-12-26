@@ -151,6 +151,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		override fun onVisibilityChanged(visible: Boolean) {
+			if (visible && !this.visible) {
+				renderer.resetSnowfall()
+			}
+
 			this.visible = visible
 			activeParams = null
 			surfaceCanvasSession.resetLockRetryBackoff()
