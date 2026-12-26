@@ -180,13 +180,19 @@ internal class LoneTreeBirds {
 				age < approachDuration + perchDuration + departDuration -> updateDeparture(age - approachDuration - perchDuration, departDuration, perch, endX, phase, seed)
 			}
 
-			// Keep flight timing independent of moving branches and blend into contact at landing and takeoff.
-			if (bend != null && opacity > 0f) {
-				val airborne = maxOf(0f, approachDuration - age, age - approachDuration - perchDuration)
-				val follow = (1f - airborne * 2f).coerceAtLeast(0f)
-				if (follow > 0f) {
-					x += (bend.artworkX(perch.footX, perch.footY) - perch.footX) * follow * follow * (3f - 2f * follow)
-				}
+			followBranch(perch, bend, age - approachDuration, perchDuration)
+		}
+
+		// Keep flight timing independent of moving branches and blend into contact at landing and takeoff.
+		private fun followBranch(perch: BirdPerch, bend: TreeBend?, perchAge: Float, perchDuration: Float) {
+			if (bend == null || opacity <= 0f) {
+				return
+			}
+
+			val airborne = maxOf(0f, -perchAge, perchAge - perchDuration)
+			val follow = (1f - airborne * 2f).coerceAtLeast(0f)
+			if (follow > 0f) {
+				x += (bend.artworkX(perch.footX, perch.footY) - perch.footX) * follow * follow * (3f - 2f * follow)
 			}
 		}
 
