@@ -17,6 +17,7 @@ MEADOW_TOP = 1750
 ART_HEIGHT = H - ART_TOP
 MEADOW_HEIGHT = H - MEADOW_TOP
 MEADOW_OFFSET = MEADOW_TOP - ART_TOP
+SEAM_FEATHER = 90
 ROOT = (W // 2, 1804)
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
 # Distance, foreground, dry seed heads.
@@ -123,7 +124,8 @@ def extension_ridge_profiles(source_x, distance_to_seam):
 	t = np.arange(W, dtype=np.float32) / W
 	ext_far = 1664 - 28 * np.exp(-((t - 0.16) / 0.14) ** 2) - 18 * np.exp(-((t - 0.36) / 0.11) ** 2) - 24 * np.exp(-((t - 0.68) / 0.13) ** 2) - 29 * np.exp(-((t - 0.88) / 0.15) ** 2) + 14 * np.exp(-((t - 0.27) / 0.10) ** 2) + 12 * np.exp(-((t - 0.78) / 0.11) ** 2) + smooth_noise(14, 1, (W, 1), rng)[0] * 3.8 + smooth_noise(36, 1, (W, 1), rng)[0] * 1.4
 	ext_near = 1714 - 21 * np.exp(-((t - 0.11) / 0.13) ** 2) - 15 * np.exp(-((t - 0.31) / 0.12) ** 2) - 18 * np.exp(-((t - 0.62) / 0.12) ** 2) - 22 * np.exp(-((t - 0.83) / 0.14) ** 2) + 11 * np.exp(-((t - 0.22) / 0.10) ** 2) + 10 * np.exp(-((t - 0.73) / 0.11) ** 2) + smooth_noise(18, 1, (W, 1), rng)[0] * 3.2 + smooth_noise(48, 1, (W, 1), rng)[0] * 1.4 + smooth_noise(130, 1, (W, 1), rng)[0] * 0.45
-	s = np.clip((distance_to_seam - 30.0) / 140.0, 0.0, 1.0).astype(np.float32)
+	# Keep both skylines identical wherever the extension blends with the mirrored meadow.
+	s = np.clip((distance_to_seam - SEAM_FEATHER) / 140.0, 0.0, 1.0).astype(np.float32)
 	blend = s * s * (3.0 - 2.0 * s)
 	far = center_far[source_x] * (1.0 - blend) + ext_far * blend
 	near = center_near[source_x] * (1.0 - blend) + ext_near * blend
@@ -143,10 +145,10 @@ def paint_ridges(canvas, index, profiles=None, seed_offset=0):
 	far_palette = (((158, 178, 182), (124, 147, 160), (198, 215, 224)), ((162, 178, 176), (128, 147, 157), (201, 216, 222)), ((169, 168, 168), (132, 140, 152), (204, 209, 216)), ((196, 208, 218), (156, 173, 190), (220, 228, 236)))[index]
 	near_palette = (((144, 170, 122), (98, 127, 108), (176, 196, 186)), ((158, 168, 114), (105, 122, 100), (186, 196, 180)), ((172, 142, 100), (114, 102, 94), (188, 180, 172)), ((209, 217, 225), (154, 171, 188), (212, 222, 232)))[index]
 	layers = (
-		(far_profile, far_relief, far_relief * 0.2, far_palette, 134, 3.4, 54.0, 0.45),
-		(near_profile, near_relief, near_woods, near_palette, 186, 2.4, 42.0, 0.85),
+		(far_profile, far_relief, far_relief * 0.2, far_palette, 3.4, 54.0, 0.45),
+		(near_profile, near_relief, near_woods, near_palette, 2.4, 42.0, 0.85),
 	)
-	for ridge_1d, relief_slice, woods_slice, (lit_color, shadow_color, mist_color), max_alpha, feather, mist_depth, texture_strength in layers:
+	for ridge_1d, relief_slice, woods_slice, (lit_color, shadow_color, mist_color), feather, mist_depth, texture_strength in layers:
 		ridge = ridge_1d[None, :]
 		depth = np.maximum(y - ridge, 0.0)
 		# Fade the lower slopes into valley mist.
@@ -162,7 +164,7 @@ def paint_ridges(canvas, index, profiles=None, seed_offset=0):
 		rgb = rgb * (1.0 - mist[..., None]) + np.asarray(mist_color, dtype=np.float32) * mist[..., None]
 		arr = np.zeros((band_height, W, 4), dtype=np.uint8)
 		arr[:, :, :3] = np.uint8(np.clip(rgb, 0, 255))
-		arr[:, :, 3] = np.uint8(np.clip((y - ridge + 0.5) / feather, 0.0, 1.0) * max_alpha)
+		arr[:, :, 3] = np.uint8(np.clip((y - ridge + 0.5) / feather, 0.0, 1.0) * 255)
 		canvas.alpha_composite(Image.fromarray(arr), (0, 0))
 
 
@@ -218,7 +220,7 @@ def extension(index, original):
 	mirrored = Image.new('RGBA', (W, ART_HEIGHT))
 	mirrored.paste(original.crop((0, 0, half, ART_HEIGHT)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (0, 0))
 	mirrored.paste(original.crop((half, 0, W, ART_HEIGHT)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (half, 0))
-	feather = np.uint8(255 * np.clip(1 - distance_to_seam / 90, 0, 1))
+	feather = np.uint8(255 * np.clip(1 - distance_to_seam / SEAM_FEATHER, 0, 1))
 	mask = Image.fromarray(np.broadcast_to(feather, (ART_HEIGHT, W)).copy())
 
 	return Image.composite(mirrored, scene, mask)
