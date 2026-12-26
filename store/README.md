@@ -40,17 +40,21 @@ Weatherd is a wallpaper — not a forecast app. It does not show hourly charts o
 |-----------------------------------------|-------------|--------------------------------------|
 | `icon.png`                              | 512 × 512   | High-res icon                        |
 | `feature-graphic.png`                   | 1024 × 500  | Feature graphic                      |
-| `screenshot-phone-1080x1920.png`        | 1080 × 1920 | Phone #1 — mostly clear, mountains   |
-| `screenshot-phone-rain-1080x1920.png`   | 1080 × 1920 | Phone #2 — rain, mountains           |
-| `screenshot-phone-dusk-1080x1920.png`   | 1080 × 1920 | Phone #3 — dusk, mountains           |
-| `screenshot-phone-clouds-1080x1920.png` | 1080 × 1920 | Phone #4 — partly cloudy, trees       |
-| `screenshot-tablet-clear.png`           | 2560 × 1440 | Tablet #1 — mostly clear, mountains  |
-| `screenshot-tablet-rain.png`            | 2560 × 1440 | Tablet #2 — rain, trees              |
-| `screenshot-tablet-dusk.png`            | 2560 × 1440 | Tablet #3 — dusk, mountains          |
-| `screenshot-tablet-clouds.png`          | 2560 × 1440 | Tablet #4 — partly cloudy, trees     |
 
-The screenshots are native-resolution captures of the Weatherd 3.9.20 release preview, using the scene simulator with its controls hidden.
-The phone captures use a 1080 × 1920 emulator viewport; the tablet captures use a 2560 × 1440 landscape viewport.
+## Screenshots (en-US)
+
+Weatherd **3.13.11** (version code 232), captured on Android in the following order. The first five shots use the preview with simulator controls hidden. The sixth shows the Appearance settings in light mode.
+
+| Slot | Subject | Phone (1080 × 1920) | Tablet (2560 × 1440) |
+| --- | --- | --- | --- |
+| 1 | Lone tree, walker on the swing and golden undergrass | `screenshot-phone-lone-tree-1080x1920.png` | `screenshot-tablet-lone-tree.png` |
+| 2 | Lake in afternoon rain | `screenshot-phone-rain-1080x1920.png` | `screenshot-tablet-rain.png` |
+| 3 | Village at dusk with lit windows | `screenshot-phone-dusk-1080x1920.png` | `screenshot-tablet-dusk.png` |
+| 4 | Autumn Treescape under scattered clouds | `screenshot-phone-autumn-1080x1920.png` | `screenshot-tablet-autumn.png` |
+| 5 | Rolling hills, heavy snow and seasonal evergreen lights at night | `screenshot-phone-winter-1080x1920.png` | `screenshot-tablet-winter.png` |
+| 6 | Appearance settings | `screenshot-phone-appearance-1080x1920.png` | `screenshot-tablet-appearance.png` |
+
+Both sets were captured separately on emulators at the native sizes above.
 Upload images are opaque 24-bit PNGs, exported from the captures without resizing.
 No location permission or personal account is needed.
 The 720 × 1280 `*-preview.png` phone images are reduced-size copies, not upload assets.

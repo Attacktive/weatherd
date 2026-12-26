@@ -10,13 +10,17 @@ Requires **Android 8.0 (API 26)** or later.
 
 ## Screenshots
 
-These are actual Weatherd **3.9.20** preview captures using simulated weather and time of day, with the simulator controls hidden. The preview and live wallpaper share the same scene renderer. Select a screenshot to see it at full resolution.
+These screenshots come from Weatherd **3.13.11** on Android. The first five show the wallpaper preview with simulated weather and time of day and the simulator controls hidden. The last shows the Appearance settings. Select a screenshot to see it at full resolution.
 
-| Clear sky | Rain | Dusk | Clouds & trees |
-| --- | --- | --- | --- |
-| [![Mostly clear daytime sky above mountain scenery](store/screenshot-phone-preview.png)](store/screenshot-phone-1080x1920.png) | [![Rain falling over a mountain landscape](store/screenshot-phone-rain-preview.png)](store/screenshot-phone-rain-1080x1920.png) | [![Mountain scenery in the light of dusk](store/screenshot-phone-dusk-1080x1920.png)](store/screenshot-phone-dusk-1080x1920.png) | [![Partly cloudy sky above trees](store/screenshot-phone-clouds-1080x1920.png)](store/screenshot-phone-clouds-1080x1920.png) |
+| Lone tree | Rain on the lake | Village at dusk |
+| --- | --- | --- |
+| [![A walker on a swing beneath a flowering tree in a sunny meadow](store/screenshot-phone-lone-tree-preview.png)](store/screenshot-phone-lone-tree-1080x1920.png) | [![Rain falling on a lake beneath dark clouds](store/screenshot-phone-rain-preview.png)](store/screenshot-phone-rain-1080x1920.png) | [![Warm lights in village windows at dusk](store/screenshot-phone-dusk-preview.png)](store/screenshot-phone-dusk-1080x1920.png) |
 
-**Tablet screenshots:** [Clear sky](store/screenshot-tablet-clear.png) · [Rain](store/screenshot-tablet-rain.png) · [Dusk](store/screenshot-tablet-dusk.png) · [Clouds & trees](store/screenshot-tablet-clouds.png).
+| Autumn | Winter night | Appearance |
+| --- | --- | --- |
+| [![Autumn trees in a golden field beneath scattered clouds](store/screenshot-phone-autumn-preview.png)](store/screenshot-phone-autumn-1080x1920.png) | [![Snow falling around a lit evergreen on the rolling hills at night](store/screenshot-phone-winter-preview.png)](store/screenshot-phone-winter-1080x1920.png) | [![Appearance settings for scenery, sky, clouds, weather effects and more](store/screenshot-phone-appearance-preview.png)](store/screenshot-phone-appearance-1080x1920.png) |
+
+**Tablet screenshots:** [Lone tree](store/screenshot-tablet-lone-tree.png) · [Rain on the lake](store/screenshot-tablet-rain.png) · [Village at dusk](store/screenshot-tablet-dusk.png) · [Autumn](store/screenshot-tablet-autumn.png) · [Winter night](store/screenshot-tablet-winter.png) · [Appearance](store/screenshot-tablet-appearance.png).
 
 [See all screenshot assets and capture notes](store/README.md).
 
