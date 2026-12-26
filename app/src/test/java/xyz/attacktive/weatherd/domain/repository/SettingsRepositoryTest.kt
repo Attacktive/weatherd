@@ -534,6 +534,13 @@ class SettingsRepositoryTest {
 		assertEquals(2_400_000L, restored.weatherOverrideRemainingMillis(now))
 
 		repository.update(listOf(SettingsMutation.TreeSeason(TreeSeason.WINTER)))
+		val winter = repository.settings.first()
+
+		assertEquals(TreeSeason.WINTER, winter.treeSeason)
+		assertEquals(restored.sceneMode, winter.sceneMode)
+		assertEquals(restored.sceneSimulatorPresetIndex, winter.sceneSimulatorPresetIndex)
+		assertEquals(restored.weatherOverrideRemainingMillis(now), winter.weatherOverrideRemainingMillis(now))
+
 		now = OverrideClockReading(500_000L, 3_610_000L, 4)
 		repository.update(listOf(SettingsMutation.ExpireWeatherOverride))
 		now = OverrideClockReading(1L, 1L, 5)

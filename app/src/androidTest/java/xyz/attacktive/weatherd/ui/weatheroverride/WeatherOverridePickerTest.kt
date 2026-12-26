@@ -4,11 +4,14 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -51,11 +54,20 @@ class WeatherOverridePickerTest {
 		try {
 			repository.update(listOf(SettingsMutation.SceneModeSelection(SceneMode.LIVE), SettingsMutation.SceneSimulatorEnabled(false), SettingsMutation.TreeSeason(TreeSeason.AUTO)))
 			ActivityScenario.launch(WeatherOverrideActivity::class.java).use { scenario ->
+				val liveButton = context.getString(R.string.weather_override_return_live)
+				val clearSky = context.getString(R.string.weather_clear_sky)
 				compose.onNodeWithText(context.getString(R.string.tree_season_auto)).performClick()
-				compose.onNodeWithText(context.getString(R.string.tree_season_winter)).performClick()
+				withBlockedWrites {
+					compose.onNodeWithText(context.getString(R.string.tree_season_winter)).performClick()
+					compose.onNodeWithText(liveButton).assertIsNotEnabled()
+					scrollToOption(clearSky).assertIsNotEnabled()
+				}
+
 				val winter = withTimeout(5_000) { repository.settings.first { it.treeSeason == TreeSeason.WINTER } }
 
 				assertEquals(SceneMode.LIVE, winter.sceneMode)
+				scrollToOption(liveButton).assertIsEnabled()
+				scrollToOption(clearSky).assertIsEnabled()
 
 				scrollToOption(context.getString(R.string.weather_override_duration_indefinite)).performClick()
 				scenario.recreate()
@@ -148,11 +160,31 @@ class WeatherOverridePickerTest {
 		return compose.onNodeWithText(text)
 	}
 
+	private suspend fun withBlockedWrites(action: () -> Unit) = coroutineScope {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val started = CompletableDeferred<Unit>()
+		val release = CompletableDeferred<Unit>()
+		val blocker = async(Dispatchers.IO) {
+			StorageModule.provideDataStore(context).updateData { preferences ->
+				started.complete(Unit)
+				release.await()
+				preferences
+			}
+		}
+
+		try {
+			withTimeout(5_000) { started.await() }
+			action()
+		} finally {
+			release.complete(Unit)
+			blocker.await()
+		}
+	}
+
 	private suspend fun assertPendingWriteSurvivesRecreation(initialMode: SceneMode, button: Int, expectedMode: SceneMode) {
 		val context = InstrumentationRegistry.getInstrumentation().targetContext
 		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
-		val release = CompletableDeferred<Unit>()
 
 		try {
 			if (initialMode == SceneMode.WEATHER_OVERRIDE) {
@@ -163,25 +195,9 @@ class WeatherOverridePickerTest {
 
 			ActivityScenario.launch(WeatherOverrideActivity::class.java).use { scenario ->
 				val option = scrollToOption(context.getString(button))
-				kotlinx.coroutines.coroutineScope {
-					val started = CompletableDeferred<Unit>()
-					val blocker = async(Dispatchers.IO) {
-						StorageModule.provideDataStore(context).updateData { preferences ->
-							started.complete(Unit)
-							release.await()
-							preferences
-						}
-					}
-
-					try {
-						withTimeout(5_000) { started.await() }
-
-						option.performClick()
-						scenario.recreate()
-					} finally {
-						release.complete(Unit)
-						blocker.await()
-					}
+				withBlockedWrites {
+					option.performClick()
+					scenario.recreate()
 				}
 
 				val persisted = withTimeout(5_000) { repository.settings.first { it.sceneMode == expectedMode } }
@@ -193,7 +209,6 @@ class WeatherOverridePickerTest {
 				compose.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
 			}
 		} finally {
-			release.complete(Unit)
 			repository.save(original)
 		}
 	}

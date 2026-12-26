@@ -84,9 +84,8 @@ internal fun WeatherOverrideScreen(viewModel: WeatherOverridePickerViewModel, on
 		settings?.let { current ->
 			WeatherOverridePicker(
 				settings = current,
-				onSeason = { viewModel.apply(SettingsMutation.TreeSeason(it)) },
-				onSelect = { index, duration -> viewModel.apply(SettingsMutation.SetWeatherOverride(index, duration)) },
-				onReturnLive = { viewModel.apply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) },
+				enabled = writeState == PickerWriteState.Idle,
+				onApply = viewModel::apply,
 				onExpire = viewModel::expire
 			)
 		}
@@ -147,7 +146,7 @@ class WeatherOverridePickerViewModel @Inject constructor(private val settingsRep
 }
 
 @Composable
-private fun WeatherOverridePicker(settings: AppSettings, onSeason: (TreeSeason) -> Unit, onSelect: (Int, Int?) -> Unit, onReturnLive: () -> Unit, onExpire: () -> Unit) {
+private fun WeatherOverridePicker(settings: AppSettings, enabled: Boolean, onApply: (SettingsMutation) -> Unit, onExpire: () -> Unit) {
 	var duration by rememberSaveable { mutableIntStateOf(60) }
 
 	Scaffold { padding ->
@@ -159,11 +158,11 @@ private fun WeatherOverridePicker(settings: AppSettings, onSeason: (TreeSeason) 
 				Text(stringResource(R.string.weather_override_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 16.dp))
 				WeatherOverrideStatus(settings, onExpire)
 
-				Button(onClick = onReturnLive, modifier = Modifier.padding(vertical = 12.dp)) {
+				Button(onClick = { onApply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) }, enabled = enabled, modifier = Modifier.padding(vertical = 12.dp)) {
 					Text(stringResource(R.string.weather_override_return_live))
 				}
 
-				SeasonPicker(settings.treeSeason, TreeSeason.AUTO, onSeason)
+				SeasonPicker(settings.treeSeason, TreeSeason.AUTO, enabled) { onApply(SettingsMutation.TreeSeason(it)) }
 				Text(stringResource(R.string.weather_override_duration), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
 			}
 
@@ -184,7 +183,8 @@ private fun WeatherOverridePicker(settings: AppSettings, onSeason: (TreeSeason) 
 			itemsIndexed(SCENE_PRESETS) { index, preset ->
 				Text(
 					text = stringResource(preset.labelRes),
-					modifier = Modifier.fillMaxWidth().clickable { onSelect(index, duration.takeIf { it != 0 }) }.padding(vertical = 16.dp),
+					modifier = Modifier.fillMaxWidth().clickable(enabled = enabled) { onApply(SettingsMutation.SetWeatherOverride(index, duration.takeIf { it != 0 })) }.padding(vertical = 16.dp),
+					color = if (enabled) { MaterialTheme.colorScheme.onSurface } else { MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) },
 					style = MaterialTheme.typography.bodyLarge
 				)
 			}

@@ -1192,24 +1192,25 @@ private fun TreeStylePicker(settings: AppSettings, defaults: AppSettings, onSave
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SeasonPicker(selected: TreeSeason, defaultSeason: TreeSeason, onSelect: (TreeSeason) -> Unit) {
+internal fun SeasonPicker(selected: TreeSeason, defaultSeason: TreeSeason, enabled: Boolean = true, onSelect: (TreeSeason) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
 
 	ResettableSectionLabel(
 		text = stringResource(R.string.section_tree_season),
-		isDefault = selected == defaultSeason,
+		isDefault = !enabled || selected == defaultSeason,
 		onReset = { onSelect(defaultSeason) }
 	)
 
-	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it && enabled }) {
 		OutlinedTextField(
 			value = formatTreeSeason(selected),
 			onValueChange = {},
 			readOnly = true,
+			enabled = enabled,
 			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
 			modifier = Modifier
 				.fillMaxWidth()
-				.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+				.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled)
 		)
 
 		ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
