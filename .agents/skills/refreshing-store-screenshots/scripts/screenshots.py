@@ -41,33 +41,40 @@ def save_png(image, path):
 		image.save(stream, format='PNG')
 
 
+def validate_preview(device, output, preview):
+	if device != 'phone':
+		raise ValueError('Only phone screenshots have README previews')
+
+	if preview.resolve() == output.resolve() or preview.exists() or preview.is_symlink():
+		raise ValueError('Choose a separate, unused preview path')
+
+
+def validate_screenshot(device, stream, image):
+	# PNG IHDR stores bit depth at byte 24; Pillow discards the low alpha byte of 16-bit RGBA.
+	position = stream.tell()
+	stream.seek(24)
+	if stream.read(1) != b'\x08':
+		raise ValueError('Expected an 8-bit-per-channel PNG')
+
+	stream.seek(position)
+	if image.size != VIEWPORTS[device]:
+		raise ValueError(f'Expected {VIEWPORTS[device]} for {device}, got {image.size}; recapture at native size')
+
+	if image.mode not in ('RGB', 'RGBA') or 'transparency' in image.info or image.is_animated:
+		raise ValueError('Expected a single opaque RGB or RGBA screenshot')
+
+	image.load()
+	if image.mode == 'RGBA' and image.getchannel('A').getextrema() != (255, 255):
+		raise ValueError('Screenshot has transparent pixels')
+
+
 def export(device, source, output, preview):
 	if preview is not None:
-		if device != 'phone':
-			raise ValueError('Only phone screenshots have README previews')
-
-		if preview.resolve() == output.resolve() or preview.exists() or preview.is_symlink():
-			raise ValueError('Choose a separate, unused preview path')
+		validate_preview(device, output, preview)
 
 	with source.open('rb') as stream, Image.open(stream, formats=['PNG']) as image:
-		# PNG IHDR stores bit depth at byte 24; Pillow discards the low alpha byte of 16-bit RGBA.
-		position = stream.tell()
-		stream.seek(24)
-		if stream.read(1) != b'\x08':
-			raise ValueError('Expected an 8-bit-per-channel PNG')
-
-		stream.seek(position)
-		if image.size != VIEWPORTS[device]:
-			raise ValueError(f'Expected {VIEWPORTS[device]} for {device}, got {image.size}; recapture at native size')
-
-		if image.mode not in ('RGB', 'RGBA') or 'transparency' in image.info or image.is_animated:
-			raise ValueError('Expected a single opaque RGB or RGBA screenshot')
-
-		image.load()
+		validate_screenshot(device, stream, image)
 		if image.mode == 'RGBA':
-			if image.getchannel('A').getextrema() != (255, 255):
-				raise ValueError('Screenshot has transparent pixels')
-
 			image = image.convert('RGB')
 
 		image.info.clear()
