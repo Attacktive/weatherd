@@ -21,6 +21,17 @@ Ordinary connected tests exclude the opt-in `ProviderEvaluationCaptureTest` and 
 Task-level `--serial` is rejected: the pinned AGP version mutates its immutable CLI-serial list when a device matches, throwing `UnsupportedOperationException`; environment-based selection avoids that broken path.
 The read-only preflight rejects the reserved `Pixel_Weatherd_Provider_Evaluation` AVD even when explicitly selected, so scheduled captures cannot be interrupted by ordinary Gradle instrumentation.
 The experimental `android.experimental.androidTest.builtin_test_platform=true` option is unsupported and rejected during configuration, before device lookup; ordinary instrumentation retains the current test engine.
+Before a full run on a disposable emulator, request host graphics with `-gpu host` and check the active renderer after boot. Automatic selection can pick software rendering even on a machine with a GPU. Substitute your AVD name and serial:
+
+```sh
+sdk="${ANDROID_HOME:-$(dirname "$(dirname "$(command -v adb)")")}"
+"$sdk/emulator/emulator" -avd Pixel -port 5582 -read-only -no-snapshot -gpu host &
+adb -s emulator-5582 wait-for-device
+adb -s emulator-5582 shell dumpsys SurfaceFlinger | grep 'GLES:'
+```
+
+If the `GLES:` line is missing, wait for Android to finish booting and check again. `SwiftShader` or `llvmpipe` means software rendering; `ANGLE` alone does not establish hardware acceleration. If software rendering is still active, flag it before starting the suite: graphics-heavy tests can take much longer. Check `adb -s emulator-5582 logcat -d -s TestRunner:I | tail` for progress when Gradle is quiet.
+
 Use a separate disposable emulator, substituting its serial below; connected-test teardown still removes Weatherd and its app data:
 
 ```sh
