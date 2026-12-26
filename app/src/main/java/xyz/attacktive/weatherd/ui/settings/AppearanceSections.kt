@@ -1132,7 +1132,7 @@ internal fun VegetationSection(
 	AnimatedVisibility(visible = settings.treesEnabled || settings.backdropScene.hasSeasons || settings.grassEnabled || settings.firefliesEnabled) {
 		Column {
 			Spacer(modifier = Modifier.height(24.dp))
-			SeasonPicker(settings = settings, defaults = defaults, onSave = onSave)
+			SeasonPicker(settings.treeSeason, defaults.treeSeason) { onSave(settings.copy(treeSeason = it)) }
 
 			val seasonHint = when (settings.backdropScene) {
 				BackdropScene.LONE_TREE -> R.string.hint_lone_tree_season
@@ -1192,18 +1192,18 @@ private fun TreeStylePicker(settings: AppSettings, defaults: AppSettings, onSave
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SeasonPicker(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+internal fun SeasonPicker(selected: TreeSeason, defaultSeason: TreeSeason, onSelect: (TreeSeason) -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
 
 	ResettableSectionLabel(
 		text = stringResource(R.string.section_tree_season),
-		isDefault = settings.treeSeason == defaults.treeSeason,
-		onReset = { onSave(settings.copy(treeSeason = defaults.treeSeason)) }
+		isDefault = selected == defaultSeason,
+		onReset = { onSelect(defaultSeason) }
 	)
 
 	ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
 		OutlinedTextField(
-			value = formatTreeSeason(settings.treeSeason),
+			value = formatTreeSeason(selected),
 			onValueChange = {},
 			readOnly = true,
 			trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -1217,8 +1217,8 @@ private fun SeasonPicker(settings: AppSettings, defaults: AppSettings, onSave: (
 				DropdownMenuItem(
 					text = { Text(formatTreeSeason(season)) },
 					onClick = {
-						if (season != settings.treeSeason) {
-							onSave(settings.copy(treeSeason = season))
+						if (season != selected) {
+							onSelect(season)
 						}
 
 						expanded = false

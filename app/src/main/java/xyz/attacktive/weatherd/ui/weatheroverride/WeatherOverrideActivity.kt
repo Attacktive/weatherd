@@ -52,12 +52,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.SceneMode
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 import xyz.attacktive.weatherd.domain.repository.expireWeatherOverride
+import xyz.attacktive.weatherd.ui.settings.SeasonPicker
 import xyz.attacktive.weatherd.ui.theme.WeatherdTheme
 
 @AndroidEntryPoint
@@ -82,6 +84,7 @@ internal fun WeatherOverrideScreen(viewModel: WeatherOverridePickerViewModel, on
 		settings?.let { current ->
 			WeatherOverridePicker(
 				settings = current,
+				onSeason = { viewModel.apply(SettingsMutation.TreeSeason(it)) },
 				onSelect = { index, duration -> viewModel.apply(SettingsMutation.SetWeatherOverride(index, duration)) },
 				onReturnLive = { viewModel.apply(SettingsMutation.SceneModeSelection(SceneMode.LIVE)) },
 				onExpire = viewModel::expire
@@ -131,7 +134,11 @@ class WeatherOverridePickerViewModel @Inject constructor(private val settingsRep
 		viewModelScope.launch {
 			_writeState.value = try {
 				settingsRepository.update(listOf(mutation))
-				PickerWriteState.Saved
+				if (mutation is SettingsMutation.TreeSeason) {
+					PickerWriteState.Idle
+				} else {
+					PickerWriteState.Saved
+				}
 			} catch (_: IOException) {
 				PickerWriteState.Failed(mutation)
 			}
@@ -140,7 +147,7 @@ class WeatherOverridePickerViewModel @Inject constructor(private val settingsRep
 }
 
 @Composable
-internal fun WeatherOverridePicker(settings: AppSettings, onSelect: (Int, Int?) -> Unit, onReturnLive: () -> Unit, onExpire: () -> Unit) {
+private fun WeatherOverridePicker(settings: AppSettings, onSeason: (TreeSeason) -> Unit, onSelect: (Int, Int?) -> Unit, onReturnLive: () -> Unit, onExpire: () -> Unit) {
 	var duration by rememberSaveable { mutableIntStateOf(60) }
 
 	Scaffold { padding ->
@@ -156,7 +163,8 @@ internal fun WeatherOverridePicker(settings: AppSettings, onSelect: (Int, Int?) 
 					Text(stringResource(R.string.weather_override_return_live))
 				}
 
-				Text(stringResource(R.string.weather_override_duration), style = MaterialTheme.typography.titleMedium)
+				SeasonPicker(settings.treeSeason, TreeSeason.AUTO, onSeason)
+				Text(stringResource(R.string.weather_override_duration), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
 			}
 
 			itemsIndexed(listOf(30 to R.string.weather_override_duration_30, 60 to R.string.weather_override_duration_60, 180 to R.string.weather_override_duration_180, 0 to R.string.weather_override_duration_indefinite)) { _, option ->

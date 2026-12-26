@@ -8,9 +8,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.Lifecycle
@@ -27,6 +31,7 @@ import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.data.provider.ProviderEvaluationEntryPoint
 import xyz.attacktive.weatherd.di.StorageModule
 import xyz.attacktive.weatherd.domain.model.SceneMode
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.overrideClockReading
 import xyz.attacktive.weatherd.domain.model.weatherOverrideRemainingMillis
 import xyz.attacktive.weatherd.domain.repository.SettingsMutation
@@ -44,11 +49,17 @@ class WeatherOverridePickerTest {
 		val original = repository.settings.first()
 
 		try {
-			repository.update(listOf(SettingsMutation.SceneModeSelection(SceneMode.LIVE), SettingsMutation.SceneSimulatorEnabled(false)))
+			repository.update(listOf(SettingsMutation.SceneModeSelection(SceneMode.LIVE), SettingsMutation.SceneSimulatorEnabled(false), SettingsMutation.TreeSeason(TreeSeason.AUTO)))
 			ActivityScenario.launch(WeatherOverrideActivity::class.java).use { scenario ->
-				compose.onNodeWithText(context.getString(R.string.weather_override_duration_indefinite)).performClick()
+				compose.onNodeWithText(context.getString(R.string.tree_season_auto)).performClick()
+				compose.onNodeWithText(context.getString(R.string.tree_season_winter)).performClick()
+				val winter = withTimeout(5_000) { repository.settings.first { it.treeSeason == TreeSeason.WINTER } }
+
+				assertEquals(SceneMode.LIVE, winter.sceneMode)
+
+				scrollToOption(context.getString(R.string.weather_override_duration_indefinite)).performClick()
 				scenario.recreate()
-				compose.onNodeWithText(context.getString(R.string.weather_clear_sky)).performClick()
+				scrollToOption(context.getString(R.string.weather_clear_sky)).performClick()
 				val selected = withTimeout(5_000) { repository.settings.first { it.sceneMode == SceneMode.WEATHER_OVERRIDE } }
 
 				assertEquals(0, selected.sceneSimulatorPresetIndex)
@@ -56,8 +67,12 @@ class WeatherOverridePickerTest {
 			}
 
 			ActivityScenario.launch(WeatherOverrideActivity::class.java).use {
+				compose.onNodeWithText(context.getString(R.string.tree_season_winter)).assertExists()
+
 				compose.onNodeWithText(context.getString(R.string.weather_override_return_live)).performClick()
-				withTimeout(5_000) { repository.settings.first { it.sceneMode == SceneMode.LIVE } }
+				val live = withTimeout(5_000) { repository.settings.first { it.sceneMode == SceneMode.LIVE } }
+
+				assertEquals(TreeSeason.WINTER, live.treeSeason)
 			}
 		} finally {
 			repository.save(original)
@@ -112,9 +127,10 @@ class WeatherOverridePickerTest {
 					activity.setContent { WeatherOverrideScreen(viewModel, activity::finish) }
 				}
 
-				compose.onNodeWithText(context.getString(R.string.weather_clear_sky)).performClick()
+				scrollToOption(context.getString(R.string.weather_clear_sky)).performClick()
 				compose.onNodeWithText(context.getString(R.string.weather_override_save_failed)).assertExists()
 				assertEquals(SceneMode.LIVE, realRepository.settings.first().sceneMode)
+
 				compose.onNodeWithText(context.getString(R.string.weather_override_retry)).performClick()
 				val saved = withTimeout(5_000) { realRepository.settings.first { it.sceneMode == SceneMode.WEATHER_OVERRIDE } }
 
@@ -124,6 +140,12 @@ class WeatherOverridePickerTest {
 		} finally {
 			realRepository.save(original)
 		}
+	}
+
+	private fun scrollToOption(text: String): SemanticsNodeInteraction {
+		compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+
+		return compose.onNodeWithText(text)
 	}
 
 	private suspend fun assertPendingWriteSurvivesRecreation(initialMode: SceneMode, button: Int, expectedMode: SceneMode) {
@@ -140,7 +162,7 @@ class WeatherOverridePickerTest {
 			}
 
 			ActivityScenario.launch(WeatherOverrideActivity::class.java).use { scenario ->
-				compose.onNodeWithText(context.getString(button)).assertExists()
+				val option = scrollToOption(context.getString(button))
 				kotlinx.coroutines.coroutineScope {
 					val started = CompletableDeferred<Unit>()
 					val blocker = async(Dispatchers.IO) {
@@ -154,7 +176,7 @@ class WeatherOverridePickerTest {
 					try {
 						withTimeout(5_000) { started.await() }
 
-						compose.onNodeWithText(context.getString(button)).performClick()
+						option.performClick()
 						scenario.recreate()
 					} finally {
 						release.complete(Unit)

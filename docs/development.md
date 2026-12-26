@@ -270,6 +270,8 @@ Use **Settings → Weather** or the weather-selection widget to match the displa
 
 Only the weather changes: the preset supplies cloud layers, precipitation, thunder, fog, humidity haze, and wind. Keep celestial timing automatic, including the normal offline solar fallback. Returning to live shows the latest available provider weather immediately, including its stale or unavailable status.
 
+**Season** in the weather picker changes the same saved setting as **Appearance → Scenery & photos**. Choosing a season keeps the picker open and leaves the current weather and deadline alone. Returning to live weather or reaching the deadline keeps the selected season.
+
 Measure the interval against elapsed time on the same boot, including device sleep; after reboot use the persisted UTC deadline, never extending it beyond the selected duration. Expiration must not require a network request, device wakeup, or periodic widget update. Cancel on changes of selected location mode or manual coordinates, not on a new device fix, a label update, or a provider change.
 
 Temporary weather corrections do not transfer to a new phone, even when set to **Until cleared**. The new phone starts in Live.
