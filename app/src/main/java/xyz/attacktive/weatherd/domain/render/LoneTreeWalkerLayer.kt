@@ -405,13 +405,13 @@ internal class LoneTreeWalkerLayer {
 			canvas.rotate(print.angleDegrees)
 			if (frame.deepSnow) {
 				// A raised lip, a shaded back wall and a lighter floor inside the same step.
-				footprintPaint.color = 0xFFFFFFFF.toInt()
+				footprintPaint.color = SNOW_FOOTPRINT_RIM_COLOR
 				footprintPaint.alpha = alpha * 7 / 4
 				canvas.drawOval(-rx, -ry * 1.15f, rx, ry * 1.55f, footprintPaint)
-				footprintPaint.color = 0xFF425977.toInt()
+				footprintPaint.color = SNOW_FOOTPRINT_WALL_COLOR
 				footprintPaint.alpha = alpha * 3 / 2
 				canvas.drawOval(-rx * 0.94f, -ry * 1.3f, rx * 0.94f, ry * 0.85f, footprintPaint)
-				footprintPaint.color = 0xFFA3B7CC.toInt()
+				footprintPaint.color = SNOW_FOOTPRINT_FLOOR_COLOR
 				footprintPaint.alpha = alpha
 				canvas.drawOval(-rx * 0.64f, -ry * 0.38f, rx * 0.64f, ry * 0.85f, footprintPaint)
 			} else {
@@ -944,6 +944,9 @@ private const val WALKER_SHADOW_COLOR = 0xFF161D24.toInt()
 private const val FOOTPRINT_MAX_ALPHA = 136f
 private const val FOOTPRINT_COLOR = 0xFF7A8088.toInt()
 private const val FOOTPRINT_INNER_COLOR = 0xFF5D646E.toInt()
+private const val SNOW_FOOTPRINT_RIM_COLOR = 0xFFFFFFFF.toInt()
+private const val SNOW_FOOTPRINT_WALL_COLOR = 0xFF425977.toInt()
+private const val SNOW_FOOTPRINT_FLOOR_COLOR = 0xFFA3B7CC.toInt()
 private const val HAIR_COLOR = 0xFF1D1817.toInt()
 private const val HAIR_SHEEN_COLOR = 0xFF3A312E.toInt()
 private const val SKIN_COLOR = 0xFFE1C4B0.toInt()

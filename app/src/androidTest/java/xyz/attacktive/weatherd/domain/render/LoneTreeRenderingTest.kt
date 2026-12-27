@@ -148,6 +148,51 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun freshSnowAddsBrightRimsAndDeeperShadowsToWinterFootprints() {
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, loneTreeWalkerEnabled = true)
+		val snow = winter.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+		val meadow = RectF(0f, 1600f, 1440f, 2560f)
+		val ground = Color.rgb(190, 190, 190)
+		fun tracks(params: SceneParams) = createBitmap(1440, 960).also { bitmap ->
+			bitmap.eraseColor(ground)
+			val canvas = Canvas(bitmap)
+			canvas.translate(0f, -meadow.top)
+			val walker = LoneTreeWalkerLayer()
+			walker.prepare(2560f, meadow, params, 0f, lighting = null)
+			walker.drawFootprints(canvas, meadow)
+		}
+
+		val dry = tracks(winter)
+		val fresh = tracks(snow)
+		try {
+			val dryRow = IntArray(dry.width)
+			val freshRow = IntArray(fresh.width)
+			var highlights = 0
+			var shadows = 0
+			for (y in 0 until dry.height) {
+				dry.getPixels(dryRow, 0, dry.width, 0, y, dry.width, 1)
+				fresh.getPixels(freshRow, 0, fresh.width, 0, y, fresh.width, 1)
+				for (x in dryRow.indices) {
+					val light = Color.red(freshRow[x])
+					if (light > Color.red(ground) + 10) {
+						highlights++
+					}
+
+					if (dryRow[x] != ground && light < Color.red(dryRow[x]) - 10) {
+						shadows++
+					}
+				}
+			}
+
+			assertTrue("snow should raise a bright rim above the surrounding trail", highlights > 10)
+			assertTrue("snow should darken the recess inside existing tracks", shadows > 10)
+		} finally {
+			dry.recycle()
+			fresh.recycle()
+		}
+	}
+
+	@Test
 	fun resumedSnowfallShowsTheSameWinterTracksAsAFreshScene() {
 		layer.prewarm(TreeSeason.WINTER)
 		val snow = clear.copy(
