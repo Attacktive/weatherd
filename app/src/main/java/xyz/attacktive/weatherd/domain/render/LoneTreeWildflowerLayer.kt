@@ -92,21 +92,25 @@ internal object LoneTreeWildflowerField {
 		val additions = ArrayList<LoneTreeWildflower>(existing.size)
 		var attempts = 0
 		while (additions.size < existing.size && attempts++ < 600) {
-			val u = state.nextFloat()
-			val y = MEADOW_MIN_Y + state.nextFloat() * (MEADOW_MAX_Y - MEADOW_MIN_Y)
-			val kind = if (state.nextFloat() < 0.45f) { POPPY } else { DAISY }
-			val cluster = 1 + (3f * state.nextFloat()).toInt()
-			for (index in 0 until cluster) {
-				val memberU = jitterCoordinate(u, index, state, 124f / width)
-				val memberY = jitterCoordinate(y, index, state, 62f)
-				val flower = buildCandidate(state, memberU, memberY, width, kind, extension) ?: continue
-				if (!hasSpacingConflict(existing, flower, width) && !hasSpacingConflict(additions, flower, width)) {
-					additions.add(flower)
-				}
-			}
+			addSummerCluster(existing, additions, state, width, extension)
 		}
 
 		return additions
+	}
+
+	private fun addSummerCluster(existing: List<LoneTreeWildflower>, additions: MutableList<LoneTreeWildflower>, state: LcgState, width: Float, extension: Boolean) {
+		val u = state.nextFloat()
+		val y = MEADOW_MIN_Y + state.nextFloat() * (MEADOW_MAX_Y - MEADOW_MIN_Y)
+		val kind = if (state.nextFloat() < 0.45f) { POPPY } else { DAISY }
+		val cluster = 1 + (3f * state.nextFloat()).toInt()
+		for (index in 0 until cluster) {
+			val memberU = jitterCoordinate(u, index, state, 124f / width)
+			val memberY = jitterCoordinate(y, index, state, 62f)
+			val flower = buildCandidate(state, memberU, memberY, width, kind, extension) ?: continue
+			if (!hasSpacingConflict(existing, flower, width) && !hasSpacingConflict(additions, flower, width)) {
+				additions.add(flower)
+			}
+		}
 	}
 
 	fun windStrength(windFactor: Float, windScale: Float): Float {

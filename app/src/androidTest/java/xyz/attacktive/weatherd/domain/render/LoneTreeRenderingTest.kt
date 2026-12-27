@@ -1218,12 +1218,12 @@ class LoneTreeRenderingTest {
 	}
 
 	private fun countMeadowDiffAndAssertExclusions(raw: Bitmap, rendered: Bitmap, season: TreeSeason): Int {
+		val lavender = if (season == TreeSeason.SUMMER) { Rect(184, 437, 207, 452) } else { Rect() }
 		var changed = 0
 		for (y in 0 until raw.height) {
 			for (x in 0 until raw.width) {
 				if (raw.getPixel(x, y) != rendered.getPixel(x, y)) {
-					val lavender = season == TreeSeason.SUMMER && x in 184..206 && y in 437..451
-					assertTrue("only the summer bush can rise above the tree base ($x,$y)", y >= 452 || lavender)
+					assertTrue("only the summer bush can rise above the tree base ($x,$y)", y >= 452 || lavender.contains(x, y))
 
 					changed++
 				}
