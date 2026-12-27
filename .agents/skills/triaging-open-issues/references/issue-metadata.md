@@ -8,7 +8,7 @@ Audit **open backlog issues only**, except when the maintainer specifically requ
 
 ## 1. Evidence Gathering and Live Discovery via Gremlin
 
-1. Paginate all open backlog issues in `Attacktive/weatherd` (plus any closed issue specifically requested for reopening). Read each issue's full body and reporter replies (especially for generic titles such as "Request"), check linked open, closed, and merged PRs and releases, and state explicitly when evidence is unknown. In metadata-only mode, gather this issue/PR/release evidence without reconstructing roadmap `#194` or the decision queue.
+1. Paginate all open backlog issues in `Attacktive/weatherd` (plus any closed issue specifically requested for reopening). Read each issue's full body and reporter replies (especially for generic titles such as "Request"), check linked open, closed, and merged PRs and releases, and state explicitly when evidence is unknown. For metadata-only requests, gather this evidence without reconstructing roadmap `#194` or the decision queue.
 2. Inspect the current Gremlin tool schemas (`update_issue`, `get_issue`, `list_issue_types`, `list_labels`, `list_issue_fields`, `list_issue_field_values`).
 3. Discover enabled types (`list_issue_types`), repository labels (`list_labels`), and native field definitions (`list_issue_fields`), paginating all results.
 4. Locate the single unambiguous single-select field named `Priority` and its exact allowed option names. Use the field definition's numeric `id` as `field_id` and the option's exact `name` string as `value`.
@@ -65,7 +65,7 @@ Prefer filling genuinely unset properties. Never clear Type, Priority, or Status
 
 ### Routine Metadata
 
-Show only changes and exceptions. In read-only mode use `Proposed` instead of `Applied` and make no writes.
+Show only changes and exceptions. In `Change`, use `before → after` for Type, Priority, and Status (for example, `unset → High` or `Backlog → In progress`) and `+label` for additions. For read-only requests, use `Proposed` instead of `Applied` and make no writes.
 
 ```markdown
 | Issue | Author | Property | Change | Outcome | Reason |
@@ -77,7 +77,7 @@ Show only changes and exceptions. In read-only mode use `Proposed` instead of `A
 
 Use stable report-scoped IDs only for label removals or replacements (`M01`, `M02`, ...) and lifecycle decisions (`L01`, `L02`, ...). Show the issue, author, current values, exact proposed change (`+add` / `-remove` for labels), and reason. Keep unchanged IDs and approvals; give revised decisions new IDs and request fresh approval. Never reuse an ID for a different change or repeat an applied change.
 
-### Lifecycle Proposals (Separate Approval Required)
+#### Lifecycle Proposals (Separate Approval Required)
 
 ```markdown
 | ID | Issue | Author | Current Status / State | Proposed Status / State | Duplicate Target | Reason |

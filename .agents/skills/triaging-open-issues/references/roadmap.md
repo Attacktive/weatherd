@@ -1,6 +1,6 @@
 # Roadmap Triage and Queue Rules
 
-Use this reference for **Roadmap triage**, **Full triage**, and **Approved execution** (when updating `#194`).
+Use this reference to prioritize work, triage the backlog, or reconcile and publish roadmap `#194`.
 
 ## 1. Gather and Verify Evidence
 
