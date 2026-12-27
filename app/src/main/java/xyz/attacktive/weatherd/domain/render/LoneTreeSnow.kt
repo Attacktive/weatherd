@@ -184,18 +184,10 @@ internal class WinterSnowField(resources: Resources) {
 				val surface = drift * contrast * (1f - packed * 0.55f) + fleck * (12f + packed * 16f)
 				val trail = packed * 26f + wall * 24f - lip * 21f
 				val shade = (base + surface * perspective + trail * (0.5f + z * 0.5f) + shadow * 60f).toInt().coerceIn(0, 100)
-				val color = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
-				pixels[start + column] = color
-				// Mirror the pathless outer quarter below each side tile before adding its own winter details.
-				val edgeDistance = FIELD_WIDTH - 1 - column
-				if (edgeDistance < FIELD_WIDTH / 4) {
-					for (tile in 0..1) {
-						val offset = start + FIELD_WIDTH + tile * FIELD_WIDTH / 2
-						pixels[offset + edgeDistance] = color
-						pixels[offset + FIELD_WIDTH / 2 - 1 - edgeDistance] = color
-					}
-				}
+				pixels[start + column] = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
 			}
+
+			mirrorSideDrifts(pixels, start + FIELD_WIDTH)
 		}
 
 		val field = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
@@ -203,6 +195,18 @@ internal class WinterSnowField(resources: Resources) {
 		Canvas(field).drawBitmap(details, 0f, if (deep) { -FIELD_HEIGHT.toFloat() } else { 0f }, null)
 
 		return field
+	}
+
+	// Mirror only the pathless outer quarter before adding each tile's own winter details.
+	private fun mirrorSideDrifts(pixels: IntArray, edge: Int) {
+		for (distance in 0 until FIELD_WIDTH / 4) {
+			val color = pixels[edge - 1 - distance]
+			for (tile in 0..1) {
+				val offset = edge + tile * FIELD_WIDTH / 2
+				pixels[offset + distance] = color
+				pixels[offset + FIELD_WIDTH / 2 - 1 - distance] = color
+			}
+		}
 	}
 }
 

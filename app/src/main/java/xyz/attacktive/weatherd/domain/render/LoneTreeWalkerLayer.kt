@@ -495,9 +495,11 @@ internal class LoneTreeWalkerLayer {
 		}
 	}
 
+	private fun LoneTreeWalkerState.visibleInPass(treePass: Boolean?, benchPass: Boolean?) = frame.visibility > 0f && visible && (treePass == null || behindTree == treePass) && (benchPass == null || behindBench == benchPass)
+
 	fun drawFigure(canvas: Canvas, meadowDestination: RectF, params: SceneParams, behindTree: Boolean? = null, swing: WoodenSwingLayer? = null, behindBench: Boolean? = null) {
 		val state = walker.state
-		if (frame.visibility <= 0f || !state.visible || (behindTree != null && state.behindTree != behindTree) || (behindBench != null && state.behindBench != behindBench)) {
+		if (!state.visibleInPass(behindTree, behindBench)) {
 			return
 		}
 
