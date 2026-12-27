@@ -114,10 +114,23 @@ private const val MEADOW_START = 150
 
 /** Both depths share the same wind-carved ridges so they stay fixed as the banks fill in. */
 internal class WinterSnowField(resources: Resources) {
-	val settled: Bitmap
-	val deep: Bitmap
+	val settled = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
+	val deep = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
 
 	init {
+		prepareBlankets()
+		val options = BitmapFactory.Options().apply { inScaled = false }
+		val details = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.lone_tree_winter_details, options))
+		try {
+			Canvas(settled).drawBitmap(details, 0f, 0f, null)
+			Canvas(deep).drawBitmap(details, 0f, -FIELD_HEIGHT.toFloat(), null)
+		} finally {
+			details.recycle()
+		}
+	}
+
+	// Keep the relief grid out of scope while the full-resolution atlas is decoded.
+	private fun prepareBlankets() {
 		val random = Random(602)
 		val relief = FloatArray(FIELD_WIDTH * FIELD_HEIGHT)
 		addDrifts(relief, random, 110, 315, 54, 18f)
@@ -125,10 +138,8 @@ internal class WinterSnowField(resources: Resources) {
 		addDrifts(relief, random, 2300, 42, 6, 6f)
 		val pixels = IntArray(FIELD_WIDTH * 2)
 		val horizon = FloatArray(FIELD_WIDTH) { loneTreeTrailHorizonY(it.toFloat()) }
-		val details = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_winter_details)
-		settled = blanket(pixels, relief, horizon, false, details)
-		deep = blanket(pixels, relief, horizon, true, details)
-		details.recycle()
+		fillBlanket(settled, pixels, relief, horizon, deep = false)
+		fillBlanket(deep, pixels, relief, horizon, deep = true)
 	}
 
 	/** Taper each curved crest at both ends and shade its leeward slope. */
@@ -144,6 +155,7 @@ internal class WinterSnowField(resources: Resources) {
 			for (dx in -radius..radius) {
 				val u = dx.toFloat() / radius
 				val taper = 1f - u * u
+				val weight = strength * taper * taper * 3.5f
 				val ridge = y + slant * u + curve * u * u
 				val column = (x + dx + FIELD_WIDTH) % FIELD_WIDTH
 				val start = maxOf(0, (ridge - rise).toInt())
@@ -151,18 +163,17 @@ internal class WinterSnowField(resources: Resources) {
 				for (row in start..end) {
 					val v = (row - ridge) / rise
 					val slope = (1f - v * v).coerceAtLeast(0f)
-					relief[row * FIELD_WIDTH + column] += strength * taper * taper * 3.5f * v * slope * slope
+					relief[row * FIELD_WIDTH + column] += weight * v * slope * slope
 				}
 			}
 		}
 	}
 
-	private fun blanket(pixels: IntArray, relief: FloatArray, horizon: FloatArray, deep: Boolean, details: Bitmap): Bitmap {
+	private fun fillBlanket(field: Bitmap, pixels: IntArray, relief: FloatArray, horizon: FloatArray, deep: Boolean) {
 		val grain = Random(1701)
 		val trailWidth = if (deep) { 0.38f } else { 0.68f }
 		val base = if (deep) { 11f } else { 19f }
 		val contrast = if (deep) { 1.2f } else { 0.85f }
-		val field = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
 		for (row in MEADOW_START until FIELD_HEIGHT) {
 			val y = 1600f + row
 			val z = ((y - 1760f) / 800f).coerceAtLeast(0f)
@@ -191,10 +202,6 @@ internal class WinterSnowField(resources: Resources) {
 			mirrorSideDrifts(pixels)
 			field.setPixels(pixels, 0, field.width, 0, row, field.width, 1)
 		}
-
-		Canvas(field).drawBitmap(details, 0f, if (deep) { -FIELD_HEIGHT.toFloat() } else { 0f }, null)
-
-		return field
 	}
 
 	// Mirror only the pathless outer quarter before adding each tile's own winter details.
