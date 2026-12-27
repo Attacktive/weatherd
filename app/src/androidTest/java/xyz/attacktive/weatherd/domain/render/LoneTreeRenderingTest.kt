@@ -793,15 +793,16 @@ class LoneTreeRenderingTest {
 			assertTrue("poppies should sway", (920..1279).any { y -> (0..719).any { x -> hasPoppy(first, x, y) && !hasPoppy(later, x, y) } })
 			assertFalse("summer poppies must not carry over to spring", (920..1279).any { y -> (0..719).any { x -> hasPoppy(spring, x, y) } })
 
-			val lavender = (878..903).any { y ->
-				(373..410).any { x ->
-					val pixel = first.getPixel(x, y)
+			fun hasLavender(bitmap: Bitmap, x: Int, y: Int): Boolean {
+				val pixel = bitmap.getPixel(x, y)
 
-					Color.alpha(pixel) > 150 && Color.blue(pixel) > Color.green(pixel) + 40 && spring.getPixel(x, y) == Color.TRANSPARENT
-				}
+				return Color.alpha(pixel) > 150 && Color.blue(pixel) > Color.green(pixel) + 40
 			}
 
-			assertTrue("lavender belongs between trunk and trail", lavender)
+			val lavenderRows = 878..903
+			val lavenderColumns = 373..410
+			assertTrue("lavender belongs between trunk and trail", lavenderRows.any { y -> lavenderColumns.any { x -> hasLavender(first, x, y) && spring.getPixel(x, y) == Color.TRANSPARENT } })
+			assertTrue("lavender should sway", lavenderRows.any { y -> lavenderColumns.any { x -> hasLavender(first, x, y) && !hasLavender(later, x, y) } })
 		} finally {
 			listOf(first, later, calm, disabled, spring).forEach { it.recycle() }
 		}
