@@ -408,7 +408,7 @@ The clear-sky desktop preview does not implement the overcast bank stack; inspec
 ### Snowfall and rain on Lone tree
 
 Snow and heavy snow mix fine drifting flakes with a few larger, softer flakes close to the viewer. During snow only, the cloud banks and the edge where flakes appear move up together by another 3% of the screen height.
-On **Lone tree** in **Winter**, fresh snow gradually brightens the meadow, path edges, and branches. The surface glints and the path walker's footprints fill in faster. The fresh layer clears when snow stops, precipitation intensity reaches zero, or you leave the winter scene. Each new visible session starts with the original snowy artwork.
+On **Lone tree** in **Winter**, snowfall immediately blankets the meadow and hides foreground Grass without changing its setting. Drifts deepen, the packed snow trail narrows, and snow gathers on the branches. The surface glints and the path walker's recessed footprints fill in faster. Each new visible session starts with the initial blanket. When snow stops, precipitation intensity reaches zero, or you leave the winter scene, the usual scenery and grass return.
 In every Lone tree season, rain makes brief splashes on the ground. These follow the scenery position, independently of glass droplets, grass droplets, and Lake ripples.
 
 ### Snowfall Frost on Glass

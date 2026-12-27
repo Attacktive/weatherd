@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import androidx.core.graphics.withSave
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.random.Random
@@ -25,6 +26,8 @@ internal fun winterSnowRate(params: SceneParams): Float {
 internal class LoneTreeSnow {
 	private var previousNanos = Long.MIN_VALUE
 	private var depth = 0f
+	val active get() = previousNanos != Long.MIN_VALUE
+	val buildupAlpha get() = (255f * depth).toInt()
 	private val extension = RectF()
 	private val untrackedSnow = Rect(360, 0, 480, 320)
 	private val crystal = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -34,7 +37,7 @@ internal class LoneTreeSnow {
 		depth = 0f
 	}
 
-	fun update(params: SceneParams, nanos: Long): Int {
+	fun update(params: SceneParams, nanos: Long) {
 		val rate = winterSnowRate(params)
 		if (rate <= 0f || nanos < previousNanos) {
 			depth = 0f
@@ -43,20 +46,46 @@ internal class LoneTreeSnow {
 		}
 
 		previousNanos = if (rate > 0f) { nanos } else { Long.MIN_VALUE }
-
-		return (255f * depth).toInt()
 	}
 
-	fun drawField(canvas: Canvas, field: Bitmap, paint: Paint, meadow: RectF, width: Float, bottom: Float, time: Float) {
+	private fun drawBlanket(canvas: Canvas, field: Bitmap, paint: Paint, meadow: RectF, width: Float, bottom: Float) {
 		canvas.drawGround(field, null, meadow, paint, bottom)
-		if (meadow.left > 0f) {
-			// Extend only the open field; the winding trail must never repeat in wide views.
-			extension.set(0f, meadow.top, meadow.left, meadow.bottom)
-			canvas.drawGround(field, untrackedSnow, extension, paint, bottom)
-			extension.set(meadow.right, meadow.top, width, meadow.bottom)
-			canvas.drawGround(field, untrackedSnow, extension, paint, bottom)
+		if (meadow.left <= 0f) {
+			return
 		}
 
+		// Mirror only the path-free strip at its original scale to continue the drifts past the meadow.
+		val tileWidth = meadow.width() * untrackedSnow.width() / field.width
+		var edge = meadow.left
+		var mirrored = false
+		while (edge > 0f) {
+			extension.set(edge - tileWidth, meadow.top, edge, meadow.bottom)
+			canvas.drawGroundExtension(field, untrackedSnow, extension, paint, bottom, mirrored)
+			extension.set(width - edge, meadow.top, width - edge + tileWidth, meadow.bottom)
+			canvas.drawGroundExtension(field, untrackedSnow, extension, paint, bottom, !mirrored)
+			mirrored = !mirrored
+			edge -= tileWidth
+		}
+	}
+
+	fun drawField(canvas: Canvas, field: WinterSnowField, paint: Paint, meadow: RectF, width: Float, bottom: Float, time: Float) {
+		val alpha = buildupAlpha
+		if (alpha < 255) {
+			drawBlanket(canvas, field.settled, paint, meadow, width, bottom)
+		} else {
+			// Only the feathered horizon still shows the lower blanket at full depth.
+			canvas.withSave {
+				clipRect(0f, meadow.top, width, meadow.top + meadow.height() * 0.2f)
+				drawBlanket(canvas, field.settled, paint, meadow, width, bottom)
+			}
+		}
+
+		if (alpha == 0) {
+			return
+		}
+
+		paint.alpha = alpha
+		drawBlanket(canvas, field.deep, paint, meadow, width, bottom)
 		crystal.colorFilter = paint.colorFilter
 		val top = meadow.top + meadow.height() * 0.24f
 		val scale = meadow.height() / 480f
@@ -75,29 +104,87 @@ internal class LoneTreeSnow {
 	}
 }
 
-/** Prewarm a wind-sculpted blanket at one third of meadow resolution, leaving the compressed trail visible. */
-internal fun winterSnowField(): Bitmap {
-	val random = Random(602)
-	val pixels = IntArray(480 * 320)
-	for (row in 56 until 320) {
-		val y = 1600f + row * 3f
-		val z = (y - 1760f) / 800f
-		val center = loneTreeTrailCenterX(y)
-		val halfWidth = 8f + 166f * z.pow(1.1f)
-		val fade = (z * 12f).coerceAtMost(1f)
-		var ripple = 0f
-		for (column in 0 until 480) {
-			ripple = ripple * 0.91f + (random.nextFloat() - 0.5f) * 6f
-			val distance = abs(column * 3f - center) / halfWidth + ripple * 0.012f
-			val verge = (1f - abs(distance - 0.95f) * 3f).coerceAtLeast(0f)
-			val shade = (11f + ripple - verge * 10f + random.nextFloat() * 5f).toInt().coerceIn(0, 36)
-			val blanket = if (distance < 0.9f) { 85f } else { 165f }
-			val alpha = ((blanket + verge * 80f) * fade).toInt()
-			pixels[row * 480 + column] = Color.argb(alpha, 255 - shade, 255 - shade * 3 / 4, 255 - shade / 3)
+/** Both depths share the same wind-carved ridges so they stay fixed as the banks fill in. */
+internal class WinterSnowField {
+	val settled: Bitmap
+	val deep: Bitmap
+
+	init {
+		val random = Random(602)
+		val relief = FloatArray(FIELD_WIDTH * FIELD_HEIGHT)
+		addDrifts(relief, random, 110, 105, 18, 18f)
+		addDrifts(relief, random, 640, 38, 6, 11f)
+		addDrifts(relief, random, 2300, 14, 2, 6f)
+		val pixels = IntArray(relief.size)
+		val horizon = FloatArray(FIELD_WIDTH) { loneTreeTrailHorizonY(it * 3f) }
+		settled = blanket(pixels, relief, horizon, false)
+		deep = blanket(pixels, relief, horizon, true)
+	}
+
+	/** Taper each curved crest at both ends and shade its leeward slope. */
+	private fun addDrifts(relief: FloatArray, random: Random, count: Int, length: Int, height: Int, strength: Float) {
+		repeat(count) {
+			val x = random.nextInt(FIELD_WIDTH)
+			val y = random.nextInt(52, FIELD_HEIGHT)
+			val perspective = 0.35f + 0.65f * y / FIELD_HEIGHT
+			val radius = (length * perspective * (0.55f + random.nextFloat())).toInt()
+			val rise = height * perspective * (0.65f + random.nextFloat())
+			val slant = (random.nextFloat() - 0.65f) * rise
+			val curve = (random.nextFloat() - 0.5f) * rise
+			for (dx in -radius..radius) {
+				val u = dx.toFloat() / radius
+				val taper = 1f - u * u
+				val ridge = y + slant * u + curve * u * u
+				val column = (x + dx + FIELD_WIDTH) % FIELD_WIDTH
+				val start = maxOf(0, (ridge - rise).toInt())
+				val end = minOf(FIELD_HEIGHT - 1, (ridge + rise).toInt())
+				for (row in start..end) {
+					val v = (row - ridge) / rise
+					val slope = (1f - v * v).coerceAtLeast(0f)
+					relief[row * FIELD_WIDTH + column] += strength * taper * taper * 3.5f * v * slope * slope
+				}
+			}
 		}
 	}
 
-	return Bitmap.createBitmap(pixels, 480, 320, Bitmap.Config.ARGB_8888)
+	private fun blanket(pixels: IntArray, relief: FloatArray, horizon: FloatArray, deep: Boolean): Bitmap {
+		val grain = Random(1701)
+		val trailWidth = if (deep) { 0.38f } else { 0.68f }
+		val base = if (deep) { 11f } else { 19f }
+		val contrast = if (deep) { 1.2f } else { 0.85f }
+		for (row in 50 until FIELD_HEIGHT) {
+			val y = 1600f + row * 3f
+			val z = ((y - 1760f) / 800f).coerceAtLeast(0f)
+			val center = loneTreeTrailCenterX(y)
+			val halfWidth = 7f + 166f * z.pow(1.1f) * trailWidth
+			val perspective = 0.25f + 0.75f * z
+			val root = (y - TREE_ROOT_Y) / 9f
+			for (column in 0 until FIELD_WIDTH) {
+				val index = row * FIELD_WIDTH + column
+				val x = column * 3f
+				val fade = ((y - horizon[column]) / 15f).coerceIn(0f, 1f)
+				val drift = relief[index]
+				val fleck = grain.nextFloat() - 0.5f
+				val distance = abs(x - center) / halfWidth + drift * 0.008f + fleck * 0.16f
+				val packed = ((1.1f - distance) * 3f).coerceIn(0f, 1f)
+				val wall = (1f - abs(distance - 0.82f) * 4f).coerceAtLeast(0f)
+				val lip = (1f - abs(distance - 1.18f) * 3f).coerceAtLeast(0f)
+				val contact = (x - TREE_TRUNK_X) / 52f
+				val shadow = (1f - contact * contact - root * root).coerceAtLeast(0f)
+				val surface = drift * contrast * (1f - packed * 0.55f) + fleck * (12f + packed * 16f)
+				val trail = packed * 26f + wall * 24f - lip * 21f
+				val shade = (base + surface * perspective + trail * (0.5f + z * 0.5f) + shadow * 60f).toInt().coerceIn(0, 100)
+				pixels[index] = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
+			}
+		}
+
+		return Bitmap.createBitmap(pixels, FIELD_WIDTH, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
+	}
+
+	private companion object {
+		const val FIELD_WIDTH = 480
+		const val FIELD_HEIGHT = 320
+	}
 }
 
 /** Trace just the upward-facing edges of the selected crown during prewarm, before the wind mesh bends it. */

@@ -369,6 +369,7 @@ internal class LoneTreeWalkerLayer {
 		frame.split = groundSplit(meadowDestination)
 		frame.extensionScale = height * params.sceneryVerticalOffset.coerceAtLeast(0f) / (height - frame.split)
 		frame.visibility = visibility
+		frame.deepSnow = winterSnowRate(params) > 0f
 
 		fillPaint.colorFilter = lighting
 		strokePaint.colorFilter = lighting
@@ -402,14 +403,26 @@ internal class LoneTreeWalkerLayer {
 			val save = canvas.save()
 			canvas.translate(px, py)
 			canvas.rotate(print.angleDegrees)
-			footprintPaint.color = FOOTPRINT_COLOR
-			footprintPaint.alpha = alpha
-			oval.set(-rx, -ry, rx, ry)
-			canvas.drawOval(oval, footprintPaint)
-			footprintPaint.color = FOOTPRINT_INNER_COLOR
-			footprintPaint.alpha = (alpha * 0.55f).toInt()
-			oval.set(-rx * 0.58f, -ry * 0.52f, rx * 0.58f, ry * 0.52f)
-			canvas.drawOval(oval, footprintPaint)
+			if (frame.deepSnow) {
+				// A raised lip, a shaded back wall and a lighter floor inside the same step.
+				footprintPaint.color = 0xFFFFFFFF.toInt()
+				footprintPaint.alpha = alpha * 7 / 4
+				canvas.drawOval(-rx, -ry * 1.15f, rx, ry * 1.55f, footprintPaint)
+				footprintPaint.color = 0xFF425977.toInt()
+				footprintPaint.alpha = alpha * 3 / 2
+				canvas.drawOval(-rx * 0.94f, -ry * 1.3f, rx * 0.94f, ry * 0.85f, footprintPaint)
+				footprintPaint.color = 0xFFA3B7CC.toInt()
+				footprintPaint.alpha = alpha
+				canvas.drawOval(-rx * 0.64f, -ry * 0.38f, rx * 0.64f, ry * 0.85f, footprintPaint)
+			} else {
+				footprintPaint.color = FOOTPRINT_COLOR
+				footprintPaint.alpha = alpha
+				canvas.drawOval(-rx, -ry, rx, ry, footprintPaint)
+				footprintPaint.color = FOOTPRINT_INNER_COLOR
+				footprintPaint.alpha = (alpha * 0.55f).toInt()
+				canvas.drawOval(-rx * 0.58f, -ry * 0.52f, rx * 0.58f, ry * 0.52f, footprintPaint)
+			}
+
 			canvas.restoreToCount(save)
 		}
 	}
@@ -726,6 +739,7 @@ internal class LoneTreeWalkerLayer {
 		originalY + (originalY - frame.split).coerceAtLeast(0f) * frame.extensionScale
 
 	private class FrameState {
+		var deepSnow = false
 		var scale = 0f
 		var split = 0f
 		var extensionScale = 0f

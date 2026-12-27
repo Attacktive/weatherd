@@ -9,6 +9,17 @@ import androidx.core.graphics.withSave
 
 internal fun groundSplit(destination: RectF) = destination.bottom - destination.height() * 0.3f
 
+internal fun Canvas.drawGroundExtension(bitmap: Bitmap, source: Rect, destination: RectF, paint: Paint, visibleBottom: Float, mirrored: Boolean) {
+	if (mirrored) {
+		withSave {
+			scale(-1f, 1f, destination.centerX(), 0f)
+			drawGround(bitmap, source, destination, paint, visibleBottom)
+		}
+	} else {
+		drawGround(bitmap, source, destination, paint, visibleBottom)
+	}
+}
+
 /** Stretch only the lower meadow or trunk when lifting the artwork would expose its bottom edge. */
 internal fun Canvas.drawGround(bitmap: Bitmap, source: Rect?, destination: RectF, paint: Paint, visibleBottom: Float, split: Float = groundSplit(destination)) {
 	if (visibleBottom <= destination.bottom) {

@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
@@ -184,6 +185,33 @@ class GrassLayerRenderingTest {
 		val meadow = foreground(true)
 		assertFalse(bare.sameAs(meadow))
 		assertTrue(bare.sameAs(foreground(false)))
+	}
+
+	@Test
+	fun onlyActiveWinterLoneTreeSnowBuriesForegroundGrass() {
+		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources, epochDay = 1L)
+		val snow = day.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.WINTER, precipitation = Precipitation(PrecipitationKind.SNOW, 0.65f, 0.65f), goldenUndergrassEnabled = true)
+		fun buried(params: SceneParams): Boolean {
+			fun frame(enabled: Boolean) = createBitmap(320, 640).also {
+				renderer.renderForeground(Canvas(it), it.width, it.height, params.copy(grassEnabled = enabled), 0f, celebrationEpochMillis = 0L)
+			}
+
+			val withGrass = frame(true)
+			val withoutGrass = frame(false)
+			try {
+				return withGrass.sameAs(withoutGrass)
+			} finally {
+				withGrass.recycle()
+				withoutGrass.recycle()
+			}
+		}
+
+		assertTrue(buried(snow))
+		assertFalse(buried(snow.copy(precipitationScale = 0f)))
+		assertFalse(buried(snow.copy(precipitation = null)))
+		assertFalse(buried(snow.copy(precipitation = rain.precipitation)))
+		assertFalse(buried(snow.copy(treeSeason = TreeSeason.AUTUMN)))
+		assertFalse(buried(snow.copy(backdropScene = BackdropScene.VILLAGE)))
 	}
 
 	@Test

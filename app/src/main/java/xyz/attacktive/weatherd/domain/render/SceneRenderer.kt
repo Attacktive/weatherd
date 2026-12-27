@@ -908,7 +908,7 @@ class SceneRenderer private constructor(
 	private fun drawForegroundVegetation(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
 		foregroundTrees.draw(canvas, width, height, params, timeSeconds)
 		groundHaze.draw(canvas, width, height, params, timeSeconds)
-		if (params.grassEnabled) {
+		if (params.grassEnabled && winterSnowRate(params) <= 0f) {
 			val layer = grass ?: GrassLayer().also { grass = it }
 			layer.draw(canvas, width, height, params, timeSeconds)
 		} else {

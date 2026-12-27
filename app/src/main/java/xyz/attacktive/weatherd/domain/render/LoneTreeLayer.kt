@@ -68,7 +68,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 				cached?.extension ?: decode(2),
 				if (woodenSwingEnabled) { cached?.original } else { tree },
 				if (woodenSwingEnabled) { tree } else { cached?.extended },
-				if (winter) { cached?.snowField ?: winterSnowField() } else { null }
+				if (winter) { cached?.snowField ?: WinterSnowField() } else { null }
 			)
 
 			synchronized(prepared) {
@@ -94,7 +94,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			return
 		}
 
-		val snowAlpha = snow.update(params, animationTimeNanos)
+		snow.update(params, animationTimeNanos)
 		val artwork = synchronized(prepared) { prepared[concreteSeason(params.treeSeason)] } ?: return
 		// Keep the prepared scene intact while the other variant decodes off-thread.
 		val tree = artwork.tree(params.woodenSwingEnabled) ?: checkNotNull(artwork.tree(!params.woodenSwingEnabled))
@@ -113,7 +113,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		var mirrored = false
 		while (edge > 0f) {
 			extensionDestination.set(edge - tileWidth, meadowDestination.top, edge, height)
-			drawExtension(canvas, artwork.extension, leftExtensionSource, mirrored, visibleBottom)
+			canvas.drawGroundExtension(artwork.extension, leftExtensionSource, extensionDestination, paint, visibleBottom, mirrored)
 			edge -= tileWidth
 			mirrored = !mirrored
 		}
@@ -122,15 +122,14 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		mirrored = false
 		while (edge < width) {
 			extensionDestination.set(edge, meadowDestination.top, edge + tileWidth, height)
-			drawExtension(canvas, artwork.extension, rightExtensionSource, mirrored, visibleBottom)
+			canvas.drawGroundExtension(artwork.extension, rightExtensionSource, extensionDestination, paint, visibleBottom, mirrored)
 			edge += tileWidth
 			mirrored = !mirrored
 		}
 
 		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, visibleBottom)
 		val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
-		if (snowAlpha > 0 && artwork.snowField != null) {
-			paint.alpha = snowAlpha
+		if (snow.active && artwork.snowField != null) {
 			snow.drawField(canvas, artwork.snowField, paint, meadowDestination, width, visibleBottom, timeSeconds)
 			paint.alpha = 255
 		}
@@ -147,8 +146,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 
 		drawTree(canvas, tree.crown, paint, bend)
-		if (snowAlpha > 0 && tree.snow != null) {
-			paint.alpha = snowAlpha
+		if (snow.buildupAlpha > 0 && tree.snow != null) {
+			paint.alpha = snow.buildupAlpha
 			drawTree(canvas, tree.snow, paint, bend)
 			paint.alpha = 255
 		}
@@ -200,20 +199,9 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		}
 	}
 
-	private fun drawExtension(canvas: Canvas, extension: Bitmap, source: Rect, mirrored: Boolean, visibleBottom: Float) {
-		if (mirrored) {
-			val saveCount = canvas.save()
-			canvas.scale(-1f, 1f, extensionDestination.centerX(), 0f)
-			canvas.drawGround(extension, source, extensionDestination, paint, visibleBottom)
-			canvas.restoreToCount(saveCount)
-		} else {
-			canvas.drawGround(extension, source, extensionDestination, paint, visibleBottom)
-		}
-	}
-
 	private class Tree(val crown: Bitmap, val shadow: Bitmap, val snow: Bitmap?)
 
-	private class Artwork(val meadow: Bitmap, val extension: Bitmap, val original: Tree?, val extended: Tree?, val snowField: Bitmap?) {
+	private class Artwork(val meadow: Bitmap, val extension: Bitmap, val original: Tree?, val extended: Tree?, val snowField: WinterSnowField?) {
 		fun tree(swing: Boolean) = if (swing) { extended } else { original }
 	}
 

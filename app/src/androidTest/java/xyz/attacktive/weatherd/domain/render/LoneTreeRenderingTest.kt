@@ -172,11 +172,33 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun reachingFullSnowDepthDoesNotExposeTheMeadowAtTheHorizon() {
+		val snow = clear.copy(treeSeason = TreeSeason.WINTER, precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f), sunVisible = false)
+		layer.prewarm(TreeSeason.WINTER)
+		render(720, 1280, snow, 0f).recycle()
+		val almostFull = render(720, 1280, snow, 29.99f)
+		val full = render(720, 1280, snow, 30f)
+		try {
+			for (y in 875..895) {
+				for (x in 10..240 step 5) {
+					val before = Color.red(almostFull.getPixel(x, y))
+					val after = Color.red(full.getPixel(x, y))
+					assertTrue("snow receded at $x,$y: $before to $after", after >= before - 2)
+				}
+			}
+		} finally {
+			almostFull.recycle()
+			full.recycle()
+		}
+	}
+
+	@Test
 	fun freshSnowBuildsOnWinterGroundAndBranchesAndClearsBetweenShowers() {
 		val winter = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
 		for (swing in listOf(false, true)) {
 			layer.prewarm(TreeSeason.WINTER, swing)
 			val snow = winter.copy(woodenSwingEnabled = swing, precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+			val inactive = render(720, 1280, snow.copy(precipitationScale = 0f), 99f)
 			val start = render(720, 1280, snow, 100f)
 			val covered = render(720, 1280, snow, 140f)
 			val frozen = render(720, 1280, snow, 140f)
@@ -187,16 +209,18 @@ class LoneTreeRenderingTest {
 			val disabled = render(720, 1280, snow.copy(precipitationScale = 0f), 242f)
 			val restart = render(720, 1280, snow, 260f)
 			try {
-				assertTrue("fresh snow must brighten the path verge", (260..330).count { x -> Color.red(covered.getPixel(x, 1180)) > Color.red(start.getPixel(x, 1180)) + 5 } > 25)
+				assertTrue("the first frame must cover the dirt track", (240..265).count { x -> Color.blue(start.getPixel(x, 1180)) > Color.blue(inactive.getPixel(x, 1180)) + 10 } > 18)
+				assertTrue("the meadow must be covered before buildup", (450..680).count { x -> Color.blue(start.getPixel(x, 1180)) > Color.blue(inactive.getPixel(x, 1180)) + 5 } > 120)
+				assertTrue("fresh snow must narrow the compressed trail", (275..315).count { x -> Color.red(covered.getPixel(x, 1180)) > Color.red(start.getPixel(x, 1180)) + 5 } > 10)
 				assertTrue("bare branches should collect snow", (770..798).sumOf { y -> (260..460).count { x -> start.getPixel(x, y) != covered.getPixel(x, y) } } > 50)
 				assertEquals("sky stays transparent", 0, Color.alpha(covered.getPixel(100, 770)))
 				assertTrue("same clock must freeze the snow", covered.sameAs(frozen))
 				assertFalse("sunlit snow should sparkle after buildup", covered.sameAs(shimmer))
 				assertTrue("a new visible session must not count time spent hidden", start.sameAs(resumed))
-				assertTrue(start.sameAs(disabled))
+				assertTrue("zero intensity must restore the original ground", inactive.sameAs(disabled))
 				assertTrue(start.sameAs(restart))
 			} finally {
-				listOf(start, covered, frozen, shimmer, resumed, disabled, restart).forEach { it.recycle() }
+				listOf(inactive, start, covered, frozen, shimmer, resumed, disabled, restart).forEach { it.recycle() }
 			}
 
 			render(720, 1280, winter, 261f).recycle()
@@ -630,6 +654,24 @@ class LoneTreeRenderingTest {
 		} finally {
 			portrait.recycle()
 			landscape.recycle()
+		}
+	}
+
+	@Test
+	fun wideningTheSnowyMeadowRevealsMoreDriftsWithoutStretchingThem() {
+		layer.prewarm(TreeSeason.WINTER)
+		val snow = clear.copy(treeSeason = TreeSeason.WINTER, precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+		val narrow = render(720, 640, snow)
+		val wide = render(1200, 640, snow)
+		try {
+			for (y in 470 until 640 step 9) {
+				for (x in 0 until 720 step 7) {
+					assertEquals("snow drift at $x,$y", narrow.getPixel(x, y), wide.getPixel(x + 240, y))
+				}
+			}
+		} finally {
+			narrow.recycle()
+			wide.recycle()
 		}
 	}
 
