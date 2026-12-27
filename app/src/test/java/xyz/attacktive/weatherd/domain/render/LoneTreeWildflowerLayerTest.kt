@@ -23,6 +23,20 @@ class LoneTreeWildflowerLayerTest {
 	}
 
 	@Test
+	fun summerBloomsKeepTheirPlacementAndLeaveTheTrailAndRootsClear() {
+		val original = LoneTreeWildflowerField.centralMeadowFlowers()
+		val summer = LoneTreeWildflowerField.summerFlowers(original, 0)
+		assertEquals(summer, LoneTreeWildflowerField.summerFlowers(original, 0))
+		assertTrue(summer.any { it.petalCount > 5 })
+		assertTrue(summer.any { it.petalCount <= 5 })
+
+		for (flower in summer) {
+			assertFalse(LoneTreeWildflowerField.isExcludedFromCentralMeadow(flower.u * 1440f, flower.refY))
+			assertTrue(original.none { abs(it.u - flower.u) < 0.006f && abs(it.refY - flower.refY) < 8f })
+		}
+	}
+
+	@Test
 	fun seasonalPaletteIncludesAllKindsInSpringAndSparseNonPurpleInAutumn() {
 		val flowers = LoneTreeWildflowerField.centralMeadowFlowers()
 		val kinds = flowers.map { it.kind }.toSet()

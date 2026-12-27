@@ -769,6 +769,87 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun summerPoppiesAndLavenderStayInTheirOwnSeasonAndMoveOnlyInWind() {
+		val flowers = LoneTreeWildflowerLayer()
+		val summer = clear.copy(treeSeason = TreeSeason.SUMMER, windFactor = 0.6f)
+		fun frame(params: SceneParams, time: Float) = createBitmap(720, 1280).also {
+			flowers.draw(Canvas(it), 720f, 1280f, RectF(0f, 800f, 720f, 1280f), params, time)
+		}
+
+		val first = frame(summer, 0f)
+		val later = frame(summer, 1.5f)
+		val calm = frame(summer.copy(windFactor = 0f), 0f)
+		val disabled = frame(summer.copy(windScale = 0f), 1.5f)
+		val spring = frame(clear.copy(treeSeason = TreeSeason.SPRING), 0f)
+		try {
+			assertTrue("zero intensity must match still air", calm.sameAs(disabled))
+
+			fun hasPoppy(bitmap: Bitmap, x: Int, y: Int): Boolean {
+				val pixel = bitmap.getPixel(x, y)
+
+				return Color.alpha(pixel) > 180 && Color.red(pixel) > 170 && Color.green(pixel) < 100
+			}
+
+			assertTrue("poppies should sway", (920..1279).any { y -> (0..719).any { x -> hasPoppy(first, x, y) && !hasPoppy(later, x, y) } })
+			assertFalse("summer poppies must not carry over to spring", (920..1279).any { y -> (0..719).any { x -> hasPoppy(spring, x, y) } })
+
+			val lavender = (878..903).any { y ->
+				(373..410).any { x ->
+					val pixel = first.getPixel(x, y)
+
+					Color.alpha(pixel) > 150 && Color.blue(pixel) > Color.green(pixel) + 40 && spring.getPixel(x, y) == Color.TRANSPARENT
+				}
+			}
+
+			assertTrue("lavender belongs between trunk and trail", lavender)
+		} finally {
+			listOf(first, later, calm, disabled, spring).forEach { it.recycle() }
+		}
+	}
+
+	@Test
+	fun summerVergeSwaysOnBothSidesOfTheLiftedTrailWithoutCoveringTheWalkersRoute() {
+		val flowers = LoneTreeWildflowerLayer()
+		val summer = clear.copy(treeSeason = TreeSeason.SUMMER, windFactor = 0.8f, sceneryVerticalOffset = 0.15f)
+		fun frame(time: Float) = createBitmap(360, 640).also {
+			val canvas = Canvas(it)
+			canvas.translate(0f, -96f)
+			flowers.draw(canvas, 360f, 640f, RectF(0f, 400f, 360f, 640f), summer, time)
+		}
+
+		val first = frame(0f)
+		val later = frame(1.5f)
+		try {
+			var left = 0
+			var right = 0
+			for (y in 500..639) {
+				// The last 72 pixels of the original meadow now cover 168 pixels.
+				val originalY = 568 + (y - 472) * 3 / 7
+				val center = trailCenterOnPortrait(originalY)
+				val halfWidth = 2 + (originalY - 440) / 5
+				for (dx in -3..3) {
+					assertEquals("trail at $y", Color.TRANSPARENT, first.getPixel(center + dx, y))
+				}
+
+				for (dx in halfWidth..halfWidth + 8) {
+					if (first.getPixel(center - dx, y) != later.getPixel(center - dx, y)) {
+						left++
+					}
+
+					if (first.getPixel(center + dx, y) != later.getPixel(center + dx, y)) {
+						right++
+					}
+				}
+			}
+
+			assertTrue("expected windblown tufts on both verges ($left, $right)", left > 60 && right > 60)
+		} finally {
+			first.recycle()
+			later.recycle()
+		}
+	}
+
+	@Test
 	fun calmFoliageMovesButBareBranchesStayStill() {
 		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
 			layer.prewarm(season)
@@ -899,6 +980,10 @@ class LoneTreeRenderingTest {
 			val first = frame(layer, TreeSeason.SPRING, 640f, 360, 0f)
 			assertTrue(collectBlossomCoordinates(first).isNotEmpty())
 			assertFalse(first.sameAs(frame(layer, TreeSeason.SPRING, 640f, 360, 1.5f)))
+
+			val summer = frame(layer, TreeSeason.SUMMER, 640f, 360, 0f)
+			assertFalse(first.sameAs(summer))
+			assertTrue(summer.sameAs(frame(LoneTreeWildflowerLayer(), TreeSeason.SUMMER, 640f, 360, 0f)))
 
 			val autumn = frame(layer, TreeSeason.AUTUMN, 480f, 180, 1f)
 			assertTrue(autumn.sameAs(frame(LoneTreeWildflowerLayer(), TreeSeason.AUTUMN, 480f, 180, 1f)))
@@ -1125,19 +1210,21 @@ class LoneTreeRenderingTest {
 		val rendered = render(360, 640, params)
 		val raw = renderRawPortrait(params, meadowId, crownId)
 		try {
-			return countMeadowDiffAndAssertExclusions(raw, rendered)
+			return countMeadowDiffAndAssertExclusions(raw, rendered, season)
 		} finally {
 			rendered.recycle()
 			raw.recycle()
 		}
 	}
 
-	private fun countMeadowDiffAndAssertExclusions(raw: Bitmap, rendered: Bitmap): Int {
+	private fun countMeadowDiffAndAssertExclusions(raw: Bitmap, rendered: Bitmap, season: TreeSeason): Int {
 		var changed = 0
 		for (y in 0 until raw.height) {
 			for (x in 0 until raw.width) {
 				if (raw.getPixel(x, y) != rendered.getPixel(x, y)) {
-					assertTrue("wildflowers must stay below the meadow horizon (y=$y)", y >= 452)
+					val lavender = season == TreeSeason.SUMMER && x in 184..206 && y in 437..451
+					assertTrue("only the summer bush can rise above the tree base ($x,$y)", y >= 452 || lavender)
+
 					changed++
 				}
 			}
