@@ -108,8 +108,9 @@ internal class LoneTreeSnow {
 	}
 }
 
-private const val FIELD_WIDTH = 480
-private const val FIELD_HEIGHT = 320
+private const val FIELD_WIDTH = 1440
+private const val FIELD_HEIGHT = 960
+private const val MEADOW_START = 150
 
 /** Both depths share the same wind-carved ridges so they stay fixed as the banks fill in. */
 internal class WinterSnowField(resources: Resources) {
@@ -119,11 +120,11 @@ internal class WinterSnowField(resources: Resources) {
 	init {
 		val random = Random(602)
 		val relief = FloatArray(FIELD_WIDTH * FIELD_HEIGHT)
-		addDrifts(relief, random, 110, 105, 18, 18f)
-		addDrifts(relief, random, 640, 38, 6, 11f)
-		addDrifts(relief, random, 2300, 14, 2, 6f)
-		val pixels = IntArray(relief.size * 2)
-		val horizon = FloatArray(FIELD_WIDTH) { loneTreeTrailHorizonY(it * 3f) }
+		addDrifts(relief, random, 110, 315, 54, 18f)
+		addDrifts(relief, random, 640, 114, 18, 11f)
+		addDrifts(relief, random, 2300, 42, 6, 6f)
+		val pixels = IntArray(FIELD_WIDTH * 2)
+		val horizon = FloatArray(FIELD_WIDTH) { loneTreeTrailHorizonY(it.toFloat()) }
 		val details = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_winter_details)
 		settled = blanket(pixels, relief, horizon, false, details)
 		deep = blanket(pixels, relief, horizon, true, details)
@@ -134,7 +135,7 @@ internal class WinterSnowField(resources: Resources) {
 	private fun addDrifts(relief: FloatArray, random: Random, count: Int, length: Int, height: Int, strength: Float) {
 		repeat(count) {
 			val x = random.nextInt(FIELD_WIDTH)
-			val y = random.nextInt(52, FIELD_HEIGHT)
+			val y = random.nextInt(MEADOW_START + 6, FIELD_HEIGHT)
 			val perspective = 0.35f + 0.65f * y / FIELD_HEIGHT
 			val radius = (length * perspective * (0.55f + random.nextFloat())).toInt()
 			val rise = height * perspective * (0.65f + random.nextFloat())
@@ -161,17 +162,17 @@ internal class WinterSnowField(resources: Resources) {
 		val trailWidth = if (deep) { 0.38f } else { 0.68f }
 		val base = if (deep) { 11f } else { 19f }
 		val contrast = if (deep) { 1.2f } else { 0.85f }
-		for (row in 50 until FIELD_HEIGHT) {
-			val y = 1600f + row * 3f
+		val field = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
+		for (row in MEADOW_START until FIELD_HEIGHT) {
+			val y = 1600f + row
 			val z = ((y - 1760f) / 800f).coerceAtLeast(0f)
 			val center = loneTreeTrailCenterX(y)
 			val halfWidth = 7f + 166f * z.pow(1.1f) * trailWidth
 			val perspective = 0.25f + 0.75f * z
 			val root = (y - TREE_ROOT_Y) / 9f
-			val start = row * FIELD_WIDTH * 2
 			for (column in 0 until FIELD_WIDTH) {
 				val index = row * FIELD_WIDTH + column
-				val x = column * 3f
+				val x = column.toFloat()
 				val fade = ((y - horizon[column]) / 15f).coerceIn(0f, 1f)
 				val drift = relief[index]
 				val fleck = grain.nextFloat() - 0.5f
@@ -184,25 +185,24 @@ internal class WinterSnowField(resources: Resources) {
 				val surface = drift * contrast * (1f - packed * 0.55f) + fleck * (12f + packed * 16f)
 				val trail = packed * 26f + wall * 24f - lip * 21f
 				val shade = (base + surface * perspective + trail * (0.5f + z * 0.5f) + shadow * 60f).toInt().coerceIn(0, 100)
-				pixels[start + column] = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
+				pixels[column] = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
 			}
 
-			mirrorSideDrifts(pixels, start + FIELD_WIDTH)
+			mirrorSideDrifts(pixels)
+			field.setPixels(pixels, 0, field.width, 0, row, field.width, 1)
 		}
 
-		val field = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
-		field.setPixels(pixels, 0, field.width, 0, 0, field.width, FIELD_HEIGHT)
 		Canvas(field).drawBitmap(details, 0f, if (deep) { -FIELD_HEIGHT.toFloat() } else { 0f }, null)
 
 		return field
 	}
 
 	// Mirror only the pathless outer quarter before adding each tile's own winter details.
-	private fun mirrorSideDrifts(pixels: IntArray, edge: Int) {
+	private fun mirrorSideDrifts(pixels: IntArray) {
 		for (distance in 0 until FIELD_WIDTH / 4) {
-			val color = pixels[edge - 1 - distance]
+			val color = pixels[FIELD_WIDTH - 1 - distance]
 			for (tile in 0..1) {
-				val offset = edge + tile * FIELD_WIDTH / 2
+				val offset = FIELD_WIDTH + tile * FIELD_WIDTH / 2
 				pixels[offset + distance] = color
 				pixels[offset + FIELD_WIDTH / 2 - 1 - distance] = color
 			}

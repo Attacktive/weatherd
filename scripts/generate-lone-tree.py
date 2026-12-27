@@ -256,11 +256,10 @@ def winter_details(depth=0, side=False):
 
 def save_winter_details():
 	# Match WinterSnowField: meadow and side tiles across, settled and deep blankets down.
-	atlas = Image.new('RGBA', (960, 640))
+	atlas = Image.new('RGBA', (W * 2, ART_HEIGHT * 2))
 	for depth in (1, 2):
 		for side in (False, True):
-			details = winter_details(depth, side).resize((480, 320), Image.Resampling.LANCZOS)
-			atlas.paste(details, (480 if side else 0, (depth - 1) * 320))
+			atlas.paste(winter_details(depth, side), (W if side else 0, (depth - 1) * ART_HEIGHT))
 
 	atlas.save(OUT / 'lone_tree_winter_details.webp', lossless=True)
 

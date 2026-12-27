@@ -238,6 +238,26 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun exposedBarkKeepsSharpEdgesAsSnowDeepens() {
+		layer.prewarm(TreeSeason.WINTER)
+		val snow = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false, precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+		val sharpColumns = listOf(0f, 35f).map { time ->
+			val frame = render(1440, 2560, snow, time)
+			try {
+				(710..855).count { x ->
+					(2390..2445).any { y ->
+						Color.green(frame.getPixel(x, y)) - Color.green(frame.getPixel(x, y + 1)) > 90
+					}
+				}
+			} finally {
+				frame.recycle()
+			}
+		}
+
+		assertTrue("sharp columns on the fallen branch in settled and deep snow: $sharpColumns", sharpColumns.all { it > 50 })
+	}
+
+	@Test
 	fun winterGrassStonesAndBranchesStayGroundedAsSnowCoversTheirBases() {
 		layer.prewarm(TreeSeason.WINTER)
 		val winter = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false)
