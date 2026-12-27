@@ -1,5 +1,6 @@
 package xyz.attacktive.weatherd.domain.render
 
+import java.util.concurrent.atomic.AtomicReference
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -134,7 +135,7 @@ private class WalkerRoute {
 
 private fun tripDuration(visit: Boolean) = if (visit) { VISIT_SECONDS } else { WALK_DURATION_SECONDS }
 
-/** Immutable schedule shared by preview and wallpaper, rebased only when the weather changes the route. */
+/** Preview and wallpaper share trip timing, including the first animation sample of an Auto summer. */
 class WalkerTripAnchor internal constructor(
 	internal val pause: Int,
 	internal val nextVisit: Boolean,
@@ -145,15 +146,18 @@ class WalkerTripAnchor internal constructor(
 	internal val dualOrigin: Long = 0L,
 	internal val nextEligible: Boolean = nextVisit,
 	private val currentEligible: Boolean = nextEligible,
-	private val previousEligible: Boolean = nextEligible
+	private val previousEligible: Boolean = nextEligible,
+	private val previousPause: Double = pause.toDouble(),
+	private val currentPause: Double = pause.toDouble(),
+	private val summerActivation: AtomicReference<WalkerTripAnchor?>? = null
 ) {
-	private val currentCycle = tripDuration(currentVisit) + pause
+	private val currentCycle = tripDuration(currentVisit) + currentPause
 	private val nextCycle = tripDuration(nextVisit) + pause
 
 	internal fun elapsed(clock: Double) = clock - start
 
 	internal fun phase(elapsed: Double) = when {
-		elapsed < 0.0 -> elapsed.mod((tripDuration(previousVisit) + pause).toDouble())
+		elapsed < 0.0 -> elapsed.mod(tripDuration(previousVisit) + previousPause)
 		elapsed < currentCycle -> elapsed
 		else -> (elapsed - currentCycle) % nextCycle
 	}
@@ -168,6 +172,12 @@ class WalkerTripAnchor internal constructor(
 		elapsed < currentCycle -> previousVisit
 		elapsed < currentCycle + nextCycle -> currentVisit
 		else -> nextVisit
+	}
+
+	internal fun precedingPause(elapsed: Double) = when {
+		elapsed < currentCycle -> previousPause
+		elapsed < currentCycle + nextCycle -> currentPause
+		else -> pause.toDouble()
 	}
 
 	internal fun eligible(elapsed: Double) = when {
@@ -190,37 +200,55 @@ class WalkerTripAnchor internal constructor(
 
 	internal fun alternatingOrdinal(elapsed: Double) = ordinal(elapsed) - dualOrigin
 
+	private fun withOrigin(origin: Long, activation: AtomicReference<WalkerTripAnchor?>? = null) = WalkerTripAnchor(pause, nextVisit, start, currentVisit, previousVisit, currentOrdinal, origin, nextEligible, currentEligible, previousEligible, previousPause, currentPause, activation)
+
+	internal fun awaitingSummer() = withOrigin(dualOrigin, AtomicReference())
+
+	internal fun activatedAt(clock: Double): WalkerTripAnchor {
+		val activation = summerActivation ?: return this
+		activation.get()?.let { return it }
+
+		// Wall time can advance while animation is suspended. The first frame or weather publication sets the shared origin once.
+		val trip = withDualVisits(clock, WalkerDestination.SWING)
+
+		return if (activation.compareAndSet(null, trip)) { trip } else { checkNotNull(activation.get()) }
+	}
+
 	internal fun withDualVisits(clock: Double, previousDestination: WalkerDestination): WalkerTripAnchor {
 		val elapsed = elapsed(clock)
 		val phase = phase(elapsed)
 		val activeVisit = visiting(elapsed) && phase < VISIT_SECONDS
-		val committedBench = previousDestination == WalkerDestination.BENCH && activeVisit && phase >= EXIT_FADE_START
-		val origin = ordinal(elapsed) + if (eligible(elapsed) && !activeVisit) { 1L } else if (committedBench) { -1L } else { 0L }
+		val origin = ordinal(elapsed) + when {
+			!eligible(elapsed) -> 0L
+			!activeVisit -> 1L
+			previousDestination == WalkerDestination.BENCH && phase >= EXIT_FADE_START -> -1L
+			else -> 0L
+		}
 
-		return WalkerTripAnchor(pause, nextVisit, start, currentVisit, previousVisit, currentOrdinal, origin, nextEligible, currentEligible, previousEligible)
+		return withOrigin(origin)
 	}
 }
 
 internal fun WalkerTripAnchor?.forWeather(clock: Double, pause: Int, visit: Boolean, eligible: Boolean = visit): WalkerTripAnchor {
-	if (this == null || this.pause != pause) {
-		return WalkerTripAnchor(pause, visit, nextEligible = eligible)
+	val trip = this?.activatedAt(clock) ?: return WalkerTripAnchor(pause, visit, nextEligible = eligible)
+	if (trip.pause == pause && trip.nextVisit == visit && trip.nextEligible == eligible) {
+		return trip
 	}
 
-	if (nextVisit == visit && nextEligible == eligible) {
-		return this
-	}
-
-	val elapsed = elapsed(clock)
-	val phase = phase(elapsed)
+	val elapsed = trip.elapsed(clock)
+	val phase = trip.phase(elapsed)
 	// Once the routes diverge, finish the chosen trip and its pause before changing course.
-	val current = if (phase < EXIT_FADE_START) { visit } else { visiting(elapsed) }
+	val current = if (phase < EXIT_FADE_START) { visit } else { trip.visiting(elapsed) }
 	val currentEligible = when {
 		phase < EXIT_FADE_START -> eligible
-		current && phase < TURN_START -> this.eligible(elapsed) || eligible
-		else -> this.eligible(elapsed)
+		current && phase < TURN_START -> trip.eligible(elapsed) || eligible
+		else -> trip.eligible(elapsed)
 	}
 
-	return WalkerTripAnchor(pause, visit, clock - phase, current, precedingVisit(elapsed), ordinal(elapsed), dualOrigin, eligible, currentEligible, precedingEligible(elapsed))
+	// Shortening a gap that has already elapsed starts the next trip now, not partway down the path.
+	val currentPause = maxOf(pause.toDouble(), phase - tripDuration(current))
+
+	return WalkerTripAnchor(pause, visit, clock - phase, current, trip.precedingVisit(elapsed), trip.ordinal(elapsed), trip.dualOrigin, eligible, currentEligible, trip.precedingEligible(elapsed), trip.precedingPause(elapsed), currentPause)
 }
 
 internal class LoneTreeWalker {
@@ -267,10 +295,11 @@ internal class LoneTreeWalker {
 
 		if (loneTreeShowsFootprints(params)) {
 			populateFootprints(time, visiting)
-			if (time + trip.pause < footprintLifetime) {
+			val timeSinceReturn = time + trip.precedingPause(elapsed).toFloat()
+			if (timeSinceReturn < footprintLifetime) {
 				val previousVisit = trip.precedingVisit(elapsed)
 				route.destination = destination(previousVisit, trip.alternatingOrdinal(elapsed) - 1L, swingEnabled, benchEnabled)
-				populateFootprints(time + trip.pause + tripDuration(previousVisit), previousVisit)
+				populateFootprints(timeSinceReturn + tripDuration(previousVisit), previousVisit)
 			}
 		}
 	}
@@ -289,9 +318,9 @@ internal class LoneTreeWalker {
 	}
 
 	private fun tripFor(params: SceneParams, clock: Double, swing: Boolean, bench: Boolean): WalkerTripAnchor {
-		val sampled = if (swing == sampledSwing && bench == sampledBench && clock >= sampledClock) { sampledTrip } else { null }
+		val sampled = if (swing == sampledSwing && bench == sampledBench && clock >= sampledClock && sampledTrip?.pause == params.walkerPauseSeconds) { sampledTrip } else { null }
 		// A settled surface may redraw through several weather changes without advancing its frame.
-		if (clock == sampledClock && sampled?.pause == params.walkerPauseSeconds) {
+		if (clock == sampledClock && sampled != null) {
 			return sampled
 		}
 

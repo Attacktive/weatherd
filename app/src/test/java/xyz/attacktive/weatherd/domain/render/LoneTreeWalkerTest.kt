@@ -74,6 +74,70 @@ class LoneTreeWalkerTest {
 	}
 
 	@Test
+	fun `shortening an elapsed gap starts the next trip at the trail entrance`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true, walkerPauseSeconds = 45)
+		val walker = LoneTreeWalker()
+		walker.update(params, 0f)
+		val entrance = walker.state.refY
+		walker.update(params, 430f)
+		assertFalse(walker.state.visible)
+
+		val trip = WalkerTripAnchor(45, true).forWeather(430.0, 15, true)
+		val shorter = params.copy(walkerPauseSeconds = 15, walkerTrip = trip)
+		walker.update(shorter, 430f)
+		assertFalse(walker.state.visible)
+
+		walker.update(shorter, 444f)
+		assertTrue(walker.state.visible)
+		assertEquals(entrance, walker.state.refY, 0.001f)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+	}
+
+	@Test
+	fun `one way walkers agree with a fresh surface after changing the pause`() {
+		for (scene in listOf(BackdropScene.VILLAGE, BackdropScene.LONE_TREE)) {
+			val params = winterClear.copy(backdropScene = scene, walkerPauseSeconds = 45)
+			val existing = LoneTreeWalker()
+			existing.update(params, 640f)
+			val shorter = params.copy(walkerPauseSeconds = 30)
+			existing.update(shorter, 640f)
+			existing.update(shorter, 765f)
+			val fresh = LoneTreeWalker()
+			fresh.update(shorter, 765f)
+			assertTrue(existing.state.visible)
+			assertTrue(fresh.state.visible)
+			assertEquals(fresh.state.refY, existing.state.refY, 0.001f)
+		}
+	}
+
+	@Test
+	fun `shortening a winter gap never revives expired return tracks`() {
+		val trip = WalkerTripAnchor(45, true)
+		val params = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true, walkerPauseSeconds = 45, walkerTrip = trip)
+		val walker = LoneTreeWalker()
+		walker.update(params, 430f)
+		assertEquals(0, walker.state.footprintCount)
+
+		val shorter = params.copy(walkerPauseSeconds = 15, walkerTrip = trip.forWeather(430.0, 15, true))
+		walker.update(shorter, 430f)
+		assertEquals(0, walker.state.footprintCount)
+	}
+
+	@Test
+	fun `changing a future gap cannot erase return tracks from the previous walk`() {
+		val trip = WalkerTripAnchor(15, true)
+		val params = winterClear.copy(woodenSwingEnabled = true, walkerSwingVisitEnabled = true, walkerPauseSeconds = 15, walkerTrip = trip)
+		val walker = LoneTreeWalker()
+		walker.update(params, 415f)
+		val tracks = walker.state.footprintCount
+		assertTrue(tracks > 2)
+
+		val longer = params.copy(walkerPauseSeconds = 45, walkerTrip = trip.forWeather(415.0, 45, true))
+		walker.update(longer, 415f)
+		assertEquals(tracks, walker.state.footprintCount)
+	}
+
+	@Test
 	fun `dual activation keeps an already committed bench before the first swing`() {
 		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
 		val anchor = (null as WalkerTripAnchor?).forWeather(182.0, params.walkerPauseSeconds, true).withDualVisits(182.0, WalkerDestination.BENCH)

@@ -677,6 +677,94 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `changing the pause keeps the seated swing and shortens only the following gap`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.SUMMER, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true, walkerPauseSeconds = 45)
+		val active = WeatherSceneState(settings).withWalkerWeather(457.0, 1457L)
+		val preview = LoneTreeWalker()
+		preview.update(provider.paramsFor(1640L, active), 640f)
+		assertEquals(WalkerDestination.SWING, preview.state.destination)
+		assertEquals(1f, preview.state.seated, 0f)
+
+		val changed = active.copy(settings = settings.copy(walkerPauseSeconds = 30)).withWalkerWeather(640.0, 1640L, active)
+		val params = provider.paramsFor(1640L, changed)
+		for (walker in listOf(preview, LoneTreeWalker())) {
+			walker.update(params, 640f)
+			assertEquals(WalkerDestination.SWING, walker.state.destination)
+			assertEquals(1f, walker.state.seated, 0f)
+
+			walker.update(params, 658f)
+			assertEquals(1f, walker.state.seated, 0f)
+
+			walker.update(params, 884f)
+			assertFalse(walker.state.visible)
+
+			walker.update(params, 890f)
+			assertTrue(walker.state.visible)
+
+			walker.update(params, 1082f)
+			assertEquals(WalkerDestination.BENCH, walker.state.destination)
+			assertEquals(1f, walker.state.seated, 0f)
+		}
+	}
+
+	@Test
+	fun `adding swing visits during a hidden bench stop starts with the swing after fog lifts`() {
+		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.SUMMER, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorEnabled = true, sceneSimulatorPresetIndex = SCENE_PRESETS.indexOfFirst { it.name == "FOG" })
+		val fog = WeatherSceneState(settings).withWalkerWeather(0.0, 1000L)
+		val both = settings.copy(walkerSwingVisitEnabled = true)
+		val hidden = fog.copy(settings = both).withWalkerWeather(186.0, 1186L, fog)
+		val clear = hidden.copy(settings = both.copy(sceneSimulatorPresetIndex = 0)).withWalkerWeather(410.0, 1410L, hidden)
+		val walker = LoneTreeWalker()
+		walker.update(provider.paramsFor(1639L, clear, debugToolsAvailable = true), 639f)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		walker.update(provider.paramsFor(2096L, clear, debugToolsAvailable = true), 1096f)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+	}
+
+	@Test
+	fun `summer arriving during deep sleep keeps the swing and shares the next bench with a late surface`() {
+		val boundary = Instant.parse("2026-06-01T00:00:00Z").epochSecond
+		val settings = AppSettings(useDeviceLocation = false, manualLatitude = 37.57, manualLongitude = 126.98, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val spring = WeatherSceneState(settings).withWalkerWeather(645.0, boundary - 457)
+		val preview = LoneTreeWalker()
+		preview.update(provider.paramsFor(boundary - 457, spring), 645f)
+		assertEquals(WalkerDestination.SWING, preview.state.destination)
+
+		preview.update(provider.paramsFor(boundary + 1, spring), 646f)
+		assertEquals(WalkerDestination.SWING, preview.state.destination)
+		assertEquals(1f, preview.state.seated, 0f)
+
+		val wallpaper = LoneTreeWalker()
+		wallpaper.update(provider.paramsFor(boundary + 458, spring), 1103f)
+		assertEquals(WalkerDestination.BENCH, wallpaper.state.destination)
+		assertEquals(1f, wallpaper.state.seated, 0f)
+
+		val published = spring.withWalkerWeather(1104.0, boundary + 459)
+		preview.update(provider.paramsFor(boundary + 459, published), 1104f)
+		assertEquals(WalkerDestination.BENCH, preview.state.destination)
+		assertEquals(1f, preview.state.seated, 0f)
+	}
+
+	@Test
+	fun `a weather publication can observe summer first after deep sleep`() {
+		val boundary = Instant.parse("2026-12-01T00:00:00Z").epochSecond
+		val settings = AppSettings(useDeviceLocation = false, manualLatitude = -37.57, manualLongitude = 144.96, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val spring = WeatherSceneState(settings).withWalkerWeather(645.0, boundary - 457)
+		val summer = spring.withWalkerWeather(646.0, boundary + 1)
+		val walker = LoneTreeWalker()
+		walker.update(provider.paramsFor(boundary + 1, summer), 646f)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		walker.update(provider.paramsFor(boundary + 458, summer), 1103f)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+	}
+
+	@Test
 	fun `clearing fog during the approach counts the revealed bench visit`() {
 		val settings = AppSettings(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.SUMMER, loneTreeWalkerEnabled = true, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorEnabled = true)
 		val clear = WeatherSceneState(settings).withWalkerWeather(0.0, 1000L)
