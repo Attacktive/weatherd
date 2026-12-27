@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">終了色の操作ハンドル</string>
 	<string name="apply">適用</string>
 	<string name="ok">OK</string>
+	<string name="label_bees">ミツバチ</string>
+	<string name="subtitle_bees">夏にはミツバチが草原の花を訪れます。自動では現在の季節が使われます。</string>
+	<string name="label_wooden_bench">木のベンチ</string>
+	<string name="subtitle_wooden_bench">夏には木の下にベンチが置かれます。自動では現在の季節が使われます。</string>
+	<string name="label_walker_bench_visit">ベンチに立ち寄る</string>
+	<string name="subtitle_walker_bench_visit">夏には歩く人がときどきベンチで休みます。</string>
 </resources>

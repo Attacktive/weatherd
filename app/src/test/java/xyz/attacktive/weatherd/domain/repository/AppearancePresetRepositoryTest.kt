@@ -44,6 +44,40 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `meadow preset restores hidden choices and v48 missing fields disable them`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val source = AppSettings(backdropScene = BackdropScene.MOUNTAINS, beesEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		assertTrue(presets.create("Meadow", source.toAppearancePresetSnapshot()).isSuccess)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		val restored = SettingsRepository(store).settings.first()
+		assertEquals(BackdropScene.MOUNTAINS, restored.backdropScene)
+		assertTrue(restored.beesEnabled)
+		assertTrue(restored.woodenBenchEnabled)
+		assertTrue(restored.walkerBenchVisitEnabled)
+
+		store.edit {
+			it[key] = it[key]!!
+				.replace("\"schemaVersion\":49", "\"schemaVersion\":48")
+				.replace(",\"beesEnabled\":true", "")
+				.replace(",\"woodenBenchEnabled\":true", "")
+				.replace(",\"walkerBenchVisitEnabled\":true", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		val migrated = SettingsRepository(store).settings.first()
+		assertFalse(migrated.beesEnabled)
+		assertFalse(migrated.woodenBenchEnabled)
+		assertFalse(migrated.walkerBenchVisitEnabled)
+		assertEquals(BackdropScene.MOUNTAINS, migrated.backdropScene)
+	}
+
+	@Test
 	fun `village grandparents presets restore hidden choice and older presets disable it`() = runTest {
 		val store = dataStore()
 		val presets = AppearancePresetRepository(store)
@@ -64,7 +98,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":48", "\"schemaVersion\":47")
+				.replace("\"schemaVersion\":49", "\"schemaVersion\":47")
 				.replace(",\"villageGrandparentsEnabled\":true", "")
 		}
 
@@ -88,7 +122,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Walker", source.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
-		assertEquals(48, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(49, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -102,7 +136,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[bankKey] = it[bankKey]!!
-				.replace("\"schemaVersion\":48", "\"schemaVersion\":46")
+				.replace("\"schemaVersion\":49", "\"schemaVersion\":46")
 				.replace(",\"walkerPauseSeconds\":999", "")
 				.replace(",\"walkerSwingVisitEnabled\":true", "")
 		}

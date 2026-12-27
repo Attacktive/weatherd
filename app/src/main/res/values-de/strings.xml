@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">Ziehpunkt Endfarbe</string>
 	<string name="apply">Anwenden</string>
 	<string name="ok">OK</string>
+	<string name="label_bees">Bienen</string>
+	<string name="subtitle_bees">Im Sommer besuchen Bienen die Wiesenblumen. Auto verwendet die aktuelle Jahreszeit.</string>
+	<string name="label_wooden_bench">Holzbank</string>
+	<string name="subtitle_wooden_bench">Im Sommer steht eine Holzbank unter dem Baum. Auto verwendet die aktuelle Jahreszeit.</string>
+	<string name="label_walker_bench_visit">Bank besuchen</string>
+	<string name="subtitle_walker_bench_visit">Im Sommer ruht sich die Person gelegentlich auf der Bank aus.</string>
 </resources>

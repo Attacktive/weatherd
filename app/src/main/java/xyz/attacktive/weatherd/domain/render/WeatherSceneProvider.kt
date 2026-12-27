@@ -1,7 +1,9 @@
 package xyz.attacktive.weatherd.domain.render
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -96,7 +98,8 @@ data class WeatherSceneState(
 	val snapshotNotice: WeatherNotice? = null,
 	val failedRefreshTarget: WeatherSceneTarget? = null,
 	val restoredSnapshot: Boolean = false,
-	val walkerTrip: WalkerTripAnchor? = null
+	val walkerTrip: WalkerTripAnchor? = null,
+	val walkerSchedule: WalkerScheduleSnapshot? = null
 ) {
 	val simulatorActive: Boolean
 		get() = sceneSimulatorOverridesWeather(settings.sceneMode, settings.sceneSimulatorEnabled, debugToolsEnabled)
@@ -111,22 +114,89 @@ data class WeatherSceneState(
 		}
 }
 
-private fun AppSettings.visitsSwing() = backdropScene == BackdropScene.LONE_TREE && loneTreeWalkerEnabled && woodenSwingEnabled && walkerSwingVisitEnabled
+data class WalkerScheduleSnapshot internal constructor(
+	internal val clock: Double,
+	internal val epochSeconds: Long,
+	internal val swing: Boolean,
+	internal val bench: Boolean,
+	internal val autoBench: Boolean,
+	internal val visit: Boolean,
+	internal val eligible: Boolean
+)
 
-internal fun WeatherSceneState.withWalkerWeather(clock: Double = System.nanoTime() / 1e9): WeatherSceneState {
-	if (!settings.visitsSwing()) {
-		return if (walkerTrip == null) { this } else { copy(walkerTrip = null) }
+private fun WeatherSceneState.seasonAt(nowEpochSeconds: Long): TreeSeason {
+	val latitude = if (WeatherSceneTarget.selectsDeviceLocation(settings)) { deviceLocation?.latitude } else { settings.manualLatitude }
+
+	return resolvedTreeSeason(settings.treeSeason, nowEpochSeconds, latitude)
+}
+
+private fun WeatherSceneState.visitsSwing() = settings.woodenSwingEnabled && settings.walkerSwingVisitEnabled
+
+private fun WeatherSceneState.visitsBench(nowEpochSeconds: Long) = settings.woodenBenchEnabled && settings.walkerBenchVisitEnabled && seasonAt(nowEpochSeconds) == TreeSeason.SUMMER
+
+private fun WeatherSceneState.walkerTripAt(nowEpochSeconds: Long): WalkerTripAnchor? {
+	val schedule = walkerSchedule ?: return walkerTrip
+	if (!schedule.autoBench || schedule.bench || settings.treeSeason != TreeSeason.AUTO || seasonAt(schedule.epochSeconds) == TreeSeason.SUMMER || !visitsBench(nowEpochSeconds)) {
+		return walkerTrip
 	}
 
-	val precipitation = if (simulatorActive || settings.sceneMode == SceneMode.WEATHER_OVERRIDE) {
-		SCENE_PRESETS[settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)].precipitation?.kind
+	val now = Instant.ofEpochSecond(nowEpochSeconds).atZone(ZoneOffset.UTC)
+	val startMonth = if (now.monthValue in 6..8) { 6 } else { 12 }
+	val year = if (startMonth == 12 && now.monthValue < 3) { now.year - 1 } else { now.year }
+	val boundary = LocalDate.of(year, startMonth, 1).atStartOfDay(ZoneOffset.UTC).toEpochSecond()
+	if (schedule.epochSeconds >= boundary) {
+		return walkerTrip
+	}
+
+	val clock = schedule.clock + (boundary - schedule.epochSeconds)
+	val trip = walkerTrip.forWeather(clock, normalizeWalkerPauseSeconds(settings.walkerPauseSeconds), schedule.visit, schedule.eligible)
+
+	return if (schedule.swing) { trip.withDualVisits(clock, WalkerDestination.SWING) } else { trip }
+}
+
+private fun WeatherSceneState.walkerScheduleAt(clock: Double, nowEpochSeconds: Long): WalkerScheduleSnapshot? {
+	if (settings.backdropScene != BackdropScene.LONE_TREE || !settings.loneTreeWalkerEnabled) {
+		return null
+	}
+
+	val swing = visitsSwing()
+	val bench = visitsBench(nowEpochSeconds)
+	val autoBench = settings.treeSeason == TreeSeason.AUTO && settings.woodenBenchEnabled && settings.walkerBenchVisitEnabled
+	if (!swing && !bench && !autoBench) {
+		return null
+	}
+
+	val preset = if (simulatorActive || settings.sceneMode == SceneMode.WEATHER_OVERRIDE) {
+		SCENE_PRESETS[settings.sceneSimulatorPresetIndex.coerceIn(0, SCENE_PRESETS.lastIndex)]
 	} else {
-		snapshot?.observation?.condition?.precipitationKind
+		null
 	}
 
-	val anchor = walkerTrip.forWeather(clock, normalizeWalkerPauseSeconds(settings.walkerPauseSeconds), precipitation != PrecipitationKind.RAIN)
+	val condition = if (preset == null) { snapshot?.observation?.condition } else { null }
+	val precipitation = preset?.precipitation?.kind ?: condition?.precipitationKind
+	val visit = precipitation != PrecipitationKind.RAIN
+	val sheltered = precipitation == PrecipitationKind.SLEET || preset?.thunder == true || condition?.thunder == true || condition?.fog == true || (preset?.fogDensity ?: 0f) >= WALKER_FOG_HIDE
 
-	return if (anchor === walkerTrip) { this } else { copy(walkerTrip = anchor) }
+	return WalkerScheduleSnapshot(clock, nowEpochSeconds, swing, bench, autoBench, visit, visit && !sheltered)
+}
+
+internal fun WeatherSceneState.withWalkerWeather(clock: Double = System.nanoTime() / 1e9, nowEpochSeconds: Long = System.currentTimeMillis() / 1000L, previous: WeatherSceneState = this): WeatherSceneState {
+	val schedule = walkerScheduleAt(clock, nowEpochSeconds)
+	if (schedule == null || !schedule.swing && !schedule.bench) {
+		return if (walkerTrip == null && walkerSchedule == schedule) { this } else { copy(walkerTrip = null, walkerSchedule = schedule) }
+	}
+
+	val prior = previous.walkerTripAt(nowEpochSeconds)
+	val trip = prior.forWeather(clock, normalizeWalkerPauseSeconds(settings.walkerPauseSeconds), schedule.visit, schedule.eligible)
+	val anchor = when {
+		!schedule.swing || !schedule.bench -> trip
+		prior == null -> trip.withDualVisits(clock, WalkerDestination.NONE)
+		!previous.visitsSwing() -> trip.withDualVisits(clock, WalkerDestination.BENCH)
+		!previous.visitsBench(nowEpochSeconds) -> trip.withDualVisits(clock, WalkerDestination.SWING)
+		else -> trip
+	}
+
+	return copy(walkerTrip = anchor, walkerSchedule = schedule)
 }
 
 private data class WeatherRefreshTarget(
@@ -235,7 +305,7 @@ class WeatherSceneProvider @Inject constructor(
 
 				settings to photoRevision
 			}.collect { (settings, revision) ->
-				_sceneState.update { it.copy(settings = settings, photoRevision = revision).withWalkerWeather() }
+				_sceneState.update { it.copy(settings = settings, photoRevision = revision).withWalkerWeather(previous = it) }
 
 				publishStatus()
 			}
@@ -272,14 +342,7 @@ class WeatherSceneProvider @Inject constructor(
 
 	/** The scene to draw at [nowEpochSeconds]; a clock-lit clear sky until the first weather fetch lands. */
 	fun paramsFor(nowEpochSeconds: Long, state: WeatherSceneState = sceneState.value, debugToolsAvailable: Boolean = debugToolsEnabled): SceneParams = with(state.settings) {
-		val usesDeviceLocation = WeatherSceneTarget.selectsDeviceLocation(state.settings)
-		val latitude = if (usesDeviceLocation) {
-			state.deviceLocation?.latitude
-		} else {
-			manualLatitude
-		}
-
-		val effectiveTreeSeason = resolvedTreeSeason(treeSeason, nowEpochSeconds, latitude)
+		val effectiveTreeSeason = state.seasonAt(nowEpochSeconds)
 		val smokeSlot = countrysideSmokeSlotStartEpochSeconds(countrysideSmokeEnabled, backdropScene, nowEpochSeconds)
 
 		val now = Instant.ofEpochSecond(nowEpochSeconds)
@@ -343,6 +406,7 @@ class WeatherSceneProvider @Inject constructor(
 			distantAircraftEnabled = distantAircraftEnabled,
 			contrailStyle = contrailStyle,
 			butterfliesEnabled = butterfliesEnabled,
+			beesEnabled = beesEnabled,
 			firefliesEnabled = firefliesEnabled,
 			pollenEnabled = pollenEnabled,
 			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
@@ -350,7 +414,9 @@ class WeatherSceneProvider @Inject constructor(
 			loneTreeWalkerEnabled = loneTreeWalkerEnabled,
 			walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
 			walkerSwingVisitEnabled = walkerSwingVisitEnabled,
-			walkerTrip = state.walkerTrip,
+			woodenBenchEnabled = woodenBenchEnabled,
+			walkerBenchVisitEnabled = walkerBenchVisitEnabled,
+			walkerTrip = state.walkerTripAt(nowEpochSeconds),
 			villageAnimalsEnabled = villageAnimalsEnabled,
 			villageGrandparentsEnabled = villageGrandparentsEnabled,
 			birdFlockSize = birdFlockSize,
@@ -768,6 +834,7 @@ class WeatherSceneProvider @Inject constructor(
 			distantAircraftEnabled = distantAircraftEnabled,
 			contrailStyle = contrailStyle,
 			butterfliesEnabled = butterfliesEnabled,
+			beesEnabled = beesEnabled,
 			firefliesEnabled = firefliesEnabled,
 			pollenEnabled = pollenEnabled,
 			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
@@ -775,7 +842,9 @@ class WeatherSceneProvider @Inject constructor(
 			loneTreeWalkerEnabled = loneTreeWalkerEnabled,
 			walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
 			walkerSwingVisitEnabled = walkerSwingVisitEnabled,
-			walkerTrip = state.walkerTrip,
+			woodenBenchEnabled = woodenBenchEnabled,
+			walkerBenchVisitEnabled = walkerBenchVisitEnabled,
+			walkerTrip = state.walkerTripAt(nowEpochSeconds),
 			villageAnimalsEnabled = villageAnimalsEnabled,
 			villageGrandparentsEnabled = villageGrandparentsEnabled,
 			birdFlockSize = birdFlockSize,
@@ -970,7 +1039,7 @@ class WeatherSceneProvider @Inject constructor(
 		if (location != lastDeviceFix) {
 			labelLookup?.cancel()
 			labelLookup = null
-			_sceneState.update { it.copy(deviceLocation = location, locationLabel = null, locationLabelTarget = null) }
+			_sceneState.update { it.copy(deviceLocation = location, locationLabel = null, locationLabelTarget = null).withWalkerWeather(previous = it) }
 
 			publishStatus()
 
@@ -1098,6 +1167,7 @@ class WeatherSceneProvider @Inject constructor(
 			distantAircraftEnabled = distantAircraftEnabled,
 			contrailStyle = contrailStyle,
 			butterfliesEnabled = butterfliesEnabled,
+			beesEnabled = beesEnabled,
 			firefliesEnabled = firefliesEnabled,
 			pollenEnabled = pollenEnabled,
 			countrysideSmokeSlotStartEpochSeconds = smokeSlot,
@@ -1105,7 +1175,9 @@ class WeatherSceneProvider @Inject constructor(
 			loneTreeWalkerEnabled = loneTreeWalkerEnabled,
 			walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
 			walkerSwingVisitEnabled = walkerSwingVisitEnabled,
-			walkerTrip = state.walkerTrip,
+			woodenBenchEnabled = woodenBenchEnabled,
+			walkerBenchVisitEnabled = walkerBenchVisitEnabled,
+			walkerTrip = state.walkerTripAt(nowEpochSeconds),
 			villageAnimalsEnabled = villageAnimalsEnabled,
 			villageGrandparentsEnabled = villageGrandparentsEnabled,
 			birdFlockSize = birdFlockSize,

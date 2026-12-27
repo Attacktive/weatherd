@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">Poignée de couleur de fin</string>
 	<string name="apply">Appliquer</string>
 	<string name="ok">OK</string>
+	<string name="label_bees">Abeilles</string>
+	<string name="subtitle_bees">En été, les abeilles visitent les fleurs de la prairie. Auto utilise la saison actuelle.</string>
+	<string name="label_wooden_bench">Banc en bois</string>
+	<string name="subtitle_wooden_bench">Un banc en bois sous l’arbre en été. Auto utilise la saison actuelle.</string>
+	<string name="label_walker_bench_visit">Visiter le banc</string>
+	<string name="subtitle_walker_bench_visit">En été, le promeneur se repose parfois sur le banc.</string>
 </resources>

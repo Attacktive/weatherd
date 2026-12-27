@@ -23,6 +23,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private val wildflowers = LoneTreeWildflowerLayer()
+	val flowerTargets = wildflowers.flowerTargets
+	private val bench = LoneTreeBenchLayer()
 	private val birds = LoneTreeBirdLayer()
 	private val foliage = LoneTreeFoliageLayer()
 	private val swing = WoodenSwingLayer()
@@ -68,7 +70,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 				cached?.extension ?: decode(2),
 				if (woodenSwingEnabled) { cached?.original } else { tree },
 				if (woodenSwingEnabled) { tree } else { cached?.extended },
-				if (winter) { cached?.snowField ?: WinterSnowField() } else { null }
+				if (winter) { cached?.snowField ?: WinterSnowField(resources) } else { null }
 			)
 
 			synchronized(prepared) {
@@ -88,6 +90,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	}
 
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, smokeAge: Float?, animationTimeNanos: Long = 0L, transmission: Float = 1f, lightX: Float = params.shadowSourceX(width)) {
+		flowerTargets.clear()
 		if (params.backdropScene != BackdropScene.LONE_TREE || width <= 0f || height <= 0f) {
 			resetSnowfall()
 
@@ -152,7 +155,12 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			paint.alpha = 255
 		}
 
-		walker.drawFigure(canvas, meadowDestination, params, behindTree = false, swing = swing)
+		if (loneTreeBenchVisible(params)) {
+			walker.drawFigure(canvas, meadowDestination, params, behindTree = false, behindBench = true, swing = swing)
+			bench.draw(canvas, height, meadowDestination, params, paint.colorFilter)
+		}
+
+		walker.drawFigure(canvas, meadowDestination, params, behindTree = false, behindBench = false, swing = swing)
 		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended, bend)
 		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended, motion)
 	}

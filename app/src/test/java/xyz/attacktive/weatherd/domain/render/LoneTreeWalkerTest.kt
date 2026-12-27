@@ -13,6 +13,195 @@ import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 class LoneTreeWalkerTest {
+	@Test
+	fun `bench visitor remains seated facing forward at 186 and 188 seconds`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val walker = LoneTreeWalker()
+		for (time in listOf(186f, 188f)) {
+			walker.update(params, time)
+			assertTrue(walker.state.visible)
+			assertTrue(walker.state.facingViewer)
+			assertEquals(1f, walker.state.seated, 0f)
+			assertEquals(674f, walker.state.refX, 0f)
+			assertEquals(1830f, walker.state.refY, 0f)
+		}
+	}
+
+	@Test
+	fun `delayed swing artwork cannot change the scheduled destination`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val walker = LoneTreeWalker()
+		walker.update(params, 100f, swingReady = false)
+		assertTrue(walker.state.visible)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+
+		walker.update(params, 182f, swingReady = false)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+		assertFalse(walker.state.visible)
+
+		walker.update(params, 182f, swingReady = true)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+		assertTrue(walker.state.visible)
+		assertEquals(630f, walker.state.refX, 0.01f)
+	}
+
+	@Test
+	fun `dual visit activation at a nonzero clock starts with swing without resetting the phase`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val anchor = (null as WalkerTripAnchor?).forWeather(457.0, params.walkerPauseSeconds, true).withDualVisits(457.0, WalkerDestination.NONE)
+		val shared = params.copy(walkerTrip = anchor)
+		val walker = LoneTreeWalker()
+		walker.update(shared, 639f)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		val late = LoneTreeWalker()
+		late.update(shared, 1096f)
+		assertEquals(WalkerDestination.BENCH, late.state.destination)
+	}
+
+	@Test
+	fun `dual activation during a pause starts the next visit on the swing`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val anchor = (null as WalkerTripAnchor?).forWeather(410.0, params.walkerPauseSeconds, true).withDualVisits(410.0, WalkerDestination.NONE)
+		val walker = LoneTreeWalker()
+		walker.update(params.copy(walkerTrip = anchor), 639f)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		walker.update(params.copy(walkerTrip = anchor), 1096f)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+	}
+
+	@Test
+	fun `dual activation keeps an already committed bench before the first swing`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val anchor = (null as WalkerTripAnchor?).forWeather(182.0, params.walkerPauseSeconds, true).withDualVisits(182.0, WalkerDestination.BENCH)
+		val walker = LoneTreeWalker()
+		walker.update(params.copy(walkerTrip = anchor), 182f)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+
+		walker.update(params.copy(walkerTrip = anchor), 639f)
+		assertEquals(WalkerDestination.SWING, walker.state.destination)
+	}
+
+	@Test
+	fun `isolated walkers agree at the same absolute time regardless of when they join`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val early = LoneTreeWalker()
+		early.update(params, 0f)
+		early.update(params, 639f)
+		val late = LoneTreeWalker()
+		late.update(params, 639f)
+		assertEquals(WalkerDestination.BENCH, early.state.destination)
+		assertEquals(early.state.destination, late.state.destination)
+		assertEquals(early.state.refX, late.state.refX, 0f)
+	}
+
+	@Test
+	fun `summer bench visit sits at the fixed bench and returns`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val walker = LoneTreeWalker()
+		walker.update(params, 196f - INITIAL_WALK_PHASE_SECONDS)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+		assertEquals(674f, walker.state.refX, 0.01f)
+		assertEquals(1830f, walker.state.refY, 0.01f)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		walker.update(params, 214f - INITIAL_WALK_PHASE_SECONDS)
+		assertEquals(674f, walker.state.refX, 0.01f)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		walker.update(params, 225f - INITIAL_WALK_PHASE_SECONDS)
+		assertTrue(walker.state.facingViewer)
+		assertTrue(walker.state.refX > 674f)
+	}
+
+	@Test
+	fun `both visits alternate for late joining renderers`() {
+		val params = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val anchor = (null as WalkerTripAnchor?).forWeather(0.0, params.walkerPauseSeconds, true)
+		val shared = params.copy(walkerTrip = anchor)
+		val first = LoneTreeWalker()
+		first.update(shared, 196f - INITIAL_WALK_PHASE_SECONDS)
+		assertEquals(WalkerDestination.SWING, first.state.destination)
+
+		val secondTime = 196f - INITIAL_WALK_PHASE_SECONDS + 412f + params.walkerPauseSeconds
+		first.update(shared, secondTime)
+		val late = LoneTreeWalker()
+		late.update(shared, secondTime)
+		assertEquals(WalkerDestination.BENCH, first.state.destination)
+		assertEquals(first.state.destination, late.state.destination)
+		assertEquals(first.state.refX, late.state.refX, 0f)
+
+		first.update(shared, secondTime + 412f + params.walkerPauseSeconds)
+		assertEquals(WalkerDestination.SWING, first.state.destination)
+	}
+
+	@Test
+	fun `rain after bench route divergence preserves the seated visit and pause`() {
+		val dry = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenBenchEnabled = true, walkerBenchVisitEnabled = true, walkerPauseSeconds = 15)
+		val rain = dry.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
+		val walker = LoneTreeWalker()
+		walker.update(dry, 196f - INITIAL_WALK_PHASE_SECONDS)
+		walker.update(rain, 197f - INITIAL_WALK_PHASE_SECONDS)
+		assertEquals(WalkerDestination.BENCH, walker.state.destination)
+		assertEquals(1f, walker.state.seated, 0f)
+
+		walker.update(rain, 415f - INITIAL_WALK_PHASE_SECONDS)
+		assertFalse(walker.state.visible)
+
+		walker.update(rain, 428f - INITIAL_WALK_PHASE_SECONDS)
+		assertTrue(walker.state.visible)
+
+		walker.update(rain, 592f - INITIAL_WALK_PHASE_SECONDS)
+		assertFalse(walker.state.visible)
+
+		walker.update(rain, 603f - INITIAL_WALK_PHASE_SECONDS)
+		assertTrue(walker.state.visible)
+		assertEquals(WalkerDestination.NONE, walker.state.destination)
+	}
+
+	@Test
+	fun `rain before divergence cancels bench visit without moving the walker`() {
+		val dry = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val rain = dry.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f))
+		val walker = LoneTreeWalker()
+		val reference = LoneTreeWalker()
+		walker.update(dry, 100f)
+		walker.update(rain, 100.1f)
+		reference.update(dry, 100.1f)
+		assertEquals(reference.state.refX, walker.state.refX, 0.001f)
+		assertEquals(reference.state.refY, walker.state.refY, 0.001f)
+
+		walker.update(rain, 196f - INITIAL_WALK_PHASE_SECONDS)
+		assertFalse(walker.state.visible)
+	}
+
+	@Test
+	fun `shared weather rebase retains alternating destination for a late renderer`() {
+		val dry = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenSwingEnabled = true, walkerSwingVisitEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		val initial = (null as WalkerTripAnchor?).forWeather(0.0, dry.walkerPauseSeconds, true)
+		val seatedTime = 196f - INITIAL_WALK_PHASE_SECONDS + 412f + dry.walkerPauseSeconds
+		val rainAnchor = initial.forWeather(seatedTime.toDouble(), dry.walkerPauseSeconds, false)
+		val rain = dry.copy(precipitation = Precipitation(PrecipitationKind.RAIN, 0.5f, 0.5f), walkerTrip = rainAnchor)
+		val late = LoneTreeWalker()
+		late.update(rain, seatedTime + 1f)
+		assertEquals(WalkerDestination.BENCH, late.state.destination)
+		assertEquals(674f, late.state.refX, 0.01f)
+		assertEquals(1f, late.state.seated, 0f)
+	}
+
+	@Test
+	fun `bench visit requires summer and both bench switches`() {
+		val summer = winterClear.copy(treeSeason = TreeSeason.SUMMER, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		for (params in listOf(summer.copy(treeSeason = TreeSeason.WINTER), summer.copy(woodenBenchEnabled = false), summer.copy(walkerBenchVisitEnabled = false))) {
+			val walker = LoneTreeWalker()
+			walker.update(params, 196f - INITIAL_WALK_PHASE_SECONDS)
+			assertFalse(walker.state.visible)
+		}
+	}
+
 	private val winterClear = SceneParams(
 		dayPhase = DayPhase.DAY,
 		cloudiness = 0.1f,

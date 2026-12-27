@@ -232,6 +232,45 @@ internal object LoneTreeWildflowerField {
 	}
 }
 
+/** World-space tips for the insect pass, after the scenery translation is restored. */
+internal class MeadowFlowerTargets {
+	private val xs = FloatArray(8)
+	private val ys = FloatArray(xs.size)
+	private var occupied = 0
+	var count = 0
+		private set
+
+	fun x(index: Int) = xs[index]
+	fun y(index: Int) = ys[index]
+
+	fun clear() {
+		count = 0
+		occupied = 0
+	}
+
+	fun add(x: Float, y: Float) {
+		xs[count] = x
+		ys[count] = y
+		count++
+	}
+
+	// Neither a gust nor a launcher swipe may reorder a flight.
+	fun reserve(rootX: Float, width: Float, stem: Float): Boolean {
+		if (count == xs.size || rootX < stem || rootX >= width - stem) {
+			return false
+		}
+
+		val slot = 1 shl (rootX * xs.size / width).toInt()
+		if (occupied and slot != 0) {
+			return false
+		}
+
+		occupied = occupied or slot
+
+		return true
+	}
+}
+
 internal class LoneTreeWildflowerLayer {
 	private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val stemPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -253,6 +292,10 @@ internal class LoneTreeWildflowerLayer {
 	private val visibleFlowers = ArrayList<Blossom>()
 	private var petalScale = Float.NaN
 	private val frame = FrameState()
+	val flowerTargets = MeadowFlowerTargets()
+	private var targetWidth = 0f
+	private var targetOffsetX = 0f
+	private var targetOffsetY = 0f
 
 	private val springPetals = intArrayOf(0xFFF6F2E8.toInt(), 0xFFF2CD46.toInt(), 0xFFB88CE0.toInt())
 	private val summerPetals = intArrayOf(0xFFFAF6EC.toInt(), 0xFFEBC030.toInt(), 0xFFA272CE.toInt(), 0xFFFFFBEF.toInt(), 0xFFE43B23.toInt())
@@ -263,6 +306,7 @@ internal class LoneTreeWildflowerLayer {
 	private val autumnCenters = intArrayOf(0xFFB58C35.toInt(), 0xFF996824.toInt(), 0xFF996824.toInt())
 
 	fun draw(canvas: Canvas, width: Float, height: Float, meadowDestination: RectF, params: SceneParams, timeSeconds: Float) {
+		flowerTargets.clear()
 		if (params.treeSeason == TreeSeason.WINTER || width <= 0f || height <= 0f) {
 			return
 		}
@@ -274,6 +318,9 @@ internal class LoneTreeWildflowerLayer {
 		frame.wind = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
 		frame.season = params.treeSeason
 		frame.timeSeconds = timeSeconds
+		targetWidth = if (frame.season == TreeSeason.SUMMER && (showsBees(params) || showsButterflies(params) || fireflyVisibility(params) > 0f)) { width } else { 0f }
+		targetOffsetX = 0f
+		targetOffsetY = -height * params.sceneryVerticalOffset
 		val centerX = width * 0.5f
 		canvas.getClipBounds(clip)
 		// During short resizes the world can span thousands of meadow tiles; keep those draws batched.
@@ -295,6 +342,7 @@ internal class LoneTreeWildflowerLayer {
 		rewindPaths()
 		val saveCount = canvas.save()
 		canvas.translate(meadowDestination.left, 0f)
+		targetOffsetX = meadowDestination.left
 		clip.offset(-meadowDestination.left.toInt(), 0)
 		if (frame.season == TreeSeason.SUMMER) {
 			summerVerge.draw(canvas, fillPaint, meadowDestination.width(), frame)
@@ -351,14 +399,23 @@ internal class LoneTreeWildflowerLayer {
 			val stemPx = flower.stemLength * frame.scale
 			val radiusPx = flower.radius * frame.scale
 			val reach = stemPx + radiusPx * 2f
-			if (rootX + reach < clip.left || rootX - reach > clip.right) {
+			val visible = rootX + reach >= clip.left && rootX - reach <= clip.right
+			val rootY = frame.groundY(flower.refY)
+			val target = targetWidth > 0f && flower.kind >= DAISY && rootY < clip.bottom && rootY - stemPx >= clip.top && flowerTargets.reserve(rootX + targetOffsetX, targetWidth, stemPx)
+			if (!visible && !target) {
 				continue
 			}
 
-			val rootY = frame.groundY(flower.refY)
 			val slope = LoneTreeWildflowerField.currentSlope(flower, rootX, centerX, frame.span, frame.wind, frame.timeSeconds)
 			val tipX = rootX + stemPx * slope
 			val tipY = rootY - stemPx * (1f - 0.48f * slope * slope)
+			if (target) {
+				flowerTargets.add(tipX + targetOffsetX, tipY + targetOffsetY)
+				if (!visible) {
+					continue
+				}
+			}
+
 			val midX = rootX + stemPx * slope * 0.34f
 			val midY = rootY - stemPx * 0.55f
 

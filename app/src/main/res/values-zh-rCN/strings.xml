@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">结束颜色控制点</string>
 	<string name="apply">应用</string>
 	<string name="ok">确定</string>
+	<string name="label_bees">蜜蜂</string>
+	<string name="subtitle_bees">夏天，蜜蜂会造访草地上的花朵。自动模式使用当前季节。</string>
+	<string name="label_wooden_bench">木长椅</string>
+	<string name="subtitle_wooden_bench">夏天，树下会出现一张木长椅。自动模式使用当前季节。</string>
+	<string name="label_walker_bench_visit">造访长椅</string>
+	<string name="subtitle_walker_bench_visit">夏天，行人偶尔会在长椅上休息。</string>
 </resources>

@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">Bitiş rengi tutamacı</string>
 	<string name="apply">Uygula</string>
 	<string name="ok">Tamam</string>
+	<string name="label_bees">Arılar</string>
+	<string name="subtitle_bees">Yazın arılar çayır çiçeklerini ziyaret eder. Otomatik, mevcut mevsimi kullanır.</string>
+	<string name="label_wooden_bench">Ahşap bank</string>
+	<string name="subtitle_wooden_bench">Yazın ağacın altında ahşap bir bank bulunur. Otomatik, mevcut mevsimi kullanır.</string>
+	<string name="label_walker_bench_visit">Bankı ziyaret et</string>
+	<string name="subtitle_walker_bench_visit">Yolcu yazın ara sıra bankta dinlenir.</string>
 </resources>

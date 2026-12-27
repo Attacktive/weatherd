@@ -223,6 +223,16 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 		onToggle = { onSave(settings.copy(butterfliesEnabled = it)) }
 	)
 
+	if (settings.backdropScene == BackdropScene.LONE_TREE) {
+		Spacer(modifier = Modifier.height(16.dp))
+		ToggleSetting(
+			label = stringResource(R.string.label_bees),
+			subtitle = stringResource(R.string.subtitle_bees),
+			checked = settings.beesEnabled,
+			onToggle = { onSave(settings.copy(beesEnabled = it)) }
+		)
+	}
+
 	Spacer(modifier = Modifier.height(16.dp))
 
 	ToggleSetting(

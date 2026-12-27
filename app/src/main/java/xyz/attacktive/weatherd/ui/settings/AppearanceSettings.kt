@@ -246,6 +246,14 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 			checked = settings.woodenSwingEnabled,
 			onToggle = { onSave(settings.copy(woodenSwingEnabled = it)) }
 		)
+
+		Spacer(modifier = Modifier.height(24.dp))
+		ToggleSetting(
+			label = stringResource(R.string.label_wooden_bench),
+			subtitle = stringResource(R.string.subtitle_wooden_bench),
+			checked = settings.woodenBenchEnabled,
+			onToggle = { onSave(settings.copy(woodenBenchEnabled = it)) }
+		)
 	}
 
 	if (settings.backdropScene == BackdropScene.LONE_TREE || settings.backdropScene == BackdropScene.VILLAGE) {
@@ -272,6 +280,16 @@ private fun ScenerySettings(viewModel: SettingsViewModel, settings: AppSettings,
 					subtitle = stringResource(R.string.subtitle_walker_swing_visit),
 					checked = settings.walkerSwingVisitEnabled,
 					onToggle = { onSave(settings.copy(walkerSwingVisitEnabled = it)) }
+				)
+			}
+
+			if (settings.backdropScene == BackdropScene.LONE_TREE && settings.woodenBenchEnabled) {
+				Spacer(modifier = Modifier.height(24.dp))
+				ToggleSetting(
+					label = stringResource(R.string.label_walker_bench_visit),
+					subtitle = stringResource(R.string.subtitle_walker_bench_visit),
+					checked = settings.walkerBenchVisitEnabled,
+					onToggle = { onSave(settings.copy(walkerBenchVisitEnabled = it)) }
 				)
 			}
 		}

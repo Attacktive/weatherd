@@ -27,21 +27,31 @@ internal class FireflyLayer {
 
 	private val fireflies = Array(COUNT) { Firefly(it) }
 
-	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, seconds: Float) {
+	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, seconds: Float, flowers: MeadowFlowerTargets? = null) {
 		val visibility = fireflyVisibility(params)
 		if (visibility <= 0f) {
 			return
 		}
 
 		val baseRadius = min(width, height) * 0.009f
-		for (firefly in fireflies) {
+		for (index in fireflies.indices) {
+			val firefly = fireflies[index]
 			val alpha = visibility * firefly.brightness(seconds)
 			if (alpha <= 0.01f) {
 				continue
 			}
 
-			val x = width * firefly.x(seconds)
-			val y = height * firefly.y(seconds)
+			val x: Float
+			val y: Float
+			if (flowers != null && flowers.count > 0 && index % 3 == 0) {
+				val flowerIndex = (index / 3).mod(flowers.count)
+				x = flowers.x(flowerIndex) + width * 0.025f * sin(seconds * 0.21f + index)
+				y = flowers.y(flowerIndex) - height * (0.025f + 0.012f * sin(seconds * 0.27f + index))
+			} else {
+				x = width * firefly.x(seconds)
+				y = height * firefly.y(seconds)
+			}
+
 			val radius = baseRadius * firefly.size
 			canvas.save()
 			canvas.translate(x, y)

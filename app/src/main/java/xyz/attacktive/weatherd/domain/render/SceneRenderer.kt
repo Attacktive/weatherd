@@ -117,6 +117,7 @@ class SceneRenderer private constructor(
 	private val birdFrame = BirdFlockFrame()
 	private val butterflies = ButterflyLayer()
 	private val fireflies = FireflyLayer()
+	private val bees = BeeLayer()
 	private val pollen = PollenLayer()
 	private val sunCloudUpperSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
 	private val sunCloudLowerSamples = FloatArray(SUN_SHAFT_PROFILE_SAMPLES)
@@ -494,11 +495,15 @@ class SceneRenderer private constructor(
 		drawRainContacts(canvas, w, h, params, timeSeconds, lakeVisible)
 		drawForegroundVegetation(canvas, w, h, params, timeSeconds)
 
-		fireflies.draw(canvas, w, h, params, timeSeconds)
+		fireflies.draw(canvas, w, h, params, timeSeconds, loneTree.flowerTargets)
 		pollen.draw(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 
 		if (showsButterflies(params)) {
-			butterflies.draw(canvas, w, h, timeSeconds, grass)
+			butterflies.draw(canvas, w, h, timeSeconds, grass, loneTree.flowerTargets)
+		}
+
+		if (showsBees(params)) {
+			bees.draw(canvas, w, h, timeSeconds, loneTree.flowerTargets)
 		}
 
 		if (fogDensity > 0f) {

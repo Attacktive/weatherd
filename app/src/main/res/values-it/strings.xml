@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">Punto di controllo colore finale</string>
 	<string name="apply">Applica</string>
 	<string name="ok">OK</string>
+	<string name="label_bees">Api</string>
+	<string name="subtitle_bees">In estate le api visitano i fiori del prato. Auto usa la stagione corrente.</string>
+	<string name="label_wooden_bench">Panchina di legno</string>
+	<string name="subtitle_wooden_bench">Una panchina di legno sotto l’albero in estate. Auto usa la stagione corrente.</string>
+	<string name="label_walker_bench_visit">Visitare la panchina</string>
+	<string name="subtitle_walker_bench_visit">In estate il viandante si riposa ogni tanto sulla panchina.</string>
 </resources>

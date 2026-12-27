@@ -68,12 +68,16 @@ internal class LoneTreeFootprint {
 	var alpha = 0f
 }
 
+internal enum class WalkerDestination { NONE, SWING, BENCH }
+
 internal class LoneTreeWalkerState {
 	var visible = false
 	var behindTree = false
+	var behindBench = false
+	var destination = WalkerDestination.NONE
 	var seated = 0f
 	var turn = 0f
-	val facingViewer get() = turn >= 0.5f
+	val facingViewer get() = turn >= 0.5f || destination == WalkerDestination.BENCH && seated >= 0.5f
 	var approach = 0f
 	var crossing = 0f
 	var refX = 0f
@@ -91,6 +95,7 @@ internal class LoneTreeWalkerState {
 /** The figure and the last few seconds of footprints sample the same route in either direction. */
 private class WalkerRoute {
 	var village = false
+	var destination = WalkerDestination.SWING
 	var x = 0f
 	var y = 0f
 	var depth = 0f
@@ -113,11 +118,14 @@ private class WalkerRoute {
 		val distance = D_START + (D_END - D_START) * u
 		val pathDepth = (1f / distance - PACE_Z0).coerceIn(END_Z, START_Z)
 		approach = smoothStep((time - WALK_DURATION_SECONDS) / CROSSING_SECONDS)
-		depth = pathDepth + (ROOT_DEPTH - pathDepth) * approach
 		val horizon = if (village) { VILLAGE_HORIZON_Y } else { TRAIL_HORIZON_Y }
+		val targetY = if (destination == WalkerDestination.BENCH) { BENCH_GROUND_Y } else { TREE_ROOT_Y }
+		val targetDepth = (targetY - horizon) / (WALKER_ART_HEIGHT - horizon)
+		depth = pathDepth + (targetDepth - pathDepth) * approach
 		y = horizon + depth * (WALKER_ART_HEIGHT - horizon)
 		x = if (approach > 0f) {
-			TREE_TRUNK_X - SWING_DISTANCE_FROM_TRUNK * approach
+			val targetX = if (destination == WalkerDestination.BENCH) { BENCH_CENTER_X } else { TREE_TRUNK_X - SWING_DISTANCE_FROM_TRUNK }
+			TREE_TRUNK_X + (targetX - TREE_TRUNK_X) * approach
 		} else {
 			pathX(y)
 		}
@@ -132,7 +140,12 @@ class WalkerTripAnchor internal constructor(
 	internal val nextVisit: Boolean,
 	private val start: Double = -INITIAL_WALK_PHASE_SECONDS.toDouble(),
 	private val currentVisit: Boolean = nextVisit,
-	private val previousVisit: Boolean = nextVisit
+	private val previousVisit: Boolean = nextVisit,
+	private val currentOrdinal: Long = 0L,
+	internal val dualOrigin: Long = 0L,
+	internal val nextEligible: Boolean = nextVisit,
+	private val currentEligible: Boolean = nextEligible,
+	private val previousEligible: Boolean = nextEligible
 ) {
 	private val currentCycle = tripDuration(currentVisit) + pause
 	private val nextCycle = tripDuration(nextVisit) + pause
@@ -156,14 +169,44 @@ class WalkerTripAnchor internal constructor(
 		elapsed < currentCycle + nextCycle -> currentVisit
 		else -> nextVisit
 	}
-}
 
-internal fun WalkerTripAnchor?.forWeather(clock: Double, pause: Int, visit: Boolean): WalkerTripAnchor {
-	if (this == null || this.pause != pause) {
-		return WalkerTripAnchor(pause, visit)
+	internal fun eligible(elapsed: Double) = when {
+		elapsed < 0.0 -> previousEligible
+		elapsed < currentCycle -> currentEligible
+		else -> nextEligible
 	}
 
-	if (nextVisit == visit) {
+	internal fun precedingEligible(elapsed: Double) = when {
+		elapsed < currentCycle -> previousEligible
+		elapsed < currentCycle + nextCycle -> currentEligible
+		else -> nextEligible
+	}
+
+	internal fun ordinal(elapsed: Double) = when {
+		elapsed < 0.0 -> currentOrdinal - if (previousEligible) { 1L } else { 0L }
+		elapsed < currentCycle -> currentOrdinal
+		else -> currentOrdinal + (if (currentEligible) { 1L } else { 0L }) + if (nextEligible) { floor((elapsed - currentCycle) / nextCycle).toLong() } else { 0L }
+	}
+
+	internal fun alternatingOrdinal(elapsed: Double) = ordinal(elapsed) - dualOrigin
+
+	internal fun withDualVisits(clock: Double, previousDestination: WalkerDestination): WalkerTripAnchor {
+		val elapsed = elapsed(clock)
+		val phase = phase(elapsed)
+		val activeVisit = visiting(elapsed) && phase < VISIT_SECONDS
+		val committedBench = previousDestination == WalkerDestination.BENCH && activeVisit && phase >= EXIT_FADE_START
+		val origin = ordinal(elapsed) + if (eligible(elapsed) && !activeVisit) { 1L } else if (committedBench) { -1L } else { 0L }
+
+		return WalkerTripAnchor(pause, nextVisit, start, currentVisit, previousVisit, currentOrdinal, origin, nextEligible, currentEligible, previousEligible)
+	}
+}
+
+internal fun WalkerTripAnchor?.forWeather(clock: Double, pause: Int, visit: Boolean, eligible: Boolean = visit): WalkerTripAnchor {
+	if (this == null || this.pause != pause) {
+		return WalkerTripAnchor(pause, visit, nextEligible = eligible)
+	}
+
+	if (nextVisit == visit && nextEligible == eligible) {
 		return this
 	}
 
@@ -171,15 +214,21 @@ internal fun WalkerTripAnchor?.forWeather(clock: Double, pause: Int, visit: Bool
 	val phase = phase(elapsed)
 	// Once the routes diverge, finish the chosen trip and its pause before changing course.
 	val current = if (phase < EXIT_FADE_START) { visit } else { visiting(elapsed) }
+	val currentEligible = when {
+		phase < EXIT_FADE_START -> eligible
+		current && phase < TURN_START -> this.eligible(elapsed) || eligible
+		else -> this.eligible(elapsed)
+	}
 
-	return WalkerTripAnchor(pause, visit, clock - phase, current, precedingVisit(elapsed))
+	return WalkerTripAnchor(pause, visit, clock - phase, current, precedingVisit(elapsed), ordinal(elapsed), dualOrigin, eligible, currentEligible, precedingEligible(elapsed))
 }
 
 internal class LoneTreeWalker {
 	val state = LoneTreeWalkerState()
 	private val route = WalkerRoute()
 	private var sampledTrip: WalkerTripAnchor? = null
-	private var sampledVisitsEnabled = false
+	private var sampledSwing = false
+	private var sampledBench = false
 	private var sampledClock = Double.NaN
 	private var footprintLifetime = FOOTPRINT_LIFETIME_SECONDS
 	private var footprintClock = Double.NaN
@@ -194,10 +243,14 @@ internal class LoneTreeWalker {
 		val clock = if (animationSeconds.isFinite()) { animationSeconds } else { 0.0 }
 		route.village = params.backdropScene == BackdropScene.VILLAGE
 		updateFootprintLifetime(params, clock)
-		val trip = tripFor(params, clock, swingReady && !route.village)
+		val swingEnabled = !route.village && params.woodenSwingEnabled && params.walkerSwingVisitEnabled
+		val benchEnabled = loneTreeBenchVisible(params) && params.walkerBenchVisitEnabled
+		val trip = tripFor(params, clock, swingEnabled, benchEnabled)
 		val elapsed = trip.elapsed(clock)
 		val time = trip.phase(elapsed).toFloat()
 		val visiting = trip.visiting(elapsed)
+		state.destination = destination(visiting, trip.alternatingOrdinal(elapsed), swingEnabled, benchEnabled)
+		route.destination = state.destination
 		state.timeSeconds = safeTime
 		state.windStrength = LoneTreeWildflowerField.windStrength(params.windFactor, params.windScale)
 		state.footprintCount = 0
@@ -206,12 +259,17 @@ internal class LoneTreeWalker {
 		state.seated = 0f
 		if (state.visible) {
 			updatePose(time, visiting)
+			state.behindBench = state.behindBench && loneTreeBenchVisible(params)
+			if (state.destination == WalkerDestination.SWING && !swingReady && state.approach > 0f) {
+				state.visible = false
+			}
 		}
 
 		if (loneTreeShowsFootprints(params)) {
 			populateFootprints(time, visiting)
 			if (time + trip.pause < footprintLifetime) {
 				val previousVisit = trip.precedingVisit(elapsed)
+				route.destination = destination(previousVisit, trip.alternatingOrdinal(elapsed) - 1L, swingEnabled, benchEnabled)
 				populateFootprints(time + trip.pause + tripDuration(previousVisit), previousVisit)
 			}
 		}
@@ -230,17 +288,17 @@ internal class LoneTreeWalker {
 		}
 	}
 
-	private fun tripFor(params: SceneParams, clock: Double, swingReady: Boolean): WalkerTripAnchor {
-		val enabled = swingReady && params.woodenSwingEnabled && params.walkerSwingVisitEnabled
-		val sampled = if (enabled == sampledVisitsEnabled && clock >= sampledClock) { sampledTrip } else { null }
+	private fun tripFor(params: SceneParams, clock: Double, swing: Boolean, bench: Boolean): WalkerTripAnchor {
+		val sampled = if (swing == sampledSwing && bench == sampledBench && clock >= sampledClock) { sampledTrip } else { null }
 		// A settled surface may redraw through several weather changes without advancing its frame.
 		if (clock == sampledClock && sampled?.pause == params.walkerPauseSeconds) {
 			return sampled
 		}
 
-		val trip = params.tripAt(clock, enabled, sampled)
+		val trip = params.tripAt(clock, swing || bench, sampled)
 		sampledClock = clock
-		sampledVisitsEnabled = enabled
+		sampledSwing = swing
+		sampledBench = bench
 		sampledTrip = trip
 
 		return trip
@@ -250,7 +308,15 @@ internal class LoneTreeWalker {
 		val anchor = if (enabled) { walkerTrip ?: sampled } else { sampled }
 		val visit = enabled && precipitation?.kind != PrecipitationKind.RAIN
 
-		return anchor.forWeather(clock, walkerPauseSeconds, visit)
+		return anchor.forWeather(clock, walkerPauseSeconds, visit, visit && loneTreeWalkerVisibility(this) > 0f)
+	}
+
+	private fun destination(visiting: Boolean, ordinal: Long, swing: Boolean, bench: Boolean) = when {
+		!visiting -> WalkerDestination.NONE
+		swing && bench -> if (ordinal.mod(2L) == 0L) { WalkerDestination.SWING } else { WalkerDestination.BENCH }
+		bench -> WalkerDestination.BENCH
+		swing -> WalkerDestination.SWING
+		else -> WalkerDestination.NONE
 	}
 
 	private fun updatePose(time: Float, visiting: Boolean) {
@@ -260,7 +326,8 @@ internal class LoneTreeWalker {
 		val exit = if (visiting) { 1f } else { 1f - smoothStep((time - EXIT_FADE_START) / (WALK_DURATION_SECONDS - EXIT_FADE_START)) }
 		state.alpha = entry * exit
 		state.visible = state.alpha > 0.001f
-		state.behindTree = route.y <= TREE_ROOT_Y && route.approach < 0.6f
+		state.behindTree = route.approach < 0.6f && (route.y <= TREE_ROOT_Y || state.destination == WalkerDestination.BENCH && route.approach > 0f)
+		state.behindBench = state.destination == WalkerDestination.SWING && route.approach > 0f && route.x >= BENCH_CENTER_X - 30f && route.x <= BENCH_CENTER_X + 30f
 		state.approach = route.approach
 		state.crossing = if (visiting) { smoothStep((routeTime - WALK_DURATION_SECONDS + 16f) / 16f) } else { 0f }
 		state.depthZ = route.depth
@@ -309,14 +376,15 @@ internal class LoneTreeWalker {
 		val side = if ((step % 2 == 0) != returning) { -1f } else { 1f }
 		val offset = side * (2.2f + 8.5f * z)
 		val crossing = route.approach > 0f
-		val fx = route.x + if (crossing) { offset * CROSSING_SLOPE } else { offset }
+		val slope = if (route.destination == WalkerDestination.BENCH) { (BENCH_GROUND_Y - (TRAIL_HORIZON_Y + END_Z * TRAIL_HEIGHT)) / (TREE_TRUNK_X - BENCH_CENTER_X) } else { CROSSING_SLOPE }
+		val fx = route.x + if (crossing) { offset * slope } else { offset }
 		val fy = if (crossing) { refY + offset } else { refY }
 		if (!route.village && fy - loneTreeFootprintMaxRadiusArt(z) <= loneTreeTrailHorizonY(fx)) {
 			return
 		}
 
 		val angle = if (crossing) {
-			CROSSING_ANGLE
+			if (route.destination == WalkerDestination.BENCH) { Math.toDegrees(atan2(1.0, -slope.toDouble())).toFloat() - 180f } else { CROSSING_ANGLE }
 		} else {
 			val aheadY = maxOf(TRAIL_HORIZON_Y, refY - 8f)
 			val aheadX = route.pathX(aheadY)
@@ -335,7 +403,7 @@ internal class LoneTreeWalker {
 internal class LoneTreeWalkerLayer {
 	private val walker = LoneTreeWalker()
 	private val accessories = WalkerAccessories()
-	val riderStrength get() = walker.state.seated * frame.visibility
+	val riderStrength get() = if (walker.state.visible && walker.state.destination == WalkerDestination.SWING) { walker.state.seated * frame.visibility } else { 0f }
 	private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 	private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 		style = Paint.Style.STROKE
@@ -427,9 +495,9 @@ internal class LoneTreeWalkerLayer {
 		}
 	}
 
-	fun drawFigure(canvas: Canvas, meadowDestination: RectF, params: SceneParams, behindTree: Boolean? = null, swing: WoodenSwingLayer? = null) {
+	fun drawFigure(canvas: Canvas, meadowDestination: RectF, params: SceneParams, behindTree: Boolean? = null, swing: WoodenSwingLayer? = null, behindBench: Boolean? = null) {
 		val state = walker.state
-		if (frame.visibility <= 0f || !state.visible || (behindTree != null && state.behindTree != behindTree)) {
+		if (frame.visibility <= 0f || !state.visible || (behindTree != null && state.behindTree != behindTree) || (behindBench != null && state.behindBench != behindBench)) {
 			return
 		}
 
@@ -458,7 +526,12 @@ internal class LoneTreeWalkerLayer {
 			accessories.drawLantern(canvas, pose.lampX * pose.turnScale, pose.lampY, 0f, light)
 		}
 
-		alignWithSeat(canvas, swing, treeScale, figureScale)
+		if (state.destination == WalkerDestination.BENCH) {
+			canvas.translate(0f, (44f + (BENCH_SEAT_Y - BENCH_GROUND_Y) * frame.scale / figureScale) * pose.seated)
+		} else {
+			alignWithSeat(canvas, swing, treeScale, figureScale)
+		}
+
 		canvas.scale(pose.turnScale, 1f)
 		drawWalkerFigure(canvas, state, outfit, totalAlpha)
 		canvas.restoreToCount(save)
@@ -487,6 +560,8 @@ internal class LoneTreeWalkerLayer {
 
 		pose.turnScale = 1f - 0.42f * sin(PI.toFloat() * state.turn)
 		pose.seated = state.seated
+		pose.swingGrip = state.destination == WalkerDestination.SWING
+		pose.benchSeat = state.destination == WalkerDestination.BENCH
 		if (pose.evening > 0f) {
 			// Set the lantern down before reaching for the ropes; undo that motion when standing up.
 			val lowering = minOf(1f, 2f * state.seated)
@@ -553,9 +628,10 @@ internal class LoneTreeWalkerLayer {
 		val lift = maxOf(0f, swing)
 		val hipX = pose.swayX + side * 3.1f
 		val hipY = -47.5f + pose.bobY
-		val ankleX = pose.swayX * 0.4f + side * (2.0f - lift * 0.45f + pose.seated * 4f)
+		val benchSpread = if (pose.benchSeat) { pose.seated } else { 0f }
+		val ankleX = pose.swayX * 0.4f + side * (2.0f - lift * 0.45f + pose.seated * 4f + benchSpread * 4f)
 		val ankleY = -3.8f - lift * 3.8f - pose.seated * 11f
-		val kneeX = (hipX + ankleX) * 0.5f + side * (0.25f + 5f * pose.seated)
+		val kneeX = (hipX + ankleX) * 0.5f + side * (0.25f + 5f * pose.seated + benchSpread * 4f)
 		val kneeY = (hipY + ankleY) * 0.5f - lift * 0.9f - pose.seated * 9f
 		val legColor = if (lift > 0.2f) { outfit.trousersShade } else { outfit.trousers }
 
@@ -575,8 +651,11 @@ internal class LoneTreeWalkerLayer {
 		pose.placeHand(side, swing)
 		val elbowX = pose.swayX + side * (12.2f + swing * 0.6f + pose.seated * 8f + pose.bend)
 		val elbowY = -57.0f + pose.bobY + swing - pose.seated * 5f
-		val wristX = pose.handX * (1f - pose.seated) + side * 30f * pose.seated
-		val wristY = pose.handY * (1f - pose.seated) + (pose.bobY - 72f) * pose.seated
+		val seatedHand = if (pose.swingGrip || pose.benchSeat) { pose.seated } else { 0f }
+		val restX = if (pose.swingGrip) { side * 30f } else { pose.swayX + side * 13f }
+		val restY = if (pose.swingGrip) { pose.bobY - 72f } else { pose.bobY - 47f }
+		val wristX = pose.handX * (1f - seatedHand) + restX * seatedHand
+		val wristY = pose.handY * (1f - seatedHand) + restY * seatedHand
 
 		setStroke(outfit.sleeve, pose.alpha, 5.0f)
 		if (outfit.shortSleeves) {
@@ -753,6 +832,8 @@ internal class LoneTreeWalkerLayer {
 		var lampY = 0f
 		var seated = 0f
 		var umbrella = false
+		var swingGrip = false
+		var benchSeat = false
 		var leftSwing = 0f
 		var swayX = 0f
 		var bobY = 0f
@@ -938,7 +1019,7 @@ private const val FOOTPRINT_LIFETIME_SECONDS = 32f
 private const val MAX_VISIBLE_FOOTPRINTS = 32
 
 private const val WALKER_FOG_FADE_START = 0.35f
-private const val WALKER_FOG_HIDE = 0.65f
+internal const val WALKER_FOG_HIDE = 0.65f
 private const val WALKER_SHADOW_ALPHA = 72f
 private const val WALKER_SHADOW_COLOR = 0xFF161D24.toInt()
 private const val FOOTPRINT_MAX_ALPHA = 136f

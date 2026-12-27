@@ -136,13 +136,16 @@ sealed interface SettingsMutation {
 	data class DistantAircraftEnabled(val enabled: Boolean) : SettingsMutation
 	data class ContrailStyleSelection(val value: ContrailStyle) : SettingsMutation
 	data class ButterfliesEnabled(val enabled: Boolean) : SettingsMutation
+	data class BeesEnabled(val enabled: Boolean) : SettingsMutation
 	data class FirefliesEnabled(val enabled: Boolean) : SettingsMutation
 	data class PollenEnabled(val enabled: Boolean) : SettingsMutation
 	data class CountrysideSmokeEnabled(val enabled: Boolean) : SettingsMutation
 	data class WoodenSwingEnabled(val enabled: Boolean) : SettingsMutation
+	data class WoodenBenchEnabled(val enabled: Boolean) : SettingsMutation
 	data class LoneTreeWalkerEnabled(val enabled: Boolean) : SettingsMutation
 	data class WalkerPauseSeconds(val value: Int) : SettingsMutation
 	data class WalkerSwingVisitEnabled(val enabled: Boolean) : SettingsMutation
+	data class WalkerBenchVisitEnabled(val enabled: Boolean) : SettingsMutation
 	data class VillageAnimalsEnabled(val enabled: Boolean) : SettingsMutation
 	data class VillageGrandparentsEnabled(val enabled: Boolean) : SettingsMutation
 	data class BirdFlockSize(val value: xyz.attacktive.weatherd.domain.model.BirdFlockSize) : SettingsMutation
@@ -224,6 +227,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.distantAircraftEnabled, updated.distantAircraftEnabled, SettingsMutation::DistantAircraftEnabled)
 		addIfChanged(previous.contrailStyle, updated.contrailStyle, SettingsMutation::ContrailStyleSelection)
 		addIfChanged(previous.butterfliesEnabled, updated.butterfliesEnabled, SettingsMutation::ButterfliesEnabled)
+		addIfChanged(previous.beesEnabled, updated.beesEnabled, SettingsMutation::BeesEnabled)
 		addIfChanged(previous.firefliesEnabled, updated.firefliesEnabled, SettingsMutation::FirefliesEnabled)
 		addIfChanged(previous.pollenEnabled, updated.pollenEnabled, SettingsMutation::PollenEnabled)
 		addIfChanged(previous.groundHazeEnabled, updated.groundHazeEnabled, SettingsMutation::GroundHazeEnabled)
@@ -231,9 +235,11 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.groundHazeIntensityScale, normalizeGroundHazeIntensityScale(updated.groundHazeIntensityScale), SettingsMutation::GroundHazeIntensityScale)
 		addIfChanged(previous.countrysideSmokeEnabled, updated.countrysideSmokeEnabled, SettingsMutation::CountrysideSmokeEnabled)
 		addIfChanged(previous.woodenSwingEnabled, updated.woodenSwingEnabled, SettingsMutation::WoodenSwingEnabled)
+		addIfChanged(previous.woodenBenchEnabled, updated.woodenBenchEnabled, SettingsMutation::WoodenBenchEnabled)
 		addIfChanged(previous.loneTreeWalkerEnabled, updated.loneTreeWalkerEnabled, SettingsMutation::LoneTreeWalkerEnabled)
 		addIfChanged(previous.walkerPauseSeconds, normalizeWalkerPauseSeconds(updated.walkerPauseSeconds), SettingsMutation::WalkerPauseSeconds)
 		addIfChanged(previous.walkerSwingVisitEnabled, updated.walkerSwingVisitEnabled, SettingsMutation::WalkerSwingVisitEnabled)
+		addIfChanged(previous.walkerBenchVisitEnabled, updated.walkerBenchVisitEnabled, SettingsMutation::WalkerBenchVisitEnabled)
 		addIfChanged(previous.villageAnimalsEnabled, updated.villageAnimalsEnabled, SettingsMutation::VillageAnimalsEnabled)
 		addIfChanged(previous.villageGrandparentsEnabled, updated.villageGrandparentsEnabled, SettingsMutation::VillageGrandparentsEnabled)
 		addIfChanged(previous.birdFlockSize, updated.birdFlockSize, SettingsMutation::BirdFlockSize)
@@ -363,13 +369,16 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.DistantAircraftEnabled -> settings.copy(distantAircraftEnabled = enabled)
 	is SettingsMutation.ContrailStyleSelection -> settings.copy(contrailStyle = value)
 	is SettingsMutation.ButterfliesEnabled -> settings.copy(butterfliesEnabled = enabled)
+	is SettingsMutation.BeesEnabled -> settings.copy(beesEnabled = enabled)
 	is SettingsMutation.FirefliesEnabled -> settings.copy(firefliesEnabled = enabled)
 	is SettingsMutation.PollenEnabled -> settings.copy(pollenEnabled = enabled)
 	is SettingsMutation.CountrysideSmokeEnabled -> settings.copy(countrysideSmokeEnabled = enabled)
 	is SettingsMutation.WoodenSwingEnabled -> settings.copy(woodenSwingEnabled = enabled)
+	is SettingsMutation.WoodenBenchEnabled -> settings.copy(woodenBenchEnabled = enabled)
 	is SettingsMutation.LoneTreeWalkerEnabled -> settings.copy(loneTreeWalkerEnabled = enabled)
 	is SettingsMutation.WalkerPauseSeconds -> settings.copy(walkerPauseSeconds = normalizeWalkerPauseSeconds(value))
 	is SettingsMutation.WalkerSwingVisitEnabled -> settings.copy(walkerSwingVisitEnabled = enabled)
+	is SettingsMutation.WalkerBenchVisitEnabled -> settings.copy(walkerBenchVisitEnabled = enabled)
 	is SettingsMutation.VillageAnimalsEnabled -> settings.copy(villageAnimalsEnabled = enabled)
 	is SettingsMutation.VillageGrandparentsEnabled -> settings.copy(villageGrandparentsEnabled = enabled)
 	is SettingsMutation.BirdFlockSize -> settings.copy(birdFlockSize = value)
@@ -481,6 +490,7 @@ class SettingsRepository internal constructor(
 		val DISTANT_AIRCRAFT_ENABLED = booleanPreferencesKey("distant_aircraft_enabled")
 		val CONTRAIL_STYLE = stringPreferencesKey("contrail_style")
 		val BUTTERFLIES_ENABLED = booleanPreferencesKey("butterflies_enabled")
+		val BEES_ENABLED = booleanPreferencesKey("bees_enabled")
 		val FIREFLIES_ENABLED = booleanPreferencesKey("fireflies_enabled")
 		val POLLEN_ENABLED = booleanPreferencesKey("pollen_enabled")
 		val GROUND_HAZE_ENABLED = booleanPreferencesKey("ground_haze_enabled")
@@ -488,9 +498,11 @@ class SettingsRepository internal constructor(
 		val GROUND_HAZE_INTENSITY_SCALE = floatPreferencesKey("ground_haze_intensity_scale")
 		val COUNTRYSIDE_SMOKE_ENABLED = booleanPreferencesKey("countryside_smoke_enabled")
 		val WOODEN_SWING_ENABLED = booleanPreferencesKey("wooden_swing_enabled")
+		val WOODEN_BENCH_ENABLED = booleanPreferencesKey("wooden_bench_enabled")
 		val LONE_TREE_WALKER_ENABLED = booleanPreferencesKey("lone_tree_walker_enabled")
 		val WALKER_PAUSE_SECONDS = intPreferencesKey("walker_pause_seconds")
 		val WALKER_SWING_VISIT_ENABLED = booleanPreferencesKey("walker_swing_visit_enabled")
+		val WALKER_BENCH_VISIT_ENABLED = booleanPreferencesKey("walker_bench_visit_enabled")
 		val VILLAGE_ANIMALS_ENABLED = booleanPreferencesKey("village_animals_enabled")
 		val VILLAGE_GRANDPARENTS_ENABLED = booleanPreferencesKey("village_grandparents_enabled")
 		val BIRD_FLOCK_SIZE = stringPreferencesKey("bird_flock_size")
@@ -596,6 +608,7 @@ class SettingsRepository internal constructor(
 			distantAircraftEnabled = preferences[Keys.DISTANT_AIRCRAFT_ENABLED] ?: defaults.distantAircraftEnabled,
 			contrailStyle = enumOrDefault(preferences[Keys.CONTRAIL_STYLE], ContrailStyle.entries, defaults.contrailStyle),
 			butterfliesEnabled = preferences[Keys.BUTTERFLIES_ENABLED] ?: defaults.butterfliesEnabled,
+			beesEnabled = preferences[Keys.BEES_ENABLED] ?: defaults.beesEnabled,
 			firefliesEnabled = preferences[Keys.FIREFLIES_ENABLED] ?: defaults.firefliesEnabled,
 			pollenEnabled = preferences[Keys.POLLEN_ENABLED] ?: defaults.pollenEnabled,
 			groundHazeEnabled = preferences[Keys.GROUND_HAZE_ENABLED] ?: defaults.groundHazeEnabled,
@@ -603,9 +616,11 @@ class SettingsRepository internal constructor(
 			groundHazeIntensityScale = normalizeGroundHazeIntensityScale(preferences[Keys.GROUND_HAZE_INTENSITY_SCALE] ?: defaults.groundHazeIntensityScale),
 			countrysideSmokeEnabled = preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] ?: defaults.countrysideSmokeEnabled,
 			woodenSwingEnabled = preferences[Keys.WOODEN_SWING_ENABLED] ?: defaults.woodenSwingEnabled,
+			woodenBenchEnabled = preferences[Keys.WOODEN_BENCH_ENABLED] ?: defaults.woodenBenchEnabled,
 			loneTreeWalkerEnabled = preferences[Keys.LONE_TREE_WALKER_ENABLED] ?: defaults.loneTreeWalkerEnabled,
 			walkerPauseSeconds = normalizeWalkerPauseSeconds(preferences[Keys.WALKER_PAUSE_SECONDS] ?: defaults.walkerPauseSeconds),
 			walkerSwingVisitEnabled = preferences[Keys.WALKER_SWING_VISIT_ENABLED] ?: defaults.walkerSwingVisitEnabled,
+			walkerBenchVisitEnabled = preferences[Keys.WALKER_BENCH_VISIT_ENABLED] ?: defaults.walkerBenchVisitEnabled,
 			villageAnimalsEnabled = preferences[Keys.VILLAGE_ANIMALS_ENABLED] ?: defaults.villageAnimalsEnabled,
 			villageGrandparentsEnabled = preferences[Keys.VILLAGE_GRANDPARENTS_ENABLED] ?: defaults.villageGrandparentsEnabled,
 			birdFlockSize = enumOrDefault(preferences[Keys.BIRD_FLOCK_SIZE], BirdFlockSize.entries, defaults.birdFlockSize),
@@ -732,6 +747,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.DISTANT_AIRCRAFT_ENABLED] = settings.distantAircraftEnabled
 			preferences[Keys.CONTRAIL_STYLE] = settings.contrailStyle.name
 			preferences[Keys.BUTTERFLIES_ENABLED] = settings.butterfliesEnabled
+			preferences[Keys.BEES_ENABLED] = settings.beesEnabled
 			preferences[Keys.FIREFLIES_ENABLED] = settings.firefliesEnabled
 			preferences[Keys.POLLEN_ENABLED] = settings.pollenEnabled
 			preferences[Keys.GROUND_HAZE_ENABLED] = settings.groundHazeEnabled
@@ -739,9 +755,11 @@ class SettingsRepository internal constructor(
 			preferences[Keys.GROUND_HAZE_INTENSITY_SCALE] = normalizeGroundHazeIntensityScale(settings.groundHazeIntensityScale)
 			preferences[Keys.COUNTRYSIDE_SMOKE_ENABLED] = settings.countrysideSmokeEnabled
 			preferences[Keys.WOODEN_SWING_ENABLED] = settings.woodenSwingEnabled
+			preferences[Keys.WOODEN_BENCH_ENABLED] = settings.woodenBenchEnabled
 			preferences[Keys.LONE_TREE_WALKER_ENABLED] = settings.loneTreeWalkerEnabled
 			preferences[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(settings.walkerPauseSeconds)
 			preferences[Keys.WALKER_SWING_VISIT_ENABLED] = settings.walkerSwingVisitEnabled
+			preferences[Keys.WALKER_BENCH_VISIT_ENABLED] = settings.walkerBenchVisitEnabled
 			preferences[Keys.VILLAGE_ANIMALS_ENABLED] = settings.villageAnimalsEnabled
 			preferences[Keys.VILLAGE_GRANDPARENTS_ENABLED] = settings.villageGrandparentsEnabled
 			preferences[Keys.BIRD_FLOCK_SIZE] = settings.birdFlockSize.name
@@ -831,6 +849,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.DistantAircraftEnabled -> this[Keys.DISTANT_AIRCRAFT_ENABLED] = mutation.enabled
 			is SettingsMutation.ContrailStyleSelection -> this[Keys.CONTRAIL_STYLE] = mutation.value.name
 			is SettingsMutation.ButterfliesEnabled -> this[Keys.BUTTERFLIES_ENABLED] = mutation.enabled
+			is SettingsMutation.BeesEnabled -> this[Keys.BEES_ENABLED] = mutation.enabled
 			is SettingsMutation.FirefliesEnabled -> this[Keys.FIREFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.PollenEnabled -> this[Keys.POLLEN_ENABLED] = mutation.enabled
 			is SettingsMutation.GroundHazeEnabled -> this[Keys.GROUND_HAZE_ENABLED] = mutation.enabled
@@ -838,9 +857,11 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.GroundHazeIntensityScale -> this[Keys.GROUND_HAZE_INTENSITY_SCALE] = normalizeGroundHazeIntensityScale(mutation.value)
 			is SettingsMutation.CountrysideSmokeEnabled -> this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = mutation.enabled
 			is SettingsMutation.WoodenSwingEnabled -> this[Keys.WOODEN_SWING_ENABLED] = mutation.enabled
+			is SettingsMutation.WoodenBenchEnabled -> this[Keys.WOODEN_BENCH_ENABLED] = mutation.enabled
 			is SettingsMutation.LoneTreeWalkerEnabled -> this[Keys.LONE_TREE_WALKER_ENABLED] = mutation.enabled
 			is SettingsMutation.WalkerPauseSeconds -> this[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(mutation.value)
 			is SettingsMutation.WalkerSwingVisitEnabled -> this[Keys.WALKER_SWING_VISIT_ENABLED] = mutation.enabled
+			is SettingsMutation.WalkerBenchVisitEnabled -> this[Keys.WALKER_BENCH_VISIT_ENABLED] = mutation.enabled
 			is SettingsMutation.VillageAnimalsEnabled -> this[Keys.VILLAGE_ANIMALS_ENABLED] = mutation.enabled
 			is SettingsMutation.VillageGrandparentsEnabled -> this[Keys.VILLAGE_GRANDPARENTS_ENABLED] = mutation.enabled
 			is SettingsMutation.BirdFlockSize -> this[Keys.BIRD_FLOCK_SIZE] = mutation.value.name
@@ -1024,6 +1045,7 @@ class SettingsRepository internal constructor(
 		this[Keys.DISTANT_AIRCRAFT_ENABLED] = snapshot.distantAircraftEnabled
 		this[Keys.CONTRAIL_STYLE] = snapshot.contrailStyle.name
 		this[Keys.BUTTERFLIES_ENABLED] = snapshot.butterfliesEnabled
+		this[Keys.BEES_ENABLED] = snapshot.beesEnabled
 		this[Keys.FIREFLIES_ENABLED] = snapshot.firefliesEnabled
 		this[Keys.POLLEN_ENABLED] = snapshot.pollenEnabled
 		this[Keys.GROUND_HAZE_ENABLED] = snapshot.groundHazeEnabled
@@ -1031,9 +1053,11 @@ class SettingsRepository internal constructor(
 		this[Keys.GROUND_HAZE_INTENSITY_SCALE] = normalizeGroundHazeIntensityScale(snapshot.groundHazeIntensityScale)
 		this[Keys.COUNTRYSIDE_SMOKE_ENABLED] = snapshot.countrysideSmokeEnabled
 		this[Keys.WOODEN_SWING_ENABLED] = snapshot.woodenSwingEnabled
+		this[Keys.WOODEN_BENCH_ENABLED] = snapshot.woodenBenchEnabled
 		this[Keys.LONE_TREE_WALKER_ENABLED] = snapshot.loneTreeWalkerEnabled
 		this[Keys.WALKER_PAUSE_SECONDS] = normalizeWalkerPauseSeconds(snapshot.walkerPauseSeconds)
 		this[Keys.WALKER_SWING_VISIT_ENABLED] = snapshot.walkerSwingVisitEnabled
+		this[Keys.WALKER_BENCH_VISIT_ENABLED] = snapshot.walkerBenchVisitEnabled
 		this[Keys.VILLAGE_ANIMALS_ENABLED] = snapshot.villageAnimalsEnabled
 		this[Keys.VILLAGE_GRANDPARENTS_ENABLED] = snapshot.villageGrandparentsEnabled
 		this[Keys.BIRD_FLOCK_SIZE] = snapshot.birdFlockSize.name

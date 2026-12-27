@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">끝 색상 조절점</string>
 	<string name="apply">적용</string>
 	<string name="ok">확인</string>
+	<string name="label_bees">벌</string>
+	<string name="subtitle_bees">여름에 벌이 들꽃을 찾아옵니다. 자동 설정은 현재 계절을 따릅니다.</string>
+	<string name="label_wooden_bench">나무 벤치</string>
+	<string name="subtitle_wooden_bench">여름에 나무 아래에 벤치를 놓습니다. 자동 설정은 현재 계절을 따릅니다.</string>
+	<string name="label_walker_bench_visit">벤치에 들르기</string>
+	<string name="subtitle_walker_bench_visit">여름에 산책하는 사람이 가끔 벤치에서 쉽니다.</string>
 </resources>

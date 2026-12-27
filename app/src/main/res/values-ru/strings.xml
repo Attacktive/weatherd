@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">Маркер конечного цвета</string>
 	<string name="apply">Применить</string>
 	<string name="ok">ОК</string>
+	<string name="label_bees">Пчёлы</string>
+	<string name="subtitle_bees">Летом пчёлы посещают луговые цветы. Авто использует текущее время года.</string>
+	<string name="label_wooden_bench">Деревянная скамейка</string>
+	<string name="subtitle_wooden_bench">Летом под деревом стоит деревянная скамейка. Авто использует текущее время года.</string>
+	<string name="label_walker_bench_visit">Заглядывать к скамейке</string>
+	<string name="subtitle_walker_bench_visit">Летом путник иногда отдыхает на скамейке.</string>
 </resources>

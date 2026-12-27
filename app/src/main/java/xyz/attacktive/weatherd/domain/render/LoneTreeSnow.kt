@@ -1,6 +1,8 @@
 package xyz.attacktive.weatherd.domain.render
 
+import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -10,6 +12,7 @@ import androidx.core.graphics.withSave
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.random.Random
+import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.PrecipitationKind
 import xyz.attacktive.weatherd.domain.model.TreeSeason
@@ -29,7 +32,9 @@ internal class LoneTreeSnow {
 	val active get() = previousNanos != Long.MIN_VALUE
 	val buildupAlpha get() = (255f * depth).toInt()
 	private val extension = RectF()
-	private val untrackedSnow = Rect(360, 0, 480, 320)
+	private val center = Rect(0, 0, FIELD_WIDTH, FIELD_HEIGHT)
+	private val leftTile = Rect(FIELD_WIDTH, 0, FIELD_WIDTH * 3 / 2, FIELD_HEIGHT)
+	private val rightTile = Rect(FIELD_WIDTH * 3 / 2, 0, FIELD_WIDTH * 2, FIELD_HEIGHT)
 	private val crystal = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
 
 	fun reset() {
@@ -49,20 +54,19 @@ internal class LoneTreeSnow {
 	}
 
 	private fun drawBlanket(canvas: Canvas, field: Bitmap, paint: Paint, meadow: RectF, width: Float, bottom: Float) {
-		canvas.drawGround(field, null, meadow, paint, bottom)
+		canvas.drawGround(field, center, meadow, paint, bottom)
 		if (meadow.left <= 0f) {
 			return
 		}
 
-		// Mirror only the path-free strip at its original scale to continue the drifts past the meadow.
-		val tileWidth = meadow.width() * untrackedSnow.width() / field.width
+		val tileWidth = meadow.width() * 0.5f
 		var edge = meadow.left
 		var mirrored = false
 		while (edge > 0f) {
 			extension.set(edge - tileWidth, meadow.top, edge, meadow.bottom)
-			canvas.drawGroundExtension(field, untrackedSnow, extension, paint, bottom, mirrored)
+			canvas.drawGroundExtension(field, leftTile, extension, paint, bottom, mirrored)
 			extension.set(width - edge, meadow.top, width - edge + tileWidth, meadow.bottom)
-			canvas.drawGroundExtension(field, untrackedSnow, extension, paint, bottom, !mirrored)
+			canvas.drawGroundExtension(field, rightTile, extension, paint, bottom, mirrored)
 			mirrored = !mirrored
 			edge -= tileWidth
 		}
@@ -104,8 +108,11 @@ internal class LoneTreeSnow {
 	}
 }
 
+private const val FIELD_WIDTH = 480
+private const val FIELD_HEIGHT = 320
+
 /** Both depths share the same wind-carved ridges so they stay fixed as the banks fill in. */
-internal class WinterSnowField {
+internal class WinterSnowField(resources: Resources) {
 	val settled: Bitmap
 	val deep: Bitmap
 
@@ -115,10 +122,12 @@ internal class WinterSnowField {
 		addDrifts(relief, random, 110, 105, 18, 18f)
 		addDrifts(relief, random, 640, 38, 6, 11f)
 		addDrifts(relief, random, 2300, 14, 2, 6f)
-		val pixels = IntArray(relief.size)
+		val pixels = IntArray(relief.size * 2)
 		val horizon = FloatArray(FIELD_WIDTH) { loneTreeTrailHorizonY(it * 3f) }
-		settled = blanket(pixels, relief, horizon, false)
-		deep = blanket(pixels, relief, horizon, true)
+		val details = BitmapFactory.decodeResource(resources, R.drawable.lone_tree_winter_details)
+		settled = blanket(pixels, relief, horizon, false, details)
+		deep = blanket(pixels, relief, horizon, true, details)
+		details.recycle()
 	}
 
 	/** Taper each curved crest at both ends and shade its leeward slope. */
@@ -147,7 +156,7 @@ internal class WinterSnowField {
 		}
 	}
 
-	private fun blanket(pixels: IntArray, relief: FloatArray, horizon: FloatArray, deep: Boolean): Bitmap {
+	private fun blanket(pixels: IntArray, relief: FloatArray, horizon: FloatArray, deep: Boolean, details: Bitmap): Bitmap {
 		val grain = Random(1701)
 		val trailWidth = if (deep) { 0.38f } else { 0.68f }
 		val base = if (deep) { 11f } else { 19f }
@@ -159,6 +168,7 @@ internal class WinterSnowField {
 			val halfWidth = 7f + 166f * z.pow(1.1f) * trailWidth
 			val perspective = 0.25f + 0.75f * z
 			val root = (y - TREE_ROOT_Y) / 9f
+			val start = row * FIELD_WIDTH * 2
 			for (column in 0 until FIELD_WIDTH) {
 				val index = row * FIELD_WIDTH + column
 				val x = column * 3f
@@ -174,16 +184,25 @@ internal class WinterSnowField {
 				val surface = drift * contrast * (1f - packed * 0.55f) + fleck * (12f + packed * 16f)
 				val trail = packed * 26f + wall * 24f - lip * 21f
 				val shade = (base + surface * perspective + trail * (0.5f + z * 0.5f) + shadow * 60f).toInt().coerceIn(0, 100)
-				pixels[index] = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
+				val color = Color.argb((255f * fade).toInt(), 255 - shade, 255 - shade * 3 / 4, 255 - shade * 2 / 5)
+				pixels[start + column] = color
+				// Mirror the pathless outer quarter below each side tile before adding its own winter details.
+				val edgeDistance = FIELD_WIDTH - 1 - column
+				if (edgeDistance < FIELD_WIDTH / 4) {
+					for (tile in 0..1) {
+						val offset = start + FIELD_WIDTH + tile * FIELD_WIDTH / 2
+						pixels[offset + edgeDistance] = color
+						pixels[offset + FIELD_WIDTH / 2 - 1 - edgeDistance] = color
+					}
+				}
 			}
 		}
 
-		return Bitmap.createBitmap(pixels, FIELD_WIDTH, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
-	}
+		val field = Bitmap.createBitmap(FIELD_WIDTH * 2, FIELD_HEIGHT, Bitmap.Config.ARGB_8888)
+		field.setPixels(pixels, 0, field.width, 0, 0, field.width, FIELD_HEIGHT)
+		Canvas(field).drawBitmap(details, 0f, if (deep) { -FIELD_HEIGHT.toFloat() } else { 0f }, null)
 
-	private companion object {
-		const val FIELD_WIDTH = 480
-		const val FIELD_HEIGHT = 320
+		return field
 	}
 }
 

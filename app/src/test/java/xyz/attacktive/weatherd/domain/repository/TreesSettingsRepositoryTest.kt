@@ -33,6 +33,37 @@ class TreesSettingsRepositoryTest {
 	}
 
 	@Test
+	fun `meadow preferences persist independently and retain hidden selections`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertFalse(initial.beesEnabled)
+		assertFalse(initial.woodenBenchEnabled)
+		assertFalse(initial.walkerBenchVisitEnabled)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(beesEnabled = true)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(woodenBenchEnabled = true)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(walkerBenchVisitEnabled = true)))
+		repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.MOUNTAINS)))
+		val hidden = SettingsRepository(store).settings.first()
+		assertTrue(hidden.beesEnabled)
+		assertTrue(hidden.woodenBenchEnabled)
+		assertTrue(hidden.walkerBenchVisitEnabled)
+
+		repository.save(hidden.copy(woodenBenchEnabled = false))
+		val saved = SettingsRepository(store).settings.first()
+		assertTrue(saved.beesEnabled)
+		assertFalse(saved.woodenBenchEnabled)
+		assertTrue(saved.walkerBenchVisitEnabled)
+
+		repository.update(listOf(SettingsMutation.BeesEnabled(false), SettingsMutation.WalkerBenchVisitEnabled(false)))
+		val reset = SettingsRepository(store).settings.first()
+		assertFalse(reset.beesEnabled)
+		assertFalse(reset.woodenBenchEnabled)
+		assertFalse(reset.walkerBenchVisitEnabled)
+	}
+
+	@Test
 	fun `walker visit preferences normalize and survive settings changes`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

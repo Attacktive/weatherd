@@ -238,6 +238,32 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun winterGrassStonesAndBranchesStayGroundedAsSnowCoversTheirBases() {
+		layer.prewarm(TreeSeason.WINTER)
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false)
+		val snow = winter.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+		val bare = render(720, 1280, winter)
+		val settled = render(720, 1280, snow)
+		val deep = render(720, 1280, snow, 35f)
+		try {
+			for (region in listOf(Rect(402, 1154, 442, 1203), Rect(54, 1146, 101, 1175), Rect(343, 1180, 404, 1222))) {
+				fun exposed(frame: Bitmap) = (region.top until region.bottom).sumOf { y ->
+					(region.left until region.right).count { x -> Color.blue(frame.getPixel(x, y)) < 161 }
+				}
+
+				val fresh = exposed(settled)
+				val covered = exposed(deep)
+				assertTrue("missing dry winter detail at $region", exposed(bare) > fresh)
+				assertTrue("snow should bury the base but leave exposed tips at $region ($fresh to $covered)", covered in 1 until fresh)
+			}
+		} finally {
+			bare.recycle()
+			settled.recycle()
+			deep.recycle()
+		}
+	}
+
+	@Test
 	fun freshSnowBuildsOnWinterGroundAndBranchesAndClearsBetweenShowers() {
 		val winter = clear.copy(treeSeason = TreeSeason.WINTER, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
 		for (swing in listOf(false, true)) {
@@ -703,6 +729,26 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun snowCoversTheSameFallenBranchesOnBothSidesOfAWideMeadow() {
+		layer.prewarm(TreeSeason.WINTER)
+		val winter = clear.copy(treeSeason = TreeSeason.WINTER, sunVisible = false)
+		val snow = winter.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
+		for (frame in listOf(render(1440, 1280, winter), render(1440, 1280, snow), render(1440, 1280, snow, 35f))) {
+			try {
+				for ((x, y) in listOf(226 to 1013, 1158 to 1100)) {
+					val exposed = (x - 16..x + 16).count { col ->
+						(y - 6..y + 6).any { row -> Color.green(frame.getPixel(col, row)) < 155 }
+					}
+
+					assertTrue("lost branch near $x,$y ($exposed columns)", exposed >= 24)
+				}
+			} finally {
+				frame.recycle()
+			}
+		}
+	}
+
+	@Test
 	fun wideningTheSnowyMeadowRevealsMoreDriftsWithoutStretchingThem() {
 		layer.prewarm(TreeSeason.WINTER)
 		val snow = clear.copy(treeSeason = TreeSeason.WINTER, precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))
@@ -766,6 +812,77 @@ class LoneTreeRenderingTest {
 		assertTrue("spring should add sparse wildflowers below the horizon ($springChanges px)", springChanges > 50)
 		assertTrue("summer should add sparse wildflowers below the horizon ($summerChanges px)", summerChanges > 50)
 		assertTrue("autumn should add fewer muted blooms than spring (autumn=$autumnChanges, spring=$springChanges)", autumnChanges in 10 until springChanges / 2)
+	}
+
+	@Test
+	fun insectTargetsStayOnVisibleBlossomsInLiftedAndScrolledMeadows() {
+		val flowers = LoneTreeWildflowerLayer()
+		val bitmap = createBitmap(720, 1280)
+		try {
+			for (offset in listOf(-0.15f, 0f, 0.15f)) {
+				val summer = clear.copy(treeSeason = TreeSeason.SUMMER, beesEnabled = true, sceneryVerticalOffset = offset, windFactor = 0.6f)
+				for (left in listOf(0, 720, 1440)) {
+					bitmap.eraseColor(Color.TRANSPARENT)
+					val canvas = Canvas(bitmap)
+					canvas.translate(-left.toFloat(), -1280f * offset)
+					flowers.draw(canvas, 2160f, 1280f, RectF(720f, 800f, 1440f, 1280f), summer, 1.5f)
+					val targets = flowers.flowerTargets
+					val visible = (0 until targets.count).filter { targets.x(it).toInt() - left in 0 until bitmap.width }
+					assertTrue("no visible flowers at $left, $offset", visible.isNotEmpty())
+
+					for (index in visible) {
+						val x = targets.x(index).toInt() - left
+						val y = targets.y(index).toInt()
+						assertTrue("target at $x,$y misses its blossom", Color.alpha(bitmap.getPixel(x, y)) > 0)
+					}
+				}
+			}
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	@Test
+	fun aLauncherSwipeDoesNotSwitchFlowerDestinations() {
+		val flowers = LoneTreeWildflowerLayer()
+		val bitmap = createBitmap(720, 1280)
+		val summer = clear.copy(treeSeason = TreeSeason.SUMMER, butterfliesEnabled = true, windFactor = 0.45f)
+		fun positions(left: Float): List<Pair<Float, Float>> {
+			val canvas = Canvas(bitmap)
+			canvas.translate(-left, 0f)
+			flowers.draw(canvas, 806f, 1280f, RectF(43f, 800f, 763f, 1280f), summer, 58f)
+			val targets = flowers.flowerTargets
+
+			return List(targets.count) { targets.x(it) to targets.y(it) }
+		}
+
+		try {
+			val initial = positions(0f)
+			assertTrue(initial.any { it.first in 86f..720f })
+			assertEquals(initial, positions(43f))
+			assertEquals(initial, positions(86f))
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	@Test
+	fun leavingTheSummerMeadowClearsInsectTargetsEvenWhileWaitingForArtwork() {
+		val params = clear.copy(treeSeason = TreeSeason.SUMMER, beesEnabled = true)
+		layer.prewarm(TreeSeason.SPRING)
+		layer.prewarm(TreeSeason.SUMMER)
+		assertFalse(layer.isMeadowReady(TreeSeason.AUTUMN))
+
+		val canvas = Canvas(createBitmap(360, 640))
+		layer.draw(canvas, 360f, 640f, params, null)
+		assertTrue(layer.flowerTargets.count > 0)
+
+		layer.draw(canvas, 360f, 640f, params.copy(treeSeason = TreeSeason.AUTUMN), null)
+		assertEquals(0, layer.flowerTargets.count)
+
+		layer.draw(canvas, 360f, 640f, params, null)
+		layer.draw(canvas, 360f, 640f, params.copy(backdropScene = BackdropScene.VILLAGE), null)
+		assertEquals(0, layer.flowerTargets.count)
 	}
 
 	@Test

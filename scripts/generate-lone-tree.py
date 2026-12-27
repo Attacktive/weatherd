@@ -168,6 +168,103 @@ def paint_ridges(canvas, index, profiles=None, seed_offset=0):
 		canvas.alpha_composite(Image.fromarray(arr), (0, 0))
 
 
+# Anchors are in the same portrait coordinates as the trail and remain fixed as snow builds up.
+WINTER_TUFTS = (
+	(97, 1860, .30), (264, 1908, .42), (493, 1872, .32), (877, 1854, .28), (1170, 1890, .37), (1350, 1840, .29),
+	(600, 1958, .46), (412, 2011, .67), (856, 2028, .56), (1055, 1973, .57), (1191, 2100, .78), (1280, 2107, .50),
+	(169, 2090, .64), (253, 2162, .63), (451, 2202, .48), (803, 2170, .75), (965, 2257, .89), (1050, 2250, .55),
+	(1380, 2230, .78), (127, 2315, 1.02), (205, 2333, .7), (308, 2371, .58), (840, 2400, .99), (1308, 2448, 1.09),
+	(1131, 2485, .88), (637, 2517, 1.19), (83, 2519, .85),
+)
+WINTER_STONES = (
+	(288, 1911, .48), (1018, 1981, .38), (1215, 2113, .86), (1255, 2119, .47), (244, 2169, .61),
+	(953, 2265, .68), (156, 2337, 1.24), (207, 2344, .45), (1127, 2500, 1.1), (1190, 2502, .51),
+)
+
+
+def winter_point(x, y):
+	return round(x * 2), round((y - ART_TOP) * 2)
+
+
+def winter_tuft(draw, x, y, size, depth, rng):
+	for i in range(25):
+		root = x + rng.uniform(-16, 16) * size
+		base = y + rng.uniform(-3, 3) * size
+		height = rng.uniform(21, 66) * size
+		dx = rng.uniform(-11, 31) * size
+		color = rng.choice(('#9a7245', '#b9945f', '#7d623f', '#dfbf7e', '#ad824d'))
+		hidden = min(1, depth * 19 * size / height)
+		points = [winter_point(root + dx * t ** 1.6, base - height * t) for t in (hidden, (1 + hidden) / 2, 1)]
+		if hidden < 1:
+			draw.line(points, color, max(1, round(3 * size)))
+
+		if i % 4 == 0 and hidden < 1:
+			tip = winter_point(root + dx * 1.22, base - height - 10 * size)
+			draw.line([points[-1], tip], '#ad8850', max(1, round(6 * size)))
+
+
+def winter_stone(draw, x, y, size, depth):
+	def face(points, color):
+		draw.polygon([winter_point(x + i * size, y + j * size) for i, j in points], color)
+
+	def oval(cx, cy, w, h, color):
+		draw.ellipse([winter_point(x + (cx - w) * size, y + (cy - h) * size), winter_point(x + (cx + w) * size, y + (cy + h) * size)], color)
+
+	oval(4, 0, 40, 6, (55, 74, 100, 88))
+	face([(-32, -3), (-26, -17), (-9, -28), (14, -25), (30, -13), (34, -2), (12, 2), (-22, 1)], '#626575')
+	face([(-32, -3), (-26, -17), (-9, -28), (2, -17), (-9, -3)], '#868592')
+	face([(-9, -3), (1, -19), (22, -13), (13, 0)], '#747582')
+	face([(-28, -15), (-12, -28), (12, -27), (25, -20), (28, -13 - depth), (9, -16 + depth), (-8, -13 + depth)], '#f0f5fa')
+	if depth:
+		oval(-2, 0, 40, 5 * depth, '#eaf1fa')
+
+
+def fallen_branch(draw, x, y, size, angle, depth, fork):
+	def stroke(points, color, width):
+		coords = [winter_point(x + (i * cos(angle) - j * sin(angle)) * size, y + (i * sin(angle) + j * cos(angle)) * size) for i, j in points]
+		draw.line(coords, color, max(1, round(width * size * 2)), joint='curve')
+
+	bark = [(-72, 0), (-46, -5), (9, -2), (33, 1), (69, -5)]
+	stroke([(i, j + 4) for i, j in bark], (52, 70, 98, 85), 15 - depth * 4)
+	stroke([(-12, -1), (13 * fork, -20), (16 * fork, -32)], '#695043', 6)
+	stroke([(13 * fork, -20), (34 * fork, -22)], '#7e6051', 4)
+	stroke(bark, '#4e3b36', 14 - depth * 3)
+	stroke([(i, j - 3) for i, j in bark], '#886449', 8 - depth * 2)
+	stroke([(i, j - 6) for i, j in bark[1:]], '#edf4fa', 5 + depth * 3)
+	if fork > 0:
+		stroke([(-54, -4), (-50, -13), (-55, -17)], '#70503e', 5)
+
+
+def winter_details(depth=0, side=False):
+	image = Image.new('RGBA', (W * 2, ART_HEIGHT * 2))
+	draw = ImageDraw.Draw(image)
+	rng = Random(636)  # nosec B311 - fixed artwork seed.
+	for x, y, size in WINTER_TUFTS:
+		if not side or SEAM_FEATHER < x < W - SEAM_FEATHER and abs(x - W / 2) > SEAM_FEATHER:
+			winter_tuft(draw, x, y, size, depth, rng)
+
+	for x, y, size in WINTER_STONES:
+		winter_stone(draw, x, y, size, depth)
+
+	fallen_branch(draw, 453, 2027, .56, -.15, depth, 1)
+	fallen_branch(draw, 876, 2201, .72, .22, depth, -1)
+	if not side:
+		fallen_branch(draw, 784, 2422, 1.18, -.20, depth, 1)
+
+	return image.resize((W, ART_HEIGHT), Image.Resampling.LANCZOS)
+
+
+def save_winter_details():
+	# Match WinterSnowField: meadow and side tiles across, settled and deep blankets down.
+	atlas = Image.new('RGBA', (960, 640))
+	for depth in (1, 2):
+		for side in (False, True):
+			details = winter_details(depth, side).resize((480, 320), Image.Resampling.LANCZOS)
+			atlas.paste(details, (480 if side else 0, (depth - 1) * 320))
+
+	atlas.save(OUT / 'lone_tree_winter_details.webp', lossless=True)
+
+
 def meadow(index):
 	rng = np.random.default_rng(213)
 	r = Random(4117)  # nosec B311 - reproducible grass placement, not security-sensitive randomness.
@@ -191,6 +288,8 @@ def meadow(index):
 	scene = Image.new('RGBA', (W, ART_HEIGHT))
 	paint_ridges(scene, index)
 	scene.alpha_composite(land, (0, MEADOW_OFFSET))
+	if SEASONS[index] == 'winter':
+		scene.alpha_composite(winter_details())
 
 	return scene
 
@@ -217,6 +316,9 @@ def extension(index, original):
 	scene = Image.new('RGBA', (W, ART_HEIGHT))
 	paint_ridges(scene, index, extension_ridge_profiles(source_x[0], distance_to_seam), seed_offset=100)
 	scene.alpha_composite(land, (0, MEADOW_OFFSET))
+	if SEASONS[index] == 'winter':
+		scene.alpha_composite(winter_details(side=True))
+
 	mirrored = Image.new('RGBA', (W, ART_HEIGHT))
 	mirrored.paste(original.crop((0, 0, half, ART_HEIGHT)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (0, 0))
 	mirrored.paste(original.crop((half, 0, W, ART_HEIGHT)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (half, 0))
@@ -423,6 +525,7 @@ def save_swing(tree, season):
 
 
 def main():
+	save_winter_details()
 	for i, season in enumerate(SEASONS):
 		land = meadow(i)
 		land.save(OUT / f'lone_tree_meadow_{season}.webp', lossless=True)

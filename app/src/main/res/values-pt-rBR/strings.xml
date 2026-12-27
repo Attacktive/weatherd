@@ -359,4 +359,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">Controle da cor final</string>
 	<string name="apply">Aplicar</string>
 	<string name="ok">OK</string>
+	<string name="label_bees">Abelhas</string>
+	<string name="subtitle_bees">No verão, abelhas visitam as flores do campo. Auto usa a estação atual.</string>
+	<string name="label_wooden_bench">Banco de madeira</string>
+	<string name="subtitle_wooden_bench">Um banco de madeira sob a árvore no verão. Auto usa a estação atual.</string>
+	<string name="label_walker_bench_visit">Visitar o banco</string>
+	<string name="subtitle_walker_bench_visit">No verão, a pessoa descansa no banco de vez em quando.</string>
 </resources>

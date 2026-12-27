@@ -45,7 +45,7 @@ internal class ButterflyLayer {
 		strokeCap = Paint.Cap.ROUND
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, seconds: Float, grass: GrassLayer?) {
+	fun draw(canvas: Canvas, width: Float, height: Float, seconds: Float, grass: GrassLayer?, flowers: MeadowFlowerTargets? = null) {
 		val local = seconds % SLOT_SECONDS
 		if (local >= CROSSING_SECONDS) {
 			return
@@ -60,7 +60,7 @@ internal class ButterflyLayer {
 		}
 
 		val radius = min(width, height) * 0.014f
-		val approach = landingProgress(grass, slot, local, seconds)
+		val approach = landingProgress(grass, flowers, slot, local, seconds)
 
 		for (index in 0..(slot % 2)) {
 			val phase = local + index * 2.1f + (slot % 7)
@@ -112,13 +112,20 @@ internal class ButterflyLayer {
 		}
 	}
 
-	private fun landingProgress(grass: GrassLayer?, slot: Int, local: Float, seconds: Float): Float {
+	private fun landingProgress(grass: GrassLayer?, flowers: MeadowFlowerTargets?, slot: Int, local: Float, seconds: Float): Float {
 		val elapsed = min(local, CROSSING_SECONDS - local)
-		if (grass == null || slot % 3 == 2 || elapsed <= 3f) {
+		if (elapsed <= 3f) {
 			return 0f
 		}
 
-		if (!grass.butterflyPerch(seconds, perch)) {
+		if (slot % 3 == 2) {
+			if (flowers == null || flowers.count == 0) {
+				return 0f
+			}
+
+			val index = (slot / 3).mod(flowers.count)
+			perch.set(flowers.x(index), flowers.y(index))
+		} else if (grass == null || !grass.butterflyPerch(seconds, perch)) {
 			return 0f
 		}
 

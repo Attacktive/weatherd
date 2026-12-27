@@ -33,6 +33,29 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `summer meadow visitors affect only the foreground and bees require a dry day`() {
+		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val original = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.SUMMER)
+		val meadow = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.SUMMER, beesEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true)
+		assertEquals(original.copy(beesEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true), meadow)
+		assertEquals(backdropSignature(original), backdropSignature(meadow))
+		assertFalse(showsBees(original))
+		assertTrue(showsBees(meadow))
+		assertFalse(showsBees(meadow.copy(dayPhase = DayPhase.DUSK)))
+		assertFalse(showsBees(meadow.copy(dayPhase = DayPhase.NIGHT)))
+		assertFalse(showsBees(meadow.copy(dayPhase = DayPhase.DAWN)))
+		assertFalse(showsBees(meadow.copy(backdropScene = BackdropScene.VILLAGE)))
+		assertFalse(showsBees(meadow.copy(treeSeason = TreeSeason.SPRING)))
+		assertFalse(showsBees(meadow.copy(fogDensity = 0.1f)))
+		assertFalse(showsBees(meadow.copy(thunder = true)))
+
+		for (condition in listOf("RAIN", "SNOW", "SLEET")) {
+			val weather = debugSceneParams(SCENE_PRESETS.first { it.name == condition }, DayPhase.DAY)
+			assertFalse(condition, showsBees(meadow.copy(precipitation = weather.precipitation)))
+		}
+	}
+
+	@Test
 	fun `simulated swing changes only the foreground`() {
 		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
 		val swing = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true)

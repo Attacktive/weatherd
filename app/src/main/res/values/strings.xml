@@ -360,4 +360,10 @@
 	<string name="custom_sky_gradient_preview_handle_end">End color stop handle</string>
 	<string name="apply">Apply</string>
 	<string name="ok">OK</string>
+	<string name="label_bees">Bees</string>
+	<string name="subtitle_bees">Bees visit meadow flowers in summer. Auto uses the current season.</string>
+	<string name="label_wooden_bench">Wooden bench</string>
+	<string name="subtitle_wooden_bench">A wooden bench beneath the tree in summer. Auto uses the current season.</string>
+	<string name="label_walker_bench_visit">Visit the bench</string>
+	<string name="subtitle_walker_bench_visit">The walker occasionally rests on the bench in summer.</string>
 </resources>

@@ -126,6 +126,7 @@ data class SceneParams(
 	val distantAircraftEnabled: Boolean = true,
 	val contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	val butterfliesEnabled: Boolean = false,
+	val beesEnabled: Boolean = false,
 	val firefliesEnabled: Boolean = false,
 	val pollenEnabled: Boolean = false,
 	val countrysideSmokeSlotStartEpochSeconds: Long? = null,
@@ -133,6 +134,8 @@ data class SceneParams(
 	val loneTreeWalkerEnabled: Boolean = false,
 	val walkerPauseSeconds: Int = 45,
 	val walkerSwingVisitEnabled: Boolean = false,
+	val woodenBenchEnabled: Boolean = false,
+	val walkerBenchVisitEnabled: Boolean = false,
 	val walkerTrip: WalkerTripAnchor? = null,
 	val villageAnimalsEnabled: Boolean = false,
 	val villageGrandparentsEnabled: Boolean = false,
@@ -228,6 +231,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		distantAircraftEnabled = true,
 		contrailStyle = ContrailStyle.CLASSIC,
 		butterfliesEnabled = false,
+		beesEnabled = false,
 		firefliesEnabled = false,
 		pollenEnabled = false,
 		countrysideSmokeSlotStartEpochSeconds = null,
@@ -235,6 +239,8 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		loneTreeWalkerEnabled = false,
 		walkerPauseSeconds = 45,
 		walkerSwingVisitEnabled = false,
+		woodenBenchEnabled = false,
+		walkerBenchVisitEnabled = false,
 		walkerTrip = null,
 		villageAnimalsEnabled = false,
 		villageGrandparentsEnabled = false,
@@ -288,6 +294,8 @@ internal fun effectiveOpaqueCloudiness(params: SceneParams) = params.cloudLayers
 internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftEnabled && dryFlyingWeather(params) && effectiveOpaqueCloudiness(params) < 0.55f
 
 internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.dayPhase != DayPhase.NIGHT && dryFlyingWeather(params)
+
+internal fun showsBees(params: SceneParams) = params.beesEnabled && params.backdropScene == BackdropScene.LONE_TREE && params.treeSeason == TreeSeason.SUMMER && params.dayPhase == DayPhase.DAY && dryFlyingWeather(params)
 
 private fun dryFlyingWeather(params: SceneParams) = params.precipitation == null && params.fogDensity <= 0f && !params.thunder
 
@@ -408,6 +416,7 @@ fun sceneParamsFor(
 	distantAircraftEnabled: Boolean = true,
 	contrailStyle: ContrailStyle = ContrailStyle.CLASSIC,
 	butterfliesEnabled: Boolean = false,
+	beesEnabled: Boolean = false,
 	firefliesEnabled: Boolean = false,
 	pollenEnabled: Boolean = false,
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
@@ -415,6 +424,8 @@ fun sceneParamsFor(
 	loneTreeWalkerEnabled: Boolean = false,
 	walkerPauseSeconds: Int = 45,
 	walkerSwingVisitEnabled: Boolean = false,
+	woodenBenchEnabled: Boolean = false,
+	walkerBenchVisitEnabled: Boolean = false,
 	walkerTrip: WalkerTripAnchor? = null,
 	villageAnimalsEnabled: Boolean = false,
 	villageGrandparentsEnabled: Boolean = false,
@@ -509,6 +520,7 @@ fun sceneParamsFor(
 		distantAircraftEnabled = distantAircraftEnabled,
 		contrailStyle = contrailStyle,
 		butterfliesEnabled = butterfliesEnabled,
+		beesEnabled = beesEnabled,
 		firefliesEnabled = firefliesEnabled,
 		pollenEnabled = pollenEnabled,
 		countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
@@ -516,6 +528,8 @@ fun sceneParamsFor(
 		loneTreeWalkerEnabled = loneTreeWalkerEnabled,
 		walkerPauseSeconds = normalizeWalkerPauseSeconds(walkerPauseSeconds),
 		walkerSwingVisitEnabled = walkerSwingVisitEnabled,
+		woodenBenchEnabled = woodenBenchEnabled,
+		walkerBenchVisitEnabled = walkerBenchVisitEnabled,
 		walkerTrip = walkerTrip,
 		villageAnimalsEnabled = villageAnimalsEnabled,
 		villageGrandparentsEnabled = villageGrandparentsEnabled,

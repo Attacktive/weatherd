@@ -108,7 +108,7 @@ class SettingsNavigationTest {
 
 		val original = repository.settings.first()
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.LAKE, grassEnabled = false))
+			repository.save(original.copy(backdropScene = BackdropScene.LAKE, treesEnabled = false, grassEnabled = false))
 			clickText(R.string.appearance_category_scenery)
 			clickText(R.string.backdrop_lake)
 			scrollTo(R.string.backdrop_classic_scenes)
@@ -125,6 +125,7 @@ class SettingsNavigationTest {
 
 			waitUntil("Backdrop menu dismissed") { !isVisible(R.string.backdrop_classic_scenes) && !isVisible(R.string.backdrop_beach) }
 
+			scrollBackTo(R.string.backdrop_metropolis)
 			clickText(R.string.backdrop_metropolis)
 			scrollTo(R.string.backdrop_metropolis)
 			waitForNode("Metropolis marked as selected") {
@@ -202,7 +203,7 @@ class SettingsNavigationTest {
 		}
 
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = true, grassHeightScale = 1f, grassDensityScale = 1f, grassMovementScale = 1f, treeSeason = TreeSeason.SPRING))
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = true, grassHeightScale = 1f, grassDensityScale = 1f, grassMovementScale = 1f, treeSeason = TreeSeason.SPRING, beesEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true))
 			clickText(R.string.appearance_category_scenery)
 			change(R.string.label_grass_height, 1.3f)
 			waitUntil("Tall grass persisted") { runBlocking { repository.settings.first().grassHeightScale == 1.3f } }
@@ -236,7 +237,11 @@ class SettingsNavigationTest {
 
 			reset(R.string.label_grass_density, 40)
 			waitUntil("Density reset") { runBlocking { repository.settings.first().grassDensityScale == 1f } }
-			assertEquals(TreeSeason.AUTUMN, repository.settings.first().treeSeason)
+			val settings = repository.settings.first()
+			assertEquals(TreeSeason.AUTUMN, settings.treeSeason)
+			assertTrue(settings.beesEnabled)
+			assertTrue(settings.woodenBenchEnabled)
+			assertTrue(settings.walkerBenchVisitEnabled)
 		} finally {
 			repository.save(original)
 		}
@@ -273,7 +278,7 @@ class SettingsNavigationTest {
 		fun intensity(percent: Int) = context.getString(R.string.label_ground_haze_intensity, percent)
 
 		try {
-			repository.save(original.copy(groundHazeEnabled = true, groundHazeIntensityScale = 1f))
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = false, groundHazeEnabled = true, groundHazeIntensityScale = 1f))
 			clickText(R.string.appearance_category_scenery)
 			scrollForwardToSlider(intensity(100))
 			setSliderProgress(intensity(100), 0.004f)
@@ -295,11 +300,79 @@ class SettingsNavigationTest {
 
 			clickSettingSwitch(R.string.label_ground_haze)
 			waitUntil("Ground haze re-enabled") { runBlocking { repository.settings.first().groundHazeEnabled } }
-			scrollForwardToSlider(intensity(200))
+			scrollToSlider(intensity(200))
 			val reset = context.getString(R.string.content_description_reset_to_default, intensity(200))
 			click(waitForNode("Ground haze intensity reset") { it.contentDescription?.toString() == reset })
 			waitUntil("Ground haze intensity reset persisted") { runBlocking { repository.settings.first().groundHazeIntensityScale == 1f } }
 			assertTrue(repository.settings.first().groundHazeEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
+	fun beesRemainSelectedAcrossSeasonsAndBackdrops() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, beesEnabled = false))
+			clickText(R.string.appearance_category_sky)
+			scrollTo(R.string.label_bees)
+			clickSettingSwitch(R.string.label_bees)
+			waitUntil("Bees enabled in Auto") { runBlocking { repository.settings.first().beesEnabled } }
+
+			repository.save(repository.settings.first().copy(treeSeason = TreeSeason.WINTER))
+			scrollTo(R.string.label_bees)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_bees)).checked)
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
+			waitUntil("Bees hidden on another backdrop") { !isVisible(R.string.label_bees) }
+			assertTrue(repository.settings.first().beesEnabled)
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollTo(R.string.label_bees)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_bees)).checked)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
+	fun benchVisitRetainsSelectionWhenEitherParentIsHidden() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, woodenBenchEnabled = true, loneTreeWalkerEnabled = true, walkerBenchVisitEnabled = false))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_walker_bench_visit)
+			clickSettingSwitch(R.string.label_walker_bench_visit)
+			waitUntil("Bench visit enabled in Auto") { runBlocking { repository.settings.first().walkerBenchVisitEnabled } }
+
+			scrollBackTo(R.string.label_wooden_bench)
+			clickSettingSwitch(R.string.label_wooden_bench)
+			waitUntil("Bench visit hidden without bench") { runBlocking { !repository.settings.first().woodenBenchEnabled } && !isVisible(R.string.label_walker_bench_visit) }
+			assertTrue(repository.settings.first().walkerBenchVisitEnabled)
+
+			clickSettingSwitch(R.string.label_wooden_bench)
+			scrollTo(R.string.label_walker_bench_visit)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_walker_bench_visit)).checked)
+
+			scrollBackTo(R.string.label_lone_tree_walker)
+			clickSettingSwitch(R.string.label_lone_tree_walker)
+			waitUntil("Bench visit hidden without walker") { runBlocking { !repository.settings.first().loneTreeWalkerEnabled } && !isVisible(R.string.label_walker_bench_visit) }
+			assertTrue(repository.settings.first().walkerBenchVisitEnabled)
+
+			clickSettingSwitch(R.string.label_lone_tree_walker)
+			scrollTo(R.string.label_walker_bench_visit)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_walker_bench_visit)).checked)
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.VILLAGE)))
+			waitUntil("Bench visit hidden in village") { !isVisible(R.string.label_walker_bench_visit) && !isVisible(R.string.label_wooden_bench) }
+			assertTrue(repository.settings.first().walkerBenchVisitEnabled)
+
+			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollTo(R.string.label_walker_bench_visit)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_walker_bench_visit)).checked)
 		} finally {
 			repository.save(original)
 		}
@@ -314,7 +387,7 @@ class SettingsNavigationTest {
 
 		val original = repository.settings.first()
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = false))
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, grassEnabled = false, woodenSwingEnabled = false, woodenBenchEnabled = false, loneTreeWalkerEnabled = false))
 			clickText(R.string.appearance_category_scenery)
 			scrollTo(R.string.label_wooden_swing)
 			clickSettingSwitch(R.string.label_wooden_swing)
@@ -323,6 +396,7 @@ class SettingsNavigationTest {
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
 			waitUntil("Swing hidden on rolling hills") { !isVisible(R.string.label_wooden_swing) }
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
+			scrollBackTo(R.string.backdrop_lone_tree)
 			scrollTo(R.string.label_wooden_swing)
 			val restored = settingSwitch(R.string.label_wooden_swing)
 			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
@@ -1247,6 +1321,7 @@ class SettingsNavigationTest {
 		}
 
 		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, beesEnabled = true, woodenBenchEnabled = true, walkerBenchVisitEnabled = true))
 			repository.update(listOf(SettingsMutation.DistantAircraftEnabled(true), SettingsMutation.ContrailStyleSelection(ContrailStyle.CLASSIC)))
 			openSky()
 			scrollTo(R.string.hint_contrail_style)
@@ -1256,8 +1331,13 @@ class SettingsNavigationTest {
 			val reset = instrumentation.targetContext.getString(R.string.content_description_reset_to_default, label)
 			click(waitForNode("Contrail style reset") { it.contentDescription?.toString() == reset })
 			dropdown(R.string.contrail_style_classic)
+			waitUntil("Contrail style reset persisted") { runBlocking { repository.settings.first().contrailStyle == ContrailStyle.CLASSIC } }
+			val settings = repository.settings.first()
+			assertTrue(settings.beesEnabled)
+			assertTrue(settings.woodenBenchEnabled)
+			assertTrue(settings.walkerBenchVisitEnabled)
 		} finally {
-			repository.update(listOf(SettingsMutation.DistantAircraftEnabled(original.distantAircraftEnabled), SettingsMutation.ContrailStyleSelection(original.contrailStyle)))
+			repository.save(original)
 		}
 	}
 
