@@ -1,51 +1,42 @@
 ---
 name: triaging-open-issues
-description: "Use when a maintainer asks to organize, prioritize, or triage Weatherd's open GitHub issues, decide what to tackle next, audit or propose native issue types, labels, Priority, Status, or lifecycle changes, or reconcile the backlog with roadmap #194."
+description: "Use when triaging Weatherd's open GitHub issues manually or on a schedule, or when a maintainer asks to prioritize work, audit or update native issue types, labels, Priority or Status, assess lifecycle changes, or reconcile the backlog with roadmap #194."
 ---
 
 # Triaging Weatherd Issues
 
 Separate **highest user risk** from **best action available now**. A live-weather regression waiting for a version and refresh method may outrank scenery in impact while a scenery PR is the next thing to review.
 
-## Execution Modes and Required References
+## Scope and Required References
 
-Select the narrowest mode that matches the request, and read every required reference file before acting:
+Choose the write scope from the current request before classifying changes:
 
-| Mode | When to use | Required references |
-| --- | --- | --- |
-| **Roadmap triage** | Prioritizing work, deciding what to tackle next, or reconciling roadmap `#194` | Read [references/roadmap.md](references/roadmap.md) |
-| **Metadata audit** | Auditing or proposing native Type, Labels, Priority, Status, or lifecycle changes | Read [references/issue-metadata.md](references/issue-metadata.md) |
-| **Full triage** | Default for general backlog triage or scheduled runs | Read [references/roadmap.md](references/roadmap.md) and [references/issue-metadata.md](references/issue-metadata.md) |
-| **Approved execution** | Only after explicit maintainer approval of specific roadmap, metadata, or lifecycle proposals | Read [references/applying-changes.md](references/applying-changes.md), plus [references/roadmap.md](references/roadmap.md) for roadmap execution and [references/issue-metadata.md](references/issue-metadata.md) for metadata or lifecycle execution (both when applicable) |
+- **Audit, dry run, or proposals only:** Read-only, even on a schedule.
+- **Approval follow-up:** Execute only the approved changes. For example, “apply M01” authorizes that label change alone, not routine corrections on the same or other issues.
+- **New manual or scheduled triage:** Apply routine metadata and report the results.
 
-Do not reconstruct the roadmap for a metadata-only request, and do not fetch per-issue native field values for a roadmap-only request.
+| Request | Read before acting |
+| --- | --- |
+| Prioritize work or reconcile `#194` only | [Roadmap](references/roadmap.md) |
+| Audit or update metadata, or assess lifecycle changes only | [Issue metadata](references/issue-metadata.md) |
+| General backlog triage, including scheduled runs | Both references above |
+| Any write, automatic or approved | Also read [Applying changes](references/applying-changes.md) |
 
-## Global Invariants
+Stay within the requested issues and properties. Do not reconstruct the roadmap for metadata-only work or fetch per-issue native fields for roadmap-only work.
 
-These rules apply in every mode and never depend on loading a reference file:
+## What to Apply
 
-- **Read-only by default:** Ordinary triage and scheduled invocations are strictly read-only. This skill grants no mutation authority.
-- **No silent or bundled approval:**
-  - Roadmap approval covers **only** `#194`'s body.
-  - Metadata approval must name the approved proposal IDs (for example, `M01`, `M03`) or explicitly approve the entire displayed metadata table. Never infer metadata approval from roadmap approval, a generic triage request, or a reporter's request.
-  - Lifecycle changes (closure as `Done`, `Not planned`, or `Duplicate`, or reopening) require **separate explicit approval per issue** by ID (`L##`), identifying the issue, destination Status, state effect, and duplicate target if applicable. Approving the ordinary metadata table **never** authorizes closing or reopening an issue.
-- **Scope boundaries:** Never modify assignees, milestones, unrelated fields, titles, bodies, comments, or pull requests during triage. Never rewrite titles, bodies, or reporter comments to compensate for generic titles. Never assign work or commit to a release.
-- **Third-party issues:** Apply every approval and scope boundary to all issues, especially those authored by someone other than the maintainer or Gremlin.
-- **Mechanical roadmap maintenance:** Leave separately authorized mechanical roadmap maintenance unchanged.
+Use the same rules for all authors, including third-party reporters.
 
-## Closing Approval Prompt
+| Change | Action |
+| --- | --- |
+| Set or correct Type or Priority, add relevant existing labels, set or change Status while keeping an open issue open | Apply through Gremlin when supported by current evidence. Skip ambiguous changes. No proposal IDs or approval round. |
+| Remove or replace labels | Get explicit maintainer approval of the exact delta (`M##`), including additions that are part of a replacement. |
+| Close as `Done`, `Not planned`, or `Duplicate`, or reopen | Require separate maintainer approval per issue (`L##`) covering destination Status, state effect, and duplicate target if applicable. |
+| Publish the queue | Require approval of `#194`'s body only. Separately authorized mechanical roadmap maintenance is unchanged. |
 
-End every read-only triage or audit report with only the lines that apply, then **stop**:
+Never modify assignees, milestones, unrelated fields, titles, other bodies, comments, or pull requests. Never assign work or commit to a release.
 
-```markdown
-<!-- Include when a roadmap queue was produced: -->
-Would you like me to update roadmap #194 with this queue?
+## Reporting
 
-<!-- Include when M## metadata proposals exist: -->
-Which exact metadata proposals (by ID, or the full metadata table) would you like me to apply?
-
-<!-- Include when L## lifecycle proposals exist: -->
-For each lifecycle change below, please confirm explicitly by ID (`L##`) whether to apply it (including the destination Status, state effect, and duplicate target where applicable).
-```
-
-Do not mutate any issue, label, field, status, or roadmap body before receiving that approval.
+Report routine outcomes separately from pending decisions. Ask only for applicable approvals: exact label changes, individual lifecycle decisions, and roadmap publication. Approval of one never covers another. On unattended runs, leave those decisions pending without blocking independent routine updates.

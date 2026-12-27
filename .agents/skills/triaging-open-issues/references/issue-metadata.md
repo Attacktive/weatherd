@@ -1,6 +1,6 @@
-# Native Issue Metadata Audit
+# Native Issue Metadata
 
-Use this reference for **Metadata audit**, **Full triage**, and **Approved execution** (when applying metadata or lifecycle changes).
+Use these rules for classification in both read-only audits and triage. Follow [Applying changes](applying-changes.md) before writing.
 
 ## Scope
 
@@ -25,7 +25,7 @@ Audit **open backlog issues only**, except when the maintainer specifically requ
 
 ## 2. Classification Rules
 
-Propose metadata independently of the decision queue, grounded in issue bodies, reporter replies, shipped work, and the discovered catalog.
+Classify metadata independently of the decision queue, grounded in issue bodies, reporter replies, shipped work, and the discovered catalog.
 
 - **Type:**
   - `Bug`: unexpected behavior or a regression.
@@ -50,7 +50,7 @@ Propose metadata independently of the decision queue, grounded in issue bodies, 
   - `In progress`: concrete investigation or implementation underway.
   - `In review`: concrete change or deliverable awaiting review or acceptance validation.
   - Never advance an issue solely because it is `Now` or `Next`, a reporter requested urgency, or someone opened a PR.
-  - Preserve an existing Status unless current evidence justifies a transition; propose a value for an unset Status only when evidence supports it.
+  - Preserve an existing Status unless current evidence justifies a transition; set an unset Status only when evidence supports it.
   - Never mark a shipped change `Done` while required validation is outstanding.
 - **Lifecycle changes** (separate section and separate approval):
   - `Done`: completed with required validation satisfied.
@@ -59,29 +59,23 @@ Propose metadata independently of the decision queue, grounded in issue bodies, 
   - Propose closure only with evidence supporting closure; never infer closure from deferral, related symptoms, or a merged PR alone.
   - Do not reopen closed issues during an open-backlog sweep; consider reopening only when specifically requested, showing the intended open Status and evidence.
 
-### Proposal Hygiene
+## 3. Report Results and Pending Decisions
 
-- Prefer filling genuinely unset properties; leave ambiguous classifications unresolved.
-- Never clear Type, Priority, or Status as routine triage.
-- Show only changed properties; write `None` if no changes qualify.
+Prefer filling genuinely unset properties. Never clear Type, Priority, or Status during routine triage. Distinguish `unset` from `unknown`. Report ambiguous or unreadable properties as skipped.
 
-## 3. Output Templates
+### Routine Metadata
 
-Assign every proposal a stable ID (`M01`, `M02`, ... for ordinary metadata; `L01`, `L02`, ... for lifecycle changes) scoped to the report and approval workflow, bound to its exact target, property, before-value, and after-value.
-
-- Never reassign an existing ID to a different delta when regenerating or refreshing a report.
-- Give revised proposals **new** IDs and require fresh approval; retain existing IDs and approvals for unchanged proposals; never re-execute previously applied proposals.
-
-### Ordinary Metadata Proposals
+Show only changes and exceptions. In read-only mode use `Proposed` instead of `Applied` and make no writes.
 
 ```markdown
-| ID | Issue | Author | Property | Current | Proposed | Reason |
-| --- | --- | --- | --- | --- | --- | --- |
-| M01 | [#NNN](url) | @user | Priority | unset | High | <short evidence-based reason> |
-| M02 | [#NNN](url) | @user | Labels | `graphics` | +`performance` | <short evidence-based reason> |
+| Issue | Author | Property | Change | Outcome | Reason |
+| --- | --- | --- | --- | --- | --- |
+| [#NNN](url) | @user | Labels | +`performance` | Applied | Reporter reproduced frame drops while scrolling |
 ```
 
-Distinguish `unset` from `unknown` in the `Current` column. For labels, show exact `+add` / `-remove` deltas.
+### Decisions Requiring Approval
+
+Use stable report-scoped IDs only for label removals or replacements (`M01`, `M02`, ...) and lifecycle decisions (`L01`, `L02`, ...). Show the issue, author, current values, exact proposed change (`+add` / `-remove` for labels), and reason. Keep unchanged IDs and approvals; give revised decisions new IDs and request fresh approval. Never reuse an ID for a different change or repeat an applied change.
 
 ### Lifecycle Proposals (Separate Approval Required)
 
@@ -91,4 +85,4 @@ Distinguish `unset` from `unknown` in the `Current` column. For labels, show exa
 | L01 | [#NNN](url) | @user | In review / open | Done / closed (completed) | — | <evidence supporting closure> |
 ```
 
-Write `None` under either heading if no proposals qualify.
+Omit empty decision sections.
