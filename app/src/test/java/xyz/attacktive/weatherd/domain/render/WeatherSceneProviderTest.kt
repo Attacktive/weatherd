@@ -2814,7 +2814,7 @@ class WeatherSceneProviderTest {
 		every { context.getString(R.string.sky_greeting_afternoon) } returns "BUON POMERIGGIO"
 
 		val now = LocalDate.of(2026, 10, 24).atTime(13, 30).atZone(ZoneId.systemDefault()).toEpochSecond()
-		val settings = AppSettings(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 8, backdropScene = BackdropScene.LONE_TREE)
+		val settings = AppSettings(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 8, skyGreetingVerticalPosition = 0.13f, backdropScene = BackdropScene.LONE_TREE)
 		val fallback = WeatherSceneState(settings)
 		val live = fallback.copy(snapshot = snapshotWith(0))
 		val manual = live.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE))
@@ -2826,6 +2826,7 @@ class WeatherSceneProviderTest {
 
 			assertEquals("BUON POMERIGGIO", enabled.skyGreeting?.text)
 			assertEquals(8, enabled.skyGreeting?.holdSeconds)
+			assertEquals(0.13f, enabled.skyGreeting?.verticalPosition)
 			assertNull(disabled.skyGreeting)
 			assertEquals(backdropSignature(disabled), backdropSignature(enabled))
 		}

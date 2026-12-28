@@ -2,6 +2,7 @@ package xyz.attacktive.weatherd.domain.render
 
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.math.abs
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -48,6 +49,30 @@ class SkyGreetingLayerRenderingTest {
 			assertTrue("The greeting must fade after the hold", alphaSum(frames[4]) in 1 until settled)
 		} finally {
 			frames.forEach { it.recycle() }
+		}
+	}
+
+	@Test
+	fun preferredHeightMovesTheCubesWithinTheAvailableSky() {
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			fun firstRow(position: Float): Int {
+				val params = base.copy(backdropScene = BackdropScene.LONE_TREE, skyGreeting = greeting.copy(verticalPosition = position))
+				val bitmap = render(width, height, params, 2000L)
+				try {
+					return (0 until height).first { y ->
+						(0 until width).any { x -> Color.alpha(bitmap.getPixel(x, y)) > 0 }
+					}
+				} finally {
+					bitmap.recycle()
+				}
+			}
+
+			val upper = firstRow(0f)
+			val middle = firstRow(0.2f)
+			val lower = firstRow(1f)
+			assertTrue(upper >= height * 0.05f - 1 && upper < middle)
+			assertEquals(height * 0.1f, (middle - firstRow(0.1f)).toFloat(), 1f)
+			assertTrue(lower > middle && lower < height * 0.4f)
 		}
 	}
 
@@ -99,6 +124,8 @@ class SkyGreetingLayerRenderingTest {
 			night.copy(weatherNotice = stale),
 			base.copy(weatherNotice = WeatherNotice.UNAVAILABLE),
 			night.copy(overlayLabels = labels, weatherNotice = stale),
+			night.copy(skyGreeting = greeting.copy(verticalPosition = 0f), overlayLabels = labels, weatherNotice = stale),
+			night.copy(skyGreeting = greeting.copy(verticalPosition = 1f), overlayLabels = labels, labelVerticalPosition = 0.32f, weatherNotice = stale),
 			night.copy(overlayLabels = labels, labelVerticalPosition = 0.28f),
 			night.copy(overlayLabels = labels, labelVerticalPosition = 0.20f, weatherNotice = stale),
 			base.copy(overlayLabels = labels, labelVerticalPosition = 0.35f)
@@ -202,6 +229,79 @@ class SkyGreetingLayerRenderingTest {
 		} finally {
 			plain.recycle()
 			visible.recycle()
+			overlay.recycle()
+		}
+	}
+
+	@Test
+	fun largeStaleNoticeStaysOnScreenAndClearAtLowAndTightGreetingPositions() {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val resources = context.createConfigurationContext(Configuration().apply { fontScale = 2f }).resources
+		val renderer = SceneRenderer(resources)
+		val notice = WeatherNotice(1_000_000L, "Rome")
+		val labels = OverlayLabels("Clear", "Rome")
+		val cases = listOf(
+			1f to 0.74f,
+			0.25f to 0.68f,
+			0.25f to 0.69f,
+			0.25f to 0.66f,
+			1f to 0.85f,
+			0f to 0.74f
+		)
+
+		val baseline = createBitmap(780, 360)
+		val plain = createBitmap(780, 360)
+		val visible = createBitmap(780, 360)
+		val labelsOnly = createBitmap(780, 360)
+		val overlay = createBitmap(780, 360)
+		try {
+			renderer.renderOverlayLabels(Canvas(baseline), 780, 360, base.copy(skyGreeting = null, overlayLabels = null, weatherNotice = notice))
+			val expectedNoticeHeight = (0 until 360).count { Color.alpha(baseline.getPixel(390, it)) > 0 }
+			assertTrue("Baseline stale notice must span both lines", expectedNoticeHeight > 85)
+
+			for ((greetingPosition, labelPosition) in cases) {
+				val params = base.copy(
+					skyGreeting = greeting.copy(text = "GOOD NIGHT", verticalPosition = greetingPosition),
+					overlayLabels = labels,
+					labelVerticalPosition = labelPosition,
+					weatherNotice = notice
+				)
+
+				plain.eraseColor(Color.TRANSPARENT)
+				visible.eraseColor(Color.TRANSPARENT)
+				labelsOnly.eraseColor(Color.TRANSPARENT)
+				overlay.eraseColor(Color.TRANSPARENT)
+				renderer.renderForeground(Canvas(plain), 780, 360, params, 0f, includeOverlayLabels = false)
+				renderer.renderForeground(Canvas(visible), 780, 360, params, 0f, includeOverlayLabels = false, skyGreetingElapsedMillis = 2000L)
+				renderer.renderOverlayLabels(Canvas(labelsOnly), 780, 360, params.copy(weatherNotice = null))
+				renderer.renderOverlayLabels(Canvas(overlay), 780, 360, params)
+				assertEquals("All letters must remain readable at greeting=$greetingPosition labels=$labelPosition", 9, letterColumns(visible, plain, 144))
+
+				val noticeRows = (0 until 360).count { y ->
+					val pixel = overlay.getPixel(390, y)
+
+					Color.alpha(pixel) > 0 && pixel != labelsOnly.getPixel(390, y)
+				}
+
+				assertTrue("Stale notice clipped at greeting=$greetingPosition labels=$labelPosition ($noticeRows vs $expectedNoticeHeight)", abs(noticeRows - expectedNoticeHeight) <= 1)
+
+				for (y in 0 until 360) {
+					for (x in 0 until 780) {
+						if (visible.getPixel(x, y) != plain.getPixel(x, y)) {
+							assertEquals("Overlay covered greeting at $x,$y (greeting=$greetingPosition labels=$labelPosition)", 0, Color.alpha(overlay.getPixel(x, y)))
+						}
+
+						if (Color.alpha(labelsOnly.getPixel(x, y)) > 0) {
+							assertEquals("Notice covered labels at $x,$y (greeting=$greetingPosition labels=$labelPosition)", labelsOnly.getPixel(x, y), overlay.getPixel(x, y))
+						}
+					}
+				}
+			}
+		} finally {
+			baseline.recycle()
+			plain.recycle()
+			visible.recycle()
+			labelsOnly.recycle()
 			overlay.recycle()
 		}
 	}

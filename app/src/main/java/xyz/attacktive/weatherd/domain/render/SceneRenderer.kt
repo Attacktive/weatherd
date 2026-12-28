@@ -102,7 +102,6 @@ class SceneRenderer private constructor(
 	private val distantAircraft = DistantAircraftLayer()
 	private val seasonalCelebration by lazy(LazyThreadSafetyMode.NONE) { SeasonalCelebrationLayer() }
 	private val skyGreetingLayer by lazy(LazyThreadSafetyMode.NONE) { SkyGreetingLayer() }
-	private var greetingBottom = 0f
 	private val radiantSun = RadiantSunLayer(resources)
 	private val starburstSun = StarburstSunLayer(resources)
 	private val sunEdgeRays by lazy(LazyThreadSafetyMode.NONE) { SunEdgeRayLayer() }
@@ -537,12 +536,15 @@ class SceneRenderer private constructor(
 
 	internal fun canFitSkyGreeting(viewportWidth: Int, height: Int, params: SceneParams, sceneWidth: Int = viewportWidth): Boolean {
 		measureOverlayLabels(height.toFloat(), params)
+		val noticeHeight = weatherNoticeLayer.measureBoxHeight(viewportWidth, height, params.weatherNotice)
+		val noticeLabelMargin = weatherNoticeLayer.measureLabelMargin(viewportWidth, height, params.weatherNotice)
+		skyGreetingLayer.setNoticeClearance(noticeHeight, noticeLabelMargin)
 
 		return skyGreetingLayer.layout(viewportWidth.toFloat(), height.toFloat(), params, overlayDrawnTop, overlayDrawnBottom, sceneWidth.toFloat())
 	}
 
 	private fun drawSkyGreeting(canvas: Canvas, viewportLeft: Float, viewportWidth: Int, sceneWidth: Int, height: Int, params: SceneParams, elapsedMillis: Long) {
-		greetingBottom = 0f
+		weatherNoticeLayer.updateGreetingBounds(0f, 0f)
 		val greeting = params.skyGreeting ?: return
 		if (elapsedMillis < 0L || elapsedMillis >= greeting.durationMillis || !canFitSkyGreeting(viewportWidth, height, params, sceneWidth)) {
 			return
@@ -552,7 +554,7 @@ class SceneRenderer private constructor(
 		canvas.translate(viewportLeft, 0f)
 		skyGreetingLayer.draw(canvas, viewportWidth.toFloat(), greeting, elapsedMillis)
 		canvas.restoreToCount(saved)
-		greetingBottom = skyGreetingLayer.bottom
+		weatherNoticeLayer.updateGreetingBounds(skyGreetingLayer.top, skyGreetingLayer.bottom)
 	}
 
 	private fun drawRainContacts(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float, lakeVisible: Boolean) {
@@ -597,7 +599,7 @@ class SceneRenderer private constructor(
 			drawOverlayLabels(canvas, width.toFloat(), height.toFloat(), params.overlayLabels, offset)
 		}
 
-		weatherNoticeLayer.draw(canvas, width, height, params.weatherNotice, overlayDrawnTop, overlayDrawnBottom, noticeEpochSeconds * 1000L, greetingBottom)
+		weatherNoticeLayer.draw(canvas, width, height, params.weatherNotice, overlayDrawnTop, overlayDrawnBottom, noticeEpochSeconds * 1000L)
 	}
 
 	private fun measureOverlayLabels(height: Float, params: SceneParams): Float {

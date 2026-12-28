@@ -545,7 +545,7 @@ Subdue lights at dawn/dusk and omit them in daylight without changing flight pat
 
 ### Sky Greetings
 
-**Appearance → Sky → Sky greetings** is off by default. Small letter cubes turn into place above the scenery, hold the localized greeting for 2–10 seconds (default 5), then fade. Turning greetings off hides the duration control without resetting it. Appearance presets save both choices starting with v50; older presets restore off and 5 seconds.
+**Appearance → Sky → Sky greetings** is off by default. Small letter cubes turn into place above the scenery, hold the localized greeting for 2–10 seconds (default 5), then fade. **Vertical position** sets the preferred top of the greeting as a percentage of screen height (0–100%, default 20%). The cubes stay in the available upper sky, clear of scenery and labels, so nearby settings can produce the same placement. Turning greetings off hides both sliders without resetting them. Appearance presets save visibility and duration starting with v50 and position starting with v51. Older presets use the defaults for missing settings.
 
 Greetings follow the device clock, not the weather location or simulated sun: morning starts at 05:00, afternoon at 12:00, evening at 18:00, and night at 22:00. Midnight does not start another night. Preview and the applied wallpaper each show the greeting at most once per period, even after restarting the app. A settled scene waits until the next active window with enough time for the whole greeting. There is no scheduled background wake-up.
 

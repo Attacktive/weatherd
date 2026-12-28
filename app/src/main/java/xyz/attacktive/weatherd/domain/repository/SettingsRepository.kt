@@ -67,6 +67,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
 import xyz.attacktive.weatherd.domain.model.normalizeSkyGreetingDurationSeconds
+import xyz.attacktive.weatherd.domain.model.normalizeSkyGreetingVerticalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
@@ -118,6 +119,7 @@ sealed interface SettingsMutation {
 	data class SkyColor(val value: SkyColorPreset) : SettingsMutation
 	data class SkyGreetingsEnabled(val enabled: Boolean) : SettingsMutation
 	data class SkyGreetingDurationSeconds(val value: Int) : SettingsMutation
+	data class SkyGreetingVerticalPosition(val value: Float) : SettingsMutation
 	data class CustomSky(val value: CustomSkyGradient) : SettingsMutation
 	data class SunVisible(val visible: Boolean) : SettingsMutation
 	data class MoonVisible(val visible: Boolean) : SettingsMutation
@@ -211,6 +213,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.skyColorPreset, updated.skyColorPreset, SettingsMutation::SkyColor)
 		addIfChanged(previous.skyGreetingsEnabled, updated.skyGreetingsEnabled, SettingsMutation::SkyGreetingsEnabled)
 		addIfChanged(previous.skyGreetingDurationSeconds, normalizeSkyGreetingDurationSeconds(updated.skyGreetingDurationSeconds), SettingsMutation::SkyGreetingDurationSeconds)
+		addIfChanged(previous.skyGreetingVerticalPosition, normalizeSkyGreetingVerticalPosition(updated.skyGreetingVerticalPosition), SettingsMutation::SkyGreetingVerticalPosition)
 		addIfChanged(previous.customSkyGradient, updated.customSkyGradient, SettingsMutation::CustomSky)
 		addIfChanged(previous.sunVisible, updated.sunVisible, SettingsMutation::SunVisible)
 		addIfChanged(previous.moonVisible, updated.moonVisible, SettingsMutation::MoonVisible)
@@ -272,6 +275,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 	val normalized = updated.copy(
 		cloudSizeScale = normalizeCloudSizeScale(updated.cloudSizeScale),
 		skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(updated.skyGreetingDurationSeconds),
+		skyGreetingVerticalPosition = normalizeSkyGreetingVerticalPosition(updated.skyGreetingVerticalPosition),
 		grassHeightScale = normalizeGrassHeightScale(updated.grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(updated.grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(updated.grassMovementScale),
@@ -356,6 +360,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.SkyColor -> settings.copy(skyColorPreset = value)
 	is SettingsMutation.SkyGreetingsEnabled -> settings.copy(skyGreetingsEnabled = enabled)
 	is SettingsMutation.SkyGreetingDurationSeconds -> settings.copy(skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(value))
+	is SettingsMutation.SkyGreetingVerticalPosition -> settings.copy(skyGreetingVerticalPosition = normalizeSkyGreetingVerticalPosition(value))
 	is SettingsMutation.CustomSky -> settings.copy(customSkyGradient = value.normalized())
 	is SettingsMutation.SunVisible -> settings.copy(sunVisible = visible)
 	is SettingsMutation.MoonVisible -> settings.copy(moonVisible = visible)
@@ -478,6 +483,7 @@ class SettingsRepository internal constructor(
 		val SKY_COLOR_PRESET = stringPreferencesKey("sky_color_preset")
 		val SKY_GREETINGS_ENABLED = booleanPreferencesKey("sky_greetings_enabled")
 		val SKY_GREETING_DURATION_SECONDS = intPreferencesKey("sky_greeting_duration_seconds")
+		val SKY_GREETING_VERTICAL_POSITION = floatPreferencesKey("sky_greeting_vertical_position")
 		val CUSTOM_SKY_GRADIENT = stringPreferencesKey("custom_sky_gradient")
 		val SUN_VISIBLE = booleanPreferencesKey("sun_visible")
 		val MOON_VISIBLE = booleanPreferencesKey("moon_visible")
@@ -599,6 +605,7 @@ class SettingsRepository internal constructor(
 			skyColorPreset = enumOrDefault(preferences[Keys.SKY_COLOR_PRESET], SkyColorPreset.entries, defaults.skyColorPreset),
 			skyGreetingsEnabled = preferences[Keys.SKY_GREETINGS_ENABLED] ?: defaults.skyGreetingsEnabled,
 			skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(preferences[Keys.SKY_GREETING_DURATION_SECONDS] ?: defaults.skyGreetingDurationSeconds),
+			skyGreetingVerticalPosition = normalizeSkyGreetingVerticalPosition(preferences[Keys.SKY_GREETING_VERTICAL_POSITION] ?: defaults.skyGreetingVerticalPosition),
 			customSkyGradient = storedCustomSkyGradient(preferences),
 			sunVisible = preferences[Keys.SUN_VISIBLE] ?: defaults.sunVisible,
 			moonVisible = preferences[Keys.MOON_VISIBLE] ?: defaults.moonVisible,
@@ -740,6 +747,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.SKY_COLOR_PRESET] = settings.skyColorPreset.name
 			preferences[Keys.SKY_GREETINGS_ENABLED] = settings.skyGreetingsEnabled
 			preferences[Keys.SKY_GREETING_DURATION_SECONDS] = normalizeSkyGreetingDurationSeconds(settings.skyGreetingDurationSeconds)
+			preferences[Keys.SKY_GREETING_VERTICAL_POSITION] = normalizeSkyGreetingVerticalPosition(settings.skyGreetingVerticalPosition)
 			preferences[Keys.CUSTOM_SKY_GRADIENT] = json.encodeToString(settings.customSkyGradient.normalized())
 			preferences[Keys.SUN_VISIBLE] = settings.sunVisible
 			preferences[Keys.MOON_VISIBLE] = settings.moonVisible
@@ -844,6 +852,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.SkyColor -> this[Keys.SKY_COLOR_PRESET] = mutation.value.name
 			is SettingsMutation.SkyGreetingsEnabled -> this[Keys.SKY_GREETINGS_ENABLED] = mutation.enabled
 			is SettingsMutation.SkyGreetingDurationSeconds -> this[Keys.SKY_GREETING_DURATION_SECONDS] = normalizeSkyGreetingDurationSeconds(mutation.value)
+			is SettingsMutation.SkyGreetingVerticalPosition -> this[Keys.SKY_GREETING_VERTICAL_POSITION] = normalizeSkyGreetingVerticalPosition(mutation.value)
 			is SettingsMutation.CustomSky -> this[Keys.CUSTOM_SKY_GRADIENT] = json.encodeToString(mutation.value.normalized())
 			is SettingsMutation.SunVisible -> this[Keys.SUN_VISIBLE] = mutation.visible
 			is SettingsMutation.MoonVisible -> this[Keys.MOON_VISIBLE] = mutation.visible
@@ -1042,6 +1051,7 @@ class SettingsRepository internal constructor(
 		this[Keys.SKY_COLOR_PRESET] = snapshot.skyColorPreset.name
 		this[Keys.SKY_GREETINGS_ENABLED] = snapshot.skyGreetingsEnabled
 		this[Keys.SKY_GREETING_DURATION_SECONDS] = normalizeSkyGreetingDurationSeconds(snapshot.skyGreetingDurationSeconds)
+		this[Keys.SKY_GREETING_VERTICAL_POSITION] = normalizeSkyGreetingVerticalPosition(snapshot.skyGreetingVerticalPosition)
 		this[Keys.CUSTOM_SKY_GRADIENT] = json.encodeToString(snapshot.customSkyGradient.normalized())
 		this[Keys.SUN_VISIBLE] = snapshot.sunVisible
 		this[Keys.MOON_VISIBLE] = snapshot.moonVisible

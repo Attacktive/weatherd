@@ -248,6 +248,46 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun skyGreetingPositionPersistsWhenHiddenAndResetsIndependently() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		fun position(percent: Int) = context.getString(R.string.label_vertical_position, percent)
+		fun duration(seconds: Int) = context.getString(R.string.label_sky_greeting_duration, seconds)
+
+		try {
+			repository.save(original.copy(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 5, skyGreetingVerticalPosition = 0.2f))
+			clickText(R.string.appearance_category_sky)
+			scrollToSlider(duration(5))
+			setSliderProgress(duration(5), 8f)
+			waitUntil("Greeting duration changed") { runBlocking { repository.settings.first().skyGreetingDurationSeconds == 8 } }
+
+			scrollToSlider(position(20))
+			setSliderProgress(position(20), 0.7f)
+			waitUntil("Greeting position changed") { runBlocking { repository.settings.first().skyGreetingVerticalPosition == 0.7f } }
+
+			scrollBackTo(R.string.label_sky_greetings)
+			clickSettingSwitch(R.string.label_sky_greetings)
+			waitUntil("Greeting position retained while disabled") {
+				runBlocking { repository.settings.first().let { !it.skyGreetingsEnabled && it.skyGreetingVerticalPosition == 0.7f } }
+			}
+
+			waitUntil("Greeting position hidden") {
+				findNode(automation.rootInActiveWindow) { it.isVisibleToUser && matchesText(it, position(70)) } == null
+			}
+
+			clickSettingSwitch(R.string.label_sky_greetings)
+			scrollToSlider(position(70))
+			val reset = context.getString(R.string.content_description_reset_to_default, position(70))
+			click(waitForNode("Greeting position reset") { it.contentDescription?.toString() == reset })
+			waitUntil("Greeting position reset persisted") { runBlocking { repository.settings.first().skyGreetingVerticalPosition == 0.2f } }
+			assertEquals(8, repository.settings.first().skyGreetingDurationSeconds)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun sceneryPositionMovesBothWaysAndResets() = runBlocking {
 		val context = instrumentation.targetContext
 		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()

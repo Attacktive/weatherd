@@ -218,7 +218,7 @@ class SceneDebugPresetsTest {
 
 	@Test
 	fun `sky greetings reach every backdrop without changing simulated weather or cached pixels`() {
-		val greeting = SkyGreeting(42, "BUONASERA", 7)
+		val greeting = SkyGreeting(42, "BUONASERA", 7, verticalPosition = 0.12f)
 		for (scene in BackdropScene.entries) {
 			val ordinary = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene)
 			val enabled = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = scene, skyGreeting = greeting)

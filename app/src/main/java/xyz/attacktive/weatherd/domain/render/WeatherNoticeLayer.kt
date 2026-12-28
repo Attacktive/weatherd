@@ -10,6 +10,8 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.text.format.DateUtils
 
+internal const val WEATHER_NOTICE_GREETING_GAP_FRACTION = 0.015f
+
 /** A compact viewport notice; text formatting and measurement happen only when its inputs change. */
 internal class WeatherNoticeLayer(private val resources: Resources) {
 	private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -31,15 +33,22 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 	private var titleBaseline = 0f
 	private var updatedBaseline = 0f
 	private var radius = 0f
+	private var greetingTop = 0f
+	private var greetingBottom = 0f
 
-	fun draw(canvas: Canvas, width: Int, height: Int, notice: WeatherNotice?, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long, greetingBottom: Float) {
+	fun updateGreetingBounds(top: Float, bottom: Float) {
+		greetingTop = top
+		greetingBottom = bottom
+	}
+
+	fun draw(canvas: Canvas, width: Int, height: Int, notice: WeatherNotice?, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long) {
 		if (notice == null || width <= 0 || height <= 0) {
 			return
 		}
 
 		prepareIfNeeded(width, height, notice, occupiedTop, occupiedBottom, nowMillis)
-		val offset = greetingOffset(height, greetingBottom, occupiedTop, occupiedBottom)
-		if (offset > 0f) {
+		val offset = greetingOffset(height, occupiedTop, occupiedBottom)
+		if (offset != 0f) {
 			canvas.translate(0f, offset)
 		}
 
@@ -47,22 +56,59 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 		canvas.drawText(title, width / 2f, titleBaseline, textPaint)
 		updated?.let { canvas.drawText(it, width / 2f, updatedBaseline, textPaint) }
 
-		if (offset > 0f) {
+		if (offset != 0f) {
 			canvas.translate(0f, -offset)
 		}
 	}
 
-	private fun greetingOffset(height: Int, greetingBottom: Float, occupiedTop: Float, occupiedBottom: Float): Float {
-		if (greetingBottom <= 0f) {
+	fun measureBoxHeight(width: Int, height: Int, notice: WeatherNotice?): Float {
+		if (notice == null || width <= 0 || height <= 0) {
 			return 0f
 		}
 
-		val top = maxOf(bounds.top, greetingBottom + height * 0.015f)
-		val overlapsLabels = top < occupiedBottom + radius && top + bounds.height() > occupiedTop - radius
-		val adjusted = if (overlapsLabels) { occupiedBottom + radius } else { top }
+		val previousSize = textPaint.textSize
+		val textSize = noticeTextSize(width, height, resources.configuration.fontScale)
+		textPaint.textSize = textSize
+		val lineHeight = textPaint.fontSpacing
+		textPaint.textSize = previousSize
+		val padding = textSize * 0.7f
+		val lineCount = if (notice.refreshedAtEpochSeconds == null) { 1 } else { 2 }
 
-		return adjusted - bounds.top
+		// Reserve 1 px beyond the measured box so float rounding never rejects a boundary slot.
+		return lineHeight * lineCount + padding * 2f + 1f
 	}
+
+	fun measureLabelMargin(width: Int, height: Int, notice: WeatherNotice?) = if (notice == null || width <= 0 || height <= 0) {
+		0f
+	} else {
+		noticeTextSize(width, height, resources.configuration.fontScale) * 0.7f
+	}
+
+	private fun greetingOffset(height: Int, occupiedTop: Float, occupiedBottom: Float): Float {
+		if (greetingBottom <= greetingTop) {
+			return 0f
+		}
+
+		val boxHeight = bounds.height()
+		val gap = height * WEATHER_NOTICE_GREETING_GAP_FRACTION
+		val screenHeight = height.toFloat()
+		val belowGreeting = maxOf(bounds.top, greetingBottom + gap)
+		val aboveGreeting = minOf(bounds.top, greetingTop - gap - boxHeight)
+		val resolved = when {
+			fitsSlot(bounds.top, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> bounds.top
+			fitsSlot(belowGreeting, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> belowGreeting
+			occupiedBottom.isFinite() && fitsSlot(occupiedBottom + radius, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> occupiedBottom + radius
+			fitsSlot(aboveGreeting, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> aboveGreeting
+			occupiedTop.isFinite() && fitsSlot(occupiedTop - radius - boxHeight, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> occupiedTop - radius - boxHeight
+			fitsSlot(greetingBottom + gap, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> greetingBottom + gap
+			fitsSlot(greetingTop - gap - boxHeight, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> greetingTop - gap - boxHeight
+			else -> bounds.top.coerceIn(0f, (screenHeight - boxHeight).coerceAtLeast(0f))
+		}
+
+		return resolved - bounds.top
+	}
+
+	private fun fitsSlot(top: Float, boxHeight: Float, screenHeight: Float, gap: Float, occupiedTop: Float, occupiedBottom: Float) = top >= 0f && top + boxHeight <= screenHeight && (top + boxHeight <= greetingTop - gap || top >= greetingBottom + gap) && (!occupiedTop.isFinite() || top + boxHeight <= occupiedTop - radius || top >= occupiedBottom + radius)
 
 	private fun prepareIfNeeded(width: Int, height: Int, notice: WeatherNotice, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long) {
 		val minute = nowMillis / DateUtils.MINUTE_IN_MILLIS
@@ -87,8 +133,10 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 	private fun layoutChanged(locale: Locale, fontScale: Float, occupiedTop: Float, occupiedBottom: Float) =
 		locale != lastLocale || fontScale != lastFontScale || occupiedTop != lastOccupiedTop || occupiedBottom != lastOccupiedBottom
 
+	private fun noticeTextSize(width: Int, height: Int, fontScale: Float) = minOf(width, height) * 0.035f * fontScale.coerceIn(1f, 2f)
+
 	private fun prepareLayout(width: Int, height: Int, notice: WeatherNotice, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long, fontScale: Float) {
-		textPaint.textSize = minOf(width, height) * 0.035f * fontScale.coerceIn(1f, 2f)
+		textPaint.textSize = noticeTextSize(width, height, fontScale)
 		val padding = textPaint.textSize * 0.7f
 		val availableWidth = (width * 0.9f - padding * 2f).coerceAtLeast(1f)
 		title = TextUtils.ellipsize(weatherNoticeTitle(resources, notice), textPaint, availableWidth, TextUtils.TruncateAt.END).toString()

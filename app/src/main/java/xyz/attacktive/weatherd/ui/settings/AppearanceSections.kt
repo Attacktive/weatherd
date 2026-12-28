@@ -84,6 +84,7 @@ import xyz.attacktive.weatherd.domain.model.PhotoBucket
 import xyz.attacktive.weatherd.domain.model.RAINBOW_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.READABILITY_STRENGTH_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_BRIGHTNESS_SCALE_RANGE
+import xyz.attacktive.weatherd.domain.model.SKY_GREETING_VERTICAL_POSITION_RANGE
 import xyz.attacktive.weatherd.domain.model.SKY_SATURATION_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SOLAR_OFFSET_LIMIT_MINUTES
 import xyz.attacktive.weatherd.domain.model.SOLAR_OFFSET_STEP_MINUTES
@@ -244,6 +245,18 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 	if (settings.skyGreetingsEnabled) {
 		Spacer(modifier = Modifier.height(12.dp))
 		SkyGreetingDurationSlider(settings = settings, defaults = defaults, onSave = onSave)
+
+		Spacer(modifier = Modifier.height(12.dp))
+		PercentageSlider(
+			label = R.string.label_vertical_position,
+			value = settings.skyGreetingVerticalPosition,
+			defaultValue = defaults.skyGreetingVerticalPosition,
+			valueRange = SKY_GREETING_VERTICAL_POSITION_RANGE,
+			lowLabel = R.string.label_vertical_position_top,
+			highLabel = R.string.label_vertical_position_bottom,
+			snapToWholePercent = true,
+			onCommit = { onSave(settings.copy(skyGreetingVerticalPosition = it)) }
+		)
 	}
 
 	Spacer(modifier = Modifier.height(16.dp))

@@ -111,7 +111,7 @@ Preserve independent resets and missing-field defaults: Classic sun, Through clo
 Tree shape, tree season, bird interval, and Sun horizontal position remain selected when their parent toggles hide those controls. Tree season choices are Auto, Spring, Summer, Autumn, and Winter: Spring preserves the existing tree textures; Auto resolves to the UTC meteorological season in the selected location's hemisphere, falling back to Spring if location is unknown, invalid, or within 15 degrees of the equator. DataStore migration must pin the clean-install Auto or legacy Spring default before any other store writer, including saving a first preset. Only concrete seasons reach the renderer; date/location changes must prewarm the resolved texture without network requests or frame-loop decoding.
 Treescape and Lone tree own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
 Preserve hidden selections and use these preset defaults for missing fields:
-- v50 Sky greetings (off), duration 5 seconds.
+- Sky greetings: v51 vertical position 20%; v50 off, duration 5 seconds.
 - v49 Bees, Wooden bench and Visit the bench (summer Lone tree only, off).
 - v48 Grandpa and grandma (Village only, off).
 - v47 Pause between walks (45 seconds), Visit the swing (off; requires Path walker and Wooden swing).

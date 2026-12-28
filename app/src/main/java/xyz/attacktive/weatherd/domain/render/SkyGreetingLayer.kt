@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.normalizeSkyGreetingVerticalPosition
 
 internal class SkyGreetingLayer {
 	private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 243, 207) }
@@ -32,8 +33,19 @@ internal class SkyGreetingLayer {
 	private var wordBreak = -1
 	private var rows = 1
 	private var size = 0f
-	private var top = 0f
+	var top = 0f
+		private set
 	val bottom get() = top + size * (1.4f + (rows - 1) * 1.2f)
+	private var leavesRoomForNotice = false
+	private var activeLabelTop = Float.POSITIVE_INFINITY
+	private var activeLabelBottom = Float.NEGATIVE_INFINITY
+	private var activeNoticeHeight = 0f
+	private var activeNoticeLabelMargin = 0f
+
+	fun setNoticeClearance(height: Float, labelMargin: Float) {
+		activeNoticeHeight = height
+		activeNoticeLabelMargin = labelMargin
+	}
 
 	fun layout(width: Float, height: Float, params: SceneParams, labelTop: Float, labelBottom: Float, sceneWidth: Float): Boolean {
 		val greeting = params.skyGreeting ?: return false
@@ -54,39 +66,103 @@ internal class SkyGreetingLayer {
 		val skyBottom = minOf(height * 0.4f, skyline - lift)
 		val skyTop = height * 0.05f
 		val margin = height * 0.018f
+		val preferred = height * normalizeSkyGreetingVerticalPosition(greeting.verticalPosition)
 		size = 0f
-		fitRow(width, height, skyTop, minOf(skyBottom, labelTop - margin))
+		leavesRoomForNotice = false
+		activeLabelTop = labelTop
+		activeLabelBottom = labelBottom
+		fitRow(width, height, skyTop, minOf(skyBottom, labelTop - margin), preferred)
 		if (labelBottom.isFinite()) {
-			fitRow(width, height, maxOf(skyTop, labelBottom + margin), skyBottom)
+			fitRow(width, height, maxOf(skyTop, labelBottom + margin), skyBottom, preferred)
 		}
 
-		return size >= minOf(width, height) * 0.03f && size > 0f
+		return size >= minOf(width, height) * 0.03f && size > 0f && (activeNoticeHeight <= 0f || leavesRoomForNotice)
 	}
 
-	private fun fitRow(width: Float, height: Float, low: Float, high: Float) {
+	private fun fitRow(width: Float, height: Float, low: Float, high: Float, preferred: Float) {
 		if (low >= high || letters.isEmpty()) {
 			return
 		}
 
-		val preferred = height * 0.2f
 		val available = width * 0.76f / 1.12f
 		val maxSize = height * 0.055f
 		val single = minOf(maxSize, available / letters.size, (high - low) / 1.4f)
-		val double = if (wordBreak > 0) {
-			minOf(maxSize, available / maxOf(wordBreak, letters.size - wordBreak - 1), (high - low) / 2.6f)
-		} else {
-			0f
+		considerLayout(height, low, high, preferred, single, 1)
+		if (wordBreak > 0) {
+			val double = minOf(maxSize, available / maxOf(wordBreak, letters.size - wordBreak - 1), (high - low) / 2.6f)
+			considerLayout(height, low, high, preferred, double, 2)
+		}
+	}
+
+	private fun considerLayout(height: Float, low: Float, high: Float, preferred: Float, candidate: Float, candidateRows: Int) {
+		if (candidate <= 0f) {
+			return
 		}
 
-		val candidate = maxOf(single, double)
-		val candidateRows = if (single >= double) { 1 } else { 2 }
-		val units = 1.4f + (candidateRows - 1) * 1.2f
-		val y = minOf(preferred, high - candidate * units).coerceAtLeast(low)
-		if (candidate > size || candidate == size && abs(y - preferred) < abs(top - preferred)) {
+		val greetingHeight = candidate * (1.4f + (candidateRows - 1) * 1.2f)
+		val maxY = maxOf(low, high - greetingHeight)
+		val y = resolveGreetingTop(height, low, maxY, greetingHeight, preferred)
+		val noticeOk = activeNoticeHeight <= 0f || noticeFits(height, y, y + greetingHeight)
+		val isBetter = size == 0f || (noticeOk && !leavesRoomForNotice) || (noticeOk == leavesRoomForNotice && (candidate > size || candidate == size && abs(y - preferred) < abs(top - preferred)))
+		if (isBetter) {
 			size = candidate
 			top = y
 			rows = candidateRows
+			leavesRoomForNotice = noticeOk
 		}
+	}
+
+	private fun resolveGreetingTop(height: Float, minY: Float, maxY: Float, greetingHeight: Float, preferred: Float): Float {
+		val y = minOf(preferred, maxY).coerceAtLeast(minY)
+		if (activeNoticeHeight <= 0f || noticeFits(height, y, y + greetingHeight)) {
+			return y
+		}
+
+		val gap = height * WEATHER_NOTICE_GREETING_GAP_FRACTION
+		val upperBound = if (activeLabelTop.isFinite() && activeLabelTop > minY) { minOf(height, activeLabelTop - activeNoticeLabelMargin) } else { height }
+		val lowerBound = if (activeLabelBottom.isFinite() && activeLabelBottom < maxY + greetingHeight) { maxOf(0f, activeLabelBottom + activeNoticeLabelMargin) } else { 0f }
+		val upCandidate = upperBound - activeNoticeHeight - greetingHeight - gap
+		val downCandidate = lowerBound + activeNoticeHeight + gap
+		var bestY = y
+		var bestDistance = Float.POSITIVE_INFINITY
+		if (upCandidate in minY..maxY && noticeFits(height, upCandidate, upCandidate + greetingHeight)) {
+			bestDistance = abs(upCandidate - preferred)
+			bestY = upCandidate
+		}
+
+		if (noticeFits(height, minY, minY + greetingHeight) && abs(minY - preferred) < bestDistance) {
+			bestDistance = abs(minY - preferred)
+			bestY = minY
+		}
+
+		if (downCandidate in minY..maxY && noticeFits(height, downCandidate, downCandidate + greetingHeight) && abs(downCandidate - preferred) < bestDistance) {
+			bestDistance = abs(downCandidate - preferred)
+			bestY = downCandidate
+		}
+
+		if (noticeFits(height, maxY, maxY + greetingHeight) && abs(maxY - preferred) < bestDistance) {
+			bestY = maxY
+		}
+
+		return bestY
+	}
+
+	private fun noticeFits(height: Float, greetingTop: Float, greetingBottom: Float): Boolean {
+		val gap = height * WEATHER_NOTICE_GREETING_GAP_FRACTION
+		val greetingStart = greetingTop - gap
+		val greetingEnd = greetingBottom + gap
+		if (!activeLabelTop.isFinite()) {
+			return minOf(height, greetingStart) >= activeNoticeHeight || height - maxOf(0f, greetingEnd) >= activeNoticeHeight
+		}
+
+		val labelStart = activeLabelTop - activeNoticeLabelMargin
+		val labelEnd = activeLabelBottom + activeNoticeLabelMargin
+		val firstStart = minOf(greetingStart, labelStart)
+		val firstEnd = if (greetingStart <= labelStart) { greetingEnd } else { labelEnd }
+		val secondStart = maxOf(greetingStart, labelStart)
+		val secondEnd = if (greetingStart <= labelStart) { labelEnd } else { greetingEnd }
+
+		return minOf(height, firstStart) >= activeNoticeHeight || minOf(height, secondStart) - maxOf(0f, firstEnd) >= activeNoticeHeight || height - maxOf(0f, firstEnd, secondEnd) >= activeNoticeHeight
 	}
 
 	fun draw(canvas: Canvas, width: Float, greeting: SkyGreeting, elapsedMillis: Long) {

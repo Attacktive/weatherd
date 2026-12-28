@@ -52,7 +52,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Greeting", AppSettings(skyGreetingsEnabled = false, skyGreetingDurationSeconds = 9).toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
-		assertEquals(50, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(51, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		settings.save(AppSettings(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 3))
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
@@ -71,7 +71,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":50", "\"schemaVersion\":49")
+				.replace("\"schemaVersion\":51", "\"schemaVersion\":49")
 				.replace(",\"skyGreetingsEnabled\":false", "")
 				.replace(",\"skyGreetingDurationSeconds\":99", "")
 		}
@@ -101,7 +101,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":50", "\"schemaVersion\":48")
+				.replace("\"schemaVersion\":51", "\"schemaVersion\":48")
 				.replace(",\"beesEnabled\":true", "")
 				.replace(",\"woodenBenchEnabled\":true", "")
 				.replace(",\"walkerBenchVisitEnabled\":true", "")
@@ -137,7 +137,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":50", "\"schemaVersion\":47")
+				.replace("\"schemaVersion\":51", "\"schemaVersion\":47")
 				.replace(",\"villageGrandparentsEnabled\":true", "")
 		}
 
@@ -161,7 +161,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Walker", source.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
-		assertEquals(50, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(51, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -175,7 +175,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[bankKey] = it[bankKey]!!
-				.replace("\"schemaVersion\":50", "\"schemaVersion\":46")
+				.replace("\"schemaVersion\":51", "\"schemaVersion\":46")
 				.replace(",\"walkerPauseSeconds\":999", "")
 				.replace(",\"walkerSwingVisitEnabled\":true", "")
 		}

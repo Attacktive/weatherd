@@ -1186,7 +1186,7 @@ class WeatherSceneProvider @Inject constructor(
 	}
 
 	private fun AppSettings.skyGreetingFor(nowEpochSeconds: Long) = if (skyGreetingsEnabled) {
-		skyGreetingAt(nowEpochSeconds, skyGreetingDurationSeconds, text = context::getString)
+		skyGreetingAt(nowEpochSeconds, skyGreetingDurationSeconds, verticalPosition = skyGreetingVerticalPosition, text = context::getString)
 	} else {
 		null
 	}
