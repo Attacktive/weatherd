@@ -68,9 +68,9 @@ class SkyGreetingLayerRenderingTest {
 							}
 
 							colored++
-							assertTrue("Artwork must remain inside the high sky", y >= height * 0.12f && y < height * 0.48f && x > 0 && x < width - 1)
+							assertTrue("Artwork must remain inside the high sky", insideHighSky(x, y, width, height))
 
-							if (Color.red(pixel) < 100 && Color.green(pixel) < 100 && Color.blue(pixel) < 120) {
+							if (isLetterInk(pixel)) {
 								dark++
 							}
 						}
@@ -84,6 +84,10 @@ class SkyGreetingLayerRenderingTest {
 			}
 		}
 	}
+
+	private fun insideHighSky(x: Int, y: Int, width: Int, height: Int) = y >= height * 0.12f && y < height * 0.48f && x > 0 && x < width - 1
+
+	private fun isLetterInk(pixel: Int) = Color.red(pixel) < 100 && Color.green(pixel) < 100 && Color.blue(pixel) < 120
 
 	@Test
 	fun labelsAndWeatherNoticesDoNotCoverTheGreeting() {

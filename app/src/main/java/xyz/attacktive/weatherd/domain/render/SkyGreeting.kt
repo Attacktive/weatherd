@@ -44,12 +44,7 @@ internal class SkyGreetingPlayback(private val claim: (Long) -> Boolean) {
 		}
 
 		if (sampledSlot != greeting.slot) {
-			val elapsedNanos = (frameNanos - motionStartedAtNanos).coerceAtLeast(0L)
-			if (timeout != AnimationIdleTimeout.NEVER && elapsedNanos + greeting.durationMillis * 1_000_000L > timeout.seconds * 1_000_000_000L) {
-				return -1L
-			}
-
-			if (!canStart()) {
+			if (!fitsMotionWindow(greeting, frameNanos - motionStartedAtNanos, timeout) || !canStart()) {
 				return -1L
 			}
 
@@ -67,6 +62,8 @@ internal class SkyGreetingPlayback(private val claim: (Long) -> Boolean) {
 
 		return elapsed
 	}
+
+	private fun fitsMotionWindow(greeting: SkyGreeting, elapsedNanos: Long, timeout: AnimationIdleTimeout) = timeout == AnimationIdleTimeout.NEVER || elapsedNanos.coerceAtLeast(0L) + greeting.durationMillis * 1_000_000L <= timeout.seconds * 1_000_000_000L
 }
 
 internal suspend fun loadSkyGreetingPlayback(context: Context, preview: Boolean) = withContext(Dispatchers.IO) {

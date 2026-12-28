@@ -38,16 +38,7 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 		}
 
 		prepareIfNeeded(width, height, notice, occupiedTop, occupiedBottom, nowMillis)
-		val offset = if (greetingBottom > 0f) {
-			val top = maxOf(bounds.top, greetingBottom + height * 0.015f)
-			val belowLabels = top < occupiedBottom + radius && top + bounds.height() > occupiedTop - radius
-			val adjusted = if (belowLabels) { occupiedBottom + radius } else { top }
-
-			adjusted - bounds.top
-		} else {
-			0f
-		}
-
+		val offset = greetingOffset(height, greetingBottom, occupiedTop, occupiedBottom)
 		if (offset > 0f) {
 			canvas.translate(0f, offset)
 		}
@@ -59,6 +50,18 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 		if (offset > 0f) {
 			canvas.translate(0f, -offset)
 		}
+	}
+
+	private fun greetingOffset(height: Int, greetingBottom: Float, occupiedTop: Float, occupiedBottom: Float): Float {
+		if (greetingBottom <= 0f) {
+			return 0f
+		}
+
+		val top = maxOf(bounds.top, greetingBottom + height * 0.015f)
+		val overlapsLabels = top < occupiedBottom + radius && top + bounds.height() > occupiedTop - radius
+		val adjusted = if (overlapsLabels) { occupiedBottom + radius } else { top }
+
+		return adjusted - bounds.top
 	}
 
 	private fun prepareIfNeeded(width: Int, height: Int, notice: WeatherNotice, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long) {

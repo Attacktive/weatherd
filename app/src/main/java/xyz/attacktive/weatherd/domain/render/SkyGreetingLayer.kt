@@ -79,12 +79,13 @@ internal class SkyGreetingLayer {
 		}
 
 		val candidate = maxOf(single, double)
-		val units = if (single >= double) { 1.4f } else { 2.6f }
+		val candidateRows = if (single >= double) { 1 } else { 2 }
+		val units = 1.4f + (candidateRows - 1) * 1.2f
 		val y = minOf(preferred, high - candidate * units).coerceAtLeast(low)
 		if (candidate > size || candidate == size && abs(y - preferred) < abs(top - preferred)) {
 			size = candidate
 			top = y
-			rows = if (single >= double) { 1 } else { 2 }
+			rows = candidateRows
 		}
 	}
 
@@ -101,7 +102,7 @@ internal class SkyGreetingLayer {
 		textPaint.textSize = size * 0.67f
 		textPaint.getFontMetrics(metrics)
 		val baseline = -(metrics.ascent + metrics.descent) * 0.5f
-		val visibleCount = letters.size - (rows - 1)
+		val staggerIntervals = (letters.size - rows).coerceAtLeast(1)
 		var order = 0
 		for (row in 0 until rows) {
 			val start = if (row == 0) { 0 } else { wordBreak + 1 }
@@ -114,7 +115,7 @@ internal class SkyGreetingLayer {
 					continue
 				}
 
-				val stagger = if (visibleCount <= 1) { 0f } else { order.toFloat() / (visibleCount - 1) * 900f }
+				val stagger = order.toFloat() / staggerIntervals * 900f
 				val progress = ((elapsedMillis - stagger) / 700f).coerceIn(0f, 1f)
 				if (progress > 0f) {
 					val eased = 1f - (1f - progress) * (1f - progress)
