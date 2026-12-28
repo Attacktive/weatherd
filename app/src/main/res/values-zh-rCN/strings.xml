@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">夏天，树下会出现一张木长椅。自动模式使用当前季节。</string>
 	<string name="label_walker_bench_visit">造访长椅</string>
 	<string name="subtitle_walker_bench_visit">夏天，行人偶尔会在长椅上休息。</string>
+	<string name="label_sky_greetings">天空问候</string>
+	<string name="subtitle_sky_greetings">每天每个时段显示一次问候。</string>
+	<string name="label_sky_greeting_duration">问候时长：%1$d秒</string>
+	<string name="sky_greeting_morning">早上好</string>
+	<string name="sky_greeting_afternoon">下午好</string>
+	<string name="sky_greeting_evening">晚上好</string>
+	<string name="sky_greeting_night">晚安</string>
 </resources>

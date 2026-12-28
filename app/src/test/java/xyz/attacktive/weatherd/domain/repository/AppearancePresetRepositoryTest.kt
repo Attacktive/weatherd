@@ -44,6 +44,45 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `sky greetings presets retain hidden duration and migrate schema 49 defaults`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		assertTrue(presets.create("Greeting", AppSettings(skyGreetingsEnabled = false, skyGreetingDurationSeconds = 9).toAppearancePresetSnapshot()).isSuccess)
+
+		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
+		assertEquals(50, bank.getValue("schemaVersion").jsonPrimitive.int)
+
+		settings.save(AppSettings(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 3))
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		assertFalse(settings.settings.first().skyGreetingsEnabled)
+		assertEquals(9, settings.settings.first().skyGreetingDurationSeconds)
+
+		settings.applyAppearancePreset(saved.snapshot.copy(skyGreetingsEnabled = true, skyGreetingDurationSeconds = -1))
+		assertTrue(settings.settings.first().skyGreetingsEnabled)
+		assertEquals(2, settings.settings.first().skyGreetingDurationSeconds)
+
+		store.edit { it[key] = it[key]!!.replace("\"skyGreetingDurationSeconds\":9", "\"skyGreetingDurationSeconds\":99") }
+		val malformed = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(malformed.snapshot)
+		assertEquals(10, settings.settings.first().skyGreetingDurationSeconds)
+
+		store.edit {
+			it[key] = it[key]!!
+				.replace("\"schemaVersion\":50", "\"schemaVersion\":49")
+				.replace(",\"skyGreetingsEnabled\":false", "")
+				.replace(",\"skyGreetingDurationSeconds\":99", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		assertFalse(settings.settings.first().skyGreetingsEnabled)
+		assertEquals(5, settings.settings.first().skyGreetingDurationSeconds)
+	}
+
+	@Test
 	fun `meadow preset restores hidden choices and v48 missing fields disable them`() = runTest {
 		val store = dataStore()
 		val presets = AppearancePresetRepository(store)
@@ -62,7 +101,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":49", "\"schemaVersion\":48")
+				.replace("\"schemaVersion\":50", "\"schemaVersion\":48")
 				.replace(",\"beesEnabled\":true", "")
 				.replace(",\"woodenBenchEnabled\":true", "")
 				.replace(",\"walkerBenchVisitEnabled\":true", "")
@@ -98,7 +137,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":49", "\"schemaVersion\":47")
+				.replace("\"schemaVersion\":50", "\"schemaVersion\":47")
 				.replace(",\"villageGrandparentsEnabled\":true", "")
 		}
 
@@ -122,7 +161,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Walker", source.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
-		assertEquals(49, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(50, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -136,7 +175,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[bankKey] = it[bankKey]!!
-				.replace("\"schemaVersion\":49", "\"schemaVersion\":46")
+				.replace("\"schemaVersion\":50", "\"schemaVersion\":46")
 				.replace(",\"walkerPauseSeconds\":999", "")
 				.replace(",\"walkerSwingVisitEnabled\":true", "")
 		}

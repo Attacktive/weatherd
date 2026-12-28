@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">Um banco de madeira sob a árvore no verão. Auto usa a estação atual.</string>
 	<string name="label_walker_bench_visit">Visitar o banco</string>
 	<string name="subtitle_walker_bench_visit">No verão, a pessoa descansa no banco de vez em quando.</string>
+	<string name="label_sky_greetings">Saudações no céu</string>
+	<string name="subtitle_sky_greetings">Mostra uma saudação uma vez por período do dia.</string>
+	<string name="label_sky_greeting_duration">Duração da saudação: %1$d segundos</string>
+	<string name="sky_greeting_morning">BOM DIA</string>
+	<string name="sky_greeting_afternoon">BOA TARDE</string>
+	<string name="sky_greeting_evening">BOA NOITE</string>
+	<string name="sky_greeting_night">BOA NOITE</string>
 </resources>

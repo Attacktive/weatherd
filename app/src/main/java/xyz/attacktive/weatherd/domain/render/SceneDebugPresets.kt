@@ -173,7 +173,8 @@ fun debugSceneParams(
 	photoRevision: Int = 0,
 	overlayLabels: OverlayLabels? = null,
 	edgeRayPhaseProgress: Float? = null,
-	christmasTreeEnabled: Boolean = holidayCelebration == HolidayCelebration.CHRISTMAS
+	christmasTreeEnabled: Boolean = holidayCelebration == HolidayCelebration.CHRISTMAS,
+	skyGreeting: SkyGreeting? = null
 ) = SceneParams(
 	dayPhase = dayPhase,
 	cloudiness = preset.cloudiness,
@@ -236,6 +237,7 @@ fun debugSceneParams(
 	birdAppearanceInterval = birdAppearanceInterval,
 	holidayCelebration = visibleHolidayCelebration(dayPhase, holidayCelebration),
 	birthdayGreeting = birthdayGreeting,
+	skyGreeting = skyGreeting,
 	glassDropletsEnabled = glassDropletsEnabled,
 	frostOnGlassEnabled = frostOnGlassEnabled,
 	treesEnabled = treesEnabled,

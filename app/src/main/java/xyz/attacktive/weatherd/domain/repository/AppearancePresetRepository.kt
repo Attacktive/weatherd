@@ -46,6 +46,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSkyGreetingDurationSeconds
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
@@ -216,6 +217,8 @@ private data class StoredSnapshot(
 	val nightBrightnessScale: Float,
 	val skySaturationScale: Float,
 	val skyColorPreset: String,
+	val skyGreetingsEnabled: Boolean = false,
+	val skyGreetingDurationSeconds: Int = 5,
 	val sunVisible: Boolean,
 	val moonVisible: Boolean,
 	val sunSizeScale: Float,
@@ -284,6 +287,8 @@ private data class StoredSnapshot(
 		nightBrightnessScale = nightBrightnessScale,
 		skySaturationScale = skySaturationScale,
 		skyColorPreset = enumValue(skyColorPreset, SkyColorPreset.entries),
+		skyGreetingsEnabled = skyGreetingsEnabled,
+		skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(skyGreetingDurationSeconds),
 		customSkyGradient = customSkyGradient.toDomain(),
 		sunVisible = sunVisible,
 		moonVisible = moonVisible,
@@ -359,6 +364,8 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	nightBrightnessScale = nightBrightnessScale,
 	skySaturationScale = skySaturationScale,
 	skyColorPreset = skyColorPreset.name,
+	skyGreetingsEnabled = skyGreetingsEnabled,
+	skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(skyGreetingDurationSeconds),
 	customSkyGradient = customSkyGradient.toStored(),
 	sunVisible = sunVisible,
 	moonVisible = moonVisible,
@@ -451,7 +458,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 49
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 50
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

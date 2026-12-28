@@ -187,6 +187,27 @@ internal fun SkyAppearanceSection(settings: AppSettings, defaults: AppSettings, 
 }
 
 @Composable
+private fun SkyGreetingDurationSlider(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+	var position by remember(settings.skyGreetingDurationSeconds) { mutableIntStateOf(settings.skyGreetingDurationSeconds) }
+	val label = stringResource(R.string.label_sky_greeting_duration, position)
+	ResettableSectionLabel(
+		text = label,
+		isDefault = position == defaults.skyGreetingDurationSeconds,
+		onReset = {
+			position = defaults.skyGreetingDurationSeconds
+			onSave(settings.copy(skyGreetingDurationSeconds = position))
+		}
+	)
+
+	Slider(
+		state = rememberControlledSliderState(position.toFloat(), 2f..10f, 7),
+		modifier = Modifier.semantics { stateDescription = label },
+		onValueChange = { position = it.roundToInt() },
+		onValueChangeFinished = { onSave(settings.copy(skyGreetingDurationSeconds = position)) }
+	)
+}
+
+@Composable
 internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
 	SectionLabel(stringResource(R.string.section_sky_details))
 
@@ -210,6 +231,20 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 		checked = settings.seasonalCelebrationsEnabled,
 		onToggle = { onSave(settings.copy(seasonalCelebrationsEnabled = it)) }
 	)
+
+	Spacer(modifier = Modifier.height(16.dp))
+
+	ToggleSetting(
+		label = stringResource(R.string.label_sky_greetings),
+		subtitle = stringResource(R.string.subtitle_sky_greetings),
+		checked = settings.skyGreetingsEnabled,
+		onToggle = { onSave(settings.copy(skyGreetingsEnabled = it)) }
+	)
+
+	if (settings.skyGreetingsEnabled) {
+		Spacer(modifier = Modifier.height(12.dp))
+		SkyGreetingDurationSlider(settings = settings, defaults = defaults, onSave = onSave)
+	}
 
 	Spacer(modifier = Modifier.height(16.dp))
 	BirdSettings(settings = settings, defaults = defaults, onSave = onSave)

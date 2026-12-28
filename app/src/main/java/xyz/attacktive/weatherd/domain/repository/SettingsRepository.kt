@@ -66,6 +66,7 @@ import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
 import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeRainbowSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeReadabilityStrength
+import xyz.attacktive.weatherd.domain.model.normalizeSkyGreetingDurationSeconds
 import xyz.attacktive.weatherd.domain.model.normalizeSolarOffsetMinutes
 import xyz.attacktive.weatherd.domain.model.normalizeSunHorizontalPosition
 import xyz.attacktive.weatherd.domain.model.normalizeSunVerticalOffset
@@ -115,6 +116,8 @@ sealed interface SettingsMutation {
 	data class NightBrightness(val value: Float) : SettingsMutation
 	data class SkySaturation(val value: Float) : SettingsMutation
 	data class SkyColor(val value: SkyColorPreset) : SettingsMutation
+	data class SkyGreetingsEnabled(val enabled: Boolean) : SettingsMutation
+	data class SkyGreetingDurationSeconds(val value: Int) : SettingsMutation
 	data class CustomSky(val value: CustomSkyGradient) : SettingsMutation
 	data class SunVisible(val visible: Boolean) : SettingsMutation
 	data class MoonVisible(val visible: Boolean) : SettingsMutation
@@ -206,6 +209,8 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.nightBrightnessScale, updated.nightBrightnessScale, SettingsMutation::NightBrightness)
 		addIfChanged(previous.skySaturationScale, updated.skySaturationScale, SettingsMutation::SkySaturation)
 		addIfChanged(previous.skyColorPreset, updated.skyColorPreset, SettingsMutation::SkyColor)
+		addIfChanged(previous.skyGreetingsEnabled, updated.skyGreetingsEnabled, SettingsMutation::SkyGreetingsEnabled)
+		addIfChanged(previous.skyGreetingDurationSeconds, normalizeSkyGreetingDurationSeconds(updated.skyGreetingDurationSeconds), SettingsMutation::SkyGreetingDurationSeconds)
 		addIfChanged(previous.customSkyGradient, updated.customSkyGradient, SettingsMutation::CustomSky)
 		addIfChanged(previous.sunVisible, updated.sunVisible, SettingsMutation::SunVisible)
 		addIfChanged(previous.moonVisible, updated.moonVisible, SettingsMutation::MoonVisible)
@@ -266,6 +271,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 
 	val normalized = updated.copy(
 		cloudSizeScale = normalizeCloudSizeScale(updated.cloudSizeScale),
+		skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(updated.skyGreetingDurationSeconds),
 		grassHeightScale = normalizeGrassHeightScale(updated.grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(updated.grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(updated.grassMovementScale),
@@ -348,6 +354,8 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.NightBrightness -> settings.copy(nightBrightnessScale = value)
 	is SettingsMutation.SkySaturation -> settings.copy(skySaturationScale = value)
 	is SettingsMutation.SkyColor -> settings.copy(skyColorPreset = value)
+	is SettingsMutation.SkyGreetingsEnabled -> settings.copy(skyGreetingsEnabled = enabled)
+	is SettingsMutation.SkyGreetingDurationSeconds -> settings.copy(skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(value))
 	is SettingsMutation.CustomSky -> settings.copy(customSkyGradient = value.normalized())
 	is SettingsMutation.SunVisible -> settings.copy(sunVisible = visible)
 	is SettingsMutation.MoonVisible -> settings.copy(moonVisible = visible)
@@ -468,6 +476,8 @@ class SettingsRepository internal constructor(
 		val NIGHT_BRIGHTNESS_SCALE = floatPreferencesKey("night_brightness_scale")
 		val SKY_SATURATION_SCALE = floatPreferencesKey("sky_saturation_scale")
 		val SKY_COLOR_PRESET = stringPreferencesKey("sky_color_preset")
+		val SKY_GREETINGS_ENABLED = booleanPreferencesKey("sky_greetings_enabled")
+		val SKY_GREETING_DURATION_SECONDS = intPreferencesKey("sky_greeting_duration_seconds")
 		val CUSTOM_SKY_GRADIENT = stringPreferencesKey("custom_sky_gradient")
 		val SUN_VISIBLE = booleanPreferencesKey("sun_visible")
 		val MOON_VISIBLE = booleanPreferencesKey("moon_visible")
@@ -587,6 +597,8 @@ class SettingsRepository internal constructor(
 			nightBrightnessScale = (preferences[Keys.NIGHT_BRIGHTNESS_SCALE] ?: defaults.nightBrightnessScale).coerceIn(NIGHT_BRIGHTNESS_SCALE_RANGE.start, NIGHT_BRIGHTNESS_SCALE_RANGE.endInclusive),
 			skySaturationScale = (preferences[Keys.SKY_SATURATION_SCALE] ?: defaults.skySaturationScale).coerceIn(SKY_SATURATION_SCALE_RANGE.start, SKY_SATURATION_SCALE_RANGE.endInclusive),
 			skyColorPreset = enumOrDefault(preferences[Keys.SKY_COLOR_PRESET], SkyColorPreset.entries, defaults.skyColorPreset),
+			skyGreetingsEnabled = preferences[Keys.SKY_GREETINGS_ENABLED] ?: defaults.skyGreetingsEnabled,
+			skyGreetingDurationSeconds = normalizeSkyGreetingDurationSeconds(preferences[Keys.SKY_GREETING_DURATION_SECONDS] ?: defaults.skyGreetingDurationSeconds),
 			customSkyGradient = storedCustomSkyGradient(preferences),
 			sunVisible = preferences[Keys.SUN_VISIBLE] ?: defaults.sunVisible,
 			moonVisible = preferences[Keys.MOON_VISIBLE] ?: defaults.moonVisible,
@@ -726,6 +738,8 @@ class SettingsRepository internal constructor(
 			preferences[Keys.NIGHT_BRIGHTNESS_SCALE] = settings.nightBrightnessScale.coerceIn(NIGHT_BRIGHTNESS_SCALE_RANGE.start, NIGHT_BRIGHTNESS_SCALE_RANGE.endInclusive)
 			preferences[Keys.SKY_SATURATION_SCALE] = settings.skySaturationScale.coerceIn(SKY_SATURATION_SCALE_RANGE.start, SKY_SATURATION_SCALE_RANGE.endInclusive)
 			preferences[Keys.SKY_COLOR_PRESET] = settings.skyColorPreset.name
+			preferences[Keys.SKY_GREETINGS_ENABLED] = settings.skyGreetingsEnabled
+			preferences[Keys.SKY_GREETING_DURATION_SECONDS] = normalizeSkyGreetingDurationSeconds(settings.skyGreetingDurationSeconds)
 			preferences[Keys.CUSTOM_SKY_GRADIENT] = json.encodeToString(settings.customSkyGradient.normalized())
 			preferences[Keys.SUN_VISIBLE] = settings.sunVisible
 			preferences[Keys.MOON_VISIBLE] = settings.moonVisible
@@ -828,6 +842,8 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.NightBrightness -> this[Keys.NIGHT_BRIGHTNESS_SCALE] = mutation.value.coerceIn(NIGHT_BRIGHTNESS_SCALE_RANGE.start, NIGHT_BRIGHTNESS_SCALE_RANGE.endInclusive)
 			is SettingsMutation.SkySaturation -> this[Keys.SKY_SATURATION_SCALE] = mutation.value.coerceIn(SKY_SATURATION_SCALE_RANGE.start, SKY_SATURATION_SCALE_RANGE.endInclusive)
 			is SettingsMutation.SkyColor -> this[Keys.SKY_COLOR_PRESET] = mutation.value.name
+			is SettingsMutation.SkyGreetingsEnabled -> this[Keys.SKY_GREETINGS_ENABLED] = mutation.enabled
+			is SettingsMutation.SkyGreetingDurationSeconds -> this[Keys.SKY_GREETING_DURATION_SECONDS] = normalizeSkyGreetingDurationSeconds(mutation.value)
 			is SettingsMutation.CustomSky -> this[Keys.CUSTOM_SKY_GRADIENT] = json.encodeToString(mutation.value.normalized())
 			is SettingsMutation.SunVisible -> this[Keys.SUN_VISIBLE] = mutation.visible
 			is SettingsMutation.MoonVisible -> this[Keys.MOON_VISIBLE] = mutation.visible
@@ -1024,6 +1040,8 @@ class SettingsRepository internal constructor(
 		this[Keys.NIGHT_BRIGHTNESS_SCALE] = snapshot.nightBrightnessScale.coerceIn(NIGHT_BRIGHTNESS_SCALE_RANGE.start, NIGHT_BRIGHTNESS_SCALE_RANGE.endInclusive)
 		this[Keys.SKY_SATURATION_SCALE] = snapshot.skySaturationScale.coerceIn(SKY_SATURATION_SCALE_RANGE.start, SKY_SATURATION_SCALE_RANGE.endInclusive)
 		this[Keys.SKY_COLOR_PRESET] = snapshot.skyColorPreset.name
+		this[Keys.SKY_GREETINGS_ENABLED] = snapshot.skyGreetingsEnabled
+		this[Keys.SKY_GREETING_DURATION_SECONDS] = normalizeSkyGreetingDurationSeconds(snapshot.skyGreetingDurationSeconds)
 		this[Keys.CUSTOM_SKY_GRADIENT] = json.encodeToString(snapshot.customSkyGradient.normalized())
 		this[Keys.SUN_VISIBLE] = snapshot.sunVisible
 		this[Keys.MOON_VISIBLE] = snapshot.moonVisible

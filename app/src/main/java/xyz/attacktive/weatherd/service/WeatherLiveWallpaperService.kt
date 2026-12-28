@@ -30,6 +30,7 @@ import xyz.attacktive.weatherd.domain.render.SceneAnimationRestartController
 import xyz.attacktive.weatherd.domain.render.SceneParams
 import xyz.attacktive.weatherd.domain.render.SceneRenderer
 import xyz.attacktive.weatherd.domain.render.SceneScreenEffects
+import xyz.attacktive.weatherd.domain.render.SkyGreetingPlayback
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.render.WeatherSceneState
 import xyz.attacktive.weatherd.domain.render.backdropSignature
@@ -37,6 +38,7 @@ import xyz.attacktive.weatherd.domain.render.birthdayCalendarRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.countrysideSmokeRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.holidayCalendarRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
+import xyz.attacktive.weatherd.domain.render.loadSkyGreetingPlayback
 import xyz.attacktive.weatherd.domain.render.refreshWhileVisible
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
@@ -68,6 +70,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 	private inner class SceneEngine : Engine(), Choreographer.FrameCallback {
 		private val renderer = SceneRenderer(resources)
 		private val screenEffects = SceneScreenEffects(renderer)
+		private var greetingPlayback: SkyGreetingPlayback? = null
 		private val choreographer = Choreographer.getInstance()
 		private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 		private var weatherRefreshJob: Job? = null
@@ -111,12 +114,17 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				}
 			}
 
-			scope.launch(Dispatchers.Main.immediate) {
+			// isPreview is available only after the framework attaches this engine.
+			scope.launch(Dispatchers.Main) {
 				settingsRepository.settings.collect {
 					val previousIdleTimeout = animationIdleTimeout
 					frameRateCap = it.frameRateCap
 					animationIdleTimeout = it.animationIdleTimeout
 					wallpaperScrollingPreferenceEnabled = it.wallpaperScrollingEnabled
+					if (it.skyGreetingsEnabled && greetingPlayback == null) {
+						greetingPlayback = loadSkyGreetingPlayback(this@WeatherLiveWallpaperService, isPreview)
+					}
+
 					if (!renderer.isSunTextureReady(it.sunStyle, it.sunColorPreset)) {
 						withContext(Dispatchers.Default) {
 							renderer.prewarmSunTexture(it.sunStyle, it.sunColorPreset)
@@ -471,7 +479,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				allowNewSmokePlumes = motionActive,
 				viewportWidth = width,
 				viewportLeft = viewportLeft,
-				animationTimeNanos = animationTimeNanos
+				animationTimeNanos = animationTimeNanos,
+				skyGreetingElapsedMillis = greetingPlayback?.elapsedMillis(params.skyGreeting.takeIf { motionActive }, animationTimeNanos, motionStartedAtNanos, animationIdleTimeout) {
+					renderer.canFitSkyGreeting(width, height, params, backdrop.width)
+				} ?: -1L
 			)
 
 			canvas.restoreToCount(saved)

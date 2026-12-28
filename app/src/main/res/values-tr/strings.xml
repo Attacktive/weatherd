@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">Yazın ağacın altında ahşap bir bank bulunur. Otomatik, mevcut mevsimi kullanır.</string>
 	<string name="label_walker_bench_visit">Bankı ziyaret et</string>
 	<string name="subtitle_walker_bench_visit">Yolcu yazın ara sıra bankta dinlenir.</string>
+	<string name="label_sky_greetings">Gökyüzü selamları</string>
+	<string name="subtitle_sky_greetings">Günün her bölümünde bir kez selam gösterir.</string>
+	<string name="label_sky_greeting_duration">Selam süresi: %1$d saniye</string>
+	<string name="sky_greeting_morning">GÜNAYDIN</string>
+	<string name="sky_greeting_afternoon">İYİ GÜNLER</string>
+	<string name="sky_greeting_evening">İYİ AKŞAMLAR</string>
+	<string name="sky_greeting_night">İYİ GECELER</string>
 </resources>

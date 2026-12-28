@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">夏には木の下にベンチが置かれます。自動では現在の季節が使われます。</string>
 	<string name="label_walker_bench_visit">ベンチに立ち寄る</string>
 	<string name="subtitle_walker_bench_visit">夏には歩く人がときどきベンチで休みます。</string>
+	<string name="label_sky_greetings">空のあいさつ</string>
+	<string name="subtitle_sky_greetings">一日の時間帯ごとに一度あいさつを表示します。</string>
+	<string name="label_sky_greeting_duration">あいさつの表示時間: %1$d秒</string>
+	<string name="sky_greeting_morning">おはよう</string>
+	<string name="sky_greeting_afternoon">こんにちは</string>
+	<string name="sky_greeting_evening">こんばんは</string>
+	<string name="sky_greeting_night">おやすみ</string>
 </resources>

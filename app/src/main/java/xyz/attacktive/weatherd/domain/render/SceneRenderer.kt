@@ -101,6 +101,8 @@ class SceneRenderer private constructor(
 	private var grass: GrassLayer? = null
 	private val distantAircraft = DistantAircraftLayer()
 	private val seasonalCelebration by lazy(LazyThreadSafetyMode.NONE) { SeasonalCelebrationLayer() }
+	private val skyGreetingLayer by lazy(LazyThreadSafetyMode.NONE) { SkyGreetingLayer() }
+	private var greetingBottom = 0f
 	private val radiantSun = RadiantSunLayer(resources)
 	private val starburstSun = StarburstSunLayer(resources)
 	private val sunEdgeRays by lazy(LazyThreadSafetyMode.NONE) { SunEdgeRayLayer() }
@@ -384,7 +386,8 @@ class SceneRenderer private constructor(
 		allowNewSmokePlumes: Boolean = true,
 		viewportWidth: Int = width,
 		viewportLeft: Float = 0f,
-		animationTimeNanos: Long = (timeSeconds * 1e9).toLong()
+		animationTimeNanos: Long = (timeSeconds * 1e9).toLong(),
+		skyGreetingElapsedMillis: Long = -1L
 	) {
 		rainCloudClip.boundary.reset(width.toFloat(), height.toFloat())
 		prepareSunShaftFrame(width, height, params, timeSeconds)
@@ -454,6 +457,8 @@ class SceneRenderer private constructor(
 		if (showsOvercastSunTransmission(params)) {
 			drawOvercastSunTransmission(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 		}
+
+		drawSkyGreeting(canvas, viewportLeft, viewportWidth, width, height, params, skyGreetingElapsedMillis)
 
 		val lift = h * params.sceneryVerticalOffset
 		val scenerySave = canvas.save()
@@ -530,6 +535,26 @@ class SceneRenderer private constructor(
 		}
 	}
 
+	internal fun canFitSkyGreeting(viewportWidth: Int, height: Int, params: SceneParams, sceneWidth: Int = viewportWidth): Boolean {
+		measureOverlayLabels(height.toFloat(), params)
+
+		return skyGreetingLayer.layout(viewportWidth.toFloat(), height.toFloat(), params, overlayDrawnTop, overlayDrawnBottom, sceneWidth.toFloat())
+	}
+
+	private fun drawSkyGreeting(canvas: Canvas, viewportLeft: Float, viewportWidth: Int, sceneWidth: Int, height: Int, params: SceneParams, elapsedMillis: Long) {
+		greetingBottom = 0f
+		val greeting = params.skyGreeting ?: return
+		if (elapsedMillis < 0L || elapsedMillis >= greeting.durationMillis || !canFitSkyGreeting(viewportWidth, height, params, sceneWidth)) {
+			return
+		}
+
+		val saved = canvas.save()
+		canvas.translate(viewportLeft, 0f)
+		skyGreetingLayer.draw(canvas, viewportWidth.toFloat(), greeting, elapsedMillis)
+		canvas.restoreToCount(saved)
+		greetingBottom = skyGreetingLayer.bottom
+	}
+
 	private fun drawRainContacts(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float, lakeVisible: Boolean) {
 		if (params.precipitation?.kind != PrecipitationKind.RAIN) {
 			return
@@ -567,28 +592,24 @@ class SceneRenderer private constructor(
 
 	/** Draws the optional weather/location HUD independently of scene translation, so live-wallpaper parallax does not slide interface text across launcher pages. */
 	fun renderOverlayLabels(canvas: Canvas, width: Int, height: Int, params: SceneParams, noticeEpochSeconds: Long = System.currentTimeMillis() / 1000L) {
-		overlayDrawnTop = Float.POSITIVE_INFINITY
-		overlayDrawnBottom = Float.NEGATIVE_INFINITY
-		params.overlayLabels?.let {
-			drawOverlayLabels(canvas, width.toFloat(), height.toFloat(), it, params.labelVerticalPosition)
+		val offset = measureOverlayLabels(height.toFloat(), params)
+		if (overlayDrawnTop.isFinite() && params.overlayLabels != null) {
+			drawOverlayLabels(canvas, width.toFloat(), height.toFloat(), params.overlayLabels, offset)
 		}
 
-		weatherNoticeLayer.draw(canvas, width, height, params.weatherNotice, overlayDrawnTop, overlayDrawnBottom, noticeEpochSeconds * 1000L)
+		weatherNoticeLayer.draw(canvas, width, height, params.weatherNotice, overlayDrawnTop, overlayDrawnBottom, noticeEpochSeconds * 1000L, greetingBottom)
 	}
 
-	/**
-	 * The optional text overlay, drawn above everything so no weather ever obscures it.
-	 *
-	 * The visible glyph block travels from top to bottom while both lines retain their size, spacing, and horizontal alignment.
-	 * The shadow preserves readability when the user places them over scenery or a passing celestial body.
-	 */
-	private fun drawOverlayLabels(canvas: Canvas, width: Float, height: Float, labels: OverlayLabels, verticalPosition: Float) {
+	private fun measureOverlayLabels(height: Float, params: SceneParams): Float {
+		overlayDrawnTop = Float.POSITIVE_INFINITY
+		overlayDrawnBottom = Float.NEGATIVE_INFINITY
+		val labels = params.overlayLabels ?: return 0f
 		updateOverlayTextBounds(height, labels)
 		if (!overlayTextTop.isFinite()) {
-			return
+			return 0f
 		}
 
-		val position = verticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive)
+		val position = params.labelVerticalPosition.coerceIn(LABEL_VERTICAL_POSITION_RANGE.start, LABEL_VERTICAL_POSITION_RANGE.endInclusive)
 		val offset = if (position <= DEFAULT_LABEL_VERTICAL_POSITION) {
 			lerp(-overlayTextTop, 0f, position / DEFAULT_LABEL_VERTICAL_POSITION)
 		} else {
@@ -598,6 +619,10 @@ class SceneRenderer private constructor(
 		overlayDrawnTop = overlayTextTop + offset
 		overlayDrawnBottom = height - overlayTextBottomOffset + offset
 
+		return offset
+	}
+
+	private fun drawOverlayLabels(canvas: Canvas, width: Float, height: Float, labels: OverlayLabels, offset: Float) {
 		textPaint.setShadowLayer(height * 0.005f, 0f, height * 0.0012f, Color.argb(165, 8, 12, 20))
 
 		labels.weather?.let {

@@ -32,15 +32,33 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 	private var updatedBaseline = 0f
 	private var radius = 0f
 
-	fun draw(canvas: Canvas, width: Int, height: Int, notice: WeatherNotice?, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long) {
+	fun draw(canvas: Canvas, width: Int, height: Int, notice: WeatherNotice?, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long, greetingBottom: Float) {
 		if (notice == null || width <= 0 || height <= 0) {
 			return
 		}
 
 		prepareIfNeeded(width, height, notice, occupiedTop, occupiedBottom, nowMillis)
+		val offset = if (greetingBottom > 0f) {
+			val top = maxOf(bounds.top, greetingBottom + height * 0.015f)
+			val belowLabels = top < occupiedBottom + radius && top + bounds.height() > occupiedTop - radius
+			val adjusted = if (belowLabels) { occupiedBottom + radius } else { top }
+
+			adjusted - bounds.top
+		} else {
+			0f
+		}
+
+		if (offset > 0f) {
+			canvas.translate(0f, offset)
+		}
+
 		canvas.drawRoundRect(bounds, radius, radius, backgroundPaint)
 		canvas.drawText(title, width / 2f, titleBaseline, textPaint)
 		updated?.let { canvas.drawText(it, width / 2f, updatedBaseline, textPaint) }
+
+		if (offset > 0f) {
+			canvas.translate(0f, -offset)
+		}
 	}
 
 	private fun prepareIfNeeded(width: Int, height: Int, notice: WeatherNotice, occupiedTop: Float, occupiedBottom: Float, nowMillis: Long) {

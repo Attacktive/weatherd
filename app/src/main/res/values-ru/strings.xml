@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">Летом под деревом стоит деревянная скамейка. Авто использует текущее время года.</string>
 	<string name="label_walker_bench_visit">Заглядывать к скамейке</string>
 	<string name="subtitle_walker_bench_visit">Летом путник иногда отдыхает на скамейке.</string>
+	<string name="label_sky_greetings">Приветствия в небе</string>
+	<string name="subtitle_sky_greetings">Показывать приветствие один раз в каждую часть дня.</string>
+	<string name="label_sky_greeting_duration">Длительность приветствия: %1$d сек.</string>
+	<string name="sky_greeting_morning">ДОБРОЕ УТРО</string>
+	<string name="sky_greeting_afternoon">ДОБРЫЙ ДЕНЬ</string>
+	<string name="sky_greeting_evening">ДОБРЫЙ ВЕЧЕР</string>
+	<string name="sky_greeting_night">СПОКОЙНОЙ НОЧИ</string>
 </resources>

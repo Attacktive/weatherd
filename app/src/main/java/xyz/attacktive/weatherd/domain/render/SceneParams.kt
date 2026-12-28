@@ -160,7 +160,8 @@ data class SceneParams(
 	val birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	val holidayCelebration: HolidayCelebration = HolidayCelebration.NONE,
 	val birthdayGreeting: String = "",
-	val edgeRayPhaseProgress: Float? = null
+	val edgeRayPhaseProgress: Float? = null,
+	val skyGreeting: SkyGreeting? = null
 )
 
 /** The two overlay text lines — the current weather ("Rain · 10°") and the place name — each omissible on its own. */
@@ -263,7 +264,8 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		birdFlockSize = BirdFlockSize.SMALL,
 		birdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 		holidayCelebration = HolidayCelebration.NONE,
-		birthdayGreeting = ""
+		birthdayGreeting = "",
+		skyGreeting = null
 	)
 }
 
@@ -449,7 +451,8 @@ fun sceneParamsFor(
 	birdAppearanceInterval: BirdAppearanceInterval = BirdAppearanceInterval.NATURAL,
 	holidayCelebration: HolidayCelebration = HolidayCelebration.NONE,
 	birthdayGreeting: String = "",
-	christmasTreeEnabled: Boolean = holidayCelebration == HolidayCelebration.CHRISTMAS
+	christmasTreeEnabled: Boolean = holidayCelebration == HolidayCelebration.CHRISTMAS,
+	skyGreeting: SkyGreeting? = null
 ): SceneParams {
 	val observation = snapshot.observation
 	val condition = observation.condition
@@ -553,7 +556,8 @@ fun sceneParamsFor(
 		birdFlockSize = birdFlockSize,
 		birdAppearanceInterval = birdAppearanceInterval,
 		holidayCelebration = visibleHolidayCelebration(dayPhase, holidayCelebration),
-		birthdayGreeting = birthdayGreeting
+		birthdayGreeting = birthdayGreeting,
+		skyGreeting = skyGreeting
 	)
 }
 

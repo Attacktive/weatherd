@@ -1,0 +1,86 @@
+package xyz.attacktive.weatherd.domain.render
+
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.content.Context
+import androidx.core.content.edit
+import xyz.attacktive.weatherd.R
+import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
+import xyz.attacktive.weatherd.domain.model.normalizeSkyGreetingDurationSeconds
+
+internal const val SKY_GREETING_ENTRANCE_MILLIS = 1600L
+internal const val SKY_GREETING_FADE_MILLIS = 800L
+
+data class SkyGreeting(val slot: Long, val text: String, val holdSeconds: Int) {
+	internal val durationMillis get() = SKY_GREETING_ENTRANCE_MILLIS + holdSeconds * 1000L + SKY_GREETING_FADE_MILLIS
+}
+
+internal inline fun skyGreetingAt(epochSeconds: Long, holdSeconds: Int, zone: ZoneId = ZoneId.systemDefault(), text: (Int) -> String): SkyGreeting {
+	val local = Instant.ofEpochSecond(epochSeconds).atZone(zone)
+	val day = local.toLocalDate().toEpochDay() * 4L
+	val duration = normalizeSkyGreetingDurationSeconds(holdSeconds)
+
+	// The hours after midnight belong to the preceding evening's night, even across a clock change.
+	return when (local.hour) {
+		in 5..11 -> SkyGreeting(day, text(R.string.sky_greeting_morning), duration)
+		in 12..17 -> SkyGreeting(day + 1, text(R.string.sky_greeting_afternoon), duration)
+		in 18..21 -> SkyGreeting(day + 2, text(R.string.sky_greeting_evening), duration)
+		else -> SkyGreeting(if (local.hour < 5) { day - 1 } else { day + 3 }, text(R.string.sky_greeting_night), duration)
+	}
+}
+
+/** Only a visible, drawable frame with enough motion time left may consume a slot. */
+internal class SkyGreetingPlayback(private val claim: (Long) -> Boolean) {
+	private var sampledSlot = Long.MIN_VALUE
+	private var startedAtNanos: Long? = null
+
+	inline fun elapsedMillis(greeting: SkyGreeting?, frameNanos: Long, motionStartedAtNanos: Long, timeout: AnimationIdleTimeout, canStart: () -> Boolean = { true }): Long {
+		if (greeting == null) {
+			startedAtNanos = null
+
+			return -1L
+		}
+
+		if (sampledSlot != greeting.slot) {
+			val elapsedNanos = (frameNanos - motionStartedAtNanos).coerceAtLeast(0L)
+			if (timeout != AnimationIdleTimeout.NEVER && elapsedNanos + greeting.durationMillis * 1_000_000L > timeout.seconds * 1_000_000_000L) {
+				return -1L
+			}
+
+			if (!canStart()) {
+				return -1L
+			}
+
+			sampledSlot = greeting.slot
+			startedAtNanos = if (claim(greeting.slot)) { frameNanos } else { null }
+		}
+
+		val start = startedAtNanos ?: return -1L
+		val elapsed = (frameNanos - start) / 1_000_000L
+		if (elapsed >= greeting.durationMillis) {
+			startedAtNanos = null
+
+			return -1L
+		}
+
+		return elapsed
+	}
+}
+
+internal suspend fun loadSkyGreetingPlayback(context: Context, preview: Boolean) = withContext(Dispatchers.IO) {
+	val preferences = context.getSharedPreferences("sky_greetings", Context.MODE_PRIVATE)
+	val key = if (preview) { "preview" } else { "wallpaper" }
+	// Finish the initial disk read off the render thread.
+	// Both surfaces claim on the main thread, where apply publishes to other engines before the asynchronous disk write.
+	preferences.contains(key)
+	SkyGreetingPlayback { slot ->
+		if (preferences.getLong(key, Long.MIN_VALUE) >= slot) {
+			false
+		} else {
+			preferences.edit { putLong(key, slot) }
+			true
+		}
+	}
+}

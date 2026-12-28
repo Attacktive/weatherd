@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">Una panchina di legno sotto l’albero in estate. Auto usa la stagione corrente.</string>
 	<string name="label_walker_bench_visit">Visitare la panchina</string>
 	<string name="subtitle_walker_bench_visit">In estate il viandante si riposa ogni tanto sulla panchina.</string>
+	<string name="label_sky_greetings">Saluti nel cielo</string>
+	<string name="subtitle_sky_greetings">Mostra un saluto una volta per ogni parte della giornata.</string>
+	<string name="label_sky_greeting_duration">Durata del saluto: %1$d secondi</string>
+	<string name="sky_greeting_morning">BUONGIORNO</string>
+	<string name="sky_greeting_afternoon">BUON POMERIGGIO</string>
+	<string name="sky_greeting_evening">BUONASERA</string>
+	<string name="sky_greeting_night">BUONANOTTE</string>
 </resources>

@@ -2810,6 +2810,28 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `sky greetings use the captured preferences and local clock in every scene mode`() {
+		every { context.getString(R.string.sky_greeting_afternoon) } returns "BUON POMERIGGIO"
+
+		val now = LocalDate.of(2026, 10, 24).atTime(13, 30).atZone(ZoneId.systemDefault()).toEpochSecond()
+		val settings = AppSettings(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 8, backdropScene = BackdropScene.LONE_TREE)
+		val fallback = WeatherSceneState(settings)
+		val live = fallback.copy(snapshot = snapshotWith(0))
+		val manual = live.copy(settings = settings.copy(sceneMode = SceneMode.WEATHER_OVERRIDE))
+		val simulation = live.copy(settings = settings.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorEnabled = true, sceneSimulatorDayPhase = DayPhase.NIGHT))
+
+		for (state in listOf(fallback, live, manual, simulation)) {
+			val enabled = provider.paramsFor(now, state)
+			val disabled = provider.paramsFor(now, state.copy(settings = state.settings.copy(skyGreetingsEnabled = false)))
+
+			assertEquals("BUON POMERIGGIO", enabled.skyGreeting?.text)
+			assertEquals(8, enabled.skyGreeting?.holdSeconds)
+			assertNull(disabled.skyGreeting)
+			assertEquals(backdropSignature(disabled), backdropSignature(enabled))
+		}
+	}
+
+	@Test
 	fun `sunlit blue pollen and golden undergrass reach fallback live and simulated scenes`() = runTest {
 		val settings = AppSettings(
 			useDeviceLocation = false,

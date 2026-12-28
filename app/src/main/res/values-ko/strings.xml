@@ -365,4 +365,11 @@
 	<string name="subtitle_wooden_bench">여름에 나무 아래에 벤치를 놓습니다. 자동 설정은 현재 계절을 따릅니다.</string>
 	<string name="label_walker_bench_visit">벤치에 들르기</string>
 	<string name="subtitle_walker_bench_visit">여름에 산책하는 사람이 가끔 벤치에서 쉽니다.</string>
+	<string name="label_sky_greetings">하늘 인사</string>
+	<string name="subtitle_sky_greetings">시간대마다 한 번 인사를 표시합니다.</string>
+	<string name="label_sky_greeting_duration">인사 표시 시간: %1$d초</string>
+	<string name="sky_greeting_morning">좋은 아침</string>
+	<string name="sky_greeting_afternoon">좋은 오후</string>
+	<string name="sky_greeting_evening">좋은 저녁</string>
+	<string name="sky_greeting_night">안녕히 주무세요</string>
 </resources>

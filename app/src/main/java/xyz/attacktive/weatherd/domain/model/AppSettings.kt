@@ -31,6 +31,8 @@ data class AppSettings(
 	val nightBrightnessScale: Float = 1f,
 	val skySaturationScale: Float = 1f,
 	val skyColorPreset: SkyColorPreset = SkyColorPreset.NATURAL,
+	val skyGreetingsEnabled: Boolean = false,
+	val skyGreetingDurationSeconds: Int = 5,
 	val customSkyGradient: CustomSkyGradient = CustomSkyGradient(),
 	val sunVisible: Boolean = true,
 	val moonVisible: Boolean = true,
@@ -112,6 +114,8 @@ val INTENSITY_SCALE_RANGE = 0.1f..2f
 
 /** Bounds for rendered cloud coverage, independent of cloud body size. */
 val CLOUD_COUNT_SCALE_RANGE = 0.5f..2f
+
+fun normalizeSkyGreetingDurationSeconds(value: Int) = value.coerceIn(2, 10)
 
 const val MIN_WALKER_PAUSE_SECONDS = 15
 const val MAX_WALKER_PAUSE_SECONDS = 300

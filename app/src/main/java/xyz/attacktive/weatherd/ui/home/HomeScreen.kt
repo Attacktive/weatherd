@@ -77,8 +77,10 @@ import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
 import xyz.attacktive.weatherd.domain.render.SceneRenderer
 import xyz.attacktive.weatherd.domain.render.SceneScreenEffects
+import xyz.attacktive.weatherd.domain.render.SkyGreetingPlayback
 import xyz.attacktive.weatherd.domain.render.backdropSignature
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
+import xyz.attacktive.weatherd.domain.render.loadSkyGreetingPlayback
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
 import xyz.attacktive.weatherd.service.WeatherLiveWallpaperService
@@ -87,6 +89,20 @@ import xyz.attacktive.weatherd.ui.rememberControlledSliderState
 import xyz.attacktive.weatherd.ui.weatheroverride.WeatherOverrideActivity
 
 private const val KO_FI_URL = "https://ko-fi.com/attacktive"
+
+@Composable
+private fun rememberSkyGreetingPlayback(enabled: Boolean): SkyGreetingPlayback? {
+	val context = LocalContext.current
+	var playback by remember { mutableStateOf<SkyGreetingPlayback?>(null) }
+
+	LaunchedEffect(enabled) {
+		if (enabled && playback == null) {
+			playback = loadSkyGreetingPlayback(context, preview = true)
+		}
+	}
+
+	return playback
+}
 
 /**
  * A live preview of the current scene — the same renderer and weather source the wallpaper uses, including the persisted scene-simulator override.
@@ -147,6 +163,8 @@ internal fun HomeScreen(
 		}
 	}
 
+	val greetingPlayback = rememberSkyGreetingPlayback(params.skyGreeting != null)
+
 	var sceneryTextureReady by remember(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled) {
 		mutableStateOf(renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled))
 	}
@@ -184,6 +202,7 @@ internal fun HomeScreen(
 	LifecycleResumeEffect(Unit) {
 		renderer.resetSnowfall()
 		previewMotionStartedAtNanos = System.nanoTime()
+		clockSeconds = System.currentTimeMillis() / 1000L
 		animationTimeNanos = previewMotionStartedAtNanos
 		previewMotionActive = true
 		previewResumed = true
@@ -347,7 +366,10 @@ internal fun HomeScreen(
 						includeOverlayLabels = false,
 						celebrationEpochMillis = celebrationEpochMillis,
 						allowNewSmokePlumes = previewMotionActive,
-						animationTimeNanos = frameNanos
+						animationTimeNanos = frameNanos,
+						skyGreetingElapsedMillis = greetingPlayback?.elapsedMillis(params.skyGreeting.takeIf { previewMotionActive }, frameNanos, previewMotionStartedAtNanos, settings.animationIdleTimeout) {
+							renderer.canFitSkyGreeting(widthPx, heightPx, params)
+						} ?: -1L
 					)
 
 					screenEffects.render(canvas.nativeCanvas, widthPx, heightPx, params, timeSeconds, noticeEpochSeconds)

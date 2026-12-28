@@ -62,6 +62,34 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
+	fun `sky greetings retain hidden duration and independent mutations clamp values`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val defaults = repository.settings.first()
+		assertFalse(defaults.skyGreetingsEnabled)
+		assertEquals(5, defaults.skyGreetingDurationSeconds)
+
+		repository.save(defaults.copy(skyGreetingsEnabled = false, skyGreetingDurationSeconds = 8))
+		val hidden = SettingsRepository(store).settings.first()
+		assertFalse(hidden.skyGreetingsEnabled)
+		assertEquals(8, hidden.skyGreetingDurationSeconds)
+
+		repository.update(settingsMutationsBetween(hidden, hidden.copy(skyGreetingsEnabled = true)))
+		repository.update(settingsMutationsBetween(hidden, hidden.copy(skyGreetingDurationSeconds = 99)))
+		val updated = SettingsRepository(store).settings.first()
+		assertTrue(updated.skyGreetingsEnabled)
+		assertEquals(10, updated.skyGreetingDurationSeconds)
+
+		repository.update(listOf(SettingsMutation.SkyGreetingDurationSeconds(-1), SettingsMutation.SkyGreetingsEnabled(false)))
+		val disabled = SettingsRepository(store).settings.first()
+		assertFalse(disabled.skyGreetingsEnabled)
+		assertEquals(2, disabled.skyGreetingDurationSeconds)
+
+		store.edit { it[intPreferencesKey("sky_greeting_duration_seconds")] = 100 }
+		assertEquals(10, SettingsRepository(store).settings.first().skyGreetingDurationSeconds)
+	}
+
+	@Test
 	fun `rolling hills setting survives reopening`() = runTest {
 		val dataStore = dataStore()
 		SettingsRepository(dataStore).save(AppSettings(backdropScene = BackdropScene.ROLLING_HILLS))

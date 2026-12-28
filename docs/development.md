@@ -543,6 +543,12 @@ Classic enables fair-weather night flights: faint silhouette, red port/green sta
 Subdue lights at dawn/dusk and omit them in daylight without changing flight paths, timing, weather restrictions, or daytime appearance.
 **Contrail style** in Appearance → Sky defaults to Classic. **Trails only** hides ordinary aircraft and lights, keeps dawn and daytime contrails, brightens fresh dusk trails and softens them as they fade, and shows nothing at night. The birthday flyby is independent. Turning Distant aircraft off hides the picker without clearing its selection. Appearance presets save the style; older banks without it load Classic.
 
+### Sky Greetings
+
+**Appearance → Sky → Sky greetings** is off by default. Small letter cubes turn into place above the scenery, hold the localized greeting for 2–10 seconds (default 5), then fade. Turning greetings off hides the duration control without resetting it. Appearance presets save both choices starting with v50; older presets restore off and 5 seconds.
+
+Greetings follow the device clock, not the weather location or simulated sun: morning starts at 05:00, afternoon at 12:00, evening at 18:00, and night at 22:00. Midnight does not start another night. Preview and the applied wallpaper each show the greeting at most once per period, even after restarting the app. A settled scene waits until the next active window with enough time for the whole greeting. There is no scheduled background wake-up.
+
 ### Seasonal Sky Celebrations
 
 **Show seasonal celebrations** in Appearance → Sky defaults on and controls small Halloween witch flybys, Christmas sleigh/reindeer flybys, Christmas foreground evergreen decorations, and New Year's fireworks.

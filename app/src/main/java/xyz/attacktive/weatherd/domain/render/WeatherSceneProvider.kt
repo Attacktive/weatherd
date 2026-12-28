@@ -351,6 +351,7 @@ class WeatherSceneProvider @Inject constructor(
 			holidayCelebration = holiday.skyVisitor,
 			christmasTreeEnabled = holiday.christmasTreeEnabled,
 			birthdayGreeting = birthdayGreetingFor(holiday.skyVisitor),
+			skyGreeting = skyGreetingFor(nowEpochSeconds),
 			backdropScene = backdropScene,
 			photoRevision = state.photoRevision,
 			overlayLabels = overlayLabels(snapshot, state),
@@ -779,6 +780,7 @@ class WeatherSceneProvider @Inject constructor(
 			holidayCelebration = holiday.skyVisitor,
 			christmasTreeEnabled = holiday.christmasTreeEnabled,
 			birthdayGreeting = birthdayGreetingFor(holiday.skyVisitor),
+			skyGreeting = skyGreetingFor(nowEpochSeconds),
 			precipitationScale = precipitationIntensityScale,
 			windScale = windIntensityScale,
 			cloudScale = cloudIntensityScale,
@@ -1105,6 +1107,7 @@ class WeatherSceneProvider @Inject constructor(
 			dayPhase = timing.phase,
 			holidayCelebration = visibleHolidayCelebration(timing.phase, holiday.skyVisitor),
 			birthdayGreeting = birthdayGreetingFor(holiday.skyVisitor),
+			skyGreeting = skyGreetingFor(nowEpochSeconds),
 			cloudiness = 0.05f,
 			fogDensity = 0f,
 			precipitation = null,
@@ -1180,6 +1183,12 @@ class WeatherSceneProvider @Inject constructor(
 			statusBarShadeStrength = statusBarShadeStrength,
 			overlayLabels = overlayLabels(snapshot = null, state = state)
 		)
+	}
+
+	private fun AppSettings.skyGreetingFor(nowEpochSeconds: Long) = if (skyGreetingsEnabled) {
+		skyGreetingAt(nowEpochSeconds, skyGreetingDurationSeconds, text = context::getString)
+	} else {
+		null
 	}
 
 	private fun birthdayGreetingFor(holiday: HolidayCelebration) = if (holiday == HolidayCelebration.BIRTHDAY) {

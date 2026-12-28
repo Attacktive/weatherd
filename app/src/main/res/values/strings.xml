@@ -366,4 +366,11 @@
 	<string name="subtitle_wooden_bench">A wooden bench beneath the tree in summer. Auto uses the current season.</string>
 	<string name="label_walker_bench_visit">Visit the bench</string>
 	<string name="subtitle_walker_bench_visit">The walker occasionally rests on the bench in summer.</string>
+	<string name="label_sky_greetings">Sky greetings</string>
+	<string name="subtitle_sky_greetings">Show a greeting once per part of the day.</string>
+	<string name="label_sky_greeting_duration">Greeting duration: %1$d seconds</string>
+	<string name="sky_greeting_morning">GOOD MORNING</string>
+	<string name="sky_greeting_afternoon">GOOD AFTERNOON</string>
+	<string name="sky_greeting_evening">GOOD EVENING</string>
+	<string name="sky_greeting_night">GOOD NIGHT</string>
 </resources>
