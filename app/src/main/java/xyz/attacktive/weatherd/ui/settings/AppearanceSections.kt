@@ -209,7 +209,13 @@ private fun SkyGreetingDurationSlider(settings: AppSettings, defaults: AppSettin
 }
 
 @Composable
-internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onSave: (AppSettings) -> Unit) {
+internal fun SkyDetailsSection(
+	settings: AppSettings,
+	defaults: AppSettings,
+	onSave: (AppSettings) -> Unit,
+	hasSkyGreetingHistory: Boolean = false,
+	onResetSkyGreetingHistory: () -> Unit = {}
+) {
 	SectionLabel(stringResource(R.string.section_sky_details))
 
 	ToggleSetting(
@@ -257,6 +263,15 @@ internal fun SkyDetailsSection(settings: AppSettings, defaults: AppSettings, onS
 			snapToWholePercent = true,
 			onCommit = { onSave(settings.copy(skyGreetingVerticalPosition = it)) }
 		)
+
+		Spacer(modifier = Modifier.height(12.dp))
+		OutlinedButton(
+			onClick = onResetSkyGreetingHistory,
+			enabled = hasSkyGreetingHistory,
+			modifier = Modifier.fillMaxWidth()
+		) {
+			Text(stringResource(R.string.reset_sky_greeting_history))
+		}
 	}
 
 	Spacer(modifier = Modifier.height(16.dp))

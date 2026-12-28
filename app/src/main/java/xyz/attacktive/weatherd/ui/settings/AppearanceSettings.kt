@@ -72,9 +72,17 @@ internal fun AppearanceSettingsTab(viewModel: SettingsViewModel, category: Appea
 			AppearanceCategory.SCENERY -> ScenerySettings(viewModel, settings, onSave)
 
 			AppearanceCategory.SKY -> {
+				val hasSkyGreetingHistory by viewModel.hasSkyGreetingHistory.collectAsStateWithLifecycle()
+
 				SkyAppearanceSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
 				Spacer(modifier = Modifier.height(24.dp))
-				SkyDetailsSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)
+				SkyDetailsSection(
+					settings = settings,
+					defaults = viewModel.defaults,
+					onSave = onSave,
+					hasSkyGreetingHistory = hasSkyGreetingHistory,
+					onResetSkyGreetingHistory = viewModel::resetSkyGreetingHistory
+				)
 			}
 
 			AppearanceCategory.CLOUDS -> CloudAppearanceSection(settings = settings, defaults = viewModel.defaults, onSave = onSave)

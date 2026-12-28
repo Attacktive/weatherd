@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">Saudações no céu</string>
 	<string name="subtitle_sky_greetings">Mostra uma saudação uma vez por período do dia.</string>
 	<string name="label_sky_greeting_duration">Duração da saudação: %1$d segundos</string>
+	<string name="reset_sky_greeting_history">Redefinir histórico de saudações</string>
 	<string name="sky_greeting_morning">BOM DIA</string>
 	<string name="sky_greeting_afternoon">BOA TARDE</string>
 	<string name="sky_greeting_evening">BOA NOITE</string>

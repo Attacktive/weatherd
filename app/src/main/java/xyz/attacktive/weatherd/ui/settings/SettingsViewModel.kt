@@ -39,7 +39,10 @@ import xyz.attacktive.weatherd.domain.model.PhotoBucket
 import xyz.attacktive.weatherd.domain.model.SavedAppearancePreset
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
+import xyz.attacktive.weatherd.domain.render.SceneAnimationRestartController
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
+import xyz.attacktive.weatherd.domain.render.observeSkyGreetingHistory
+import xyz.attacktive.weatherd.domain.render.resetSkyGreetingHistory
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetRepository
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetStorageState
 import xyz.attacktive.weatherd.domain.repository.GeocodingRepository
@@ -81,6 +84,7 @@ class SettingsViewModel @Inject constructor(
 	private val geocodingRepository: GeocodingRepository,
 	private val photoBackgroundRepository: PhotoBackgroundRepository,
 	private val sceneProvider: WeatherSceneProvider,
+	private val sceneAnimationRestartController: SceneAnimationRestartController,
 	@ApplicationScope private val applicationScope: CoroutineScope
 ) : AndroidViewModel(application) {
 	val defaults = settingsRepository.defaults
@@ -89,6 +93,15 @@ class SettingsViewModel @Inject constructor(
 	val weatherStatus = sceneProvider.status
 	val appearancePresets = appearancePresetRepository.state
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearancePresetStorageState.Ready(emptyList()))
+	val hasSkyGreetingHistory = observeSkyGreetingHistory(application)
+		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+	fun resetSkyGreetingHistory() {
+		viewModelScope.launch {
+			resetSkyGreetingHistory(getApplication())
+			sceneAnimationRestartController.restart()
+		}
+	}
 
 	fun expireWeatherOverride() {
 		viewModelScope.launch { settingsRepository.expireWeatherOverride() }

@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.domain.model.GeoPlace
 import xyz.attacktive.weatherd.domain.model.PhotoBucket
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.model.TemperatureUnit
+import xyz.attacktive.weatherd.domain.render.SceneAnimationRestartController
 import xyz.attacktive.weatherd.domain.render.WeatherSceneProvider
 import xyz.attacktive.weatherd.domain.render.WeatherSceneStatus
 import xyz.attacktive.weatherd.domain.repository.AppearancePresetRepository
@@ -96,6 +97,7 @@ class SettingsViewModelTest {
 			geocodingRepository = geocodingRepository,
 			photoBackgroundRepository = photoBackgroundRepository,
 			sceneProvider = sceneProvider,
+			sceneAnimationRestartController = SceneAnimationRestartController(),
 			applicationScope = CoroutineScope(dispatcher)
 		).also {
 			testScheduler.runCurrent()

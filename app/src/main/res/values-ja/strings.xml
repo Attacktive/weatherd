@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">空のあいさつ</string>
 	<string name="subtitle_sky_greetings">一日の時間帯ごとに一度あいさつを表示します。</string>
 	<string name="label_sky_greeting_duration">あいさつの表示時間: %1$d秒</string>
+	<string name="reset_sky_greeting_history">あいさつ履歴をリセット</string>
 	<string name="sky_greeting_morning">おはよう</string>
 	<string name="sky_greeting_afternoon">こんにちは</string>
 	<string name="sky_greeting_evening">こんばんは</string>

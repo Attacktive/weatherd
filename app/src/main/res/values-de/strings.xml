@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">Himmelsgrüße</string>
 	<string name="subtitle_sky_greetings">Zeigt einmal pro Tagesabschnitt einen Gruß.</string>
 	<string name="label_sky_greeting_duration">Grußdauer: %1$d Sekunden</string>
+	<string name="reset_sky_greeting_history">Grußverlauf zurücksetzen</string>
 	<string name="sky_greeting_morning">GUTEN MORGEN</string>
 	<string name="sky_greeting_afternoon">GUTEN TAG</string>
 	<string name="sky_greeting_evening">GUTEN ABEND</string>

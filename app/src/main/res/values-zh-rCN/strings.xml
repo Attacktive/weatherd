@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">天空问候</string>
 	<string name="subtitle_sky_greetings">每天每个时段显示一次问候。</string>
 	<string name="label_sky_greeting_duration">问候时长：%1$d秒</string>
+	<string name="reset_sky_greeting_history">重置问候历史</string>
 	<string name="sky_greeting_morning">早上好</string>
 	<string name="sky_greeting_afternoon">下午好</string>
 	<string name="sky_greeting_evening">晚上好</string>

@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">Saluti nel cielo</string>
 	<string name="subtitle_sky_greetings">Mostra un saluto una volta per ogni parte della giornata.</string>
 	<string name="label_sky_greeting_duration">Durata del saluto: %1$d secondi</string>
+	<string name="reset_sky_greeting_history">Reimposta la cronologia dei saluti</string>
 	<string name="sky_greeting_morning">BUONGIORNO</string>
 	<string name="sky_greeting_afternoon">BUON POMERIGGIO</string>
 	<string name="sky_greeting_evening">BUONASERA</string>

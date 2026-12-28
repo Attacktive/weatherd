@@ -369,6 +369,7 @@
 	<string name="label_sky_greetings">Sky greetings</string>
 	<string name="subtitle_sky_greetings">Show a greeting once per part of the day.</string>
 	<string name="label_sky_greeting_duration">Greeting duration: %1$d seconds</string>
+	<string name="reset_sky_greeting_history">Reset greeting history</string>
 	<string name="sky_greeting_morning">GOOD MORNING</string>
 	<string name="sky_greeting_afternoon">GOOD AFTERNOON</string>
 	<string name="sky_greeting_evening">GOOD EVENING</string>

@@ -81,4 +81,20 @@ class SkyGreetingTest {
 		assertTrue(recreated.elapsedMillis(afternoon, 6_400_000_000L, 0L, idle) < 0L)
 		assertTrue(recreated.elapsedMillis(afternoon.copy(holdSeconds = 10), 7_000_000_000L, 0L, idle) < 0L)
 	}
+
+	@Test
+	fun `resetting history generation allows the same slot to replay`() {
+		val shown = mutableSetOf<Long>()
+		var generation = 0L
+		val playback = SkyGreetingPlayback(claim = shown::add, generation = { generation })
+		val greeting = SkyGreeting(30, "GOOD EVENING", 2)
+		val idle = AnimationIdleTimeout.NEVER
+		assertEquals(0L, playback.elapsedMillis(greeting, 0L, 0L, idle))
+		assertTrue(playback.elapsedMillis(greeting, 4_500_000_000L, 0L, idle) < 0L)
+
+		shown.clear()
+		generation++
+		assertEquals(0L, playback.elapsedMillis(greeting, 5_000_000_000L, 5_000_000_000L, idle))
+		assertEquals(500L, playback.elapsedMillis(greeting, 5_500_000_000L, 5_000_000_000L, idle))
+	}
 }

@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">하늘 인사</string>
 	<string name="subtitle_sky_greetings">시간대마다 한 번 인사를 표시합니다.</string>
 	<string name="label_sky_greeting_duration">인사 표시 시간: %1$d초</string>
+	<string name="reset_sky_greeting_history">인사 기록 초기화</string>
 	<string name="sky_greeting_morning">좋은 아침</string>
 	<string name="sky_greeting_afternoon">좋은 오후</string>
 	<string name="sky_greeting_evening">좋은 저녁</string>

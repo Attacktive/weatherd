@@ -368,6 +368,7 @@
 	<string name="label_sky_greetings">Salutations dans le ciel</string>
 	<string name="subtitle_sky_greetings">Affiche une salutation une fois par moment de la journée.</string>
 	<string name="label_sky_greeting_duration">Durée de la salutation : %1$d secondes</string>
+	<string name="reset_sky_greeting_history">Réinitialiser l\'historique des salutations</string>
 	<string name="sky_greeting_morning">BONJOUR</string>
 	<string name="sky_greeting_afternoon">BON APRÈS-MIDI</string>
 	<string name="sky_greeting_evening">BONSOIR</string>

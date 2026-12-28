@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import android.Manifest
 import android.app.UiAutomation
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
@@ -1968,4 +1969,46 @@ class SettingsNavigationTest {
 		}
 	}
 
+	@Test
+	fun resetSkyGreetingHistoryClearsPrefsAndDisablesButton() = runBlocking {
+		val context = instrumentation.targetContext
+		val repository = EntryPointAccessors.fromApplication(
+			context.applicationContext,
+			ProviderEvaluationEntryPoint::class.java
+		).settingsRepository()
+
+		val original = repository.settings.first()
+		val preferences = context.applicationContext.getSharedPreferences("sky_greetings", Context.MODE_PRIVATE)
+		val resetLabel = context.getString(R.string.reset_sky_greeting_history)
+
+		fun resetButtonContainer(): AccessibilityNodeInfo? {
+			val root = automation.rootInActiveWindow ?: return null
+			var target = findNode(root) { it.isVisibleToUser && matchesText(it, resetLabel) } ?: return null
+			while (!target.isClickable && target.parent != null) {
+				target = target.parent
+			}
+
+			return target.takeIf { it.isClickable }
+		}
+
+		try {
+			preferences.edit().putLong("preview", 42L).putLong("wallpaper", 42L).commit()
+			repository.save(original.copy(skyGreetingsEnabled = true))
+
+			openSky()
+			scrollTo(R.string.reset_sky_greeting_history)
+			var enabledButton: AccessibilityNodeInfo? = null
+			waitUntil("Enabled reset greeting history button") {
+				enabledButton = resetButtonContainer()?.takeIf { it.isEnabled }
+				enabledButton != null
+			}
+
+			click(enabledButton!!)
+			waitUntil("Greeting history cleared") { !preferences.contains("preview") && !preferences.contains("wallpaper") }
+			waitUntil("Reset greeting history button disabled") { resetButtonContainer()?.isEnabled == false }
+		} finally {
+			preferences.edit().clear().commit()
+			repository.save(original)
+		}
+	}
 }
