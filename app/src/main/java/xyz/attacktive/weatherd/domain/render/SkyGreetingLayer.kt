@@ -103,14 +103,17 @@ internal class SkyGreetingLayer {
 		val maxY = maxOf(low, high - greetingHeight)
 		val y = resolveGreetingTop(height, low, maxY, greetingHeight, preferred)
 		val noticeOk = activeNoticeHeight <= 0f || noticeFits(height, y, y + greetingHeight)
-		val isBetter = size == 0f || (noticeOk && !leavesRoomForNotice) || (noticeOk == leavesRoomForNotice && (candidate > size || candidate == size && abs(y - preferred) < abs(top - preferred)))
-		if (isBetter) {
+		if (isBetterLayout(candidate, y, preferred, noticeOk)) {
 			size = candidate
 			top = y
 			rows = candidateRows
 			leavesRoomForNotice = noticeOk
 		}
 	}
+
+	private fun isBetterLayout(candidate: Float, y: Float, preferred: Float, noticeOk: Boolean) = size == 0f || (noticeOk && !leavesRoomForNotice) || (noticeOk == leavesRoomForNotice && isPreferredSizeOrPosition(candidate, y, preferred))
+
+	private fun isPreferredSizeOrPosition(candidate: Float, y: Float, preferred: Float) = candidate > size || candidate == size && abs(y - preferred) < abs(top - preferred)
 
 	private fun resolveGreetingTop(height: Float, minY: Float, maxY: Float, greetingHeight: Float, preferred: Float): Float {
 		val y = minOf(preferred, maxY).coerceAtLeast(minY)
@@ -119,32 +122,33 @@ internal class SkyGreetingLayer {
 		}
 
 		val gap = height * WEATHER_NOTICE_GREETING_GAP_FRACTION
-		val upperBound = if (activeLabelTop.isFinite() && activeLabelTop > minY) { minOf(height, activeLabelTop - activeNoticeLabelMargin) } else { height }
-		val lowerBound = if (activeLabelBottom.isFinite() && activeLabelBottom < maxY + greetingHeight) { maxOf(0f, activeLabelBottom + activeNoticeLabelMargin) } else { 0f }
-		val upCandidate = upperBound - activeNoticeHeight - greetingHeight - gap
-		val downCandidate = lowerBound + activeNoticeHeight + gap
-		var bestY = y
-		var bestDistance = Float.POSITIVE_INFINITY
-		if (upCandidate in minY..maxY && noticeFits(height, upCandidate, upCandidate + greetingHeight)) {
-			bestDistance = abs(upCandidate - preferred)
-			bestY = upCandidate
+		val upCandidate = noticeUpperBound(height, minY) - activeNoticeHeight - greetingHeight - gap
+		val downCandidate = noticeLowerBound(maxY, greetingHeight) + activeNoticeHeight + gap
+		var bestY = Float.NaN
+		if (upCandidate in minY..maxY) {
+			bestY = closerNoticeTop(bestY, upCandidate, height, greetingHeight, preferred)
 		}
 
-		if (noticeFits(height, minY, minY + greetingHeight) && abs(minY - preferred) < bestDistance) {
-			bestDistance = abs(minY - preferred)
-			bestY = minY
+		bestY = closerNoticeTop(bestY, minY, height, greetingHeight, preferred)
+		if (downCandidate in minY..maxY) {
+			bestY = closerNoticeTop(bestY, downCandidate, height, greetingHeight, preferred)
 		}
 
-		if (downCandidate in minY..maxY && noticeFits(height, downCandidate, downCandidate + greetingHeight) && abs(downCandidate - preferred) < bestDistance) {
-			bestDistance = abs(downCandidate - preferred)
-			bestY = downCandidate
+		bestY = closerNoticeTop(bestY, maxY, height, greetingHeight, preferred)
+
+		return if (bestY.isNaN()) { y } else { bestY }
+	}
+
+	private fun noticeUpperBound(height: Float, minY: Float) = if (activeLabelTop.isFinite() && activeLabelTop > minY) { minOf(height, activeLabelTop - activeNoticeLabelMargin) } else { height }
+
+	private fun noticeLowerBound(maxY: Float, greetingHeight: Float) = if (activeLabelBottom.isFinite() && activeLabelBottom < maxY + greetingHeight) { maxOf(0f, activeLabelBottom + activeNoticeLabelMargin) } else { 0f }
+
+	private fun closerNoticeTop(bestY: Float, candidate: Float, height: Float, greetingHeight: Float, preferred: Float): Float {
+		if (!noticeFits(height, candidate, candidate + greetingHeight)) {
+			return bestY
 		}
 
-		if (noticeFits(height, maxY, maxY + greetingHeight) && abs(maxY - preferred) < bestDistance) {
-			bestY = maxY
-		}
-
-		return bestY
+		return if (bestY.isNaN() || abs(candidate - preferred) < abs(bestY - preferred)) { candidate } else { bestY }
 	}
 
 	private fun noticeFits(height: Float, greetingTop: Float, greetingBottom: Float): Boolean {

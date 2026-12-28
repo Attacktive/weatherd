@@ -92,20 +92,36 @@ internal class WeatherNoticeLayer(private val resources: Resources) {
 		val boxHeight = bounds.height()
 		val gap = height * WEATHER_NOTICE_GREETING_GAP_FRACTION
 		val screenHeight = height.toFloat()
+		var resolved = preferredNoticeTop(boxHeight, screenHeight, gap, occupiedTop, occupiedBottom)
+		if (resolved.isNaN()) {
+			resolved = fallbackNoticeTop(boxHeight, screenHeight, gap, occupiedTop, occupiedBottom)
+		}
+
+		if (resolved.isNaN()) {
+			resolved = bounds.top.coerceIn(0f, (screenHeight - boxHeight).coerceAtLeast(0f))
+		}
+
+		return resolved - bounds.top
+	}
+
+	private fun preferredNoticeTop(boxHeight: Float, screenHeight: Float, gap: Float, occupiedTop: Float, occupiedBottom: Float): Float {
 		val belowGreeting = maxOf(bounds.top, greetingBottom + gap)
 		val aboveGreeting = minOf(bounds.top, greetingTop - gap - boxHeight)
-		val resolved = when {
+
+		return when {
 			fitsSlot(bounds.top, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> bounds.top
 			fitsSlot(belowGreeting, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> belowGreeting
 			occupiedBottom.isFinite() && fitsSlot(occupiedBottom + radius, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> occupiedBottom + radius
 			fitsSlot(aboveGreeting, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> aboveGreeting
-			occupiedTop.isFinite() && fitsSlot(occupiedTop - radius - boxHeight, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> occupiedTop - radius - boxHeight
-			fitsSlot(greetingBottom + gap, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> greetingBottom + gap
-			fitsSlot(greetingTop - gap - boxHeight, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> greetingTop - gap - boxHeight
-			else -> bounds.top.coerceIn(0f, (screenHeight - boxHeight).coerceAtLeast(0f))
+			else -> Float.NaN
 		}
+	}
 
-		return resolved - bounds.top
+	private fun fallbackNoticeTop(boxHeight: Float, screenHeight: Float, gap: Float, occupiedTop: Float, occupiedBottom: Float) = when {
+		occupiedTop.isFinite() && fitsSlot(occupiedTop - radius - boxHeight, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> occupiedTop - radius - boxHeight
+		fitsSlot(greetingBottom + gap, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> greetingBottom + gap
+		fitsSlot(greetingTop - gap - boxHeight, boxHeight, screenHeight, gap, occupiedTop, occupiedBottom) -> greetingTop - gap - boxHeight
+		else -> Float.NaN
 	}
 
 	private fun fitsSlot(top: Float, boxHeight: Float, screenHeight: Float, gap: Float, occupiedTop: Float, occupiedBottom: Float) = top >= 0f && top + boxHeight <= screenHeight && (top + boxHeight <= greetingTop - gap || top >= greetingBottom + gap) && (!occupiedTop.isFinite() || top + boxHeight <= occupiedTop - radius || top >= occupiedBottom + radius)
