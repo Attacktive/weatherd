@@ -9,14 +9,14 @@ import androidx.core.graphics.withSave
 
 internal fun groundSplit(destination: RectF) = destination.bottom - destination.height() * 0.3f
 
-internal fun Canvas.drawGroundExtension(bitmap: Bitmap, source: Rect, destination: RectF, paint: Paint, visibleBottom: Float, mirrored: Boolean) {
+internal fun Canvas.drawGroundExtension(bitmap: Bitmap, source: Rect, destination: RectF, paint: Paint, visibleBottom: Float, mirrored: Boolean, split: Float = groundSplit(destination)) {
 	if (mirrored) {
 		withSave {
 			scale(-1f, 1f, destination.centerX(), 0f)
-			drawGround(bitmap, source, destination, paint, visibleBottom)
+			drawGround(bitmap, source, destination, paint, visibleBottom, split)
 		}
 	} else {
-		drawGround(bitmap, source, destination, paint, visibleBottom)
+		drawGround(bitmap, source, destination, paint, visibleBottom, split)
 	}
 }
 

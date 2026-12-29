@@ -67,6 +67,19 @@ class AlpineSummitTest {
 	}
 
 	@Test
+	fun centralMistStrengthensWithMoistureButYieldsToDenseFog() {
+		val clear = alpineSummitFaceMistAlpha(clearDay)
+		val highClouds = clearDay.copy(cloudiness = 1f, cloudLayers = SceneCloudLayers(low = 0f, mid = 0f, high = 1f))
+
+		assertTrue(clear > 0)
+		assertEquals(clear, alpineSummitFaceMistAlpha(highClouds))
+		assertTrue(alpineSummitFaceMistAlpha(clearDay.copy(humidityHazeDensity = 0.25f)) > clear)
+		assertTrue(alpineSummitFaceMistAlpha(clearDay.copy(cloudiness = 0.8f)) > clear)
+		assertTrue(alpineSummitFaceMistAlpha(clearDay.copy(fogDensity = 0.9f, cloudiness = 1f)) < clear)
+		assertEquals(0, alpineSummitFaceMistAlpha(clearDay.copy(fogDensity = 1f)))
+	}
+
+	@Test
 	fun flankMistRespondsToLowCloudsAndFogAndStaysOffInClearSkies() {
 		assertEquals(0, alpineSummitFlankMistAlpha(clearDay))
 		assertEquals(0, alpineSummitFlankMistAlpha(clearDay.copy(cloudiness = 0.25f)))

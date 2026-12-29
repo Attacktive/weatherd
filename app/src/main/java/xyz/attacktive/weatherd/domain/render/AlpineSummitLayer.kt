@@ -3,6 +3,7 @@ package xyz.attacktive.weatherd.domain.render
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,15 +13,13 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withScale
+import androidx.core.graphics.withTranslation
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 
-/**
- * Matterhorn-style alpine peak anchored beneath the live sky and weather.
- * Decoded once off the frame loop, it preserves its summit across aspect ratios,
- * extends its snowy flanks horizontally on wide screens, adopts far-plane alpenglow
- * and weather lighting, and adds soft drifting flank mist when low clouds or fog roll in.
- */
+/** The summit and its drifting vapor share the same lighting and slope geometry. */
 internal class AlpineSummitLayer(private val resources: Resources) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val mistPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -34,6 +33,8 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		)
 	}
 	private val destination = RectF()
+	private val wispPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+	private val wispBounds = RectF()
 	private val leftSource = Rect()
 	private val rightSource = Rect()
 	private val sideDestination = RectF()
@@ -53,7 +54,8 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		synchronized(AlpineSummitLayer::class.java) {
 			if (prepared == null) {
 				val options = BitmapFactory.Options().apply { inScaled = false }
-				prepared = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.alpine_summit, options))
+				val mountain = checkNotNull(BitmapFactory.decodeResource(resources, R.drawable.alpine_summit, options))
+				prepared = Artwork(mountain, createWisp())
 			}
 		}
 	}
@@ -63,7 +65,8 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 			return
 		}
 
-		val artwork = prepared ?: return
+		val textures = prepared ?: return
+		val artwork = textures.mountain
 		if (width != cachedWidth || height != cachedHeight) {
 			val layout = alpineSummitLayout(width, height, artwork.width, artwork.height)
 			destination.set(layout.left, layout.top, layout.left + layout.width, layout.top + layout.height)
@@ -75,16 +78,23 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		}
 
 		lighting.applyTo(paint, params)
-		val visibleBottom = height + height * params.sceneryVerticalOffset
+		// Keep the peak intact, but spread any extra height over the slopes instead of just the bottom snowfield.
+		val split = destination.top + destination.height() * 0.2f
+		val visibleBottom = height + height * params.sceneryVerticalOffset.coerceAtLeast(0f)
 		if (destination.left > 0f) {
-			drawSideExtensions(canvas, artwork, width, visibleBottom)
+			drawSideExtensions(canvas, artwork, width, visibleBottom, split)
 		}
 
-		canvas.drawGround(artwork, null, destination, paint, visibleBottom)
-		drawFlankMist(canvas, params, timeSeconds)
+		canvas.drawGround(artwork, null, destination, paint, visibleBottom, split)
+		val flankAlpha = alpineSummitFlankMistAlpha(params)
+		val faceAlpha = alpineSummitFaceMistAlpha(params, flankAlpha)
+		canvas.withScale(1f, (visibleBottom - split) / (destination.bottom - split), 0f, split) {
+			drawFaceMist(this, textures.wisp, faceAlpha, timeSeconds)
+			drawFlankMist(this, flankAlpha, timeSeconds)
+		}
 	}
 
-	private fun drawSideExtensions(canvas: Canvas, artwork: Bitmap, width: Float, visibleBottom: Float) {
+	private fun drawSideExtensions(canvas: Canvas, artwork: Bitmap, width: Float, visibleBottom: Float, split: Float) {
 		val stripWidth = destination.width() * FLANK_STRIP_FRACTION
 		if (stripWidth <= 0f) {
 			return
@@ -94,7 +104,7 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		for (index in 0 until leftCount) {
 			val right = destination.left - index * stripWidth
 			sideDestination.set(right - stripWidth, destination.top, right, destination.bottom)
-			canvas.drawGroundExtension(artwork, leftSource, sideDestination, paint, visibleBottom, mirrored = index % 2 == 0)
+			canvas.drawGroundExtension(artwork, leftSource, sideDestination, paint, visibleBottom, mirrored = index % 2 == 0, split = split)
 		}
 
 		val rightSpan = width - destination.right
@@ -102,13 +112,34 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		for (index in 0 until rightCount) {
 			val left = destination.right + index * stripWidth
 			sideDestination.set(left, destination.top, left + stripWidth, destination.bottom)
-			canvas.drawGroundExtension(artwork, rightSource, sideDestination, paint, visibleBottom, mirrored = index % 2 == 0)
+			canvas.drawGroundExtension(artwork, rightSource, sideDestination, paint, visibleBottom, mirrored = index % 2 == 0, split = split)
 		}
 	}
 
-	/** Soft horizontal cloud-mist ribbons drift across the lower flanks when low clouds or fog are present. */
-	private fun drawFlankMist(canvas: Canvas, params: SceneParams, timeSeconds: Float) {
-		val alpha = alpineSummitFlankMistAlpha(params)
+	private fun drawFaceMist(canvas: Canvas, wisp: Bitmap, alpha: Int, timeSeconds: Float) {
+		if (alpha <= 0) {
+			return
+		}
+
+		wispPaint.colorFilter = paint.colorFilter
+		drawWisp(canvas, wisp, alpha, (timeSeconds / 56f + 0.48f) % 1f, 0.4f, 0.29f, 0.092f)
+		drawWisp(canvas, wisp, alpha, (timeSeconds / 43f + 0.12f) % 1f, 0.46f, 0.23f, 0.068f)
+		drawWisp(canvas, wisp, alpha, (timeSeconds / 56f + 0.98f) % 1f, 0.44f, 0.32f, 0.08f)
+	}
+
+	private fun drawWisp(canvas: Canvas, wisp: Bitmap, alpha: Int, progress: Float, y: Float, radiusX: Float, radiusY: Float) {
+		val x = destination.left + destination.width() * (0.23f + 0.6f * progress)
+		val centerY = destination.top + destination.height() * (y + 0.018f * sin(progress * 6.28f))
+		val rx = destination.width() * radiusX
+		val ry = destination.height() * radiusY
+		wispBounds.set(x - rx, centerY - ry, x + rx, centerY + ry)
+		// Fade on the shoulders so the return trip is never visible.
+		val envelope = 4f * progress * (1f - progress)
+		wispPaint.alpha = (alpha * envelope * envelope).roundToInt()
+		canvas.drawBitmap(wisp, null, wispBounds, wispPaint)
+	}
+
+	private fun drawFlankMist(canvas: Canvas, alpha: Int, timeSeconds: Float) {
 		if (alpha <= 0) {
 			return
 		}
@@ -130,11 +161,37 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		canvas.restoreToCount(checkpoint)
 	}
 
+	private class Artwork(val mountain: Bitmap, val wisp: Bitmap)
+
 	private companion object {
 		const val FLANK_STRIP_FRACTION = 0.14f
 
 		@Volatile
-		var prepared: Bitmap? = null
+		var prepared: Artwork? = null
+
+		/** Build a broken, feathered streak once during prewarm, not on the animation thread. */
+		fun createWisp(): Bitmap {
+			val bitmap = createBitmap(320, 96)
+			val canvas = Canvas(bitmap)
+			val brush = Paint().apply {
+				shader = RadialGradient(0f, 0f, 1f, 0xFFFFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
+			}
+
+			val random = Random(42)
+			repeat(120) {
+				val t = random.nextFloat()
+				val x = 48f + 224f * t
+				val y = 48f + 9f * sin(t * 10f) + (random.nextFloat() - 0.5f) * 24f
+				val radius = 9f + 36f * random.nextFloat()
+				brush.alpha = (60f * t * (1f - t) * 4f).roundToInt()
+				canvas.withTranslation(x, y) {
+					scale(radius, radius * 0.48f)
+					drawCircle(0f, 0f, 1f, brush)
+				}
+			}
+
+			return bitmap
+		}
 	}
 }
 
@@ -166,11 +223,15 @@ internal fun alpineSummitLayout(viewWidth: Float, viewHeight: Float, sourceWidth
 	return AlpineSummitLayout(left, top, artworkWidth, artworkHeight)
 }
 
-/** Low clouds and fog drive soft mist across the mountain flanks while leaving clear-sky views crisp. */
+internal fun alpineSummitFaceMistAlpha(params: SceneParams, flankAlpha: Int = alpineSummitFlankMistAlpha(params)) =
+	((82f + flankAlpha) * (1f - params.fogDensity.coerceIn(0f, 1f))).roundToInt()
+
+/** Only weather-driven mist reaches the lower flanks. */
 internal fun alpineSummitFlankMistAlpha(params: SceneParams): Int {
 	val lowCover = (params.cloudLayers?.low ?: params.cloudiness).coerceIn(0f, 1f)
 	val fog = effectiveFogDensity(params).coerceIn(0f, 1f)
 	val coverStrength = ((lowCover - 0.25f) / 0.75f).coerceIn(0f, 1f)
 	val combined = maxOf(coverStrength * 0.72f, fog * 0.85f)
+
 	return (135f * combined).roundToInt()
 }

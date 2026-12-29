@@ -101,6 +101,41 @@ class AlpineSummitRenderingTest {
 	}
 
 	@Test
+	fun clearDayMistMovesAcrossTheFaceWithoutVeilingThePeak() {
+		val layer = AlpineSummitLayer(context.resources)
+		layer.prewarm()
+		val first = createBitmap(360, 780)
+		val later = createBitmap(360, 780)
+		try {
+			layer.draw(Canvas(first), 360f, 780f, day, 0f)
+			layer.draw(Canvas(later), 360f, 780f, day, 12f)
+			var movingPixels = 0
+			for (y in 520 until 594) {
+				for (x in 145 until 230) {
+					if (abs(luminance(first.getPixel(x, y)) - luminance(later.getPixel(x, y))) > 5) {
+						movingPixels++
+					}
+				}
+			}
+
+			assertTrue("Clear weather should still show drifting vapor on the central face", movingPixels > 200)
+
+			for (y in 410 until 490) {
+				for (x in 0 until 360) {
+					assertEquals(first.getPixel(x, y), later.getPixel(x, y))
+				}
+			}
+
+			later.eraseColor(Color.TRANSPARENT)
+			layer.draw(Canvas(later), 360f, 780f, day, 0f)
+			assertTrue("The same animation time must reproduce the same mist", first.sameAs(later))
+		} finally {
+			first.recycle()
+			later.recycle()
+		}
+	}
+
+	@Test
 	fun lowCloudsIntroduceDriftingFlankMist() {
 		renderer.prewarmSceneryTexture(BackdropScene.ALPINE_SUMMIT)
 		val layer = AlpineSummitLayer(context.resources)
@@ -120,7 +155,8 @@ class AlpineSummitRenderingTest {
 					if (cloudy.getPixel(x, y) != clear.getPixel(x, y)) {
 						mistDiff++
 					}
-					if (cloudyLater.getPixel(x, y) != cloudy.getPixel(x, y)) {
+
+					if (y >= 635 && cloudyLater.getPixel(x, y) != cloudy.getPixel(x, y)) {
 						driftDiff++
 					}
 				}
@@ -134,6 +170,37 @@ class AlpineSummitRenderingTest {
 			cloudyLater.recycle()
 		}
 	}
+
+	@Test
+	fun raisingSummitSpreadsTheExtensionAboveTheSnowfield() {
+		val layer = AlpineSummitLayer(context.resources)
+		layer.prewarm()
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			val lift = height * 0.15f
+			val original = createBitmap(width, height)
+			val raised = createBitmap(width, height)
+			try {
+				layer.draw(Canvas(original), width.toFloat(), height.toFloat(), day, 0f)
+				val canvas = Canvas(raised)
+				canvas.translate(0f, -lift)
+				layer.draw(canvas, width.toFloat(), height.toFloat(), day.copy(sceneryVerticalOffset = 0.15f), 0f)
+
+				val peak = width / 2
+				assertEquals(lift, (original.ridgeAt(peak) - raised.ridgeAt(peak)).toFloat(), 1f)
+
+				for (x in listOf(4, width - 5)) {
+					val shift = original.ridgeAt(x) - raised.ridgeAt(x)
+					assertTrue("The shoulders must rise less than the peak at x=$x on $width × $height", shift > 0 && shift < lift * 0.9f)
+					assertEquals(255, Color.alpha(raised.getPixel(x, height - 1)))
+				}
+			} finally {
+				original.recycle()
+				raised.recycle()
+			}
+		}
+	}
+
+	private fun Bitmap.ridgeAt(x: Int) = (0 until height).first { Color.alpha(getPixel(x, it)) >= 240 }
 
 	@Test
 	fun verticalOffsetLiftsMountainWithoutExposingBottomGap() {
