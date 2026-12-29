@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Produce cleaned, flat release notes for a tag range — the single source of truth shared by release.yaml (per-tag delta) and promotion-notes.yaml (cumulative range for a beta -> production promotion).
+# Generate the English fallback for a single beta or the full production promotion range.
 #
 # Usage: release-notes.sh <from-tag> <to-tag>
 # <from-tag> is the exclusive lower bound.
