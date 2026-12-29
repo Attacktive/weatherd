@@ -34,9 +34,10 @@ class RainbowSizeRenderingTest {
 			try {
 				val centerX = (width * 0.72f).roundToInt()
 				val centerY = (height * celestialYFraction(params, width.toFloat(), height.toFloat())).roundToInt()
-				// With a 360-pixel short side, the selected radii are about 69 and 161 pixels.
-				assertTrue("60% must brighten the inner band instead of the 140% band", Color.alpha(small.getPixel(centerX, centerY + 69)) > Color.alpha(large.getPixel(centerX, centerY + 69)) + 3)
-				assertTrue("140% must move the arc outward", Color.alpha(large.getPixel(centerX, centerY + 161)) > Color.alpha(small.getPixel(centerX, centerY + 161)) + 3)
+				// With a 360-pixel short side, the selected radii are about 82 and 192 pixels.
+				assertTrue("60% must brighten the inner band instead of the 140% band", Color.alpha(small.getPixel(centerX, centerY + 82)) > Color.alpha(large.getPixel(centerX, centerY + 82)) + 3)
+				assertTrue("140% must move the arc outward", Color.alpha(large.getPixel(centerX, centerY + 192)) > Color.alpha(small.getPixel(centerX, centerY + 192)) + 3)
+
 				for (y in 0 until height) {
 					for (x in 0 until width) {
 						if (Color.alpha(smallMask.getPixel(x, y)) == 0 && Color.alpha(largeMask.getPixel(x, y)) == 0) {

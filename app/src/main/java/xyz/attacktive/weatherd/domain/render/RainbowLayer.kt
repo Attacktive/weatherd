@@ -22,24 +22,24 @@ internal class RainbowLayer {
 			center,
 			intArrayOf(
 				Color.TRANSPARENT,
-				Color.argb(0, 100, 120, 245),
-				Color.rgb(100, 120, 245),
-				Color.rgb(55, 180, 235),
-				Color.rgb(80, 210, 130),
-				Color.rgb(245, 195, 65),
-				Color.rgb(245, 105, 90),
-				Color.argb(0, 245, 105, 90),
-				Color.TRANSPARENT
+				Color.argb(0, 255, 130, 105),
+				Color.argb(48, 255, 130, 105),
+				Color.argb(200, 255, 162, 94),
+				Color.rgb(255, 196, 98),
+				Color.argb(215, 232, 229, 145),
+				Color.argb(130, 150, 236, 210),
+				Color.argb(72, 65, 191, 255),
+				Color.argb(0, 65, 191, 255)
 			),
-			floatArrayOf(0f, 0.69f, 0.72f, 0.75f, 0.78f, 0.81f, 0.84f, 0.88f, 1f),
+			floatArrayOf(0f, 0.58f, 0.65f, 0.72f, 0.76f, 0.8f, 0.85f, 0.9f, 1f),
 			Shader.TileMode.CLAMP
 		)
 
 		val envelope = SweepGradient(
 			center,
 			center,
-			intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(200, 255, 255, 255), Color.WHITE, Color.argb(120, 255, 255, 255), Color.TRANSPARENT, Color.TRANSPARENT),
-			floatArrayOf(0f, 0.03f, 0.15f, 0.25f, 0.40f, 0.50f, 1f)
+			intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(175, 255, 255, 255), Color.WHITE, Color.argb(175, 255, 255, 255), Color.TRANSPARENT, Color.TRANSPARENT),
+			floatArrayOf(0f, 0.04f, 0.15f, 0.25f, 0.35f, 0.46f, 1f)
 		)
 
 		val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -67,11 +67,11 @@ internal class RainbowLayer {
 
 	private companion object {
 		const val SPRITE_SIZE = 256
-		const val ARC_RADIUS_FRACTION = 0.32f
-		const val SPECTRUM_RADIUS_FRACTION = 0.78f
+		const val ARC_RADIUS_FRACTION = 0.38f
+		const val SPECTRUM_RADIUS_FRACTION = 0.76f
 
 		fun haloStrength(dayPhase: DayPhase) = when (dayPhase) {
-			DayPhase.DAY -> 0.12f
+			DayPhase.DAY -> 0.17f
 			DayPhase.DAWN -> 0.04f
 			DayPhase.DUSK -> 0.015f
 			DayPhase.NIGHT -> 0f
