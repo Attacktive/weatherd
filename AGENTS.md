@@ -2,7 +2,7 @@
 
 Instructions and architectural invariants for agents working in the Weatherd codebase.
 
-- Version: 1.6.25 (2026-11-15)
+- Version: 1.6.26 (2026-12-29)
 - Persona: Coding assistant pair-programming with the user on Weatherd.
 
 ## Documentation Scope
@@ -55,12 +55,10 @@ Agents use standard file inspection, editing tools, and Gradle tasks (`./gradlew
 
 ### Merge-and-Release Shorthand
 
-When the user gives a concise instruction whose clear intent is to both merge a pull request and release it, such as `merge the PR and 🚀 it`, `merge and release`, or `merge and ship it`, treat that as authorization for the complete merge-and-release sequence below.
-Do not ask what the shorthand means and do not re-research or rediscover Weatherd's release procedure in the normal path.
+`merge the PR and 🚀 it`, `merge and release`, `merge and ship it`, and equivalent requests authorize this sequence without clarification or rediscovering release mechanics.
+Prepare [English and Italian Play notes](docs/development.md#google-play-release-notes) in the bump commit body and, for separately requested production promotions, the `release_notes` input.
 
-- The shorthand authorizes both merging the indicated/current pull request and cutting the next beta release.
-- It does not authorize promotion from beta to production.
-- "Do not research" here means do not rediscover release mechanics.
+- Merge the indicated/current PR and cut the next beta; never promote to production on this shorthand.
 - Before merging, require the pull request's required checks to be green.
 - Merge by fast-forward only so the exact reviewed commit objects and their signatures survive unchanged.
 	- Refresh `main` and the pull-request head immediately before the merge.

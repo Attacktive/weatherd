@@ -234,12 +234,11 @@ if [ -n "${production_version_code}" ]; then
 	fi
 fi
 
-full_notes="$(bash scripts/release-notes.sh "${production_version}" "${TARGET_VERSION}")"
-notes="$(printf '%s' "${full_notes}" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read()[:500])')"
+notes="$(python3 scripts/ci/play_notes.py production "${production_version}" "${TARGET_VERSION}")"
 payload="$(jq -cn \
 	--arg version_code "${target_version_code}" \
-	--arg notes "${notes}" \
-	'{releases:[({versionCodes:[$version_code],status:"completed"} + (if $notes == "" then {} else {releaseNotes:[{language:"en-US",text:$notes}]} end))]}')"
+	--argjson notes "${notes}" \
+	'{releases:[{versionCodes:[$version_code],status:"completed",releaseNotes:$notes}]}')"
 
 play_api PUT "edits/${edit_id}/tracks/production" "${payload}" >/dev/null
 play_api POST "edits/${edit_id}:validate" '{}' >/dev/null
@@ -257,12 +256,6 @@ summary_file="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 	fi
 	echo
 	echo "Promoted the existing Google Play bundle with versionCode ${target_version_code}."
-	if [ "${#full_notes}" -gt 500 ]; then
-		echo
-		echo 'Release notes were truncated to 500 characters for Google Play.'
-	fi
 	echo
-	echo '### What’s new'
-	echo
-	printf '%s\n' "${notes}"
+	jq -r '.[] | "### What’s new (\(.language))\n\n```text\n\(.text)\n```\n"' <<< "${notes}"
 } >> "${summary_file}"

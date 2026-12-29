@@ -8,6 +8,10 @@ on:
       to_version:
         description: 'Version being PROMOTED — inclusive upper bound. Blank = latest tag.'
         required: false
+      release_notes:
+        description: 'Optional cumulative Play notes: <en-US>Changes</en-US><it-IT>Novità</it-IT> (500 characters per language).'
+        required: false
+        type: 'string'
 
 jobs:
   notes:
@@ -27,6 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FROM: ${{ inputs.from_version }}
           TO: ${{ inputs.to_version }}
+          PLAY_RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
 
@@ -35,25 +40,9 @@ jobs:
             to="$(git describe --tags --abbrev=0)"
           fi
 
-          notes="$(bash scripts/release-notes.sh "${FROM}" "${to}")"
-          count="$(printf '%s' "${notes}" | wc -c | tr -d ' ')"
-
+          notes="$(python3 scripts/ci/play_notes.py production "${FROM}" "${to}")"
           {
             echo "## Promotion notes: ${FROM} → ${to}"
             echo
-            echo "Paste the block below into the Play Console \"What's new\" for the production release."
-            echo
-            echo '```text'
-            printf '%s\n' "${notes}"
-            echo '```'
-            echo
-            echo "**${count} / 500** characters."
-            if [ "${count}" -gt 500 ]; then
-              echo
-              echo "> ⚠️ Over Play's ~500-char limit — trim before pasting."
-            fi
-            if [ -z "${notes}" ]; then
-              echo
-              echo "> ℹ️ No changes found between \`${FROM}\` and \`${to}\`."
-            fi
+            jq -r '.[] | "### \(.language) (\(.text | length) / 500)\n\n```text\n\(.text)\n```\n"' <<< "${notes}"
           } >> "${GITHUB_STEP_SUMMARY}"

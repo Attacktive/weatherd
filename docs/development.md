@@ -60,6 +60,33 @@ The same failure reproduced in the ordinary full suite before #448 (`1b49c8c3`: 
 Sunbeam fixtures pin the UTC cloud-placement day and compare rays over the same unobscured pixels each frame so foreground cloud occlusion is not mistaken for a ray-field discontinuity.
 Instrumentation can leave the system wallpaper picker's existing preview activity holding a `CR DEAD` binding to the force-stopped app; launch preview-only validation with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` to obtain a fresh engine without replacing the selected wallpaper.
 
+### Google Play Release Notes
+
+For each beta, summarize user-visible changes since the preceding tag in English and Italian in the version-bump commit body, before the attribution trailers.
+Use the Play listing locales `en-US` and `it-IT`, one change per line and at most 500 Unicode characters per language, including newlines.
+Keep the version-bump subject and the tag unchanged.
+
+```text
+<en-US>
+• Improved summer grass colors.
+</en-US>
+
+<it-IT>
+• Migliorati i colori dell'erba estiva.
+</it-IT>
+```
+
+For production, write a cumulative summary from the current production version (exclusive) through the chosen beta (inclusive).
+Pass it in `release_notes` to **Promote to production** using the same blocks; they can also appear side by side on one line.
+**Promotion notes** previews the same selection given the same range and input, without publishing.
+
+For each language, a valid production override wins.
+Otherwise, use that language only if every version tag in the range has notes for it, keeping unique lines newest first and dropping older lines beyond the limit.
+With no previous production release, use the target beta alone.
+Missing, empty, duplicate, malformed, or oversized blocks do not count.
+If English is missing, generate it as before for the beta or the full promotion range; never publish a partial Italian history.
+An empty or trailer-only bump needs no special handling.
+
 ### Signed Test Bundles
 
 Run the existing **Release** workflow manually against the desired branch, or push a commit to a branch named `build-only/<purpose>`. Both paths build and verify a signed AAB using the normal release signing and artwork preparation, then retain it as a downloadable Actions artifact for 14 days. Neither path creates a GitHub Release or uploads to Google Play; only tag pushes publish. Reserve a unique version code before uploading a test bundle to Play, and do not reuse an already-uploaded code for a different bundle.

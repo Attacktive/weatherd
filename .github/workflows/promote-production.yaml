@@ -6,6 +6,10 @@ on:
         description: 'Beta version to promote. Blank = latest published beta.'
         required: false
         type: 'string'
+      release_notes:
+        description: 'Optional cumulative Play notes: <en-US>Changes</en-US><it-IT>Novità</it-IT> (500 characters per language).'
+        required: false
+        type: 'string'
   repository_dispatch:
     types: ['agent-broker-workflow']
 
@@ -41,4 +45,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           TARGET_VERSION: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.inputs.target_version || inputs.target_version }}
+          PLAY_RELEASE_NOTES: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.inputs.release_notes || inputs.release_notes }}
         run: 'bash scripts/promote-production.sh'

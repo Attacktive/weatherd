@@ -70,13 +70,11 @@ jobs:
             app/build/outputs/bundle/release/Weatherd-${{ github.ref_name }}.aab
           generate_release_notes: true
 
-      - name: 'Create whatsnew file'
+      - name: 'Prepare localized Google Play release notes'
         if: 'github.event_name == ''push'' && github.ref_type == ''tag'''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p whatsnew
-          bash scripts/release-notes.sh '' "$GITHUB_REF_NAME" | head -c 500 > whatsnew/whatsnew-en-US
+        run: 'python3 scripts/ci/play_notes.py beta "$GITHUB_REF_NAME"'
 
       - name: 'Upload AAB to Google Play'
         if: 'github.event_name == ''push'' && github.ref_type == ''tag'''
