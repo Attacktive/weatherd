@@ -688,6 +688,23 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun butterfliesAloneKeepTheSavedWinterSeasonEditableWithoutScenery() = runBlocking {
+		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = false, firefliesEnabled = false, butterfliesEnabled = true, treeSeason = TreeSeason.WINTER))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.tree_season_winter)
+			clickText(R.string.tree_season_winter)
+			clickText(R.string.tree_season_spring)
+			waitUntil("Spring persisted with only butterflies enabled") { runBlocking { repository.settings.first().treeSeason == TreeSeason.SPRING } }
+			assertTrue(repository.settings.first().butterfliesEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun villageShowsSeasonWhileKeepingOptionalTreesEnabled() = runBlocking {
 		val repository = EntryPointAccessors.fromApplication(
 			instrumentation.targetContext.applicationContext,

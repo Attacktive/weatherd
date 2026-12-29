@@ -1202,7 +1202,7 @@ internal fun VegetationSection(
 		}
 	}
 
-	AnimatedVisibility(visible = settings.treesEnabled || settings.backdropScene.hasSeasons || settings.grassEnabled || settings.firefliesEnabled) {
+	AnimatedVisibility(visible = settings.treesEnabled || settings.backdropScene.hasSeasons || settings.grassEnabled || settings.butterfliesEnabled || settings.firefliesEnabled) {
 		Column {
 			Spacer(modifier = Modifier.height(24.dp))
 			SeasonPicker(settings.treeSeason, defaults.treeSeason) { onSave(settings.copy(treeSeason = it)) }
