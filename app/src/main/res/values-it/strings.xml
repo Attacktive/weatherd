@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Più rada</string>
 	<string name="grass_denser">Più fitta</string>
 	<string name="subtitle_grass">L\'erba alta ondeggia al vento in primo piano con qualsiasi sfondo.</string>
+	<string name="label_grass_flowers">Fiori</string>
+	<string name="subtitle_grass_flowers">Aggiunge fiori tra l’erba in estate. Auto usa la stagione corrente.</string>
 	<string name="label_golden_undergrass">Erba dorata sullo sfondo</string>
 	<string name="subtitle_golden_undergrass">Aggiunge uno strato più basso di erba dorata e calda dietro gli steli in primo piano.</string>
 	<string name="label_ground_haze">Foschia bassa</string>

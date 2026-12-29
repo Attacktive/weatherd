@@ -286,7 +286,7 @@ internal fun SkyDetailsSection(
 		onToggle = { onSave(settings.copy(butterfliesEnabled = it)) }
 	)
 
-	if (settings.backdropScene == BackdropScene.LONE_TREE) {
+	if (settings.backdropScene == BackdropScene.LONE_TREE || (settings.grassEnabled && settings.grassFlowersEnabled)) {
 		Spacer(modifier = Modifier.height(16.dp))
 		ToggleSetting(
 			label = stringResource(R.string.label_bees),
@@ -1198,6 +1198,14 @@ internal fun VegetationSection(
 				subtitle = stringResource(R.string.subtitle_golden_undergrass),
 				checked = settings.goldenUndergrassEnabled,
 				onToggle = { onSave(settings.copy(goldenUndergrassEnabled = it)) }
+			)
+
+			Spacer(modifier = Modifier.height(16.dp))
+			ToggleSetting(
+				label = stringResource(R.string.label_grass_flowers),
+				subtitle = stringResource(R.string.subtitle_grass_flowers),
+				checked = settings.grassFlowersEnabled,
+				onToggle = { onSave(settings.copy(grassFlowersEnabled = it)) }
 			)
 		}
 	}

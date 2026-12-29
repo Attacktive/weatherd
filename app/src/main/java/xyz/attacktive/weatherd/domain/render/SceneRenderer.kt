@@ -506,13 +506,7 @@ class SceneRenderer private constructor(
 		fireflies.draw(canvas, w, h, params, timeSeconds, loneTree.flowerTargets)
 		pollen.draw(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 
-		if (showsButterflies(params)) {
-			butterflies.draw(canvas, w, h, timeSeconds, params.treeSeason, grass, loneTree.flowerTargets)
-		}
-
-		if (showsBees(params)) {
-			bees.draw(canvas, w, h, timeSeconds, loneTree.flowerTargets)
-		}
+		drawPollinators(canvas, w, h, params, timeSeconds)
 
 		if (fogDensity > 0f) {
 			drawFogDrift(canvas, w, h, params, fogDensity, timeSeconds)
@@ -938,6 +932,17 @@ class SceneRenderer private constructor(
 			helicopterPass(width, height, timeSeconds)?.let {
 				drawHelicopter(canvas, params, timeSeconds, it, nearColor)
 			}
+		}
+	}
+
+	private fun drawPollinators(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
+		if (showsButterflies(params)) {
+			butterflies.draw(canvas, width, height, timeSeconds, params.treeSeason, grass, loneTree.flowerTargets)
+		}
+
+		if (showsBees(params)) {
+			val targets = grass?.flowerTargets?.takeIf { it.count > 0 } ?: loneTree.flowerTargets
+			bees.draw(canvas, width, height, timeSeconds, targets)
 		}
 	}
 

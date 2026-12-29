@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Mais rala</string>
 	<string name="grass_denser">Mais densa</string>
 	<string name="subtitle_grass">A erva alta ondula ao vento em primeiro plano em qualquer cenário.</string>
+	<string name="label_grass_flowers">Flores</string>
+	<string name="subtitle_grass_flowers">Adiciona flores à erva no verão. Auto usa a estação atual.</string>
 	<string name="label_golden_undergrass">Erva dourada em segundo plano</string>
 	<string name="subtitle_golden_undergrass">Adiciona uma camada mais baixa de erva dourada atrás das folhas em primeiro plano.</string>
 	<string name="label_ground_haze">Névoa baixa</string>

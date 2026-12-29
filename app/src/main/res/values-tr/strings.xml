@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Daha seyrek</string>
 	<string name="grass_denser">Daha sık</string>
 	<string name="subtitle_grass">Her arka planın önünde uzun çimenler rüzgârda sallanır.</string>
+	<string name="label_grass_flowers">Çiçekler</string>
+	<string name="subtitle_grass_flowers">Yazın çimenlere çiçek ekler. Otomatik, mevcut mevsimi kullanır.</string>
 	<string name="label_golden_undergrass">Altın alt çimen</string>
 	<string name="subtitle_golden_undergrass">Öndeki yaprakların arkasına daha kısa, sıcak altın tonlarında bir çimen katmanı ekler.</string>
 	<string name="label_ground_haze">Alçak sis</string>

@@ -145,6 +145,7 @@ data class SceneParams(
 	val christmasTreeEnabled: Boolean = false,
 	val grassEnabled: Boolean = false,
 	val goldenUndergrassEnabled: Boolean = false,
+	val grassFlowersEnabled: Boolean = false,
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,
@@ -251,6 +252,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		christmasTreeEnabled = false,
 		grassEnabled = false,
 		goldenUndergrassEnabled = false,
+		grassFlowersEnabled = false,
 		grassHeightScale = 1f,
 		grassDensityScale = 1f,
 		grassMovementScale = 0.5f,
@@ -297,7 +299,9 @@ internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftE
 
 internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.treeSeason != TreeSeason.WINTER && params.dayPhase != DayPhase.NIGHT && dryFlyingWeather(params)
 
-internal fun showsBees(params: SceneParams) = params.beesEnabled && params.backdropScene == BackdropScene.LONE_TREE && params.treeSeason == TreeSeason.SUMMER && params.dayPhase == DayPhase.DAY && dryFlyingWeather(params)
+internal fun showsGrassFlowers(params: SceneParams) = params.grassEnabled && params.grassFlowersEnabled && params.treeSeason == TreeSeason.SUMMER
+
+internal fun showsBees(params: SceneParams) = params.beesEnabled && (params.backdropScene == BackdropScene.LONE_TREE || showsGrassFlowers(params)) && params.treeSeason == TreeSeason.SUMMER && params.dayPhase == DayPhase.DAY && dryFlyingWeather(params)
 
 private fun dryFlyingWeather(params: SceneParams) = params.precipitation == null && params.fogDensity <= 0f && !params.thunder
 
@@ -436,6 +440,7 @@ fun sceneParamsFor(
 	treesEnabled: Boolean = false,
 	grassEnabled: Boolean = false,
 	goldenUndergrassEnabled: Boolean = false,
+	grassFlowersEnabled: Boolean = false,
 	grassHeightScale: Float = 1f,
 	grassDensityScale: Float = 1f,
 	grassMovementScale: Float = 0.5f,
@@ -542,6 +547,7 @@ fun sceneParamsFor(
 		christmasTreeEnabled = christmasTreeEnabled,
 		grassEnabled = grassEnabled,
 		goldenUndergrassEnabled = goldenUndergrassEnabled,
+		grassFlowersEnabled = grassFlowersEnabled,
 		grassHeightScale = normalizeGrassHeightScale(grassHeightScale),
 		grassDensityScale = normalizeGrassDensityScale(grassDensityScale),
 		grassMovementScale = normalizeGrassMovementScale(grassMovementScale),

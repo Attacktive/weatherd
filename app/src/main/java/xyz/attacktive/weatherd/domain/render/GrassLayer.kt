@@ -47,6 +47,7 @@ internal class GrassLayer {
 	private var undergrassBlades = emptyArray<GrassBlade>()
 	private var cache: GrassCache? = null
 	private var rain: GrassRain? = null
+	val flowerTargets get() = frame.flowers?.targets
 	private var perch: GrassBlade? = null
 	private var perchHeight = 0f
 	private val frame = GrassFrame(spring)
@@ -54,6 +55,7 @@ internal class GrassLayer {
 	fun draw(canvas: Canvas, width: Float, height: Float, params: SceneParams, timeSeconds: Float) {
 		if (!canvas.getClipBounds(clip)) {
 			clip.setEmpty()
+			frame.flowers = null
 
 			return
 		}
@@ -67,6 +69,7 @@ internal class GrassLayer {
 		frame.colors = colorsFor(params.treeSeason)
 		frame.filter = paint.colorFilter
 		frame.goldenUndergrassEnabled = params.goldenUndergrassEnabled
+		frame.flowers = if (showsGrassFlowers(params)) { frame.flowers ?: GrassFlowerLayer() } else { null }
 
 		if (blades.size != frame.count) {
 			blades = field(frame.count)
@@ -141,6 +144,7 @@ internal class GrassLayer {
 		}
 
 		drawBladeSet(canvas, blades, frame.colors, timeSeconds, hardware)
+		frame.flowers?.draw(canvas, frame, clip, timeSeconds)
 	}
 
 	private fun drawBladeSet(canvas: Canvas, bladeSet: Array<GrassBlade>, palette: IntArray, timeSeconds: Float, hardware: Boolean) {
@@ -253,6 +257,7 @@ internal class GrassFrame(var colors: IntArray) {
 	var wind = 0f
 	var filter: ColorFilter? = null
 	var goldenUndergrassEnabled = false
+	var flowers: GrassFlowerLayer? = null
 	var cached = false
 
 	fun poseTime(timeSeconds: Float) = when {
@@ -276,10 +281,11 @@ private class GrassCache {
 	private var previousColors: IntArray? = null
 	private var previousFilter: ColorFilter? = null
 	private var previousGoldenUndergrass = false
+	private var previousFlowers: GrassFlowerLayer? = null
 
 	private fun geometryChanged(frame: GrassFrame) = frame.width != previousWidth || frame.height != previousHeight || frame.scaledHeight != previousScale || frame.count != previousCount
 
-	private fun appearanceChanged(frame: GrassFrame) = frame.colors !== previousColors || frame.filter !== previousFilter || frame.wind != previousWind || frame.goldenUndergrassEnabled != previousGoldenUndergrass
+	private fun appearanceChanged(frame: GrassFrame) = frame.colors !== previousColors || frame.filter !== previousFilter || frame.wind != previousWind || frame.goldenUndergrassEnabled != previousGoldenUndergrass || frame.flowers !== previousFlowers
 
 	inline fun draw(canvas: Canvas, clip: Rect, frame: GrassFrame, poseTime: Float, record: (Canvas, Float) -> Unit) {
 		// Bound the layer to the visible world and the tallest possible blade, including a pixel for antialiasing.
@@ -303,6 +309,7 @@ private class GrassCache {
 			previousColors = frame.colors
 			previousFilter = frame.filter
 			previousGoldenUndergrass = frame.goldenUndergrassEnabled
+			previousFlowers = frame.flowers
 		}
 
 		canvas.drawRenderNode(node)

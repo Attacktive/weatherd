@@ -342,10 +342,66 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun flowersRemainSelectedWhenGrassIsHidden() = runBlocking {
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, grassEnabled = true, grassFlowersEnabled = false, treeSeason = TreeSeason.WINTER))
+			clickText(R.string.appearance_category_scenery)
+			scrollTo(R.string.label_grass_flowers)
+			clickSettingSwitch(R.string.label_grass_flowers)
+			waitUntil("Flowers enabled in winter") { runBlocking { repository.settings.first().grassFlowersEnabled } }
+
+			scrollBackTo(R.string.label_grass)
+			clickSettingSwitch(R.string.label_grass)
+			waitUntil("Flowers hidden while grass is disabled") {
+				runBlocking { !repository.settings.first().grassEnabled } && !isVisible(R.string.label_grass_flowers)
+			}
+
+			assertTrue(repository.settings.first().grassFlowersEnabled)
+
+			clickSettingSwitch(R.string.label_grass)
+			scrollTo(R.string.label_grass_flowers)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_grass_flowers)).checked)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
+	fun beesAppearForGrassFlowersWithoutLoneTree() = runBlocking {
+		val original = repository.settings.first()
+		try {
+			repository.save(original.copy(backdropScene = BackdropScene.NONE, grassEnabled = true, grassFlowersEnabled = true, treeSeason = TreeSeason.WINTER, beesEnabled = false))
+			clickText(R.string.appearance_category_sky)
+			scrollTo(R.string.label_bees)
+			clickSettingSwitch(R.string.label_bees)
+			waitUntil("Bees enabled with flowers in winter") { runBlocking { repository.settings.first().beesEnabled } }
+
+			repository.save(repository.settings.first().copy(grassFlowersEnabled = false))
+			waitUntil("Bees hidden without flowers") { !isVisible(R.string.label_bees) }
+			assertTrue(repository.settings.first().beesEnabled)
+
+			repository.save(repository.settings.first().copy(grassFlowersEnabled = true))
+			scrollTo(R.string.label_bees)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_bees)).checked)
+
+			repository.save(repository.settings.first().copy(grassEnabled = false))
+			waitUntil("Bees hidden without grass") { !isVisible(R.string.label_bees) }
+			assertTrue(repository.settings.first().beesEnabled)
+
+			repository.save(repository.settings.first().copy(grassEnabled = true))
+			scrollTo(R.string.label_bees)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_bees)).checked)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun beesRemainSelectedAcrossSeasonsAndBackdrops() = runBlocking {
 		val original = repository.settings.first()
 		try {
-			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, beesEnabled = false))
+			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, grassFlowersEnabled = false, beesEnabled = false))
 			clickText(R.string.appearance_category_sky)
 			scrollTo(R.string.label_bees)
 			clickSettingSwitch(R.string.label_bees)

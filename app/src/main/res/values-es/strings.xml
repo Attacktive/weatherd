@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Menos densa</string>
 	<string name="grass_denser">Más densa</string>
 	<string name="subtitle_grass">La hierba alta se mece con el viento delante de cualquier fondo.</string>
+	<string name="label_grass_flowers">Flores</string>
+	<string name="subtitle_grass_flowers">Añade flores a la hierba en verano. Auto usa la estación actual.</string>
 	<string name="label_golden_undergrass">Hierba dorada de fondo</string>
 	<string name="subtitle_golden_undergrass">Añade una capa más baja de hierba dorada cálida detrás de los tallos del primer plano.</string>
 	<string name="label_ground_haze">Bruma baja</string>

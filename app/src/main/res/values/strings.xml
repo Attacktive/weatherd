@@ -94,6 +94,8 @@
 	<string name="grass_sparser">Sparser</string>
 	<string name="grass_denser">Denser</string>
 	<string name="subtitle_grass">Tall grass sways in the wind in front of any backdrop.</string>
+	<string name="label_grass_flowers">Flowers</string>
+	<string name="subtitle_grass_flowers">Add flowers to the grass in summer. Auto uses the current season.</string>
 	<string name="label_golden_undergrass">Golden undergrass</string>
 	<string name="subtitle_golden_undergrass">Add a shorter layer of warm golden grass behind the foreground blades.</string>
 	<string name="label_ground_haze">Ground haze</string>

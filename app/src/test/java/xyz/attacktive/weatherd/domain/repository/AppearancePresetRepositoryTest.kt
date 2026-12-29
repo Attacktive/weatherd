@@ -44,6 +44,34 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `flowers survive preset round trip and version 52 presets clear them`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val source = AppSettings(grassEnabled = false, grassFlowersEnabled = true)
+		assertTrue(presets.create("Flowers", source.toAppearancePresetSnapshot()).isSuccess)
+
+		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
+		assertEquals(53, bank.getValue("schemaVersion").jsonPrimitive.int)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(saved.snapshot)
+		assertFalse(settings.settings.first().grassEnabled)
+		assertTrue(SettingsRepository(store).settings.first().grassFlowersEnabled)
+
+		store.edit {
+			it[key] = it[key]!!
+				.replace("\"schemaVersion\":53", "\"schemaVersion\":52")
+				.replace(",\"grassFlowersEnabled\":true", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
+		settings.applyAppearancePreset(legacy.snapshot)
+		assertFalse(SettingsRepository(store).settings.first().grassFlowersEnabled)
+	}
+
+	@Test
 	fun `sky greetings presets retain hidden duration and migrate schema 49 defaults`() = runTest {
 		val store = dataStore()
 		val presets = AppearancePresetRepository(store)
@@ -52,7 +80,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Greeting", AppSettings(skyGreetingsEnabled = false, skyGreetingDurationSeconds = 9).toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
-		assertEquals(52, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		settings.save(AppSettings(skyGreetingsEnabled = true, skyGreetingDurationSeconds = 3))
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
@@ -71,7 +99,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":52", "\"schemaVersion\":49")
+				.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":49")
 				.replace(",\"skyGreetingsEnabled\":false", "")
 				.replace(",\"skyGreetingDurationSeconds\":99", "")
 		}
@@ -101,7 +129,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":52", "\"schemaVersion\":48")
+				.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":48")
 				.replace(",\"beesEnabled\":true", "")
 				.replace(",\"woodenBenchEnabled\":true", "")
 				.replace(",\"walkerBenchVisitEnabled\":true", "")
@@ -137,7 +165,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":52", "\"schemaVersion\":47")
+				.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":47")
 				.replace(",\"villageGrandparentsEnabled\":true", "")
 		}
 
@@ -161,7 +189,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Walker", source.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
-		assertEquals(52, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -175,7 +203,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[bankKey] = it[bankKey]!!
-				.replace("\"schemaVersion\":52", "\"schemaVersion\":46")
+				.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":46")
 				.replace(",\"walkerPauseSeconds\":999", "")
 				.replace(",\"walkerSwingVisitEnabled\":true", "")
 		}

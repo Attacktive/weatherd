@@ -71,6 +71,8 @@
 	<string name="grass_sparser">まばらに</string>
 	<string name="grass_denser">密に</string>
 	<string name="subtitle_grass">どの背景でも、手前で背の高い草が風に揺れます。</string>
+	<string name="label_grass_flowers">花</string>
+	<string name="subtitle_grass_flowers">夏には草の中に花を咲かせます。自動では現在の季節が使われます。</string>
 	<string name="label_golden_undergrass">黄金色の下草</string>
 	<string name="subtitle_golden_undergrass">手前の草の後ろに、背の低い暖かな黄金色の草の層を加えます。</string>
 	<string name="label_ground_haze">地霧</string>

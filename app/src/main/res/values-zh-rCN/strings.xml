@@ -71,6 +71,8 @@
 	<string name="grass_sparser">更稀疏</string>
 	<string name="grass_denser">更茂密</string>
 	<string name="subtitle_grass">无论选择哪种背景，前景的高草都会随风摇曳。</string>
+	<string name="label_grass_flowers">花朵</string>
+	<string name="subtitle_grass_flowers">夏天在草丛中添加花朵。自动模式使用当前季节。</string>
 	<string name="label_golden_undergrass">金色衬草</string>
 	<string name="subtitle_golden_undergrass">在前景草叶后方添加一层较矮的暖金色草丛。</string>
 	<string name="label_ground_haze">地面薄雾</string>

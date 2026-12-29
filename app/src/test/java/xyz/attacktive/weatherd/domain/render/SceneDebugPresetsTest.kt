@@ -56,6 +56,30 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `grass flowers and bees require summer enabled grass and dry daylight`() {
+		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val flowers = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, treeSeason = TreeSeason.SUMMER, grassEnabled = true, grassFlowersEnabled = true, beesEnabled = true)
+		assertTrue(showsGrassFlowers(flowers))
+		assertTrue(showsBees(flowers))
+		assertEquals(backdropSignature(flowers), backdropSignature(flowers.copy(grassFlowersEnabled = false)))
+		assertFalse(showsGrassFlowers(flowers.copy(grassEnabled = false)))
+		assertFalse(showsGrassFlowers(flowers.copy(grassFlowersEnabled = false)))
+		assertFalse(showsGrassFlowers(flowers.copy(treeSeason = TreeSeason.SPRING)))
+		assertFalse(showsBees(flowers.copy(grassEnabled = false)))
+		assertFalse(showsBees(flowers.copy(grassFlowersEnabled = false)))
+		assertFalse(showsBees(flowers.copy(beesEnabled = false)))
+		assertFalse(showsBees(flowers.copy(treeSeason = TreeSeason.AUTUMN)))
+		assertFalse(showsBees(flowers.copy(dayPhase = DayPhase.NIGHT)))
+		assertFalse(showsBees(flowers.copy(fogDensity = 0.1f)))
+		assertFalse(showsBees(flowers.copy(thunder = true)))
+
+		for (condition in listOf("RAIN", "SNOW", "SLEET")) {
+			val weather = debugSceneParams(SCENE_PRESETS.first { it.name == condition }, DayPhase.DAY)
+			assertFalse(condition, showsBees(flowers.copy(precipitation = weather.precipitation)))
+		}
+	}
+
+	@Test
 	fun `simulated swing and walker change the foreground independently`() {
 		val preset = SCENE_PRESETS.first()
 		val original = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)

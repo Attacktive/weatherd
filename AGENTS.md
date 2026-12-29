@@ -10,7 +10,7 @@ Instructions and architectural invariants for agents working in the Weatherd cod
 Keep `README.md` focused on the app overview, installation, basic builds/checks, and public attribution.
 Keep core rules and architectural invariants here; put detailed procedures, feature contracts, and historical measurements in the linked development reference rather than a feature-by-feature change history.
 Document shared preview/live-wallpaper/simulator/fallback behavior once; individual features need only their exceptions and compatibility rules.
-Keep this root file below 32 KiB in UTF-8, Codex's default combined project-instruction limit; leave room for other loaded instructions instead of requiring a larger local setting.
+Keep this file below Codex's 32 KiB UTF-8 instruction limit, with room for other instructions.
 Before working on a topic below, read its linked section in [docs/development.md](docs/development.md):
 
 - [Checks and instrumentation](docs/development.md#local-checks-and-instrumentation)
@@ -98,7 +98,7 @@ Keep category summaries to one or two high-signal settings facts, localized cons
 Category regrouping must not change stored setting keys, defaults, reset scope, preset membership, simulator behavior, or the shared scene-provider path.
 Weather/Wallpaper internals stay in place unless an actual setting move requires touching them; MET Norway attribution belongs with Weather.
 
-Appearance categories are Scenery & photos (backdrops, conditional photo slots, Trees/shape/season, Grass/golden undergrass, Ground haze, countryside smoke), Sky (palette, brightness/night brightness, saturation, aircraft, birds/interval, butterflies, fireflies, pollen, seasonal celebrations), Clouds (size/count/opacity/contrast), Sun & moon (visibility, styles, sunbeams, sizes, Sun horizontal position, sun color, optical effects), Weather effects (precipitation, glass droplets, frost on glass, wind), On-screen text (visibility/position/unit), Readability (dimming/status-bar shade), and Presets (save/apply/rename/replace/delete).
+Appearance categories: Scenery & photos (backdrops, photos, Trees/shape/season, Grass/golden undergrass/flowers, Ground haze, countryside smoke), Sky (palette, brightness/night brightness, saturation, aircraft, birds/interval, butterflies, bees, fireflies, pollen, celebrations), Clouds (size/count/opacity/contrast), Sun & moon (visibility, styles, sunbeams, sizes, Sun horizontal position, sun color, optical effects), Weather effects (precipitation, glass droplets, frost, wind), On-screen text (visibility/position/unit), Readability (dimming/status-bar shade), and Presets (save/apply/rename/replace/delete).
 Weather owns location, providers, and refresh; Wallpaper owns motion/performance; Advanced owns the simulator.
 
 ### System Appearance and Display Compatibility
@@ -112,7 +112,8 @@ Tree shape, tree season, bird interval, and Sun horizontal position remain selec
 Treescape and Lone tree own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
 Preserve hidden selections and use these preset defaults for missing fields:
 - Sky greetings: v51 vertical position 20%; v50 off, duration 5 seconds.
-- v49 Bees, Wooden bench and Visit the bench (summer Lone tree only, off).
+- v53 Flowers (summer Grass, off).
+- v49 Bees (summer Flowers or Lone tree), Wooden bench and Visit the bench (summer Lone tree), all off.
 - v48 Grandpa and grandma (Village only, off).
 - v47 Pause between walks (45 seconds), Visit the swing (off; requires Path walker and Wooden swing).
 - v46 Path walker (off) and pause persist across backdrops. Lone tree adds a dusk/night dog; Village walks solo, independent of Cat and dog.

@@ -352,14 +352,19 @@ class TreesSettingsRepositoryTest {
 		val repository = SettingsRepository(store)
 		val initial = repository.settings.first()
 		assertFalse(initial.goldenUndergrassEnabled)
+		assertFalse(initial.grassFlowersEnabled)
 		assertFalse(initial.pollenEnabled)
 
-		repository.update(settingsMutationsBetween(initial, initial.copy(grassEnabled = true, goldenUndergrassEnabled = true, pollenEnabled = true)))
+		repository.update(settingsMutationsBetween(initial, initial.copy(grassEnabled = true, goldenUndergrassEnabled = true, grassFlowersEnabled = true, pollenEnabled = true)))
 		repository.update(listOf(SettingsMutation.GrassEnabled(false)))
 
 		val hidden = SettingsRepository(store).settings.first()
 		assertFalse(hidden.grassEnabled)
 		assertTrue(hidden.goldenUndergrassEnabled)
+		assertTrue(hidden.grassFlowersEnabled)
 		assertTrue(hidden.pollenEnabled)
+
+		repository.save(hidden.copy(grassEnabled = true))
+		assertTrue(SettingsRepository(store).settings.first().grassFlowersEnabled)
 	}
 }

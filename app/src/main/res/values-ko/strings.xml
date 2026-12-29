@@ -71,6 +71,8 @@
 	<string name="grass_sparser">성기게</string>
 	<string name="grass_denser">빽빽하게</string>
 	<string name="subtitle_grass">어떤 배경을 선택해도 앞쪽에 키 큰 풀이 바람에 흔들립니다.</string>
+	<string name="label_grass_flowers">꽃</string>
+	<string name="subtitle_grass_flowers">여름에 풀 사이에 꽃을 피웁니다. 자동 설정은 현재 계절을 따릅니다.</string>
 	<string name="label_golden_undergrass">황금빛 뒷풀</string>
 	<string name="subtitle_golden_undergrass">앞쪽 풀잎 뒤편에 키가 낮은 따뜻한 황금빛 풀을 더합니다.</string>
 	<string name="label_ground_haze">지면 안개</string>

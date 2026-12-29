@@ -379,6 +379,47 @@ class GrassLayerRenderingTest {
 	}
 
 	@Test
+	fun flowersFollowSummerGrassHeightAndStayStillWithoutMovement() {
+		val summer = day.copy(treeSeason = TreeSeason.SUMMER, grassFlowersEnabled = true, grassMovementScale = 0f)
+		val flowers = render(summer)
+		assertTrue(flowers.sameAs(render(summer, 3f)))
+
+		fun highestPetal(bitmap: Bitmap) = (0 until bitmap.height).first { y ->
+			(0 until bitmap.width).any { x ->
+				val pixel = bitmap.getPixel(x, y)
+				Color.alpha(pixel) > 160 && Color.red(pixel) > 190 && Color.blue(pixel) > 180
+			}
+		}
+
+		assertTrue(highestPetal(flowers) < highestPetal(render(summer.copy(grassHeightScale = 0.4f))))
+
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
+			val field = summer.copy(treeSeason = season)
+			assertTrue(render(field).sameAs(render(field.copy(grassFlowersEnabled = false))))
+		}
+	}
+
+	@Test
+	@SdkSuppress(minSdkVersion = 29)
+	fun flowersInvalidateStillGrassAndKeepTheirLandingPointsOnCacheHits() {
+		val summer = day.copy(treeSeason = TreeSeason.SUMMER, grassMovementScale = 0f, goldenUndergrassEnabled = true)
+		HardwareFrameCapture(320, 640).use { capture ->
+			fun frame(params: SceneParams) = capture.capture { canvas ->
+				layer.draw(canvas, 320f, 640f, params, 0f)
+			}
+
+			val grass = frame(summer)
+			val flowers = summer.copy(grassFlowersEnabled = true)
+			val first = frame(flowers)
+			assertFalse(first.sameAs(grass))
+			assertTrue(first.sameAs(frame(flowers.copy(beesEnabled = true))))
+			assertTrue(requireNotNull(layer.flowerTargets).count > 0)
+			assertTrue(grass.sameAs(frame(summer)))
+			assertTrue(layer.flowerTargets == null)
+		}
+	}
+
+	@Test
 	@SdkSuppress(minSdkVersion = 29)
 	fun goldenUndergrassDrawsWarmBladesBehindGreenGrassAndInvalidatesHardwareCache() {
 		val base = day.copy(goldenUndergrassEnabled = false)

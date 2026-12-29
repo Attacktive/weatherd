@@ -153,6 +153,98 @@ class MeadowInsectRenderingTest {
 	}
 
 	@Test
+	@SdkSuppress(minSdkVersion = 29)
+	fun beesRestOnSwayingForegroundBloomsAfterScrollingAndSceneryLift() {
+		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+		val params = meadowParams().copy(backdropScene = BackdropScene.NONE, grassEnabled = true, grassFlowersEnabled = true, sceneryVerticalOffset = 0.15f, grassMovementScale = 1f)
+		val grass = GrassLayer()
+		HardwareFrameCapture(720, 1280).use { hardware ->
+			for (surface in listOf(null, hardware)) {
+				val positions = mutableListOf<Float>()
+				for (time in listOf(7.05f, 7.85f)) {
+					fun capture(draw: (Canvas) -> Unit) = surface?.capture(draw) ?: createBitmap(720, 1280).also { draw(Canvas(it)) }
+
+					val field = capture {
+						it.translate(-32f, 0f)
+						grass.draw(it, 784f, 1280f, params, time)
+					}
+
+					// The first bee has arrived at the second blossom and is resting until takeoff.
+					val targets = requireNotNull(grass.flowerTargets)
+					val x = targets.x(1)
+					val y = targets.y(1).toInt()
+					positions.add(x)
+					val plain = capture {
+						it.translate(-32f, 0f)
+						grass.draw(it, 784f, 1280f, params.copy(grassFlowersEnabled = false), time)
+					}
+
+					assertTrue("No blossom at landing point", differsNear(plain, field, x.toInt() - 32, y, 2, 2))
+
+					for (left in listOf(0, 64)) {
+						fun scene(bees: Boolean) = capture {
+							it.translate(-left.toFloat(), 0f)
+							renderer.render(it, 784, 1280, params.copy(beesEnabled = bees), time)
+						}
+
+						val without = scene(false)
+						val with = scene(true)
+						val screenX = x.toInt() - left
+						assertTrue("Bee missed the moving flower at $screenX,$y", differsNear(without, with, screenX, y, 3, 3))
+
+						without.recycle()
+						with.recycle()
+					}
+
+					field.recycle()
+					plain.recycle()
+				}
+
+				assertTrue("The resting bee should move with the wind", positions.max() - positions.min() > 0.1f)
+			}
+		}
+	}
+
+	@Test
+	fun beesVisitTheLoneTreeMeadowWhenTallGrassHasNoLandingSites() {
+		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+		renderer.prewarmSceneryTexture(BackdropScene.LONE_TREE, TreeSeason.SUMMER)
+		val params = meadowParams().copy(grassEnabled = true, grassFlowersEnabled = true, grassHeightScale = 1.3f)
+		// Even the shortest foreground landing stem needs more than half this pane's width as a margin.
+		fun frame(backdrop: BackdropScene, bees: Boolean) = createBitmap(144, 1920).also {
+			renderer.render(Canvas(it), 144, 1920, params.copy(backdropScene = backdrop, beesEnabled = bees), 8f)
+		}
+
+		assertFalse(frame(BackdropScene.LONE_TREE, false).sameAs(frame(BackdropScene.LONE_TREE, true)))
+		assertTrue(frame(BackdropScene.NONE, false).sameAs(frame(BackdropScene.NONE, true)))
+	}
+
+	@Test
+	fun beesLeaveStillGrassFlowersWhenMovementIsOff() {
+		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
+		val params = meadowParams().copy(backdropScene = BackdropScene.NONE, grassEnabled = true, grassFlowersEnabled = true, grassMovementScale = 0f)
+		val grass = GrassLayer()
+		val field = createBitmap(540, 960)
+		grass.draw(Canvas(field), 540f, 960f, params, 0f)
+		val targets = requireNotNull(grass.flowerTargets)
+		val x = targets.x(0).toInt()
+		val y = targets.y(0).toInt()
+		fun frame(time: Float, bees: Boolean) = createBitmap(540, 960).also {
+			renderer.render(Canvas(it), 540, 960, params.copy(beesEnabled = bees), time)
+		}
+
+		assertTrue(differsNear(frame(0f, false), frame(0f, true), x, y, 3, 3))
+
+		// Halfway through the transfer the bee is airborne above the two blooms.
+		val without = frame(5.2f, false)
+		val with = frame(5.2f, true)
+		val midX = (x + targets.x(1).toInt()) / 2
+		val midY = (y + targets.y(1).toInt()) / 2
+		assertFalse(differsNear(without, with, x, y, 3, 3))
+		assertTrue(differsNear(without, with, midX, midY - 20, 10, 8))
+	}
+
+	@Test
 	fun rendererFirefliesGlowNearRealFlowers() {
 		val renderer = SceneRenderer(InstrumentationRegistry.getInstrumentation().targetContext.resources)
 		renderer.prewarmSceneryTexture(BackdropScene.LONE_TREE, TreeSeason.SUMMER)

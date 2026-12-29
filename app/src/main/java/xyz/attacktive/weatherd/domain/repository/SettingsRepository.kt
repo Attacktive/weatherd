@@ -100,6 +100,7 @@ sealed interface SettingsMutation {
 	data class TreesEnabled(val enabled: Boolean) : SettingsMutation
 	data class GrassEnabled(val enabled: Boolean) : SettingsMutation
 	data class GoldenUndergrassEnabled(val enabled: Boolean) : SettingsMutation
+	data class GrassFlowersEnabled(val enabled: Boolean) : SettingsMutation
 	data class GrassHeight(val value: Float) : SettingsMutation
 	data class GrassDensity(val value: Float) : SettingsMutation
 	data class GrassMovement(val value: Float) : SettingsMutation
@@ -197,6 +198,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.treesEnabled, updated.treesEnabled, SettingsMutation::TreesEnabled)
 		addIfChanged(previous.grassEnabled, updated.grassEnabled, SettingsMutation::GrassEnabled)
 		addIfChanged(previous.goldenUndergrassEnabled, updated.goldenUndergrassEnabled, SettingsMutation::GoldenUndergrassEnabled)
+		addIfChanged(previous.grassFlowersEnabled, updated.grassFlowersEnabled, SettingsMutation::GrassFlowersEnabled)
 		addIfChanged(previous.grassHeightScale, normalizeGrassHeightScale(updated.grassHeightScale), SettingsMutation::GrassHeight)
 		addIfChanged(previous.grassDensityScale, normalizeGrassDensityScale(updated.grassDensityScale), SettingsMutation::GrassDensity)
 		addIfChanged(previous.grassMovementScale, normalizeGrassMovementScale(updated.grassMovementScale), SettingsMutation::GrassMovement)
@@ -341,6 +343,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.TreesEnabled -> settings.copy(treesEnabled = enabled)
 	is SettingsMutation.GrassEnabled -> settings.copy(grassEnabled = enabled)
 	is SettingsMutation.GoldenUndergrassEnabled -> settings.copy(goldenUndergrassEnabled = enabled)
+	is SettingsMutation.GrassFlowersEnabled -> settings.copy(grassFlowersEnabled = enabled)
 	is SettingsMutation.GrassHeight -> settings.copy(grassHeightScale = normalizeGrassHeightScale(value))
 	is SettingsMutation.GrassDensity -> settings.copy(grassDensityScale = normalizeGrassDensityScale(value))
 	is SettingsMutation.GrassMovement -> settings.copy(grassMovementScale = normalizeGrassMovementScale(value))
@@ -467,6 +470,7 @@ class SettingsRepository internal constructor(
 		val TREES_ENABLED = booleanPreferencesKey("trees_enabled")
 		val GRASS_ENABLED = booleanPreferencesKey("grass_enabled")
 		val GOLDEN_UNDERGRASS_ENABLED = booleanPreferencesKey("golden_undergrass_enabled")
+		val GRASS_FLOWERS_ENABLED = booleanPreferencesKey("grass_flowers_enabled")
 		val GRASS_HEIGHT_SCALE = floatPreferencesKey("grass_height_scale")
 		val GRASS_DENSITY_SCALE = floatPreferencesKey("grass_density_scale")
 		val GRASS_MOVEMENT_SCALE = floatPreferencesKey("grass_movement_scale")
@@ -589,6 +593,7 @@ class SettingsRepository internal constructor(
 			treesEnabled = preferences[Keys.TREES_ENABLED] ?: defaults.treesEnabled,
 			grassEnabled = preferences[Keys.GRASS_ENABLED] ?: defaults.grassEnabled,
 			goldenUndergrassEnabled = preferences[Keys.GOLDEN_UNDERGRASS_ENABLED] ?: defaults.goldenUndergrassEnabled,
+			grassFlowersEnabled = preferences[Keys.GRASS_FLOWERS_ENABLED] ?: defaults.grassFlowersEnabled,
 			grassHeightScale = normalizeGrassHeightScale(preferences[Keys.GRASS_HEIGHT_SCALE] ?: defaults.grassHeightScale),
 			grassDensityScale = normalizeGrassDensityScale(preferences[Keys.GRASS_DENSITY_SCALE] ?: defaults.grassDensityScale),
 			grassMovementScale = normalizeGrassMovementScale(preferences[Keys.GRASS_MOVEMENT_SCALE] ?: defaults.grassMovementScale),
@@ -731,6 +736,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.TREES_ENABLED] = settings.treesEnabled
 			preferences[Keys.GRASS_ENABLED] = settings.grassEnabled
 			preferences[Keys.GOLDEN_UNDERGRASS_ENABLED] = settings.goldenUndergrassEnabled
+			preferences[Keys.GRASS_FLOWERS_ENABLED] = settings.grassFlowersEnabled
 			preferences[Keys.GRASS_HEIGHT_SCALE] = normalizeGrassHeightScale(settings.grassHeightScale)
 			preferences[Keys.GRASS_DENSITY_SCALE] = normalizeGrassDensityScale(settings.grassDensityScale)
 			preferences[Keys.GRASS_MOVEMENT_SCALE] = normalizeGrassMovementScale(settings.grassMovementScale)
@@ -836,6 +842,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.TreesEnabled -> this[Keys.TREES_ENABLED] = mutation.enabled
 			is SettingsMutation.GrassEnabled -> this[Keys.GRASS_ENABLED] = mutation.enabled
 			is SettingsMutation.GoldenUndergrassEnabled -> this[Keys.GOLDEN_UNDERGRASS_ENABLED] = mutation.enabled
+			is SettingsMutation.GrassFlowersEnabled -> this[Keys.GRASS_FLOWERS_ENABLED] = mutation.enabled
 			is SettingsMutation.GrassHeight -> this[Keys.GRASS_HEIGHT_SCALE] = normalizeGrassHeightScale(mutation.value)
 			is SettingsMutation.GrassDensity -> this[Keys.GRASS_DENSITY_SCALE] = normalizeGrassDensityScale(mutation.value)
 			is SettingsMutation.GrassMovement -> this[Keys.GRASS_MOVEMENT_SCALE] = normalizeGrassMovementScale(mutation.value)
@@ -1035,6 +1042,7 @@ class SettingsRepository internal constructor(
 		this[Keys.TREES_ENABLED] = snapshot.treesEnabled
 		this[Keys.GRASS_ENABLED] = snapshot.grassEnabled
 		this[Keys.GOLDEN_UNDERGRASS_ENABLED] = snapshot.goldenUndergrassEnabled
+		this[Keys.GRASS_FLOWERS_ENABLED] = snapshot.grassFlowersEnabled
 		this[Keys.GRASS_HEIGHT_SCALE] = normalizeGrassHeightScale(snapshot.grassHeightScale)
 		this[Keys.GRASS_DENSITY_SCALE] = normalizeGrassDensityScale(snapshot.grassDensityScale)
 		this[Keys.GRASS_MOVEMENT_SCALE] = normalizeGrassMovementScale(snapshot.grassMovementScale)

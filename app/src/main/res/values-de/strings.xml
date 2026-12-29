@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Lichter</string>
 	<string name="grass_denser">Dichter</string>
 	<string name="subtitle_grass">Vor jedem Hintergrund wiegt sich hohes Gras im Wind.</string>
+	<string name="label_grass_flowers">Blumen</string>
+	<string name="subtitle_grass_flowers">Fügt im Sommer Blumen zum Gras hinzu. Auto verwendet die aktuelle Jahreszeit.</string>
 	<string name="label_golden_undergrass">Goldenes Untergras</string>
 	<string name="subtitle_golden_undergrass">Fügt hinter den vorderen Halmen eine kürzere Schicht warmen goldfarbenen Grases hinzu.</string>
 	<string name="label_ground_haze">Bodendunst</string>

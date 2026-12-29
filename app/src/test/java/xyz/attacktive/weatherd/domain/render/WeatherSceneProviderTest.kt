@@ -2642,7 +2642,8 @@ class WeatherSceneProviderTest {
 			skyColorPreset = SkyColorPreset.SUNLIT_BLUE,
 			pollenEnabled = true,
 			grassEnabled = true,
-			goldenUndergrassEnabled = true
+			goldenUndergrassEnabled = true,
+			grassFlowersEnabled = true
 		)
 
 		checkSceneModes(settings) { params ->
@@ -2650,6 +2651,7 @@ class WeatherSceneProviderTest {
 			assertTrue(params.pollenEnabled)
 			assertTrue(params.grassEnabled)
 			assertTrue(params.goldenUndergrassEnabled)
+			assertTrue(params.grassFlowersEnabled)
 		}
 	}
 

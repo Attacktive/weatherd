@@ -80,6 +80,7 @@ data class AppSettings(
 	val treesEnabled: Boolean = false,
 	val grassEnabled: Boolean = false,
 	val goldenUndergrassEnabled: Boolean = false,
+	val grassFlowersEnabled: Boolean = false,
 	val grassHeightScale: Float = 1f,
 	val grassDensityScale: Float = 1f,
 	val grassMovementScale: Float = 0.5f,

@@ -71,6 +71,8 @@
 	<string name="grass_sparser">Plus clairsemée</string>
 	<string name="grass_denser">Plus dense</string>
 	<string name="subtitle_grass">Les hautes herbes ondulent au vent devant le décor de votre choix.</string>
+	<string name="label_grass_flowers">Fleurs</string>
+	<string name="subtitle_grass_flowers">Ajoute des fleurs dans l’herbe en été. Auto utilise la saison actuelle.</string>
 	<string name="label_golden_undergrass">Herbe dorée d’arrière-plan</string>
 	<string name="subtitle_golden_undergrass">Ajoute une couche plus basse d’herbe dorée chaleureuse derrière les brins du premier plan.</string>
 	<string name="label_ground_haze">Brume au sol</string>
