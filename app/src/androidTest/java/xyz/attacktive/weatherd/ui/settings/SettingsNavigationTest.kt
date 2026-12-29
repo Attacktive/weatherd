@@ -749,6 +749,7 @@ class SettingsNavigationTest {
 			scrollTo(R.string.tree_season_spring)
 			assertAbsent(R.string.section_tree_style)
 			clickText(R.string.tree_season_spring)
+			scrollTo(R.string.tree_season_winter)
 			clickText(R.string.tree_season_winter)
 			waitUntil("Treescape winter selection persisted") { runBlocking { repository.settings.first().treeSeason == TreeSeason.WINTER } }
 
@@ -771,17 +772,16 @@ class SettingsNavigationTest {
 				return count
 			}
 
-			for (enabled in listOf(true, false)) {
-				repository.save(repository.settings.first().copy(treesEnabled = enabled))
+			fun scrollToShape() {
 				scrollToPageStart()
-				scrollForwardUntil("Trees and Grass around the optional Shape picker") { root ->
-					isVisible(R.string.label_trees, root = root) && isVisible(R.string.label_grass, root = root)
+				scrollForwardUntil(text(R.string.section_tree_style)) { root ->
+					isVisible(R.string.section_tree_style, root = root)
 				}
+			}
 
-				waitUntil("Shape visibility follows Trees = $enabled") { isVisible(R.string.section_tree_style) == enabled }
-
+			fun assertSingleWinterSelector() {
 				var labels = 0
-				scrollForwardUntil("Season label and selected Winter value with Trees = $enabled") { root ->
+				scrollForwardUntil("Season label and selected Winter value") { root ->
 					labels = countSeasonLabels(root)
 
 					labels > 0 && isVisible(R.string.tree_season_winter, root = root)
@@ -789,6 +789,21 @@ class SettingsNavigationTest {
 
 				assertEquals("Show one shared season selector", 1, labels)
 			}
+
+			repository.save(repository.settings.first().copy(treesEnabled = true))
+			scrollToShape()
+			assertSingleWinterSelector()
+
+			// Keep Shape in view while disabling Trees so scrolling it off-screen cannot pass the check.
+			scrollToShape()
+			repository.save(repository.settings.first().copy(treesEnabled = false))
+			waitUntil("Shape disappears when Trees are disabled") {
+				val root = automation.rootInActiveWindow ?: return@waitUntil false
+
+				verticalScroller(root) != null && !isVisible(R.string.section_tree_style, root = root)
+			}
+
+			assertSingleWinterSelector()
 		} finally {
 			repository.save(original)
 		}
