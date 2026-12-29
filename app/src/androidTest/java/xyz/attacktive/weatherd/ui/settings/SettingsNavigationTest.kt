@@ -752,30 +752,42 @@ class SettingsNavigationTest {
 			clickText(R.string.tree_season_winter)
 			waitUntil("Treescape winter selection persisted") { runBlocking { repository.settings.first().treeSeason == TreeSeason.WINTER } }
 
-			for (enabled in listOf(true, false)) {
-				repository.save(repository.settings.first().copy(treesEnabled = enabled))
-				scrollTo(R.string.tree_season_winter)
-				assertVisible(R.string.tree_season_winter)
-
-				fun countSeasonLabels(node: AccessibilityNodeInfo?): Int {
-					if (node == null) {
-						return 0
-					}
-
-					var count = if (node.isVisibleToUser && matchesText(node, text(R.string.section_tree_season))) {
-						1
-					} else {
-						0
-					}
-
-					for (index in 0 until node.childCount) {
-						count += countSeasonLabels(node.getChild(index))
-					}
-
-					return count
+			val season = text(R.string.section_tree_season)
+			fun countSeasonLabels(node: AccessibilityNodeInfo?): Int {
+				if (node == null) {
+					return 0
 				}
 
-				assertEquals("Show one shared season selector", 1, countSeasonLabels(automation.rootInActiveWindow))
+				var count = if (node.isVisibleToUser && matchesText(node, season)) {
+					1
+				} else {
+					0
+				}
+
+				for (index in 0 until node.childCount) {
+					count += countSeasonLabels(node.getChild(index))
+				}
+
+				return count
+			}
+
+			for (enabled in listOf(true, false)) {
+				repository.save(repository.settings.first().copy(treesEnabled = enabled))
+				scrollToPageStart()
+				scrollForwardUntil("Trees and Grass around the optional Shape picker") { root ->
+					isVisible(R.string.label_trees, root = root) && isVisible(R.string.label_grass, root = root)
+				}
+
+				waitUntil("Shape visibility follows Trees = $enabled") { isVisible(R.string.section_tree_style) == enabled }
+
+				var labels = 0
+				scrollForwardUntil("Season label and selected Winter value with Trees = $enabled") { root ->
+					labels = countSeasonLabels(root)
+
+					labels > 0 && isVisible(R.string.tree_season_winter, root = root)
+				}
+
+				assertEquals("Show one shared season selector", 1, labels)
 			}
 		} finally {
 			repository.save(original)
@@ -1176,46 +1188,69 @@ class SettingsNavigationTest {
 
 	private fun scrollToSlider(labelText: String) {
 		// Recreation can restore the slider below a clipped label; searching only forward cannot recover that pair.
-		waitUntil("settings page start before finding $labelText") {
-			val scroller = verticalScroller()
-			scroller != null && !scroller.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
-		}
-
+		scrollToPageStart()
 		scrollForwardToSlider(labelText)
 	}
 
-	private fun scrollForwardToSlider(labelText: String) {
-		waitUntil("$labelText slider") {
-			val root = automation.rootInActiveWindow
-			val label = findNode(root) { matchesText(it, labelText) }
+	private fun scrollToPageStart() = waitUntil("settings page start") {
+		val scroller = verticalScroller()
 
-			val labelBounds = Rect()
-			label?.getBoundsInScreen(labelBounds)
-			val slider = if (label == null) {
-				null
-			} else {
-				findNode(root) {
-					val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
+		scroller != null && !scroller.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+	}
 
-					it.rangeInfo != null && bounds.top >= labelBounds.bottom && it.actionList.any { action -> action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
+	private fun scrollForwardToSlider(labelText: String) = scrollForwardUntil("$labelText slider") { root ->
+		visibleSlider(root, labelText) != null
+	}
+
+	private fun scrollForwardUntil(description: String, visible: (AccessibilityNodeInfo) -> Boolean) = waitUntil(description) {
+		val root = automation.rootInActiveWindow ?: return@waitUntil false
+		if (visible(root)) {
+			return@waitUntil true
+		}
+
+		val scroller = verticalScroller(root) ?: return@waitUntil false
+		if (scroller.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD }) {
+			scrollHalfPage(scroller)
+		}
+
+		false
+	}
+
+	// Compose's accessibility page action can split a label from its control with no overlap.
+	// Drag in the page padding and cancel before release so there is no fling between polls.
+	private fun scrollHalfPage(scroller: AccessibilityNodeInfo) {
+		val bounds = Rect().also { scroller.getBoundsInScreen(it) }
+
+		scenario.onActivity { activity ->
+			val origin = IntArray(2)
+			activity.window.decorView.getLocationOnScreen(origin)
+			val x = bounds.left - origin[0] + 1f
+			val top = bounds.top - origin[1]
+			val downTime = SystemClock.uptimeMillis()
+			fun dispatch(action: Int, y: Float) {
+				val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+				try {
+					activity.dispatchTouchEvent(event)
+				} finally {
+					event.recycle()
 				}
 			}
 
-			val sliderVisible = label?.isVisibleToUser == true && slider?.isVisibleToUser == true
-			if (!sliderVisible) {
-				val target = if (label?.isVisibleToUser == true) {
-					slider
-				} else {
-					label
-				}
+			val end = top + bounds.height() * 0.25f
+			dispatch(MotionEvent.ACTION_DOWN, top + bounds.height() * 0.75f)
+			dispatch(MotionEvent.ACTION_MOVE, end)
+			dispatch(MotionEvent.ACTION_CANCEL, end)
+		}
+	}
 
-				val shown = target?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id) == true
-				if (!shown) {
-					verticalScroller()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-				}
-			}
+	private fun visibleSlider(root: AccessibilityNodeInfo?, labelText: String): AccessibilityNodeInfo? {
+		val label = findNode(root) { it.isVisibleToUser && matchesText(it, labelText) } ?: return null
+		val labelBounds = Rect().also { label.getBoundsInScreen(it) }
+		val bounds = Rect()
 
-			sliderVisible
+		return findNode(root) {
+			it.getBoundsInScreen(bounds)
+			it.isVisibleToUser && it.rangeInfo != null && bounds.top >= labelBounds.bottom && it.actionList.any { action -> action.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
 		}
 	}
 
@@ -1224,20 +1259,7 @@ class SettingsNavigationTest {
 	private fun setSliderProgress(labelText: String, value: Float) {
 		var slider: AccessibilityNodeInfo? = null
 		waitUntil("$labelText slider") {
-			val root = automation.rootInActiveWindow
-			val label = findNode(root) { it.isVisibleToUser && matchesText(it, labelText) }
-
-			val labelBounds = Rect()
-			label?.getBoundsInScreen(labelBounds)
-			slider = if (label == null) {
-				null
-			} else {
-				findNode(root) {
-					val bounds = Rect().also { rect -> it.getBoundsInScreen(rect) }
-
-					it.isVisibleToUser && it.rangeInfo != null && bounds.top >= labelBounds.bottom
-				}
-			}
+			slider = visibleSlider(automation.rootInActiveWindow, labelText)
 
 			slider != null
 		}
@@ -1663,7 +1685,7 @@ class SettingsNavigationTest {
 		}
 	}
 
-	private fun verticalScroller() = findNode(automation.rootInActiveWindow) {
+	private fun verticalScroller(root: AccessibilityNodeInfo? = automation.rootInActiveWindow) = findNode(root) {
 		it.isScrollable && it.className == "android.widget.ScrollView"
 	}
 
@@ -1708,10 +1730,10 @@ class SettingsNavigationTest {
 
 	private fun assertAbsent(@StringRes label: Int, prefix: Boolean = false) = assertFalse("Unexpected visible ${text(label)}", isVisible(label, prefix))
 
-	private fun isVisible(@StringRes label: Int, prefix: Boolean = false): Boolean {
+	private fun isVisible(@StringRes label: Int, prefix: Boolean = false, root: AccessibilityNodeInfo? = automation.rootInActiveWindow): Boolean {
 		val expected = text(label, prefix)
 
-		return findNode(automation.rootInActiveWindow) {
+		return findNode(root) {
 			it.isVisibleToUser && matchesText(it, expected, prefix)
 		} != null
 	}
