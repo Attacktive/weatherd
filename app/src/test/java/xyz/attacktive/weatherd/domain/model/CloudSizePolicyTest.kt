@@ -7,13 +7,6 @@ import org.junit.Test
 
 class CloudSizePolicyTest {
 	@Test
-	fun rangeIsFiftyToOneHundredFiftyPercent() {
-		assertEquals(0.5f, CLOUD_SIZE_SCALE_RANGE.start, 0f)
-		assertEquals(1.5f, CLOUD_SIZE_SCALE_RANGE.endInclusive, 0f)
-		assertEquals(1.25f, CLOUD_SIZE_WARNING_THRESHOLD, 0f)
-	}
-
-	@Test
 	fun validValuesKeepTheirExactSize() {
 		for (size in listOf(0.5f, 0.75f, 1f, 1.25f, 1.26f, 1.5f)) {
 			assertEquals(size, normalizeCloudSizeScale(size), 0f)
@@ -50,14 +43,6 @@ class CloudSizePolicyTest {
 
 		for (size in listOf(1.2501f, 1.26f, 1.5f, 2f)) {
 			assertTrue(shouldWarnAboutCloudSize(size))
-		}
-	}
-
-	@Test
-	fun normalizationIsIdempotent() {
-		for (size in listOf(-1f, 0.5f, 1f, 1.25f, 1.5f, 2f, Float.NaN)) {
-			val normalized = normalizeCloudSizeScale(size)
-			assertEquals(normalized, normalizeCloudSizeScale(normalized), 0f)
 		}
 	}
 

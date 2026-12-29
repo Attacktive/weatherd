@@ -36,12 +36,14 @@ class DayPhaseMappingTest {
 	}
 
 	@Test
-	fun `cached sun times repeat on the next day while offline`() {
+	fun `cached sun times preserve phase and progress on the next day while offline`() {
 		val nextDaySunrise = sunrise + secondsPerDay
 		val nextDayNoon = (sunrise + sunset) / 2L + secondsPerDay
 
 		assertEquals(DayPhase.DAWN, dayPhaseFor(nextDaySunrise, sunrise, sunset, isDay = false))
 		assertEquals(DayPhase.DAY, dayPhaseFor(nextDayNoon, sunrise, sunset, isDay = false))
+		assertEquals(0.5f, dayPhaseProgressFor(nextDaySunrise, sunrise, sunset, DayPhase.DAWN), 0.0001f)
+		assertEquals(0.5f, dayPhaseProgressFor(nextDayNoon, sunrise, sunset, DayPhase.DAY), 0.0001f)
 	}
 
 	@Test
@@ -187,15 +189,6 @@ class DayPhaseMappingTest {
 	@Test
 	fun `progress at midday sits midway through the day window`() {
 		assertEquals(0.5f, dayPhaseProgressFor(1_025_000L, sunrise, sunset, DayPhase.DAY), 0.0001f)
-	}
-
-	@Test
-	fun `cached sun times keep progress aligned on the next day`() {
-		val nextDaySunrise = sunrise + secondsPerDay
-		val nextDayNoon = (sunrise + sunset) / 2L + secondsPerDay
-
-		assertEquals(0.5f, dayPhaseProgressFor(nextDaySunrise, sunrise, sunset, DayPhase.DAWN), 0.0001f)
-		assertEquals(0.5f, dayPhaseProgressFor(nextDayNoon, sunrise, sunset, DayPhase.DAY), 0.0001f)
 	}
 
 	@Test

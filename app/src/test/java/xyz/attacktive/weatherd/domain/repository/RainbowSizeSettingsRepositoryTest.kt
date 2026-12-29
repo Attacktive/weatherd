@@ -50,63 +50,26 @@ class RainbowSizeSettingsRepositoryTest {
 	}
 
 	@Test
-	fun `rainbow size scale throughout valid range survives persistence without clipping`() = runTest {
+	fun `rainbow size is normalized before storage and when reading corrupt preferences`() = runTest {
 		val store = dataStore()
+		val key = floatPreferencesKey("rainbow_size_scale")
 		val repository = SettingsRepository(store)
-		for (scale in listOf(0.6f, 0.8f, 1.0f, 1.2f, 1.4f)) {
-			repository.save(AppSettings(rainbowSizeScale = scale))
-			val settings = SettingsRepository(store).settings.first()
-			assertEquals(scale, settings.rainbowSizeScale, 0.0001f)
-		}
-	}
-
-	@Test
-	fun `out-of-range and non-finite values are clamped or resolved to 100 percent on read and save`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-
 		repository.save(AppSettings(rainbowSizeScale = 0.1f))
-		val savedLow = SettingsRepository(dataStore).settings.first()
-		assertEquals(0.6f, savedLow.rainbowSizeScale, 0.0001f)
+		assertEquals(0.6f, store.data.first()[key]!!, 0f)
 
-		repository.save(AppSettings(rainbowSizeScale = 3.5f))
-		val savedHigh = SettingsRepository(dataStore).settings.first()
-		assertEquals(1.4f, savedHigh.rainbowSizeScale, 0.0001f)
+		repository.update(listOf(SettingsMutation.RainbowSize(Float.NaN)))
+		assertEquals(1f, store.data.first()[key]!!, 0f)
 
-		repository.update(listOf(SettingsMutation.RainbowSize(0.2f)))
-		assertEquals(0.6f, repository.settings.first().rainbowSizeScale, 0.0001f)
-
-		repository.update(listOf(SettingsMutation.RainbowSize(4.0f)))
-		assertEquals(1.4f, repository.settings.first().rainbowSizeScale, 0.0001f)
-
-		repository.save(AppSettings(rainbowSizeScale = Float.NaN))
-		val savedNan = SettingsRepository(dataStore).settings.first()
-		assertEquals(1.0f, savedNan.rainbowSizeScale, 0.0001f)
+		repository.update(listOf(SettingsMutation.RainbowSize(4f)))
+		assertEquals(1.4f, store.data.first()[key]!!, 0f)
 
 		repository.save(AppSettings(rainbowSizeScale = Float.POSITIVE_INFINITY))
-		val savedInfinity = SettingsRepository(dataStore).settings.first()
-		assertEquals(1.0f, savedInfinity.rainbowSizeScale, 0.0001f)
+		assertEquals(1f, store.data.first()[key]!!, 0f)
 
-		repository.update(listOf(SettingsMutation.RainbowSize(Float.NEGATIVE_INFINITY)))
-		assertEquals(1.0f, repository.settings.first().rainbowSizeScale, 0.0001f)
-
-		dataStore.edit { preferences ->
-			preferences[floatPreferencesKey("rainbow_size_scale")] = 0.25f
+		for ((raw, expected) in listOf(0.25f to 0.6f, 2.85f to 1.4f, Float.NaN to 1f)) {
+			store.edit { it[key] = raw }
+			assertEquals("Stored rainbow size $raw", expected, SettingsRepository(store).settings.first().rainbowSizeScale, 0f)
 		}
-
-		assertEquals(0.6f, SettingsRepository(dataStore).settings.first().rainbowSizeScale, 0.0001f)
-
-		dataStore.edit { preferences ->
-			preferences[floatPreferencesKey("rainbow_size_scale")] = 2.85f
-		}
-
-		assertEquals(1.4f, SettingsRepository(dataStore).settings.first().rainbowSizeScale, 0.0001f)
-
-		dataStore.edit { preferences ->
-			preferences[floatPreferencesKey("rainbow_size_scale")] = Float.NaN
-		}
-
-		assertEquals(1.0f, SettingsRepository(dataStore).settings.first().rainbowSizeScale, 0.0001f)
 	}
 
 	@Test

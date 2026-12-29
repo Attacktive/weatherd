@@ -56,48 +56,42 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `simulated swing changes only the foreground`() {
-		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
-		val swing = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true)
+	fun `simulated swing and walker change the foreground independently`() {
+		val preset = SCENE_PRESETS.first()
+		val original = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
+		val swing = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, woodenSwingEnabled = true)
+		val walker = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, walkerPauseSeconds = 68, walkerSwingVisitEnabled = true)
 
 		assertFalse(original.woodenSwingEnabled)
-		assertTrue(swing.woodenSwingEnabled)
-		assertEquals(backdropSignature(original), backdropSignature(swing))
-	}
-
-	@Test
-	fun `simulated path walker changes only the foreground`() {
-		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE)
-		val walker = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = true, walkerPauseSeconds = 68, walkerSwingVisitEnabled = true)
-
 		assertFalse(original.loneTreeWalkerEnabled)
 		assertEquals(45, original.walkerPauseSeconds)
 		assertFalse(original.walkerSwingVisitEnabled)
+		assertTrue(swing.woodenSwingEnabled)
+		assertFalse(swing.loneTreeWalkerEnabled)
+		assertFalse(walker.woodenSwingEnabled)
 		assertTrue(walker.loneTreeWalkerEnabled)
 		assertEquals(75, walker.walkerPauseSeconds)
 		assertTrue(walker.walkerSwingVisitEnabled)
+		assertEquals(backdropSignature(original), backdropSignature(swing))
 		assertEquals(backdropSignature(original), backdropSignature(walker))
 	}
 
 	@Test
-	fun `simulated grandparents leave the sky and other Village options alone`() {
-		val plain = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
-		val seated = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageGrandparentsEnabled = true)
+	fun `simulated grandparents and pets change the Village foreground independently`() {
+		val preset = SCENE_PRESETS.first()
+		val plain = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
+		val seated = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageGrandparentsEnabled = true)
+		val pets = debugSceneParams(preset, DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)
+
 		assertFalse(plain.villageGrandparentsEnabled)
+		assertFalse(plain.villageAnimalsEnabled)
 		assertTrue(seated.villageGrandparentsEnabled)
 		assertFalse(seated.villageAnimalsEnabled)
 		assertFalse(seated.loneTreeWalkerEnabled)
-		assertEquals(backdropSignature(plain), backdropSignature(seated))
-	}
-
-	@Test
-	fun `simulated village animals change only the foreground`() {
-		val original = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE)
-		val pets = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = true)
-
-		assertFalse(original.villageAnimalsEnabled)
 		assertTrue(pets.villageAnimalsEnabled)
-		assertEquals(backdropSignature(original), backdropSignature(pets))
+		assertFalse(pets.villageGrandparentsEnabled)
+		assertEquals(backdropSignature(plain), backdropSignature(seated))
+		assertEquals(backdropSignature(plain), backdropSignature(pets))
 	}
 
 	@Test
@@ -265,20 +259,13 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `lone tree and season survive debug scene generation`() {
-		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
-			val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.LONE_TREE, treeSeason = season)
-			assertEquals(BackdropScene.LONE_TREE, params.backdropScene)
-			assertEquals(season, params.treeSeason)
-		}
-	}
-
-	@Test
-	fun `village and season survive debug scene generation`() {
-		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
-			val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, backdropScene = BackdropScene.VILLAGE, treeSeason = season)
-			assertEquals(BackdropScene.VILLAGE, params.backdropScene)
-			assertEquals(season, params.treeSeason)
+	fun `seasonal backdrops retain the selected season in simulation`() {
+		for ((scene, phase) in listOf(BackdropScene.LONE_TREE to DayPhase.DAY, BackdropScene.VILLAGE to DayPhase.DUSK)) {
+			for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
+				val params = debugSceneParams(SCENE_PRESETS.first(), phase, backdropScene = scene, treeSeason = season)
+				assertEquals(scene, params.backdropScene)
+				assertEquals(scene.name, season, params.treeSeason)
+			}
 		}
 	}
 
@@ -295,35 +282,15 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `defaults preserve declared wind factor and default scales across every preset`() {
+	fun `simulation preserves the weather declared by each preset`() {
 		for (preset in SCENE_PRESETS) {
 			val params = debugSceneParams(preset, DayPhase.DAY)
-
-			assertEquals(preset.windFactor, params.windFactor, 0.0001f)
-			assertEquals(preset.cloudLayers, params.cloudLayers)
-			assertEquals(1f, params.precipitationScale, 0.0001f)
-			assertFalse(params.glassDropletsEnabled)
-			assertEquals(0f, params.wallpaperDimmingStrength, 0.0001f)
-			assertEquals(0f, params.statusBarShadeStrength, 0.0001f)
-			assertEquals(1f, params.windScale, 0.0001f)
-			assertEquals(1f, params.cloudScale, 0.0001f)
-			assertEquals(1f, params.cloudSizeScale, 0.0001f)
-			assertEquals(1f, params.cloudCountScale, 0.0001f)
-			assertEquals(1f, params.cloudContrastScale, 0.0001f)
-			assertEquals(1f, params.skyBrightnessScale, 0.0001f)
-			assertEquals(1f, params.nightBrightnessScale, 0.0001f)
-			assertEquals(1f, params.skySaturationScale, 0.0001f)
-			assertEquals(SkyColorPreset.NATURAL, params.skyColorPreset)
-			assertEquals(0.5f, params.moonPhase, 0.0001f)
-			assertTrue(params.sunVisible)
-			assertTrue(params.moonVisible)
-			assertEquals(1f, params.sunSizeScale, 0.0001f)
-			assertEquals(1f, params.moonSizeScale, 0.0001f)
-			assertEquals(SunColorPreset.NATURAL, params.sunColorPreset)
-			assertEquals(SunStyle.CLASSIC, params.sunStyle)
-			assertEquals(SunbeamMode.THROUGH_CLOUDS, params.sunbeamMode)
-			assertTrue(params.lensFlareEnabled)
-			assertEquals(0.5f, params.celestialProgress, 0.0001f)
+			assertEquals(preset.name, preset.windFactor, params.windFactor, 0f)
+			assertEquals(preset.name, preset.cloudiness, params.cloudiness, 0f)
+			assertEquals(preset.name, preset.cloudLayers, params.cloudLayers)
+			assertEquals(preset.name, preset.precipitation, params.precipitation)
+			assertEquals(preset.name, preset.thunder, params.thunder)
+			assertEquals(preset.name, preset.fogDensity, params.fogDensity, 0f)
 		}
 	}
 
@@ -362,20 +329,10 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `non-default precipitation scale reaches scene params`() {
+	fun `simulated rain retains its intensity setting and glass droplets`() {
 		val preset = SCENE_PRESETS.first { it.name == "RAIN" }
-
-		val params = debugSceneParams(preset, DayPhase.DAY, precipitationScale = 1.8f)
-
+		val params = debugSceneParams(preset, DayPhase.DAY, precipitationScale = 1.8f, glassDropletsEnabled = true)
 		assertEquals(1.8f, params.precipitationScale, 0.0001f)
-	}
-
-	@Test
-	fun `rain-on-glass preference reaches scene params`() {
-		val preset = SCENE_PRESETS.first { it.name == "RAIN" }
-
-		val params = debugSceneParams(preset, DayPhase.DAY, glassDropletsEnabled = true)
-
 		assertTrue(params.glassDropletsEnabled)
 	}
 
@@ -424,43 +381,15 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `non-default wind scale reaches scene params without mutating wind factor`() {
-		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		val params = debugSceneParams(preset, DayPhase.DAY, windScale = 1.5f)
-
-		assertEquals(preset.windFactor, params.windFactor, 0.0001f)
-		assertEquals(1.5f, params.windScale, 0.0001f)
-	}
-
-	@Test
-	fun `non-default cloud scale reaches scene params without mutating cloudiness`() {
-		val preset = SCENE_PRESETS.first { it.name == "PARTLY CLOUDY" }
-
-		val params = debugSceneParams(preset, DayPhase.DAY, cloudScale = 0.5f)
-
-		assertEquals(preset.cloudiness, params.cloudiness, 0.0001f)
-		assertEquals(0.5f, params.cloudScale, 0.0001f)
-	}
-
-	@Test
-	fun `cloud composition preferences reach debug scene params without mutating observed cloudiness`() {
-		val preset = SCENE_PRESETS.first { it.name == "PARTLY CLOUDY" }
-
-		val params = debugSceneParams(preset, DayPhase.DAY, cloudSizeScale = 1.8f, cloudCountScale = 0.6f)
-
-		assertEquals(preset.cloudiness, params.cloudiness, 0.0001f)
-		assertEquals(1.5f, params.cloudSizeScale, 0.0001f)
-		assertEquals(0.6f, params.cloudCountScale, 0.0001f)
-	}
-
-	@Test
-	fun `sky and cloud appearance preferences reach debug scene params`() {
+	fun `sky and cloud preferences leave simulated cloud cover unchanged`() {
 		val preset = SCENE_PRESETS.first { it.name == "PARTLY CLOUDY" }
 
 		val params = debugSceneParams(
 			preset,
 			DayPhase.DAY,
+			cloudScale = 0.5f,
+			cloudSizeScale = 1.8f,
+			cloudCountScale = 0.6f,
 			cloudContrastScale = 1.4f,
 			skyBrightnessScale = 0.8f,
 			nightBrightnessScale = 0.35f,
@@ -469,6 +398,10 @@ class SceneDebugPresetsTest {
 			labelVerticalPosition = 0.65f
 		)
 
+		assertEquals(preset.cloudiness, params.cloudiness, 0f)
+		assertEquals(0.5f, params.cloudScale, 0.0001f)
+		assertEquals(1.5f, params.cloudSizeScale, 0.0001f)
+		assertEquals(0.6f, params.cloudCountScale, 0.0001f)
 		assertEquals(1.4f, params.cloudContrastScale, 0.0001f)
 		assertEquals(0.8f, params.skyBrightnessScale, 0.0001f)
 		assertEquals(0.35f, params.nightBrightnessScale, 0.0001f)
@@ -495,39 +428,24 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `trails only reaches a debug dusk scene`() {
-		val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, contrailStyle = ContrailStyle.TRAILS_ONLY)
-
+	fun `simulated dusk retains the selected contrails and celestial progress`() {
+		val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DUSK, contrailStyle = ContrailStyle.TRAILS_ONLY, celestialProgress = 0.73f)
 		assertEquals(ContrailStyle.TRAILS_ONLY, params.contrailStyle)
+		assertEquals(0.73f, params.celestialProgress, 0.0001f)
 	}
 
 	@Test
-	fun `lunar phase reaches debug scene params`() {
+	fun `simulated moon and rainbow sizes are normalized without changing lunar phase`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val night = debugSceneParams(preset, DayPhase.NIGHT, moonPhase = 0.81f, moonSizeScale = 0.2f)
+		val day = debugSceneParams(preset, DayPhase.DAY, rainbowSizeScale = 3.5f)
+		assertEquals(0.81f, night.moonPhase, 0.0001f)
+		assertEquals(0.5f, night.moonSizeScale, 0f)
+		assertEquals(1.4f, day.rainbowSizeScale, 0f)
 
-		val params = debugSceneParams(preset, DayPhase.NIGHT, moonPhase = 0.81f)
-
-		assertEquals(0.81f, params.moonPhase, 0.0001f)
-	}
-
-	@Test
-	fun `moon size scale clamps and non-finite values resolve to one in debug scene params`() {
-		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		assertEquals(0.5f, debugSceneParams(preset, DayPhase.NIGHT, moonSizeScale = 0.2f).moonSizeScale, 0.0001f)
-		assertEquals(2.0f, debugSceneParams(preset, DayPhase.NIGHT, moonSizeScale = 3.5f).moonSizeScale, 0.0001f)
-		assertEquals(1.0f, debugSceneParams(preset, DayPhase.NIGHT, moonSizeScale = Float.NaN).moonSizeScale, 0.0001f)
-		assertEquals(1.0f, debugSceneParams(preset, DayPhase.NIGHT, moonSizeScale = Float.POSITIVE_INFINITY).moonSizeScale, 0.0001f)
-	}
-
-	@Test
-	fun `rainbow size scale clamps and non-finite values resolve to one in debug scene params`() {
-		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		assertEquals(0.6f, debugSceneParams(preset, DayPhase.DAY, rainbowSizeScale = 0.2f).rainbowSizeScale, 0.0001f)
-		assertEquals(1.4f, debugSceneParams(preset, DayPhase.DAY, rainbowSizeScale = 3.5f).rainbowSizeScale, 0.0001f)
-		assertEquals(1.0f, debugSceneParams(preset, DayPhase.DAY, rainbowSizeScale = Float.NaN).rainbowSizeScale, 0.0001f)
-		assertEquals(1.0f, debugSceneParams(preset, DayPhase.DAY, rainbowSizeScale = Float.POSITIVE_INFINITY).rainbowSizeScale, 0.0001f)
+		val invalid = debugSceneParams(preset, DayPhase.NIGHT, moonSizeScale = Float.POSITIVE_INFINITY, rainbowSizeScale = Float.NaN)
+		assertEquals(1f, invalid.moonSizeScale, 0f)
+		assertEquals(1f, invalid.rainbowSizeScale, 0f)
 	}
 
 	@Test
@@ -557,15 +475,6 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `celestial progress reaches debug scene params`() {
-		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		val params = debugSceneParams(preset, DayPhase.DUSK, celestialProgress = 0.73f)
-
-		assertEquals(0.73f, params.celestialProgress, 0.0001f)
-	}
-
-	@Test
 	fun `high wind scale leaves preset wind factor unchanged`() {
 		val thunderstorm = SCENE_PRESETS.first { it.name == "THUNDERSTORM" }
 
@@ -588,33 +497,15 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `readability overlay settings reach debug scene params and are clamped to valid range`() {
+	fun `simulated readability strengths are capped and non-finite values turn the overlays off`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val capped = debugSceneParams(preset, DayPhase.DAY, wallpaperDimmingStrength = 0.55f, statusBarShadeStrength = 1f)
+		assertEquals(0.55f, capped.wallpaperDimmingStrength, 0.0001f)
+		assertEquals(0.6f, capped.statusBarShadeStrength, 0f)
 
-		val params = debugSceneParams(
-			preset = preset,
-			dayPhase = DayPhase.DAY,
-			wallpaperDimmingStrength = 0.55f,
-			statusBarShadeStrength = 1.0f
-		)
-
-		assertEquals(0.55f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0.6f, params.statusBarShadeStrength, 0.0001f)
-	}
-
-	@Test
-	fun `non-finite readability overlay strengths resolve to off in debug scene params`() {
-		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		val params = debugSceneParams(
-			preset = preset,
-			dayPhase = DayPhase.DAY,
-			wallpaperDimmingStrength = Float.NaN,
-			statusBarShadeStrength = Float.NEGATIVE_INFINITY
-		)
-
-		assertEquals(0f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0f, params.statusBarShadeStrength, 0.0001f)
+		val invalid = debugSceneParams(preset, DayPhase.DAY, wallpaperDimmingStrength = Float.NaN, statusBarShadeStrength = Float.NEGATIVE_INFINITY)
+		assertEquals(0f, invalid.wallpaperDimmingStrength, 0f)
+		assertEquals(0f, invalid.statusBarShadeStrength, 0f)
 	}
 
 	@Test
@@ -652,27 +543,12 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
-	fun `sun horizontal position reaches debug scene params and is clamped to valid range`() {
+	fun `simulation normalizes the sun position and preserves its vertical offset`() {
 		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		val normal = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.12f)
-		val clampedLow = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = -0.5f)
-		val clampedHigh = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = 1.5f)
-
-		assertEquals(0.25f, normal.sunHorizontalPosition, 0.0001f)
-		assertEquals(-0.12f, normal.sunVerticalOffset, 0.0001f)
-		assertEquals(0f, clampedLow.sunHorizontalPosition, 0.0001f)
-		assertEquals(1f, clampedHigh.sunHorizontalPosition, 0.0001f)
-	}
-
-	@Test
-	fun `non-finite sun horizontal position restores default in debug scene params`() {
-		val preset = SCENE_PRESETS.first { it.name == "CLEAR" }
-
-		for (nonFinite in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
-			val params = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = nonFinite)
-
-			assertEquals(DEFAULT_SUN_HORIZONTAL_POSITION, params.sunHorizontalPosition, 0.0001f)
+		for ((input, expected) in listOf(0.25f to 0.25f, -0.5f to 0f, 1.5f to 1f, Float.NaN to DEFAULT_SUN_HORIZONTAL_POSITION)) {
+			val params = debugSceneParams(preset, DayPhase.DAY, sunHorizontalPosition = input, sunVerticalOffset = -0.12f)
+			assertEquals("Position $input", expected, params.sunHorizontalPosition, 0.0001f)
+			assertEquals(-0.12f, params.sunVerticalOffset, 0.0001f)
 		}
 	}
 

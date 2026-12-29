@@ -50,7 +50,7 @@ class SunbeamRenderingTest {
 	}
 
 	@Test
-	fun clearSkyBeamsRequireExplicitOptInAndRetainTheSunDisc() {
+	fun clearSkyBeamsRequireOptInAndExtendAboveAndBelowAnUnchangedDisc() {
 		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style)
 			val off = render(params.copy(sunbeamMode = SunbeamMode.OFF))
@@ -58,7 +58,8 @@ class SunbeamRenderingTest {
 			val clear = render(params.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
 			try {
 				assertTrue("Through clouds must not add rays to a clear sky: $style", off.sameAs(through))
-				assertTrue("Clear skies too must add light below the sun: $style", beamEnergy(clear, off) > 0L)
+				assertTrue("Optical glare must extend above the sun: $style", beamEnergy(clear, off, 20, 70) > 0L)
+				assertTrue("Optical glare must extend below the sun: $style", beamEnergy(clear, off, 200, 250) > 0L)
 
 				val sunY = (off.height * celestialYFraction(params, off.width.toFloat(), off.height.toFloat())).roundToInt()
 				assertTrue("Off must retain the solar core: $style", Color.alpha(off.getPixel(259, sunY)) >= 245)
@@ -67,22 +68,6 @@ class SunbeamRenderingTest {
 				off.recycle()
 				through.recycle()
 				clear.recycle()
-			}
-		}
-	}
-
-	@Test
-	fun clearSkyGlareExtendsAboveAndBelowTheSolarDisc() {
-		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
-			val params = clearParams().copy(sunStyle = style)
-			val off = render(params.copy(sunbeamMode = SunbeamMode.OFF))
-			val active = render(params.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
-			try {
-				assertTrue("Optical glare must extend above the sun, not hang below it: $style", beamEnergy(active, off, 20, 70) > 0L)
-				assertTrue("Optical glare must also extend below the sun: $style", beamEnergy(active, off, 200, 250) > 0L)
-			} finally {
-				off.recycle()
-				active.recycle()
 			}
 		}
 	}

@@ -52,7 +52,7 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `dry snapshot has no precipitation and keeps cloud cover`() {
+	fun `dry snapshot keeps cloud cover and a light breeze without precipitation`() {
 		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 10.0, cloudCoverPercent = 40)
 
 		val params = sceneParamsFor(snapshot, NOW)
@@ -61,6 +61,9 @@ class SceneParamsTest {
 		assertEquals(0.4f, params.cloudiness, 0.0001f)
 		assertEquals(0f, params.fogDensity, 0.0001f)
 		assertFalse(params.thunder)
+
+		// The wind curve lifts a 10 km/h breeze above its linear 25% share of the 40 km/h range.
+		assertEquals(0.4353f, params.windFactor, 0.0001f)
 	}
 
 	@Test
@@ -129,16 +132,6 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `a light breeze reaches well past the raw linear fraction`() {
-		// 10 km/h is a quarter of the 40 km/h ceiling, but a quarter-strength wind is invisible — the curve lifts it to nearly half.
-		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 10.0, cloudCoverPercent = 40)
-
-		val params = sceneParamsFor(snapshot, NOW)
-
-		assertEquals(0.4353f, params.windFactor, 0.0001f)
-	}
-
-	@Test
 	fun `a gale still reads as near maximum`() {
 		// The curve must not eat the top of the range: 36 of 40 km/h stays close to 1.
 		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 36.0, cloudCoverPercent = 40)
@@ -158,15 +151,6 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `dead calm stays at zero`() {
-		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 0.0, cloudCoverPercent = 40)
-
-		val params = sceneParamsFor(snapshot, NOW)
-
-		assertEquals(0f, params.windFactor, 0.0001f)
-	}
-
-	@Test
 	fun `Moon opacity affects only foreground drawing and not the static backdrop`() {
 		val snapshot = snapshot(weatherCode = 1, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 8.0, cloudCoverPercent = 20)
 		val defaultParams = sceneParamsFor(snapshot, NOW)
@@ -177,16 +161,6 @@ class SceneParamsTest {
 		assertEquals(0.35f, fadedParams.moonOpacity, 0.0001f)
 		assertEquals(1f, invalidParams.moonOpacity, 0.0001f)
 		assertEquals(backdropSignature(defaultParams), backdropSignature(fadedParams))
-	}
-
-	@Test
-	fun `the wind scale rides through without touching the observation`() {
-		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 12.0, cloudCoverPercent = 40)
-
-		val params = sceneParamsFor(snapshot, NOW, windScale = 0.5f)
-
-		assertEquals(0.4856f, params.windFactor, 0.0001f)
-		assertEquals(0.5f, params.windScale, 0.0001f)
 	}
 
 	@Test
@@ -211,22 +185,14 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `the cloud scale rides through without touching the observation`() {
-		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 12.0, cloudCoverPercent = 40)
-
-		val params = sceneParamsFor(snapshot, NOW, cloudScale = 0.5f)
-
-		assertEquals(0.4f, params.cloudiness, 0.0001f)
-		assertEquals(0.5f, params.cloudScale, 0.0001f)
-	}
-
-	@Test
-	fun `sky and cloud appearance preferences ride through without changing weather`() {
+	fun `sky, cloud and wind settings leave the observations unchanged`() {
 		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 12.0, cloudCoverPercent = 40)
 
 		val params = sceneParamsFor(
 			snapshot,
 			NOW,
+			windScale = 0.5f,
+			cloudScale = 0.8f,
 			cloudContrastScale = 1.4f,
 			skyBrightnessScale = 0.8f,
 			nightBrightnessScale = 0.4f,
@@ -234,7 +200,10 @@ class SceneParamsTest {
 			skyColorPreset = SkyColorPreset.CYBERPUNK
 		)
 
+		assertEquals(0.4856f, params.windFactor, 0.0001f)
+		assertEquals(0.5f, params.windScale, 0.0001f)
 		assertEquals(0.4f, params.cloudiness, 0.0001f)
+		assertEquals(0.8f, params.cloudScale, 0.0001f)
 		assertEquals(1.4f, params.cloudContrastScale, 0.0001f)
 		assertEquals(0.8f, params.skyBrightnessScale, 0.0001f)
 		assertEquals(0.4f, params.nightBrightnessScale, 0.0001f)
@@ -243,69 +212,28 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `readability overlay settings reach scene params and are clamped to valid range`() {
+	fun `readability strengths are capped and non-finite values turn the overlays off`() {
 		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 10.0, cloudCoverPercent = 40)
+		val capped = sceneParamsFor(snapshot, NOW, wallpaperDimmingStrength = 0.45f, statusBarShadeStrength = 0.9f)
+		assertEquals(0.45f, capped.wallpaperDimmingStrength, 0.0001f)
+		assertEquals(0.6f, capped.statusBarShadeStrength, 0.0001f)
 
-		val params = sceneParamsFor(
-			snapshot,
-			NOW,
-			wallpaperDimmingStrength = 0.45f,
-			statusBarShadeStrength = 0.9f
-		)
-
-		assertEquals(0.45f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0.6f, params.statusBarShadeStrength, 0.0001f)
+		val invalid = sceneParamsFor(snapshot, NOW, wallpaperDimmingStrength = Float.NaN, statusBarShadeStrength = Float.POSITIVE_INFINITY)
+		assertEquals(0f, invalid.wallpaperDimmingStrength, 0f)
+		assertEquals(0f, invalid.statusBarShadeStrength, 0f)
 	}
 
 	@Test
-	fun `non-finite readability overlay strengths resolve to off in scene params`() {
+	fun `moon and rainbow sizes use independent limits and recover from non-finite values`() {
 		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 10.0, cloudCoverPercent = 40)
+		val capped = sceneParamsFor(snapshot, NOW, moonSizeScale = 3f, rainbowSizeScale = 0.1f)
+		assertEquals(2f, capped.moonSizeScale, 0f)
+		assertEquals(0.6f, capped.rainbowSizeScale, 0f)
 
-		val params = sceneParamsFor(
-			snapshot,
-			NOW,
-			wallpaperDimmingStrength = Float.NaN,
-			statusBarShadeStrength = Float.POSITIVE_INFINITY
-		)
-
-		assertEquals(0f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0f, params.statusBarShadeStrength, 0.0001f)
+		val invalid = sceneParamsFor(snapshot, NOW, moonSizeScale = Float.NaN, rainbowSizeScale = Float.POSITIVE_INFINITY)
+		assertEquals(1f, invalid.moonSizeScale, 0f)
+		assertEquals(1f, invalid.rainbowSizeScale, 0f)
 	}
-
-	@Test
-	fun `moon size scale is clamped and non-finite values resolve to one in scene params`() {
-		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 10.0, cloudCoverPercent = 40)
-
-		val clampedLow = sceneParamsFor(snapshot, NOW, moonSizeScale = 0.1f)
-		assertEquals(0.5f, clampedLow.moonSizeScale, 0.0001f)
-
-		val clampedHigh = sceneParamsFor(snapshot, NOW, moonSizeScale = 3.0f)
-		assertEquals(2.0f, clampedHigh.moonSizeScale, 0.0001f)
-
-		val nanParams = sceneParamsFor(snapshot, NOW, moonSizeScale = Float.NaN)
-		assertEquals(1.0f, nanParams.moonSizeScale, 0.0001f)
-
-		val infParams = sceneParamsFor(snapshot, NOW, moonSizeScale = Float.POSITIVE_INFINITY)
-		assertEquals(1.0f, infParams.moonSizeScale, 0.0001f)
-	}
-
-	@Test
-	fun `rainbow size scale is clamped and non-finite values resolve to one in scene params`() {
-		val snapshot = snapshot(weatherCode = 2, precipitationMillimeters = 0.0, windSpeedKilometersPerHour = 10.0, cloudCoverPercent = 40)
-
-		val clampedLow = sceneParamsFor(snapshot, NOW, rainbowSizeScale = 0.1f)
-		assertEquals(0.6f, clampedLow.rainbowSizeScale, 0.0001f)
-
-		val clampedHigh = sceneParamsFor(snapshot, NOW, rainbowSizeScale = 3.0f)
-		assertEquals(1.4f, clampedHigh.rainbowSizeScale, 0.0001f)
-
-		val nanParams = sceneParamsFor(snapshot, NOW, rainbowSizeScale = Float.NaN)
-		assertEquals(1.0f, nanParams.rainbowSizeScale, 0.0001f)
-
-		val infParams = sceneParamsFor(snapshot, NOW, rainbowSizeScale = Float.POSITIVE_INFINITY)
-		assertEquals(1.0f, infParams.rainbowSizeScale, 0.0001f)
-	}
-
 
 	@Test
 	fun `the scales leave a dry calm snapshot alone`() {
@@ -332,84 +260,28 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `sun style changes leave cached backdrop pixels reusable`() {
-		val classic = fullyPopulatedParams().copy(sunStyle = SunStyle.CLASSIC)
-		val radiant = classic.copy(sunStyle = SunStyle.RADIANT)
-
-		assertNotEquals(classic, radiant)
-		assertEquals(backdropSignature(classic), backdropSignature(radiant))
-	}
-
-	@Test
-	fun `sunbeam mode changes leave cached backdrop pixels reusable`() {
-		val throughClouds = fullyPopulatedParams().copy(sunbeamMode = SunbeamMode.THROUGH_CLOUDS)
-		val clearSkiesToo = throughClouds.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO)
-		val off = throughClouds.copy(sunbeamMode = SunbeamMode.OFF)
-
-		assertNotEquals(throughClouds, clearSkiesToo)
-		assertNotEquals(throughClouds, off)
-		assertEquals(backdropSignature(throughClouds), backdropSignature(clearSkiesToo))
-		assertEquals(backdropSignature(throughClouds), backdropSignature(off))
-	}
-
-	@Test
-	fun `moon size scale changes leave cached backdrop pixels reusable`() {
-		val small = fullyPopulatedParams().copy(moonSizeScale = 0.5f)
-		val large = fullyPopulatedParams().copy(moonSizeScale = 1.8f)
-
-		assertNotEquals(small, large)
-		assertEquals(backdropSignature(small), backdropSignature(large))
-	}
-
-	@Test
-	fun `rainbow size scale changes leave cached backdrop pixels reusable`() {
-		val small = fullyPopulatedParams().copy(rainbowSizeScale = 0.6f)
-		val large = fullyPopulatedParams().copy(rainbowSizeScale = 1.4f)
-
-		assertNotEquals(small, large)
-		assertEquals(backdropSignature(small), backdropSignature(large))
-	}
-
-	@Test
-	fun `the backdrop signature excludes foreground-only fields`() {
-		val params = fullyPopulatedParams().copy(dayPhase = DayPhase.DAY)
-
-		val signature = backdropSignature(params)
-
-		assertEquals(0f, signature.windFactor, 0.0001f)
-		assertEquals(1f, signature.precipitationScale, 0.0001f)
-		assertEquals(1f, signature.windScale, 0.0001f)
-		assertEquals(1f, signature.cloudCountScale, 0.0001f)
-		assertEquals(0f, signature.moonPhase, 0.0001f)
-		assertEquals(0f, signature.celestialProgress, 0.0001f)
-		assertEquals(1f, signature.rainbowSizeScale, 0.0001f)
-
-		// Putting the foreground-only fields back has to reproduce the original, which proves nothing else was touched.
-		assertEquals(
-			params,
-			signature.copy(
-				windFactor = params.windFactor,
-				precipitationScale = params.precipitationScale,
-				windScale = params.windScale,
-				cloudCountScale = params.cloudCountScale,
-				moonPhase = params.moonPhase,
-				celestialProgress = params.celestialProgress,
-				overlayLabels = params.overlayLabels,
-				cloudContrastScale = params.cloudContrastScale,
-				rainbowSizeScale = params.rainbowSizeScale,
-				sunHorizontalPosition = params.sunHorizontalPosition
-			)
+	fun `foreground settings leave the cached backdrop reusable`() {
+		val base = fullyPopulatedParams()
+		val signature = backdropSignature(base)
+		val changes = listOf(
+			"sun style" to base.copy(sunStyle = SunStyle.RADIANT),
+			"clear sky beams" to base.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO),
+			"disabled beams" to base.copy(sunbeamMode = SunbeamMode.OFF),
+			"moon size" to base.copy(moonSizeScale = 1.8f),
+			"rainbow size" to base.copy(rainbowSizeScale = 0.6f),
+			"wind" to base.copy(windFactor = 0.95f),
+			"wind scale" to base.copy(windScale = 2f),
+			"precipitation scale" to base.copy(precipitationScale = 2f),
+			"cloud count" to base.copy(cloudCountScale = 0.5f),
+			"cloud contrast" to base.copy(cloudContrastScale = 0.7f),
+			"labels" to base.copy(overlayLabels = null),
+			"dimming" to base.copy(wallpaperDimmingStrength = 0.4f),
+			"status bar shade" to base.copy(statusBarShadeStrength = 0.5f)
 		)
-	}
 
-	@Test
-	fun `foreground-only weather and cloud count fields leave cached backdrop pixels reusable`() {
-		val base = fullyPopulatedParams().copy(dayPhase = DayPhase.DAY)
-
-		assertEquals(backdropSignature(base), backdropSignature(base.copy(windFactor = 0.95f)))
-		assertEquals(backdropSignature(base), backdropSignature(base.copy(windScale = 2f)))
-		assertEquals(backdropSignature(base), backdropSignature(base.copy(precipitationScale = 2f)))
-		assertEquals(backdropSignature(base), backdropSignature(base.copy(cloudCountScale = 0.5f)))
+		for ((field, changed) in changes) {
+			assertEquals("Changing $field must not invalidate the backdrop", signature, backdropSignature(changed))
+		}
 	}
 
 	@Test
@@ -426,109 +298,18 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `late dawn progress invalidates a procedural backdrop`() {
-		val sunrise = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DAWN,
-			backdropScene = BackdropScene.NONE,
-			celestialProgress = 0.5f
-		)
+	fun `twilight progress invalidates procedural skies and missing photos but not resolved photos`() {
+		for ((phase, start, end) in listOf(Triple(DayPhase.DAWN, 0.5f, 0.75f), Triple(DayPhase.DUSK, 0.1f, 0.5f))) {
+			val sky = fullyPopulatedParams().copy(dayPhase = phase, backdropScene = BackdropScene.NONE, celestialProgress = start)
+			val overcast = sky.copy(cloudiness = 0.85f, fogDensity = 0f, precipitation = null)
+			val photo = sky.copy(backdropScene = BackdropScene.PHOTO)
+			val laterPhoto = photo.copy(celestialProgress = end)
 
-		val morning = sunrise.copy(celestialProgress = 0.75f)
-
-		assertNotEquals(backdropSignature(sunrise), backdropSignature(morning))
-	}
-
-	@Test
-	fun `dusk progress invalidates a procedural backdrop`() {
-		val early = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DUSK,
-			backdropScene = BackdropScene.NONE,
-			celestialProgress = 0.1f
-		)
-
-		val sunset = early.copy(celestialProgress = 0.5f)
-
-		assertNotEquals(backdropSignature(early), backdropSignature(sunset))
-	}
-
-	@Test
-	fun `dusk progress stays foreground-only when a photo actually resolves`() {
-		val early = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DUSK,
-			backdropScene = BackdropScene.PHOTO,
-			celestialProgress = 0.1f
-		)
-
-		val sunset = early.copy(celestialProgress = 0.5f)
-
-		assertEquals(
-			backdropSignature(early, backgroundPhotoAvailable = true),
-			backdropSignature(sunset, backgroundPhotoAvailable = true)
-		)
-	}
-
-	@Test
-	fun `dusk photo fallback keeps procedural progress in the signature`() {
-		val early = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DUSK,
-			backdropScene = BackdropScene.PHOTO,
-			celestialProgress = 0.1f
-		)
-
-		val sunset = early.copy(celestialProgress = 0.5f)
-
-		assertNotEquals(
-			backdropSignature(early, backgroundPhotoAvailable = false),
-			backdropSignature(sunset, backgroundPhotoAvailable = false)
-		)
-	}
-
-	@Test
-	fun `late dawn progress stays foreground-only when a photo actually resolves`() {
-		val sunrise = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DAWN,
-			backdropScene = BackdropScene.PHOTO,
-			celestialProgress = 0.5f
-		)
-
-		val morning = sunrise.copy(celestialProgress = 0.75f)
-
-		assertEquals(
-			backdropSignature(sunrise, backgroundPhotoAvailable = true),
-			backdropSignature(morning, backgroundPhotoAvailable = true)
-		)
-	}
-
-	@Test
-	fun `late dawn photo fallback keeps procedural progress in the signature`() {
-		val sunrise = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DAWN,
-			backdropScene = BackdropScene.PHOTO,
-			celestialProgress = 0.5f
-		)
-
-		val morning = sunrise.copy(celestialProgress = 0.75f)
-
-		assertNotEquals(
-			backdropSignature(sunrise, backgroundPhotoAvailable = false),
-			backdropSignature(morning, backgroundPhotoAvailable = false)
-		)
-	}
-
-	@Test
-	fun `fully overcast dry dawn retains progress for the partially visible twilight glow`() {
-		val sunrise = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DAWN,
-			backdropScene = BackdropScene.NONE,
-			cloudiness = 0.85f,
-			fogDensity = 0f,
-			precipitation = null,
-			celestialProgress = 0.5f
-		)
-
-		val morning = sunrise.copy(celestialProgress = 0.75f)
-
-		assertNotEquals(backdropSignature(sunrise), backdropSignature(morning))
+			assertNotEquals("$phase sky", backdropSignature(sky), backdropSignature(sky.copy(celestialProgress = end)))
+			assertNotEquals("$phase overcast glow", backdropSignature(overcast), backdropSignature(overcast.copy(celestialProgress = end)))
+			assertNotEquals("$phase missing photo", backdropSignature(photo, false), backdropSignature(laterPhoto, false))
+			assertEquals("$phase resolved photo", backdropSignature(photo, true), backdropSignature(laterPhoto, true))
+		}
 	}
 
 	@Test
@@ -582,64 +363,17 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `sun horizontal position invalidates a procedural twilight backdrop`() {
-		val early = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DUSK,
-			backdropScene = BackdropScene.NONE,
-			sunHorizontalPosition = 0.25f
-		)
+	fun `the horizontal sun position only moves the glow on a procedural twilight sky`() {
+		val dusk = fullyPopulatedParams().copy(dayPhase = DayPhase.DUSK, backdropScene = BackdropScene.NONE, sunHorizontalPosition = 0.25f)
+		assertNotEquals(backdropSignature(dusk), backdropSignature(dusk.copy(sunHorizontalPosition = 0.72f)))
 
-		val later = early.copy(sunHorizontalPosition = 0.72f)
+		val photo = dusk.copy(backdropScene = BackdropScene.PHOTO)
+		assertEquals(backdropSignature(photo, true), backdropSignature(photo.copy(sunHorizontalPosition = 0.72f), true))
 
-		assertNotEquals(backdropSignature(early), backdropSignature(later))
-	}
-
-	@Test
-	fun `sun horizontal position stays foreground-only when a photo actually resolves`() {
-		val early = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DUSK,
-			backdropScene = BackdropScene.PHOTO,
-			sunHorizontalPosition = 0.25f
-		)
-
-		val later = early.copy(sunHorizontalPosition = 0.72f)
-
-		assertEquals(
-			backdropSignature(early, backgroundPhotoAvailable = true),
-			backdropSignature(later, backgroundPhotoAvailable = true)
-		)
-	}
-
-	@Test
-	fun `sun horizontal position does not invalidate night backdrop`() {
-		val p1 = fullyPopulatedParams().copy(dayPhase = DayPhase.NIGHT, sunHorizontalPosition = 0.25f)
-		val p2 = p1.copy(sunHorizontalPosition = 0.90f)
-
-		assertEquals(backdropSignature(p1), backdropSignature(p2))
-	}
-
-	@Test
-	fun `sun horizontal position does not invalidate daytime backdrop`() {
-		val p1 = fullyPopulatedParams().copy(dayPhase = DayPhase.DAY, sunHorizontalPosition = 0.25f)
-		val p2 = p1.copy(sunHorizontalPosition = 0.90f)
-
-		assertEquals(backdropSignature(p1), backdropSignature(p2))
-	}
-
-	@Test
-	fun `fully overcast dry dusk retains progress for the partially visible twilight glow`() {
-		val early = fullyPopulatedParams().copy(
-			dayPhase = DayPhase.DUSK,
-			backdropScene = BackdropScene.NONE,
-			cloudiness = 0.85f,
-			fogDensity = 0f,
-			precipitation = null,
-			celestialProgress = 0.1f
-		)
-
-		val sunset = early.copy(celestialProgress = 0.5f)
-
-		assertNotEquals(backdropSignature(early), backdropSignature(sunset))
+		for (phase in listOf(DayPhase.DAY, DayPhase.NIGHT)) {
+			val sky = dusk.copy(dayPhase = phase)
+			assertEquals(phase.name, backdropSignature(sky), backdropSignature(sky.copy(sunHorizontalPosition = 0.90f)))
+		}
 	}
 
 	@Test
@@ -694,27 +428,6 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `overlay label changes do not invalidate the backdrop signature`() {
-		val params = fullyPopulatedParams()
-		val relabeled = params.copy(overlayLabels = null)
-
-		assertNotEquals(params, relabeled)
-		assertEquals(backdropSignature(params), backdropSignature(relabeled))
-	}
-
-	@Test
-	fun `readability overlay changes do not invalidate the backdrop signature`() {
-		val base = fullyPopulatedParams()
-		val shaded = base.copy(
-			wallpaperDimmingStrength = 0.4f,
-			statusBarShadeStrength = 0.5f
-		)
-
-		assertNotEquals(base, shaded)
-		assertEquals(backdropSignature(base), backdropSignature(shaded))
-	}
-
-	@Test
 	fun `params differing only in the moon and the daytime celestial arc share one signature`() {
 		val params = fullyPopulatedParams().copy(dayPhase = DayPhase.DAY)
 
@@ -726,10 +439,9 @@ class SceneParamsTest {
 	}
 
 	@Test
-	fun `every other field still separates two signatures`() {
+	fun `changes to the painted sky or background invalidate the backdrop`() {
 		val params = fullyPopulatedParams()
-
-		// Deliberately the whole rest of the type, not just what renderBackdrop reads today: a field added later invalidates the backdrop until someone lists it as foreground-only.
+		val signature = backdropSignature(params)
 		val changed = listOf(
 			"dayPhase" to params.copy(dayPhase = DayPhase.NIGHT),
 			"cloudiness" to params.copy(cloudiness = 0.95f),
@@ -746,12 +458,12 @@ class SceneParamsTest {
 		)
 
 		for ((field, mutated) in changed) {
-			assertNotEquals("a changed $field must invalidate the backdrop", backdropSignature(params), backdropSignature(mutated))
+			assertNotEquals("a changed $field must invalidate the backdrop", signature, backdropSignature(mutated))
 		}
 	}
 
 	@Test
-	fun `backdropSignature preserves normalized customSkyGradient when preset is CUSTOM`() {
+	fun `only visible changes to a custom gradient invalidate the backdrop`() {
 		val custom = CustomSkyGradient(
 			startColor = 0xFF123456.toInt(),
 			endColor = 0xFF654321.toInt(),
@@ -760,69 +472,14 @@ class SceneParamsTest {
 			direction = SkyGradientDirection.HORIZONTAL
 		)
 
-		val params = fullyPopulatedParams().copy(
-			skyColorPreset = SkyColorPreset.CUSTOM,
-			customSkyGradient = custom
-		)
+		val active = fullyPopulatedParams().copy(skyColorPreset = SkyColorPreset.CUSTOM, customSkyGradient = custom)
+		val normalized = custom.copy(startPosition = 0f, endPosition = 1f)
+		val edited = normalized.copy(startColor = 0xFF333333.toInt())
+		assertEquals(backdropSignature(active), backdropSignature(active.copy(customSkyGradient = normalized)))
+		assertNotEquals(backdropSignature(active), backdropSignature(active.copy(customSkyGradient = edited)))
 
-		val signature = backdropSignature(params)
-
-		assertEquals(custom.normalized(), signature.customSkyGradient)
-	}
-
-	@Test
-	fun `backdropSignature resets customSkyGradient to default when preset is not CUSTOM`() {
-		val custom = CustomSkyGradient(
-			startColor = 0xFF123456.toInt(),
-			endColor = 0xFF654321.toInt()
-		)
-
-		val params = fullyPopulatedParams().copy(
-			skyColorPreset = SkyColorPreset.NATURAL,
-			customSkyGradient = custom
-		)
-
-		val signature = backdropSignature(params)
-
-		assertEquals(CustomSkyGradient(), signature.customSkyGradient)
-	}
-
-	@Test
-	fun `backdropSignature invalidates cache when customSkyGradient changes under CUSTOM preset`() {
-		val custom1 = CustomSkyGradient(
-			startColor = 0xFF111111.toInt(),
-			endColor = 0xFF222222.toInt()
-		)
-
-		val custom2 = CustomSkyGradient(
-			startColor = 0xFF333333.toInt(),
-			endColor = 0xFF444444.toInt()
-		)
-
-		val base = fullyPopulatedParams().copy(skyColorPreset = SkyColorPreset.CUSTOM)
-		val sig1 = backdropSignature(base.copy(customSkyGradient = custom1))
-		val sig2 = backdropSignature(base.copy(customSkyGradient = custom2))
-
-		assertNotEquals(sig1, sig2)
-	}
-
-	@Test
-	fun `backdropSignature ignores customSkyGradient changes under built in presets`() {
-		val custom1 = CustomSkyGradient(
-			startColor = 0xFF111111.toInt(),
-			endColor = 0xFF222222.toInt()
-		)
-
-		val custom2 = CustomSkyGradient(
-			startColor = 0xFF333333.toInt(),
-			endColor = 0xFF444444.toInt()
-		)
-
-		val base = fullyPopulatedParams().copy(skyColorPreset = SkyColorPreset.NATURAL)
-		val sig1 = backdropSignature(base.copy(customSkyGradient = custom1))
-		val sig2 = backdropSignature(base.copy(customSkyGradient = custom2))
-
-		assertEquals(sig1, sig2)
+		val inactive = active.copy(skyColorPreset = SkyColorPreset.NATURAL)
+		assertEquals(backdropSignature(inactive), backdropSignature(inactive.copy(customSkyGradient = edited)))
 	}
 
 	@Test

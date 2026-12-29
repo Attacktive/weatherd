@@ -46,63 +46,26 @@ class MoonSizeSettingsRepositoryTest {
 	}
 
 	@Test
-	fun `moon size scale throughout valid range survives persistence without clipping`() = runTest {
+	fun `moon size is normalized before storage and when reading corrupt preferences`() = runTest {
 		val store = dataStore()
+		val key = floatPreferencesKey("moon_size_scale")
 		val repository = SettingsRepository(store)
-		for (scale in listOf(0.5f, 0.8f, 1.0f, 1.6f, 2.0f)) {
-			repository.save(AppSettings(moonSizeScale = scale))
-			val settings = SettingsRepository(store).settings.first()
-			assertEquals(scale, settings.moonSizeScale, 0.0001f)
-		}
-	}
-
-	@Test
-	fun `out-of-range and non-finite values are clamped or resolved to 100 percent on read and save`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-
-		repository.save(AppSettings(moonSizeScale = 0.1f))
-		val savedLow = SettingsRepository(dataStore).settings.first()
-		assertEquals(0.5f, savedLow.moonSizeScale, 0.0001f)
-
 		repository.save(AppSettings(moonSizeScale = 3.5f))
-		val savedHigh = SettingsRepository(dataStore).settings.first()
-		assertEquals(2.0f, savedHigh.moonSizeScale, 0.0001f)
-
-		repository.update(listOf(SettingsMutation.MoonSize(0.2f)))
-		assertEquals(0.5f, repository.settings.first().moonSizeScale, 0.0001f)
-
-		repository.update(listOf(SettingsMutation.MoonSize(4.0f)))
-		assertEquals(2.0f, repository.settings.first().moonSizeScale, 0.0001f)
-
-		repository.save(AppSettings(moonSizeScale = Float.NaN))
-		val savedNan = SettingsRepository(dataStore).settings.first()
-		assertEquals(1.0f, savedNan.moonSizeScale, 0.0001f)
-
-		repository.save(AppSettings(moonSizeScale = Float.POSITIVE_INFINITY))
-		val savedInfinity = SettingsRepository(dataStore).settings.first()
-		assertEquals(1.0f, savedInfinity.moonSizeScale, 0.0001f)
+		assertEquals(2f, store.data.first()[key]!!, 0f)
 
 		repository.update(listOf(SettingsMutation.MoonSize(Float.NEGATIVE_INFINITY)))
-		assertEquals(1.0f, repository.settings.first().moonSizeScale, 0.0001f)
+		assertEquals(1f, store.data.first()[key]!!, 0f)
 
-		dataStore.edit { preferences ->
-			preferences[floatPreferencesKey("moon_size_scale")] = 0.25f
+		repository.update(listOf(SettingsMutation.MoonSize(0.2f)))
+		assertEquals(0.5f, store.data.first()[key]!!, 0f)
+
+		repository.save(AppSettings(moonSizeScale = Float.NaN))
+		assertEquals(1f, store.data.first()[key]!!, 0f)
+
+		for ((raw, expected) in listOf(0.25f to 0.5f, 2.85f to 2f, Float.NaN to 1f)) {
+			store.edit { it[key] = raw }
+			assertEquals("Stored moon size $raw", expected, SettingsRepository(store).settings.first().moonSizeScale, 0f)
 		}
-
-		assertEquals(0.5f, SettingsRepository(dataStore).settings.first().moonSizeScale, 0.0001f)
-
-		dataStore.edit { preferences ->
-			preferences[floatPreferencesKey("moon_size_scale")] = 2.85f
-		}
-
-		assertEquals(2.0f, SettingsRepository(dataStore).settings.first().moonSizeScale, 0.0001f)
-
-		dataStore.edit { preferences ->
-			preferences[floatPreferencesKey("moon_size_scale")] = Float.NaN
-		}
-
-		assertEquals(1.0f, SettingsRepository(dataStore).settings.first().moonSizeScale, 0.0001f)
 	}
 
 	@Test

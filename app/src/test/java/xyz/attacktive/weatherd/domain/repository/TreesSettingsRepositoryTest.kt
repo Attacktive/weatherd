@@ -260,16 +260,25 @@ class TreesSettingsRepositoryTest {
 	}
 
 	@Test
-	fun `existing settings do not gain trees and explicit choices survive reopening`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		assertFalse(repository.settings.first().treesEnabled)
+	fun `disabling trees keeps the chosen shape across updates and reopening`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val defaults = repository.settings.first()
+		assertFalse(defaults.treesEnabled)
+		assertEquals(TreeStyle.EVERGREEN, defaults.treeStyle)
 
-		repository.save(AppSettings(backdropScene = BackdropScene.NONE, treesEnabled = true))
-		assertTrue(SettingsRepository(dataStore).settings.first().treesEnabled)
+		repository.save(AppSettings(treesEnabled = true, treeStyle = TreeStyle.BROADLEAF))
+		val enabled = SettingsRepository(store).settings.first()
+		assertTrue(enabled.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, enabled.treeStyle)
 
 		repository.update(listOf(SettingsMutation.TreesEnabled(false)))
-		assertFalse(SettingsRepository(dataStore).settings.first().treesEnabled)
+		val hidden = SettingsRepository(store).settings.first()
+		assertFalse(hidden.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, hidden.treeStyle)
+
+		repository.update(listOf(SettingsMutation.TreeStyle(TreeStyle.EVERGREEN)))
+		assertEquals(TreeStyle.EVERGREEN, SettingsRepository(store).settings.first().treeStyle)
 	}
 
 	@Test
@@ -289,33 +298,26 @@ class TreesSettingsRepositoryTest {
 		val dataStore = dataStore()
 		val presets = AppearancePresetRepository(dataStore)
 		assertTrue(presets.create("Forest", AppSettings(treesEnabled = true).toAppearancePresetSnapshot()).isSuccess)
-		assertTrue(presets.create("Open sky", AppSettings(treesEnabled = false).toAppearancePresetSnapshot()).isSuccess)
+		assertTrue(presets.create("Open sky", AppSettings(treesEnabled = false, treeStyle = TreeStyle.BROADLEAF).toAppearancePresetSnapshot()).isSuccess)
+
 		val restored = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets
 		val settings = SettingsRepository(dataStore)
 		settings.save(AppSettings(updateIntervalMinutes = 180, manualLatitude = 41.9, manualLongitude = 12.5))
 
 		settings.applyAppearancePreset(restored.first { it.name == "Forest" }.snapshot)
 		assertTrue(settings.settings.first().treesEnabled)
-		settings.applyAppearancePreset(restored.first { it.name == "Open sky" }.snapshot)
 
+		val openSky = restored.first { it.name == "Open sky" }.snapshot
+		assertFalse(openSky.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, openSky.treeStyle)
+
+		settings.applyAppearancePreset(openSky)
 		val persisted = settings.settings.first()
 		assertFalse(persisted.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, persisted.treeStyle)
 		assertEquals(180, persisted.updateIntervalMinutes)
 		assertEquals(41.9, persisted.manualLatitude!!, 0.0)
 		assertEquals(12.5, persisted.manualLongitude!!, 0.0)
-	}
-
-	@Test
-	fun `tree style defaults to evergreen and explicit choices survive reopening`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		assertEquals(TreeStyle.EVERGREEN, repository.settings.first().treeStyle)
-
-		repository.update(listOf(SettingsMutation.TreeStyle(TreeStyle.BROADLEAF)))
-		assertEquals(TreeStyle.BROADLEAF, SettingsRepository(dataStore).settings.first().treeStyle)
-
-		repository.update(listOf(SettingsMutation.TreeStyle(TreeStyle.EVERGREEN)))
-		assertEquals(TreeStyle.EVERGREEN, SettingsRepository(dataStore).settings.first().treeStyle)
 	}
 
 	@Test
@@ -342,38 +344,6 @@ class TreesSettingsRepositoryTest {
 		assertEquals(TreeStyle.BROADLEAF, persisted.treeStyle)
 		assertTrue(persisted.treesEnabled)
 		assertEquals(BackdropScene.PHOTO, persisted.backdropScene)
-	}
-
-	@Test
-	fun `disabling trees retains chosen tree style across updates and reopening`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		repository.save(AppSettings(treesEnabled = true, treeStyle = TreeStyle.BROADLEAF))
-		assertEquals(TreeStyle.BROADLEAF, repository.settings.first().treeStyle)
-
-		repository.update(listOf(SettingsMutation.TreesEnabled(false)))
-		val persisted = SettingsRepository(dataStore).settings.first()
-		assertFalse(persisted.treesEnabled)
-		assertEquals(TreeStyle.BROADLEAF, persisted.treeStyle)
-	}
-
-	@Test
-	fun `saved appearance presets preserve tree style when trees are disabled`() = runTest {
-		val dataStore = dataStore()
-		val presets = AppearancePresetRepository(dataStore)
-		assertTrue(presets.create("Dormant broadleaf", AppSettings(treesEnabled = false, treeStyle = TreeStyle.BROADLEAF).toAppearancePresetSnapshot()).isSuccess)
-		val restored = (AppearancePresetRepository(dataStore).state.first() as AppearancePresetStorageState.Ready).presets
-		val snapshot = restored.first { it.name == "Dormant broadleaf" }.snapshot
-		assertFalse(snapshot.treesEnabled)
-		assertEquals(TreeStyle.BROADLEAF, snapshot.treeStyle)
-
-		val settings = SettingsRepository(dataStore)
-		settings.save(AppSettings(treesEnabled = true, treeStyle = TreeStyle.EVERGREEN))
-		settings.applyAppearancePreset(snapshot)
-
-		val persisted = settings.settings.first()
-		assertFalse(persisted.treesEnabled)
-		assertEquals(TreeStyle.BROADLEAF, persisted.treeStyle)
 	}
 
 	@Test

@@ -56,6 +56,10 @@ import xyz.attacktive.weatherd.domain.repository.SettingsMutation
 class SettingsNavigationTest {
 	private val instrumentation = InstrumentationRegistry.getInstrumentation()
 	private val automation = instrumentation.uiAutomation
+	private val repository by lazy {
+		EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
+	}
+
 	private lateinit var scenario: ActivityScenario<MainActivity>
 	private val viewport = ActivityLifecycleCallback { activity, stage ->
 		if (activity is MainActivity && stage == Stage.CREATED) {
@@ -102,11 +106,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun classicBackdropCanBeSelectedAndItsGroupReopens() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.LAKE, treesEnabled = false, grassEnabled = false))
@@ -152,11 +151,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun grassRemainsAvailableWithBuiltInTreesAndBareSky() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, grassEnabled = false))
@@ -188,7 +182,6 @@ class SettingsNavigationTest {
 	@Test
 	fun grassAloneOffersSeasonAndIndependentSliderResets() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		fun change(label: Int, value: Float) {
 			val initial = context.getString(label, 100)
@@ -251,7 +244,6 @@ class SettingsNavigationTest {
 	@Test
 	fun skyGreetingPositionPersistsWhenHiddenAndResetsIndependently() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		fun position(percent: Int) = context.getString(R.string.label_vertical_position, percent)
 		fun duration(seconds: Int) = context.getString(R.string.label_sky_greeting_duration, seconds)
@@ -291,7 +283,6 @@ class SettingsNavigationTest {
 	@Test
 	fun sceneryPositionMovesBothWaysAndResets() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		fun label(percent: Int) = context.getString(R.string.label_scenery_vertical_position, percent)
 
@@ -314,7 +305,6 @@ class SettingsNavigationTest {
 	@Test
 	fun groundHazeIntensityRetainsItsValueWhenHiddenAndResets() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		fun intensity(percent: Int) = context.getString(R.string.label_ground_haze_intensity, percent)
 
@@ -353,7 +343,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun beesRemainSelectedAcrossSeasonsAndBackdrops() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, beesEnabled = false))
@@ -380,7 +369,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun benchVisitRetainsSelectionWhenEitherParentIsHidden() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, treeSeason = TreeSeason.AUTO, woodenBenchEnabled = true, loneTreeWalkerEnabled = true, walkerBenchVisitEnabled = false))
@@ -420,12 +408,7 @@ class SettingsNavigationTest {
 	}
 
 	@Test
-	fun woodenSwingReturnsWithLoneTree() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
+	fun swingAndWalkerSelectionsReturnWithLoneTree() = runBlocking {
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, grassEnabled = false, woodenSwingEnabled = false, woodenBenchEnabled = false, loneTreeWalkerEnabled = false))
@@ -433,42 +416,27 @@ class SettingsNavigationTest {
 			scrollTo(R.string.label_wooden_swing)
 			clickSettingSwitch(R.string.label_wooden_swing)
 			waitUntil("Swing enabled") { runBlocking { repository.settings.first().woodenSwingEnabled } }
+			waitForCheckedSwitch(R.string.label_wooden_swing)
+			assertFalse(repository.settings.first().loneTreeWalkerEnabled)
 
-			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
-			waitUntil("Swing hidden on rolling hills") { !isVisible(R.string.label_wooden_swing) }
-			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
-			scrollBackTo(R.string.backdrop_lone_tree)
-			scrollTo(R.string.label_wooden_swing)
-			val restored = settingSwitch(R.string.label_wooden_swing)
-			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
-			assertTrue(repository.settings.first().woodenSwingEnabled)
-		} finally {
-			repository.save(original)
-		}
-	}
-
-	@Test
-	fun pathWalkerReturnsWithLoneTree() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
-		val original = repository.settings.first()
-		try {
-			repository.save(original.copy(backdropScene = BackdropScene.LONE_TREE, loneTreeWalkerEnabled = false))
-			clickText(R.string.appearance_category_scenery)
 			scrollTo(R.string.label_lone_tree_walker)
 			clickSettingSwitch(R.string.label_lone_tree_walker)
 			waitUntil("Path walker enabled") { runBlocking { repository.settings.first().loneTreeWalkerEnabled } }
+			assertTrue(repository.settings.first().woodenSwingEnabled)
 
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
-			waitUntil("Path walker hidden on rolling hills") { !isVisible(R.string.label_lone_tree_walker) }
+			assertHiddenOnRollingHills(R.string.label_wooden_swing, R.string.label_lone_tree_walker)
+
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.LONE_TREE)))
-			scrollTo(R.string.label_lone_tree_walker)
-			val restored = settingSwitch(R.string.label_lone_tree_walker)
-			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
-			assertTrue(repository.settings.first().loneTreeWalkerEnabled)
+			scrollBackTo(R.string.backdrop_lone_tree)
+			for (label in listOf(R.string.label_wooden_swing, R.string.label_lone_tree_walker)) {
+				scrollTo(label)
+				waitForCheckedSwitch(label)
+			}
+
+			val restored = repository.settings.first()
+			assertTrue(restored.woodenSwingEnabled)
+			assertTrue(restored.loneTreeWalkerEnabled)
 		} finally {
 			repository.save(original)
 		}
@@ -477,7 +445,6 @@ class SettingsNavigationTest {
 	@Test
 	fun walkerControlsKeepTheirValuesWhenParentsAreHidden() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		fun pause(seconds: Int) = context.getString(R.string.label_walker_pause, seconds)
 		fun missing(label: String) = findNode(automation.rootInActiveWindow) { matchesText(it, label) } == null
@@ -539,39 +506,7 @@ class SettingsNavigationTest {
 	}
 
 	@Test
-	fun villageAnimalsReturnsWithVillage() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
-		val original = repository.settings.first()
-		try {
-			repository.save(original.copy(backdropScene = BackdropScene.VILLAGE, villageAnimalsEnabled = false))
-			clickText(R.string.appearance_category_scenery)
-			scrollTo(R.string.label_village_animals)
-			clickSettingSwitch(R.string.label_village_animals)
-			waitUntil("Village animals enabled") { runBlocking { repository.settings.first().villageAnimalsEnabled } }
-
-			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
-			waitUntil("Village animals hidden on rolling hills") { !isVisible(R.string.label_village_animals) }
-			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.VILLAGE)))
-			scrollTo(R.string.label_village_animals)
-			val restored = settingSwitch(R.string.label_village_animals)
-			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(restored).checked)
-			assertTrue(repository.settings.first().villageAnimalsEnabled)
-		} finally {
-			repository.save(original)
-		}
-	}
-
-	@Test
-	fun villageGrandparentsRemainIndependentWhenBackdropChanges() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
+	fun villageAnimalsAndGrandparentsRemainIndependentWhenBackdropChanges() = runBlocking {
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.VILLAGE, villageGrandparentsEnabled = false, villageAnimalsEnabled = false, loneTreeWalkerEnabled = false))
@@ -585,6 +520,9 @@ class SettingsNavigationTest {
 			scrollBackTo(R.string.label_village_animals)
 			clickSettingSwitch(R.string.label_village_animals)
 			waitUntil("Village animals enabled independently") { runBlocking { repository.settings.first().villageAnimalsEnabled } }
+			waitForCheckedSwitch(R.string.label_village_animals)
+			assertFalse(repository.settings.first().loneTreeWalkerEnabled)
+
 			scrollBackTo(R.string.label_lone_tree_walker)
 			clickSettingSwitch(R.string.label_lone_tree_walker)
 			waitUntil("Walker enabled independently") { runBlocking { repository.settings.first().loneTreeWalkerEnabled } }
@@ -592,14 +530,16 @@ class SettingsNavigationTest {
 
 			scrollTo(R.string.label_village_grandparents)
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.ROLLING_HILLS)))
-			waitUntil("Grandparents hidden outside Village") { !isVisible(R.string.label_village_grandparents) }
+			assertHiddenOnRollingHills(R.string.label_village_animals, R.string.label_village_grandparents)
 			assertTrue(repository.settings.first().villageGrandparentsEnabled)
 			assertTrue(repository.settings.first().villageAnimalsEnabled)
 			assertTrue(repository.settings.first().loneTreeWalkerEnabled)
 
 			repository.update(listOf(SettingsMutation.Backdrop(BackdropScene.VILLAGE)))
-			scrollTo(R.string.label_village_grandparents)
-			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_village_grandparents)).checked)
+			for (label in listOf(R.string.label_village_animals, R.string.label_village_grandparents)) {
+				scrollTo(label)
+				waitForCheckedSwitch(label)
+			}
 
 			clickSettingSwitch(R.string.label_village_grandparents)
 			waitUntil("Village grandparents disabled") { runBlocking { !repository.settings.first().villageGrandparentsEnabled } }
@@ -612,11 +552,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun countrysideSmokeIsAvailableOnBothSupportedBackdrops() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -641,11 +576,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun loneTreeSelectionPreservesOptionalTreesAndAllowsSeasonChanges() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -689,7 +619,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun butterfliesAloneKeepTheSavedWinterSeasonEditableWithoutScenery() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(backdropScene = BackdropScene.NONE, treesEnabled = false, grassEnabled = false, firefliesEnabled = false, butterfliesEnabled = true, treeSeason = TreeSeason.WINTER))
@@ -706,11 +635,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun villageShowsSeasonWhileKeepingOptionalTreesEnabled() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -736,11 +660,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun treescapeSeasonRemainsEditableWithoutOptionalTrees() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -811,11 +730,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun treescapeDisablesOptionalTreesAndPreservesTheirChoicesAcrossSceneryChanges() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		fun treeToggle() = waitForNode("Trees switch") { it.isCheckable }
@@ -879,7 +793,6 @@ class SettingsNavigationTest {
 	@Test
 	fun solarOffsetsSnapAndResetIndependentlyWithTheSunHidden() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(context.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
 		val original = repository.settings.first()
 		val sunrise = context.getString(R.string.label_sunrise_offset, text(R.string.solar_time_automatic))
 		val sunset = context.getString(R.string.label_sunset_offset, text(R.string.solar_time_automatic))
@@ -912,8 +825,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun sunHeightRaisesAndLowersTheSunAndResetsInArcMode() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(instrumentation.targetContext.applicationContext, ProviderEvaluationEntryPoint::class.java).settingsRepository()
-
 		val original = repository.settings.first()
 		fun heightText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_height, percent)
 
@@ -948,11 +859,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun celestialPathChoiceRetainsSunPositionAcrossRecreation() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		val context = instrumentation.targetContext
 		val position = context.getString(R.string.label_sun_horizontal_position, 25)
@@ -1009,11 +915,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun edgeRaysSelectionPreservesTheDiscStylePreferences() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		try {
 			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, celestialPath = CelestialPath.FIXED, lensFlareEnabled = true, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO))
@@ -1050,11 +951,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun edgeRaysOpacityCanBeAdjustedAndReset() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		fun opacityText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_opacity, percent)
 
@@ -1078,11 +974,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun sunPositionSurvivesHidingAndRecreationAndResetsIndependently() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		fun positionText(percent: Int) = instrumentation.targetContext.getString(R.string.label_sun_horizontal_position, percent)
@@ -1145,11 +1036,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun rainbowSizeRetainsSelectionWhenFlareIsHiddenAndResetsAfterRecreation() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		try {
 			repository.update(listOf(SettingsMutation.SunVisible(true), SettingsMutation.SunStyle(SunStyle.SOFT_GLOW), SettingsMutation.LensFlareEnabled(true), SettingsMutation.RainbowSize(1f)))
@@ -1288,6 +1174,22 @@ class SettingsNavigationTest {
 
 	private fun clickLensFlareSwitch() = clickSettingSwitch(R.string.label_lens_flare)
 
+	private fun assertHiddenOnRollingHills(@StringRes vararg labels: Int) {
+		scrollBackTo(R.string.backdrop_rolling_hills)
+		// Smoke follows the conditional controls, which can be off-screen at the backdrop selector.
+		scrollForwardUntil(text(R.string.label_countryside_smoke)) { root ->
+			for (label in labels) {
+				assertFalse("Unexpected ${text(label)} on rolling hills", isVisible(label, root = root))
+			}
+
+			isVisible(R.string.label_countryside_smoke, root = root)
+		}
+	}
+
+	private fun waitForCheckedSwitch(@StringRes label: Int) = waitUntil("${text(label)} checked") {
+		AccessibilityNodeInfoCompat.wrap(settingSwitch(label)).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_TRUE
+	}
+
 	private fun clickSettingSwitch(@StringRes label: Int) = click(settingSwitch(label))
 
 	private fun settingSwitch(@StringRes label: Int): AccessibilityNodeInfo {
@@ -1340,18 +1242,15 @@ class SettingsNavigationTest {
 	}
 
 	@Test
-	fun categoryDetailHidesTabsAndGroupsCloudOpacityWithCloudControls() {
+	fun cloudsDetailGroupsOpacityWithoutTabsAndToolbarBackReturnsToTheHub() {
 		openClouds()
 		assertVisible(R.string.appearance_category_clouds)
 		assertTopLevelTabsAbsent()
+
 		scrollTo(R.string.section_cloud_opacity, prefix = true)
 		assertVisible(R.string.section_cloud_opacity, prefix = true)
 		assertAbsent(R.string.section_precipitation_intensity, prefix = true)
-	}
 
-	@Test
-	fun toolbarBackReturnsToHubBeforeLeavingSettings() {
-		openClouds()
 		clickDescription(R.string.content_description_back)
 		assertVisible(R.string.settings_title)
 		assertVisible(R.string.appearance_category_clouds)
@@ -1404,11 +1303,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun contrailDropdownExposesItsNameAndCurrentValue() = runBlocking<Unit> {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		val label = text(R.string.label_contrail_style)
 		fun dropdown(@StringRes style: Int) = waitForNode("Contrail dropdown: ${text(style)}") {
@@ -1846,11 +1740,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun simulatorNextControlRemainsUsableWithLongLabelOnNarrowScreen() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -1917,11 +1806,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun seasonalCelebrationsToggleAndDebugControlsFunctionWithNightSimulator() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -1982,11 +1866,6 @@ class SettingsNavigationTest {
 
 	@Test
 	fun goldenUndergrassHidesWithGrassWhileKeepingChoiceAndPollenPersists() = runBlocking {
-		val repository = EntryPointAccessors.fromApplication(
-			instrumentation.targetContext.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 
 		try {
@@ -2026,11 +1905,6 @@ class SettingsNavigationTest {
 	@Test
 	fun resetSkyGreetingHistoryClearsPrefsAndDisablesButton() = runBlocking {
 		val context = instrumentation.targetContext
-		val repository = EntryPointAccessors.fromApplication(
-			context.applicationContext,
-			ProviderEvaluationEntryPoint::class.java
-		).settingsRepository()
-
 		val original = repository.settings.first()
 		val preferences = context.applicationContext.getSharedPreferences("sky_greetings", Context.MODE_PRIVATE)
 		val resetLabel = context.getString(R.string.reset_sky_greeting_history)

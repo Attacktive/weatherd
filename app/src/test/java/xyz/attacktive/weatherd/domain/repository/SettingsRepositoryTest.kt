@@ -90,21 +90,15 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
-	fun `rolling hills setting survives reopening`() = runTest {
-		val dataStore = dataStore()
-		SettingsRepository(dataStore).save(AppSettings(backdropScene = BackdropScene.ROLLING_HILLS))
-
-		assertEquals(BackdropScene.ROLLING_HILLS, SettingsRepository(dataStore).settings.first().backdropScene)
-	}
-
-	@Test
-	fun `village setting survives reopening`() = runTest {
-		val dataStore = dataStore()
-		SettingsRepository(dataStore).save(AppSettings(backdropScene = BackdropScene.VILLAGE, treeSeason = TreeSeason.WINTER))
-
-		val reopened = SettingsRepository(dataStore).settings.first()
-		assertEquals(BackdropScene.VILLAGE, reopened.backdropScene)
-		assertEquals(TreeSeason.WINTER, reopened.treeSeason)
+	fun `changing the backdrop preserves the selected season across reopening`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		for (scene in listOf(BackdropScene.ROLLING_HILLS, BackdropScene.VILLAGE)) {
+			repository.save(AppSettings(backdropScene = scene, treeSeason = TreeSeason.WINTER))
+			val reopened = SettingsRepository(store).settings.first()
+			assertEquals(scene, reopened.backdropScene)
+			assertEquals(TreeSeason.WINTER, reopened.treeSeason)
+		}
 	}
 
 	@Test
@@ -160,6 +154,11 @@ class SettingsRepositoryTest {
 			temperatureUnit = TemperatureUnit.FAHRENHEIT,
 			frameRateCap = FrameRateCap.FPS_30,
 			wallpaperScrollingEnabled = true,
+			precipitationIntensityScale = 0.4f,
+			windIntensityScale = 1.8f,
+			cloudIntensityScale = 0.6f,
+			cloudSizeScale = 1.5f,
+			cloudCountScale = 0.7f,
 			cloudContrastScale = 1.35f,
 			skyBrightnessScale = 0.8f,
 			nightBrightnessScale = 0.35f,
@@ -209,21 +208,29 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
-	fun `an unrecognized stored weather provider falls back to Open-Meteo`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("weather_provider")] = "WEATHER_9000" }
+	fun `unknown or unsupported choices fall back without discarding valid settings`() = runTest {
+		val store = dataStore()
+		store.edit {
+			it[stringPreferencesKey("weather_provider")] = "WEATHER_9000"
+			it[stringPreferencesKey("weather_fallback_provider")] = WeatherProviderType.ITALIA_METEO.name
+			it[stringPreferencesKey("backdrop_scene")] = "DISCOTHEQUE"
+			it[stringPreferencesKey("temperature_unit")] = "KELVIN"
+			it[stringPreferencesKey("frame_rate_cap")] = "FPS_240"
+			it[stringPreferencesKey("scene_simulator_day_phase")] = "MIDNIGHT_BLUE"
+			it[stringPreferencesKey("sky_color_preset")] = "RADIOACTIVE"
+			it[stringPreferencesKey("sun_color_preset")] = SunColorPreset.GOLDEN.name
+		}
 
-		assertEquals(defaultAppSettings().weatherProvider, repository.settings.first().weatherProvider)
-	}
-
-	@Test
-	fun `a stored regional fallback is replaced by the global default`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("weather_fallback_provider")] = WeatherProviderType.ITALIA_METEO.name }
-
-		assertEquals(defaultAppSettings().weatherFallbackProvider, repository.settings.first().weatherFallbackProvider)
+		val defaults = defaultAppSettings()
+		val settings = SettingsRepository(store).settings.first()
+		assertEquals(defaults.weatherProvider, settings.weatherProvider)
+		assertEquals(defaults.weatherFallbackProvider, settings.weatherFallbackProvider)
+		assertEquals(defaults.backdropScene, settings.backdropScene)
+		assertEquals(defaults.temperatureUnit, settings.temperatureUnit)
+		assertEquals(defaults.frameRateCap, settings.frameRateCap)
+		assertEquals(DayPhase.DAY, settings.sceneSimulatorDayPhase)
+		assertEquals(defaults.skyColorPreset, settings.skyColorPreset)
+		assertEquals(SunColorPreset.GOLDEN, settings.sunColorPreset)
 	}
 
 	@Test
@@ -233,51 +240,6 @@ class SettingsRepositoryTest {
 		repository.save(AppSettings(weatherFallbackProvider = WeatherProviderType.DWD_ICON_D2))
 
 		assertEquals(defaultAppSettings().weatherFallbackProvider, repository.settings.first().weatherFallbackProvider)
-	}
-
-	@Test
-	fun `an unrecognized stored backdrop scene falls back to NONE`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("backdrop_scene")] = "DISCOTHEQUE" }
-
-		assertEquals(defaultAppSettings().backdropScene, repository.settings.first().backdropScene)
-	}
-
-	@Test
-	fun `an unrecognized stored temperature unit falls back to default`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("temperature_unit")] = "KELVIN" }
-
-		assertEquals(defaultAppSettings().temperatureUnit, repository.settings.first().temperatureUnit)
-	}
-
-	@Test
-	fun `an unrecognized stored frame rate cap falls back to uncapped`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("frame_rate_cap")] = "FPS_240" }
-
-		assertEquals(defaultAppSettings().frameRateCap, repository.settings.first().frameRateCap)
-	}
-
-	@Test
-	fun `an unrecognized stored simulator day phase falls back to day`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("scene_simulator_day_phase")] = "MIDNIGHT_BLUE" }
-
-		assertEquals(DayPhase.DAY, repository.settings.first().sceneSimulatorDayPhase)
-	}
-
-	@Test
-	fun `an unrecognized stored sky color preset falls back to natural`() = runTest {
-		val dataStore = dataStore()
-		val repository = SettingsRepository(dataStore)
-		dataStore.edit { it[stringPreferencesKey("sky_color_preset")] = "RADIOACTIVE" }
-
-		assertEquals(defaultAppSettings().skyColorPreset, repository.settings.first().skyColorPreset)
 	}
 
 	@Test
@@ -291,25 +253,6 @@ class SettingsRepositoryTest {
 		assertNull(settings.manualLatitude)
 		assertNull(settings.manualLongitude)
 		assertNull(settings.manualLocationLabel)
-	}
-
-	@Test
-	fun `round-trips the intensity scales`() = runTest {
-		val repository = SettingsRepository(dataStore())
-
-		repository.save(AppSettings(precipitationIntensityScale = 0.4f, windIntensityScale = 1.8f, cloudIntensityScale = 0.6f, cloudSizeScale = 1.7f, cloudCountScale = 0.7f, cloudContrastScale = 1.3f, skyBrightnessScale = 0.8f, nightBrightnessScale = 0.4f, skySaturationScale = 1.2f, skyColorPreset = SkyColorPreset.WARM))
-
-		val settings = repository.settings.first()
-		assertEquals(0.4f, settings.precipitationIntensityScale, 0.0001f)
-		assertEquals(1.8f, settings.windIntensityScale, 0.0001f)
-		assertEquals(0.6f, settings.cloudIntensityScale, 0.0001f)
-		assertEquals(1.5f, settings.cloudSizeScale, 0.0001f)
-		assertEquals(0.7f, settings.cloudCountScale, 0.0001f)
-		assertEquals(1.3f, settings.cloudContrastScale, 0.0001f)
-		assertEquals(0.8f, settings.skyBrightnessScale, 0.0001f)
-		assertEquals(0.4f, settings.nightBrightnessScale, 0.0001f)
-		assertEquals(1.2f, settings.skySaturationScale, 0.0001f)
-		assertEquals(SkyColorPreset.WARM, settings.skyColorPreset)
 	}
 
 	@Test
@@ -432,18 +375,26 @@ class SettingsRepositoryTest {
 	}
 
 	@Test
-	fun `legacy settings keep classic sun and default appearance restores it`() = runTest {
+	fun `legacy settings and default appearance use the classic sun with beams through clouds`() = runTest {
 		val store = dataStore()
 		store.edit { it[stringPreferencesKey("sun_color_preset")] = SunColorPreset.GOLDEN.name }
 
 		val repository = SettingsRepository(store)
-		assertEquals(SunStyle.CLASSIC, repository.settings.first().sunStyle)
-		assertEquals(SunColorPreset.GOLDEN, repository.settings.first().sunColorPreset)
+		val legacy = repository.settings.first()
+		assertEquals(SunStyle.CLASSIC, legacy.sunStyle)
+		assertEquals(SunbeamMode.THROUGH_CLOUDS, legacy.sunbeamMode)
+		assertEquals(SunColorPreset.GOLDEN, legacy.sunColorPreset)
 
-		repository.update(listOf(SettingsMutation.SunStyle(SunStyle.RADIANT), SettingsMutation.ShowLocationLabel(true)))
+		repository.update(listOf(SettingsMutation.SunStyle(SunStyle.RADIANT), SettingsMutation.SunbeamModeMutation(SunbeamMode.CLEAR_SKIES_TOO)))
+		val updated = SettingsRepository(store).settings.first()
+		assertEquals(SunStyle.RADIANT, updated.sunStyle)
+		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, updated.sunbeamMode)
+		assertEquals("CLEAR_SKIES_TOO", store.data.first()[stringPreferencesKey("sunbeam_mode")])
+
 		repository.applyAppearancePreset(defaultAppSettings().toAppearancePresetSnapshot())
-
-		assertEquals(SunStyle.CLASSIC, SettingsRepository(store).settings.first().sunStyle)
+		val restored = SettingsRepository(store).settings.first()
+		assertEquals(SunStyle.CLASSIC, restored.sunStyle)
+		assertEquals(SunbeamMode.THROUGH_CLOUDS, restored.sunbeamMode)
 	}
 
 	@Test
@@ -459,26 +410,7 @@ class SettingsRepositoryTest {
 			val reopened = SettingsRepository(store).settings.first()
 			assertEquals(style, reopened.sunStyle)
 			assertTrue(reopened.showLocationLabel)
-
-			repository.applyAppearancePreset(defaultAppSettings().toAppearancePresetSnapshot())
-			assertEquals(SunStyle.CLASSIC, SettingsRepository(store).settings.first().sunStyle)
 		}
-	}
-
-	@Test
-	fun `legacy settings keep default through clouds sunbeams and default appearance restores it`() = runTest {
-		val store = dataStore()
-		store.edit { it[stringPreferencesKey("sun_color_preset")] = SunColorPreset.GOLDEN.name }
-
-		val repository = SettingsRepository(store)
-		assertEquals(SunbeamMode.THROUGH_CLOUDS, repository.settings.first().sunbeamMode)
-
-		repository.update(listOf(SettingsMutation.SunbeamModeMutation(SunbeamMode.CLEAR_SKIES_TOO), SettingsMutation.ShowLocationLabel(true)))
-		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, SettingsRepository(store).settings.first().sunbeamMode)
-		assertEquals("CLEAR_SKIES_TOO", store.data.first()[stringPreferencesKey("sunbeam_mode")])
-
-		repository.applyAppearancePreset(defaultAppSettings().toAppearancePresetSnapshot())
-		assertEquals(SunbeamMode.THROUGH_CLOUDS, SettingsRepository(store).settings.first().sunbeamMode)
 	}
 
 	@Test

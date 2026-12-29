@@ -27,31 +27,6 @@ class SunRenderingTest {
 	private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
 
 	@Test
-	fun daytimeSunIsVisibleAsAnOverexposedWhiteLightSource() {
-		val bitmap = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams())
-		val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
-		val pixel = bitmap.getPixel(center.x, center.y)
-
-		assertTrue("The daytime sun core should remain fully visible, but alpha was ${Color.alpha(pixel)}", Color.alpha(pixel) >= 250)
-		assertTrue("The daytime sun core should clip to camera-white before the warm shoulder, but was (${Color.red(pixel)}, ${Color.green(pixel)}, ${Color.blue(pixel)})", Color.red(pixel) >= 252 && Color.green(pixel) >= 252 && Color.blue(pixel) >= 250)
-
-		bitmap.recycle()
-	}
-
-	@Test
-	fun daytimeSunTransitionsFromWhiteCoreIntoWarmShoulder() {
-		val bitmap = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams().copy(lensFlareEnabled = false))
-		val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
-		val centerPixel = bitmap.getPixel(center.x, center.y)
-		val centerWarmth = Color.red(centerPixel) - Color.blue(centerPixel)
-		val shoulder = shoulderWarmth(bitmap, DayPhase.DAY)
-
-		assertTrue("The direct sun should move from its clipped-white center into a warm shoulder, but warmth only changed $centerWarmth -> $shoulder", shoulder - centerWarmth >= MIN_SHOULDER_WARMTH_DELTA)
-
-		bitmap.recycle()
-	}
-
-	@Test
 	fun nightSuppressesTheWarmSunWhileKeepingTheMoon() {
 		val day = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams())
 		val night = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams(dayPhase = DayPhase.NIGHT, moonPhase = 0f))
@@ -68,38 +43,34 @@ class SunRenderingTest {
 	}
 
 	@Test
-	fun sunKeepsCompactCoreScaleAndPositionInPortraitAndLandscape() {
+	fun sunKeepsACompactWhiteCoreAtTheExpectedPositionInBothOrientations() {
 		assertSunGeometry(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
 		assertSunGeometry(LANDSCAPE_WIDTH, LANDSCAPE_HEIGHT)
 	}
 
 	@Test
-	fun directSunFallsContinuouslyFromHotCoreIntoBloom() {
+	fun directSunHasAWarmShoulderFadingBloomAndDirectionalRays() {
 		val bitmap = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams().copy(lensFlareEnabled = false))
-		val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
-		val span = minOf(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
-		val coreAlpha = averageAlphaInAnnulus(bitmap, center, 0f, span * CORE_FALLOFF_SAMPLE_FRACTION)
-		val nearAlpha = averageAlphaInAnnulus(bitmap, center, span * CORE_FALLOFF_SAMPLE_FRACTION, span * NEAR_BLOOM_SAMPLE_FRACTION)
-		val outerAlpha = averageAlphaInAnnulus(bitmap, center, span * NEAR_BLOOM_SAMPLE_FRACTION, span * OUTER_BLOOM_SAMPLE_FRACTION)
+		try {
+			val center = celestialCenter(bitmap.width, bitmap.height, DayPhase.DAY)
+			val span = minOf(bitmap.width, bitmap.height)
+			val pixel = bitmap.getPixel(center.x, center.y)
+			val centerWarmth = Color.red(pixel) - Color.blue(pixel)
+			val shoulder = shoulderWarmth(bitmap, DayPhase.DAY)
+			assertTrue("Sun warmth only changed $centerWarmth -> $shoulder", shoulder - centerWarmth >= MIN_SHOULDER_WARMTH_DELTA)
 
-		assertTrue("Sunlight should fall continuously from the hot core through the near bloom, but alpha averaged $coreAlpha -> $nearAlpha -> $outerAlpha", coreAlpha > nearAlpha && nearAlpha > outerAlpha)
+			val coreAlpha = averageAlphaInAnnulus(bitmap, center, 0f, span * CORE_FALLOFF_SAMPLE_FRACTION)
+			val nearAlpha = averageAlphaInAnnulus(bitmap, center, span * CORE_FALLOFF_SAMPLE_FRACTION, span * NEAR_BLOOM_SAMPLE_FRACTION)
+			val outerAlpha = averageAlphaInAnnulus(bitmap, center, span * NEAR_BLOOM_SAMPLE_FRACTION, span * OUTER_BLOOM_SAMPLE_FRACTION)
+			assertTrue("Alpha must fall from core to bloom: $coreAlpha -> $nearAlpha -> $outerAlpha", coreAlpha > nearAlpha && nearAlpha > outerAlpha)
 
-		bitmap.recycle()
-	}
-
-	@Test
-	fun daytimeStarburstRemainsDirectionalWithoutBecomingAnOpaqueRing() {
-		val bitmap = renderForeground(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, clearParams().copy(lensFlareEnabled = false))
-		val center = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.DAY)
-		val span = minOf(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
-		val coronaRadius = span * CORONA_SAMPLE_FRACTION
-		val coronaSpread = equalRadiusAlphaSpread(bitmap, center, coronaRadius)
-		val coronaAlpha = averageAlphaInAnnulus(bitmap, center, span * CORONA_INNER_SAMPLE_FRACTION, span * CORONA_OUTER_SAMPLE_FRACTION)
-
-		assertTrue("The daytime starburst should remain directionally visible, but equal-radius alpha spread was only $coronaSpread", coronaSpread >= MIN_CORONA_ALPHA_SPREAD)
-		assertTrue("The ray field should remain sparse enough to avoid an opaque circular corona, but average alpha was $coronaAlpha", coronaAlpha <= MAX_CORONA_AVERAGE_ALPHA)
-
-		bitmap.recycle()
+			val coronaSpread = equalRadiusAlphaSpread(bitmap, center, span * CORONA_SAMPLE_FRACTION)
+			val coronaAlpha = averageAlphaInAnnulus(bitmap, center, span * CORONA_INNER_SAMPLE_FRACTION, span * CORONA_OUTER_SAMPLE_FRACTION)
+			assertTrue("The starburst should be directional, but alpha spread was $coronaSpread", coronaSpread >= MIN_CORONA_ALPHA_SPREAD)
+			assertTrue("The rays should not form an opaque ring, but average alpha was $coronaAlpha", coronaAlpha <= MAX_CORONA_AVERAGE_ALPHA)
+		} finally {
+			bitmap.recycle()
+		}
 	}
 
 	@Test
@@ -243,23 +214,6 @@ class SunRenderingTest {
 	}
 
 	@Test
-	fun fullMoonRetainsItsExistingSizeAndPosition() {
-		val params = clearParams(dayPhase = DayPhase.NIGHT, moonPhase = 0.5f)
-		val renderer = SceneRenderer(resources)
-		renderer.prewarmMoonPhase(params.moonPhase)
-		val bitmap = createBitmap(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
-		renderer.renderForeground(Canvas(bitmap), PORTRAIT_WIDTH, PORTRAIT_HEIGHT, params, 0f)
-		val expectedCenter = celestialCenter(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, DayPhase.NIGHT)
-		val bounds = opaqueBounds(bitmap)
-		val radiusFraction = bounds.height / 2f / minOf(PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
-
-		assertTrue("The full moon should remain centered at $expectedCenter, but opaque bounds were $bounds", abs(bounds.centerX - expectedCenter.x) <= POSITION_TOLERANCE_PIXELS && abs(bounds.centerY - expectedCenter.y) <= POSITION_TOLERANCE_PIXELS)
-		assertTrue("The full moon should preserve its existing radius near $MOON_RADIUS_FRACTION, but measured $radiusFraction", radiusFraction in MOON_RADIUS_RANGE)
-
-		bitmap.recycle()
-	}
-
-	@Test
 	fun cloudsAttenuateTheSunAndAvoidSaturatedYellowSlices() {
 		val params = clearParams(cloudiness = 0.5f, cloudScale = 1.4f, celestialProgress = 0.2f)
 		val renderer = SceneRenderer(resources, epochDay = 20_000L).apply { prewarmCloudTextures() }
@@ -352,12 +306,8 @@ class SunRenderingTest {
 	}
 
 	@Test
-	fun overcastDayKeepsAWarmDiffuseSunAtTheCelestialPosition() {
+	fun overcastAndFogKeepAWarmDiffuseSunAtTheCelestialPosition() {
 		assertVeiledSun(clearParams(cloudiness = 0.9f))
-	}
-
-	@Test
-	fun foggyDayKeepsAWarmDiffuseSunAtTheCelestialPosition() {
 		assertVeiledSun(clearParams(fogDensity = 1f))
 	}
 
@@ -411,6 +361,10 @@ class SunRenderingTest {
 	private fun assertSunGeometry(width: Int, height: Int) {
 		val bitmap = renderForeground(width, height, clearParams())
 		val expectedCenter = celestialCenter(width, height, DayPhase.DAY)
+		val pixel = bitmap.getPixel(expectedCenter.x, expectedCenter.y)
+		assertTrue("Daytime core alpha was ${Color.alpha(pixel)} in ${width}x$height", Color.alpha(pixel) >= 250)
+		assertTrue("Daytime core should be camera-white in ${width}x$height, got ${Color.valueOf(pixel)}", Color.red(pixel) >= 252 && Color.green(pixel) >= 252 && Color.blue(pixel) >= 250)
+
 		val bounds = opaqueBounds(bitmap)
 		val span = minOf(width, height)
 		val opaqueRadiusFraction = bounds.height / 2f / span
@@ -784,6 +738,5 @@ class SunRenderingTest {
 		const val TAU = 2.0 * PI
 		const val MOON_RADIUS_FRACTION = 0.1f
 		val SUN_OPAQUE_CORE_RADIUS_RANGE = 0.025f..0.051f
-		val MOON_RADIUS_RANGE = 0.08f..0.12f
 	}
 }

@@ -324,28 +324,17 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `lake reaches live simulated and offline scenes`() {
+	fun `lake and rolling hills reach live simulated and offline scenes`() {
 		val now = Instant.parse("2026-11-12T12:00:00Z").epochSecond
-		val settings = AppSettings(useDeviceLocation = false, backdropScene = BackdropScene.LAKE)
-		val fallback = WeatherSceneState(settings)
-		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
-		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
+		for (backdrop in listOf(BackdropScene.LAKE, BackdropScene.ROLLING_HILLS)) {
+			val settings = AppSettings(useDeviceLocation = false, backdropScene = backdrop)
+			val fallback = WeatherSceneState(settings)
+			val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
+			val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
 
-		for (scene in listOf(fallback, live, simulated)) {
-			assertEquals(BackdropScene.LAKE, provider.paramsFor(now, scene).backdropScene)
-		}
-	}
-
-	@Test
-	fun `rolling hills reaches live simulated and offline scenes`() {
-		val now = Instant.parse("2026-11-12T12:00:00Z").epochSecond
-		val settings = AppSettings(useDeviceLocation = false, backdropScene = BackdropScene.ROLLING_HILLS)
-		val fallback = WeatherSceneState(settings)
-		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
-		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
-
-		for (scene in listOf(fallback, live, simulated)) {
-			assertEquals(BackdropScene.ROLLING_HILLS, provider.paramsFor(now, scene).backdropScene)
+			for (scene in listOf(fallback, live, simulated)) {
+				assertEquals(backdrop, provider.paramsFor(now, scene).backdropScene)
+			}
 		}
 	}
 
@@ -1050,44 +1039,34 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `butterfly opt-in follows scene state across modes without refreshing`() = runTest {
-		persistedSettings.value = AppSettings(useDeviceLocation = true, butterfliesEnabled = true)
+	fun `butterflies and fireflies can be switched independently in every scene mode without refreshing`() = runTest {
+		val butterflies = AppSettings(useDeviceLocation = true, butterfliesEnabled = true)
+		val fireflies = butterflies.copy(butterfliesEnabled = false, firefliesEnabled = true)
+		persistedSettings.value = butterflies
 		assertTrue(provider.paramsFor(1_000_000L).butterfliesEnabled)
 
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
-
-		provider.refresh(1_000_000L)
-
-		for (mode in SceneMode.entries) {
-			persistedSettings.value = persistedSettings.value.copy(sceneMode = mode, sceneSimulatorEnabled = true, butterfliesEnabled = true)
-			val enabled = provider.paramsFor(1_000_030L)
-			persistedSettings.value = persistedSettings.value.copy(butterfliesEnabled = false)
-			val disabled = provider.paramsFor(1_000_030L)
-			assertTrue(mode.name, enabled.butterfliesEnabled)
-			assertFalse(mode.name, disabled.butterfliesEnabled)
-			assertEquals(backdropSignature(enabled), backdropSignature(disabled))
-		}
-	}
-
-	@Test
-	fun `firefly opt-in follows scene state across modes without refreshing`() = runTest {
-		persistedSettings.value = AppSettings(useDeviceLocation = true, firefliesEnabled = true)
+		persistedSettings.value = fireflies
 		assertTrue(provider.paramsFor(1_000_000L).firefliesEnabled)
 
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
-
 		provider.refresh(1_000_000L)
 
 		for (mode in SceneMode.entries) {
-			persistedSettings.value = persistedSettings.value.copy(sceneMode = mode, sceneSimulatorEnabled = true, firefliesEnabled = true)
-			val enabled = provider.paramsFor(1_000_030L)
-			persistedSettings.value = persistedSettings.value.copy(firefliesEnabled = false)
-			val disabled = provider.paramsFor(1_000_030L)
-			assertTrue(mode.name, enabled.firefliesEnabled)
-			assertFalse(mode.name, disabled.firefliesEnabled)
-			assertEquals(backdropSignature(enabled), backdropSignature(disabled))
+			persistedSettings.value = butterflies.copy(sceneMode = mode, sceneSimulatorEnabled = true)
+			val butterfliesOnly = provider.paramsFor(1_000_030L)
+			persistedSettings.value = persistedSettings.value.copy(butterfliesEnabled = false)
+			val neither = provider.paramsFor(1_000_030L)
+			persistedSettings.value = fireflies.copy(sceneMode = mode, sceneSimulatorEnabled = true)
+			val firefliesOnly = provider.paramsFor(1_000_030L)
+			assertTrue(mode.name, butterfliesOnly.butterfliesEnabled)
+			assertFalse(mode.name, butterfliesOnly.firefliesEnabled)
+			assertFalse(mode.name, neither.butterfliesEnabled)
+			assertFalse(mode.name, neither.firefliesEnabled)
+			assertFalse(mode.name, firefliesOnly.butterfliesEnabled)
+			assertTrue(mode.name, firefliesOnly.firefliesEnabled)
+			assertEquals(mode.name, backdropSignature(neither), backdropSignature(butterfliesOnly))
+			assertEquals(mode.name, backdropSignature(neither), backdropSignature(firefliesOnly))
 		}
 	}
 
@@ -1947,76 +1926,53 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `celestial appearance settings reach scene params even when refresh is throttled`() = runTest {
-		val device = AppSettings(useDeviceLocation = true)
+	fun `celestial appearance changes reach the scene without refetching weather`() = runTest {
+		val device = AppSettings(useDeviceLocation = true, lensFlareEnabled = true, rainbowSizeScale = 1f, sunHorizontalPosition = 0.72f)
 		persistedSettings.value = device
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 3))
 
 		provider.refresh(1_000_000L)
+		val initial = provider.paramsFor(1_000_030L)
+		assertTrue(initial.lensFlareEnabled)
+		assertEquals(1f, initial.rainbowSizeScale, 0f)
+		assertEquals(0.72f, initial.sunHorizontalPosition, 0.0001f)
 
-		persistedSettings.value = device.copy(sunVisible = false, moonVisible = false, sunSizeScale = 1.8f, moonSizeScale = 1.45f, rainbowSizeScale = 1.3f, sunColorPreset = SunColorPreset.ORANGE, sunStyle = SunStyle.EDGE_RAYS, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO)
+		persistedSettings.value = device.copy(lensFlareEnabled = false)
+		provider.refresh(1_000_045L)
+		val withoutFlare = provider.paramsFor(1_000_045L)
+		assertTrue(withoutFlare.sunVisible)
+		assertFalse(withoutFlare.lensFlareEnabled)
+
+		persistedSettings.value = device.copy(
+			sunVisible = false,
+			moonVisible = false,
+			sunSizeScale = 1.8f,
+			moonSizeScale = 1.45f,
+			rainbowSizeScale = 1.3f,
+			sunColorPreset = SunColorPreset.ORANGE,
+			sunStyle = SunStyle.EDGE_RAYS,
+			sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO,
+			sunHorizontalPosition = 0.90f,
+			sunVerticalOffset = -0.2f,
+			celestialPath = CelestialPath.TOP_EDGE_ARC
+		)
+
 		provider.refresh(1_000_060L)
-
 		val params = provider.paramsFor(1_000_090L)
 		assertFalse(params.sunVisible)
 		assertFalse(params.moonVisible)
+		assertTrue(params.lensFlareEnabled)
 		assertEquals(1.8f, params.sunSizeScale, 0.0001f)
 		assertEquals(1.45f, params.moonSizeScale, 0.0001f)
 		assertEquals(1.3f, params.rainbowSizeScale, 0.0001f)
 		assertEquals(SunColorPreset.ORANGE, params.sunColorPreset)
 		assertEquals(SunStyle.EDGE_RAYS, params.sunStyle)
 		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, params.sunbeamMode)
+		assertEquals(0.90f, params.sunHorizontalPosition, 0.0001f)
+		assertEquals(-0.2f, params.sunVerticalOffset, 0.0001f)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
 		coVerify(exactly = 1) { weatherRepository.current(52.52, 13.40) }
-	}
-
-	@Test
-	fun `lens flare setting reaches scene params even when refresh is throttled`() = runTest {
-		val device = AppSettings(useDeviceLocation = true, lensFlareEnabled = true)
-		persistedSettings.value = device
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 3))
-
-		provider.refresh(1_000_000L)
-		assertTrue(provider.paramsFor(1_000_030L).lensFlareEnabled)
-
-		persistedSettings.value = device.copy(lensFlareEnabled = false)
-		provider.refresh(1_000_060L)
-
-		assertFalse(provider.paramsFor(1_000_090L).lensFlareEnabled)
-	}
-
-	@Test
-	fun `rainbow size setting reaches scene params even when refresh is throttled`() = runTest {
-		val device = AppSettings(useDeviceLocation = true, rainbowSizeScale = 1f)
-		persistedSettings.value = device
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 3))
-
-		provider.refresh(1_000_000L)
-		assertEquals(1f, provider.paramsFor(1_000_030L).rainbowSizeScale, 0.0001f)
-
-		persistedSettings.value = device.copy(rainbowSizeScale = 1.35f)
-		provider.refresh(1_000_060L)
-
-		assertEquals(1.35f, provider.paramsFor(1_000_090L).rainbowSizeScale, 0.0001f)
-	}
-
-	@Test
-	fun `the backdrop choice reaches the scene params even when the refresh is throttled`() = runTest {
-		val device = AppSettings(useDeviceLocation = true, backdropScene = BackdropScene.MOUNTAINS)
-		persistedSettings.value = device
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 3))
-
-		provider.refresh(1_000_000L)
-		assertEquals(BackdropScene.MOUNTAINS, provider.paramsFor(1_000_030L).backdropScene)
-
-		// The user switches scenes; the next refresh is inside the throttle window but must still pick the new choice up.
-		persistedSettings.value = device.copy(backdropScene = BackdropScene.BEACH)
-		provider.refresh(1_000_060L)
-
-		assertEquals(BackdropScene.BEACH, provider.paramsFor(1_000_090L).backdropScene)
 	}
 
 	@Test
@@ -2167,18 +2123,6 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `the device place name is reverse geocoded when the location label is on`() = runTest {
-		persistedSettings.value = AppSettings(useDeviceLocation = true, showLocationLabel = true)
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
-		coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(snapshotWith(weatherCode = 63))
-		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } returns "Seoul"
-
-		provider.refresh(1_000_000L)
-
-		assertEquals("Seoul", provider.paramsFor(1_000_030L).overlayLabels?.location)
-	}
-
-	@Test
 	fun `a failed reverse geocode hides only the location line`() = runTest {
 		persistedSettings.value = AppSettings(useDeviceLocation = true, showWeatherLabel = true, showLocationLabel = true)
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
@@ -2191,15 +2135,17 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `the reverse geocode is cached per location fix`() = runTest {
+	fun `the device label shows the reverse geocode and reuses it for the same fix`() = runTest {
 		persistedSettings.value = AppSettings(useDeviceLocation = true, showLocationLabel = true)
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(37.57, 126.98)
 		coEvery { weatherRepository.current(37.57, 126.98) } returns Result.success(snapshotWith(weatherCode = 63))
 		coEvery { reverseGeocodingRepository.placeName(37.57, 126.98) } returns "Seoul"
 
 		provider.refresh(1_000_000L)
-		provider.refresh(1_000_060L, force = true)
+		assertEquals("Seoul", provider.paramsFor(1_000_030L).overlayLabels?.location)
 
+		provider.refresh(1_000_060L, force = true)
+		assertEquals("Seoul", provider.paramsFor(1_000_090L).overlayLabels?.location)
 		coVerify(exactly = 1) { reverseGeocodingRepository.placeName(37.57, 126.98) }
 	}
 
@@ -2300,8 +2246,8 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `cloud composition settings reach scene params even when the refresh is throttled`() = runTest {
-		val device = AppSettings(useDeviceLocation = true, cloudSizeScale = 1.5f, cloudCountScale = 0.75f)
+	fun `backdrop and cloud composition changes reach the scene without refetching weather`() = runTest {
+		val device = AppSettings(useDeviceLocation = true, backdropScene = BackdropScene.MOUNTAINS, cloudSizeScale = 1.5f, cloudCountScale = 0.75f)
 		persistedSettings.value = device
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
 		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 3))
@@ -2309,13 +2255,15 @@ class WeatherSceneProviderTest {
 		provider.refresh(1_000_000L)
 
 		val initialParams = provider.paramsFor(1_000_030L)
+		assertEquals(BackdropScene.MOUNTAINS, initialParams.backdropScene)
 		assertEquals(1.5f, initialParams.cloudSizeScale, 0.0001f)
 		assertEquals(0.75f, initialParams.cloudCountScale, 0.0001f)
 
-		persistedSettings.value = device.copy(cloudSizeScale = 0.6f, cloudCountScale = 1.8f)
+		persistedSettings.value = device.copy(backdropScene = BackdropScene.BEACH, cloudSizeScale = 0.6f, cloudCountScale = 1.8f)
 		provider.refresh(1_000_060L)
 
 		val throttledParams = provider.paramsFor(1_000_090L)
+		assertEquals(BackdropScene.BEACH, throttledParams.backdropScene)
 		assertEquals(0.6f, throttledParams.cloudSizeScale, 0.0001f)
 		assertEquals(1.8f, throttledParams.cloudCountScale, 0.0001f)
 		coVerify(exactly = 1) { weatherRepository.current(52.52, 13.40) }
@@ -2597,106 +2545,29 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `readability overlay settings reach fallback scene params`() = runTest {
-		persistedSettings.value = AppSettings(
-			useDeviceLocation = false,
-			wallpaperDimmingStrength = 0.35f,
-			statusBarShadeStrength = 0.45f
-		)
-
-		val params = provider.paramsFor(1_000_000L)
-		assertEquals(0.35f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0.45f, params.statusBarShadeStrength, 0.0001f)
-	}
-
-	@Test
-	fun `readability overlay settings reach live scene params`() = runTest {
-		persistedSettings.value = AppSettings(
+	fun `readability overlays and sun placement reach fallback live and simulated scenes`() = runTest {
+		val settings = AppSettings(
 			useDeviceLocation = false,
 			manualLatitude = 52.52,
 			manualLongitude = 13.40,
-			wallpaperDimmingStrength = 0.5f,
-			statusBarShadeStrength = 0.25f
-		)
-
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
-		provider.refresh(1_000_000L)
-
-		val params = provider.paramsFor(1_000_030L)
-		assertEquals(0.5f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0.25f, params.statusBarShadeStrength, 0.0001f)
-	}
-
-	@Test
-	fun `readability overlay settings reach simulated scene params`() = runTest {
-		persistedSettings.value = AppSettings(
-			useDeviceLocation = false,
-			sceneSimulatorEnabled = true,
-			sceneMode = SceneMode.FULL_SIMULATION,
-			wallpaperDimmingStrength = 0.6f,
-			statusBarShadeStrength = 0.15f
-		)
-
-		val params = provider.paramsFor(1_000_000L)
-		assertEquals(0.6f, params.wallpaperDimmingStrength, 0.0001f)
-		assertEquals(0.15f, params.statusBarShadeStrength, 0.0001f)
-	}
-
-	@Test
-	fun `sun horizontal position reaches fallback scene params`() = runTest {
-		persistedSettings.value = AppSettings(
-			useDeviceLocation = false,
+			wallpaperDimmingStrength = 0.35f,
+			statusBarShadeStrength = 0.45f,
 			celestialPath = CelestialPath.TOP_EDGE_ARC,
 			sunHorizontalPosition = 0.25f,
 			sunVerticalOffset = -0.1f
 		)
 
-		val params = provider.paramsFor(1_000_000L)
-
-		assertEquals(0.25f, params.sunHorizontalPosition, 0.0001f)
-		assertEquals(-0.1f, params.sunVerticalOffset, 0.0001f)
-		assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
+		checkSceneModes(settings) { params ->
+			assertEquals(0.35f, params.wallpaperDimmingStrength, 0.0001f)
+			assertEquals(0.45f, params.statusBarShadeStrength, 0.0001f)
+			assertEquals(0.25f, params.sunHorizontalPosition, 0.0001f)
+			assertEquals(-0.1f, params.sunVerticalOffset, 0.0001f)
+			assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
+		}
 	}
 
 	@Test
-	fun `sun horizontal position reaches live scene params even when refresh is throttled`() = runTest {
-		val device = AppSettings(useDeviceLocation = true, sunHorizontalPosition = 0.72f)
-
-		persistedSettings.value = device
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
-
-		provider.refresh(1_000_000L)
-		assertEquals(0.72f, provider.paramsFor(1_000_030L).sunHorizontalPosition, 0.0001f)
-
-		persistedSettings.value = device.copy(sunHorizontalPosition = 0.90f, sunVerticalOffset = -0.2f, celestialPath = CelestialPath.TOP_EDGE_ARC)
-		provider.refresh(1_000_060L)
-
-		assertEquals(0.90f, provider.paramsFor(1_000_090L).sunHorizontalPosition, 0.0001f)
-		assertEquals(-0.2f, provider.paramsFor(1_000_090L).sunVerticalOffset, 0.0001f)
-		assertEquals(CelestialPath.TOP_EDGE_ARC, provider.paramsFor(1_000_090L).celestialPath)
-	}
-
-	@Test
-	fun `sun horizontal position reaches simulated scene params`() = runTest {
-		persistedSettings.value = AppSettings(
-			useDeviceLocation = false,
-			sceneSimulatorEnabled = true,
-			sceneMode = SceneMode.FULL_SIMULATION,
-			celestialPath = CelestialPath.TOP_EDGE_ARC,
-			sunHorizontalPosition = 0.35f,
-			sunVerticalOffset = 0.2f
-		)
-
-		val params = provider.paramsFor(1_000_000L)
-
-		assertEquals(0.35f, params.sunHorizontalPosition, 0.0001f)
-		assertEquals(0.2f, params.sunVerticalOffset, 0.0001f)
-		assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
-	}
-
-	@Test
-	fun `custom sky gradient reaches live scene params from app settings`() = runTest {
+	fun `the selected gradient reaches fallback live and simulated scenes`() = runTest {
 		val custom = CustomSkyGradient(
 			startColor = 0xFF123456.toInt(),
 			middleColor = 0xFF789ABC.toInt(),
@@ -2708,74 +2579,17 @@ class WeatherSceneProviderTest {
 			direction = SkyGradientDirection.HORIZONTAL
 		)
 
-		persistedSettings.value = AppSettings(
-			useDeviceLocation = true,
-			skyColorPreset = SkyColorPreset.CUSTOM,
-			customSkyGradient = custom
-		)
-
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
-		provider.refresh(1_000_000L)
-
-		val params = provider.paramsFor(1_000_000L)
-		assertEquals(custom, params.customSkyGradient)
-		assertEquals(SkyColorPreset.CUSTOM, params.skyColorPreset)
-	}
-
-	@Test
-	fun `custom sky gradient reaches simulated scene params from app settings`() = runTest {
-		val custom = CustomSkyGradient(
-			startColor = 0xFF112233.toInt(),
-			endColor = 0xFF445566.toInt(),
-			direction = SkyGradientDirection.DIAGONAL
-		)
-
-		persistedSettings.value = AppSettings(
-			sceneSimulatorEnabled = true,
-			sceneMode = SceneMode.FULL_SIMULATION,
-			skyColorPreset = SkyColorPreset.CUSTOM,
-			customSkyGradient = custom
-		)
-
-		val params = provider.paramsFor(1_000_000L)
-		assertEquals(custom, params.customSkyGradient)
-		assertEquals(SkyColorPreset.CUSTOM, params.skyColorPreset)
-	}
-
-	@Test
-	fun `custom sky gradient reaches fallback scene params from app settings`() = runTest {
-		val custom = CustomSkyGradient(
-			startColor = 0xFF223344.toInt(),
-			endColor = 0xFF556677.toInt()
-		)
-
-		persistedSettings.value = AppSettings(
-			useDeviceLocation = false,
-			manualLatitude = null,
-			manualLongitude = null,
-			skyColorPreset = SkyColorPreset.CUSTOM,
-			customSkyGradient = custom
-		)
-
-		val params = provider.paramsFor(1_000_000L)
-		assertEquals(custom, params.customSkyGradient)
-		assertEquals(SkyColorPreset.CUSTOM, params.skyColorPreset)
+		checkSceneModes(AppSettings(useDeviceLocation = true, skyColorPreset = SkyColorPreset.CUSTOM, customSkyGradient = custom)) { params ->
+			assertEquals(custom, params.customSkyGradient)
+			assertEquals(SkyColorPreset.CUSTOM, params.skyColorPreset)
+		}
 	}
 
 	@Test
 	fun `frost opt-in survives fallback live and simulator transitions`() = runTest {
-		val settings = AppSettings(useDeviceLocation = true, frostOnGlassEnabled = true)
-		persistedSettings.value = settings
-		assertTrue(provider.paramsFor(1_000_000L).frostOnGlassEnabled)
-
-		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 73))
-		provider.refresh(1_000_000L)
-		assertTrue(provider.paramsFor(1_000_000L).frostOnGlassEnabled)
-
-		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
-		assertTrue(provider.paramsFor(1_000_000L).frostOnGlassEnabled)
+		checkSceneModes(AppSettings(useDeviceLocation = true, frostOnGlassEnabled = true), weatherCode = 73) { params ->
+			assertTrue(params.frostOnGlassEnabled)
+		}
 	}
 
 	@Test
@@ -2789,24 +2603,11 @@ class WeatherSceneProviderTest {
 			treesEnabled = true
 		)
 
-		persistedSettings.value = settings
-		val fallback = provider.paramsFor(1_000_000L)
-		assertEquals(BackdropScene.VILLAGE, fallback.backdropScene)
-		assertEquals(TreeSeason.AUTUMN, fallback.treeSeason)
-		assertTrue(fallback.treesEnabled)
-
-		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
-		provider.refresh(1_000_000L)
-		val live = provider.paramsFor(1_000_000L)
-		assertEquals(BackdropScene.VILLAGE, live.backdropScene)
-		assertEquals(TreeSeason.AUTUMN, live.treeSeason)
-		assertTrue(live.treesEnabled)
-
-		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
-		val simulated = provider.paramsFor(1_000_000L)
-		assertEquals(BackdropScene.VILLAGE, simulated.backdropScene)
-		assertEquals(TreeSeason.AUTUMN, simulated.treeSeason)
-		assertTrue(simulated.treesEnabled)
+		checkSceneModes(settings) { params ->
+			assertEquals(BackdropScene.VILLAGE, params.backdropScene)
+			assertEquals(TreeSeason.AUTUMN, params.treeSeason)
+			assertTrue(params.treesEnabled)
+		}
 	}
 
 	@Test
@@ -2844,25 +2645,38 @@ class WeatherSceneProviderTest {
 			goldenUndergrassEnabled = true
 		)
 
+		checkSceneModes(settings) { params ->
+			assertEquals(SkyColorPreset.SUNLIT_BLUE, params.skyColorPreset)
+			assertTrue(params.pollenEnabled)
+			assertTrue(params.grassEnabled)
+			assertTrue(params.goldenUndergrassEnabled)
+		}
+	}
+
+	private suspend fun checkSceneModes(settings: AppSettings, weatherCode: Int = 0, checkParams: (SceneParams) -> Unit) {
+		val location = if (settings.useDeviceLocation) {
+			GeoLocation(52.52, 13.40)
+		} else {
+			GeoLocation(checkNotNull(settings.manualLatitude), checkNotNull(settings.manualLongitude))
+		}
+
 		persistedSettings.value = settings
 		val fallback = provider.paramsFor(1_000_000L)
-		assertEquals(SkyColorPreset.SUNLIT_BLUE, fallback.skyColorPreset)
-		assertTrue(fallback.pollenEnabled)
-		assertTrue(fallback.grassEnabled)
-		assertTrue(fallback.goldenUndergrassEnabled)
+		assertEquals(WeatherNotice.UNAVAILABLE, fallback.weatherNotice)
 
-		coEvery { weatherRepository.current(41.90, 12.49) } returns Result.success(snapshotWith(weatherCode = 0))
+		checkParams(fallback)
+		coEvery { locationRepository.currentLocation() } returns location
+		coEvery { weatherRepository.current(location.latitude, location.longitude) } returns Result.success(snapshotWith(weatherCode))
 		provider.refresh(1_000_000L)
 		val live = provider.paramsFor(1_000_000L)
-		assertEquals(SkyColorPreset.SUNLIT_BLUE, live.skyColorPreset)
-		assertTrue(live.pollenEnabled)
-		assertTrue(live.goldenUndergrassEnabled)
+		assertNull(live.weatherNotice)
 
-		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION)
+		checkParams(live)
+		persistedSettings.value = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorDayPhase = DayPhase.NIGHT)
 		val simulated = provider.paramsFor(1_000_000L)
-		assertEquals(SkyColorPreset.SUNLIT_BLUE, simulated.skyColorPreset)
-		assertTrue(simulated.pollenEnabled)
-		assertTrue(simulated.goldenUndergrassEnabled)
+		assertEquals(DayPhase.NIGHT, simulated.dayPhase)
+
+		checkParams(simulated)
 	}
 
 	private suspend fun assertSettingsLocationStatus(settings: AppSettings) {

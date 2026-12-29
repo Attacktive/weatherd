@@ -204,43 +204,14 @@ class SkyGreetingLayerRenderingTest {
 	}
 
 	@Test
-	fun largeStaleNoticeLeavesReadableCubesAndBothWarningLinesInLandscape() {
-		val context = InstrumentationRegistry.getInstrumentation().targetContext
-		val resources = context.createConfigurationContext(Configuration().apply { fontScale = 2f }).resources
-		val renderer = SceneRenderer(resources)
-		val params = base.copy(skyGreeting = greeting.copy(text = "GOOD NIGHT"), overlayLabels = OverlayLabels("Clear", "Rome"), weatherNotice = WeatherNotice(1_000_000L, "Rome"))
-		val plain = createBitmap(780, 360)
-		val visible = createBitmap(780, 360)
-		val overlay = createBitmap(780, 360)
-		try {
-			renderer.renderForeground(Canvas(plain), 780, 360, params, 0f, includeOverlayLabels = false)
-			renderer.renderForeground(Canvas(visible), 780, 360, params, 0f, includeOverlayLabels = false, skyGreetingElapsedMillis = 2000L)
-			renderer.renderOverlayLabels(Canvas(overlay), 780, 360, params)
-			assertEquals(9, letterColumns(visible, plain, 144))
-			assertTrue((0 until 360).count { Color.alpha(overlay.getPixel(390, it)) > 0 } > 85)
-
-			for (y in 0 until 360) {
-				for (x in 0 until 780) {
-					if (visible.getPixel(x, y) != plain.getPixel(x, y)) {
-						assertEquals(0, Color.alpha(overlay.getPixel(x, y)))
-					}
-				}
-			}
-		} finally {
-			plain.recycle()
-			visible.recycle()
-			overlay.recycle()
-		}
-	}
-
-	@Test
-	fun largeStaleNoticeStaysOnScreenAndClearAtLowAndTightGreetingPositions() {
+	fun largeStaleNoticeAndGreetingStayReadableAcrossLandscapePositions() {
 		val context = InstrumentationRegistry.getInstrumentation().targetContext
 		val resources = context.createConfigurationContext(Configuration().apply { fontScale = 2f }).resources
 		val renderer = SceneRenderer(resources)
 		val notice = WeatherNotice(1_000_000L, "Rome")
 		val labels = OverlayLabels("Clear", "Rome")
 		val cases = listOf(
+			greeting.verticalPosition to base.labelVerticalPosition,
 			1f to 0.74f,
 			0.25f to 0.68f,
 			0.25f to 0.69f,

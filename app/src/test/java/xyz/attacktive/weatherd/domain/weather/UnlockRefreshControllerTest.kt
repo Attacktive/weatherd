@@ -26,14 +26,6 @@ class UnlockRefreshControllerTest {
 	}
 
 	@Test
-	fun `first unlock at zero uptime is accepted`() = runBlocking {
-		val fixture = Fixture()
-
-		assertEquals(UnlockRefreshResult.COMPLETED, fixture.controller.refresh())
-		assertEquals(1, fixture.requests)
-	}
-
-	@Test
 	fun `duplicate unlocks issue only one refresh`() = runBlocking {
 		val fixture = Fixture()
 
@@ -43,28 +35,19 @@ class UnlockRefreshControllerTest {
 	}
 
 	@Test
-	fun `cooldown has an inclusive five minute boundary`() = runBlocking {
-		val fixture = Fixture()
-		fixture.controller.refresh()
-		fixture.now = UNLOCK_REFRESH_COOLDOWN_MILLIS - 1
+	fun `unlocks at zero uptime and the cooldown deadline succeed despite intervening unlocks`() = runBlocking {
+		for (rejectedAt in listOf(UNLOCK_REFRESH_COOLDOWN_MILLIS / 2, UNLOCK_REFRESH_COOLDOWN_MILLIS - 1)) {
+			val fixture = Fixture()
+			assertEquals(UnlockRefreshResult.COMPLETED, fixture.controller.refresh())
+			assertEquals(1, fixture.requests)
 
-		assertEquals(UnlockRefreshResult.SKIPPED, fixture.controller.refresh())
-		fixture.now += 1
+			fixture.now = rejectedAt
+			assertEquals("Unlock at $rejectedAt ms", UnlockRefreshResult.SKIPPED, fixture.controller.refresh())
 
-		assertEquals(UnlockRefreshResult.COMPLETED, fixture.controller.refresh())
-		assertEquals(2, fixture.requests)
-	}
-
-	@Test
-	fun `rejected unlocks do not extend the cooldown`() = runBlocking {
-		val fixture = Fixture()
-		fixture.controller.refresh()
-		fixture.now = UNLOCK_REFRESH_COOLDOWN_MILLIS / 2
-		fixture.controller.refresh()
-		fixture.now = UNLOCK_REFRESH_COOLDOWN_MILLIS
-		fixture.controller.refresh()
-
-		assertEquals(2, fixture.requests)
+			fixture.now = UNLOCK_REFRESH_COOLDOWN_MILLIS
+			assertEquals("Cooldown extended by unlock at $rejectedAt ms", UnlockRefreshResult.COMPLETED, fixture.controller.refresh())
+			assertEquals(2, fixture.requests)
+		}
 	}
 
 	@Test

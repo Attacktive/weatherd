@@ -10,33 +10,15 @@ import xyz.attacktive.weatherd.domain.model.drawsScenery
 
 class BackdropSceneryTest {
 	@Test
-	fun `NONE has no scenery`() {
-		assertNull(sceneryOutlinesFor(BackdropScene.NONE, PORTRAIT))
-	}
+	fun `only the four classic backdrops use procedural silhouettes`() {
+		val classic = setOf(BackdropScene.METROPOLIS, BackdropScene.BEACH, BackdropScene.MOUNTAINS, BackdropScene.COUNTRYSIDE)
+		assertEquals(classic, SCENERY_SCENES.toSet())
 
-	@Test
-	fun `a photo backdrop keeps the horizon silhouettes off the user's picture`() {
-		assertNull(sceneryOutlinesFor(BackdropScene.PHOTO, PORTRAIT))
-	}
-
-	@Test
-	fun `lake does not use legacy silhouettes`() {
-		assertNull(sceneryOutlinesFor(BackdropScene.LAKE, PORTRAIT))
-	}
-
-	@Test
-	fun `lone tree does not use legacy silhouettes`() {
-		assertNull(sceneryOutlinesFor(BackdropScene.LONE_TREE, PORTRAIT))
-	}
-
-	@Test
-	fun `village does not use legacy silhouettes`() {
-		assertNull(sceneryOutlinesFor(BackdropScene.VILLAGE, PORTRAIT))
-	}
-
-	@Test
-	fun `every scenery scene stays in the loop-driven coverage`() {
-		assertEquals(4, SCENERY_SCENES.size)
+		for (scene in BackdropScene.entries) {
+			if (scene !in classic) {
+				assertNull(scene.name, sceneryOutlinesFor(scene, PORTRAIT))
+			}
+		}
 	}
 
 	@Test
@@ -47,7 +29,7 @@ class BackdropSceneryTest {
 	}
 
 	@Test
-	fun `outlines span the full width left to right`() {
+	fun `outlines span the width from left to right inside the horizon band`() {
 		forEachPlane { scene, label, outline ->
 			assertEquals("$scene $label first x", 0f, outline.first().x, 0f)
 			assertEquals("$scene $label last x", 1f, outline.last().x, 0f)
@@ -55,12 +37,7 @@ class BackdropSceneryTest {
 			outline.zipWithNext().forEach { (previous, next) ->
 				assertTrue("$scene $label x must not go backwards at ${previous.x}", next.x >= previous.x)
 			}
-		}
-	}
 
-	@Test
-	fun `outlines stay inside the horizon band`() {
-		forEachPlane { scene, label, outline ->
 			outline.forEach { point ->
 				assertTrue("$scene $label y=${point.y}", point.y in 0.69f..0.965f)
 			}
@@ -79,18 +56,11 @@ class BackdropSceneryTest {
 	}
 
 	@Test
-	fun `the beach exposes a sea reflection line`() {
-		val outlines = sceneryOutlinesFor(BackdropScene.BEACH, PORTRAIT)!!
-
-		assertEquals(0.85f, outlines.reflectionY!!, 0f)
-	}
-
-	@Test
 	fun `only the beach carries a reflection line`() {
 		for (scene in SCENERY_SCENES) {
 			val outlines = sceneryOutlinesFor(scene, PORTRAIT)!!
 			if (scene == BackdropScene.BEACH) {
-				assertTrue(outlines.reflectionY != null)
+				assertEquals(0.85f, outlines.reflectionY!!, 0f)
 			} else {
 				assertNull("$scene should not reflect", outlines.reflectionY)
 			}

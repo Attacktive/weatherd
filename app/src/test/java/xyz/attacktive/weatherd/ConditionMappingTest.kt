@@ -67,12 +67,13 @@ class ConditionMappingTest {
 	}
 
 	@Test
-	fun `unknown codes carry no features`() {
+	fun `unknown codes carry no features or label`() {
 		for (code in listOf(-1, 1234)) {
 			val condition = conditionForWmoCode(code)
 			assertNull(condition.precipitationKind)
 			assertFalse(condition.fog)
 			assertFalse(condition.thunder)
+			assertNull(weatherLabelFor(condition.label))
 		}
 	}
 
@@ -113,12 +114,6 @@ class ConditionMappingTest {
 		WeatherLabel.entries.forEach { label ->
 			assertNotNull(weatherLabelFor(label))
 		}
-	}
-
-	@Test
-	fun `unknown codes have no label`() {
-		assertNull(weatherLabelFor(conditionForWmoCode(-1).label))
-		assertNull(weatherLabelFor(conditionForWmoCode(1234).label))
 	}
 
 	@Test

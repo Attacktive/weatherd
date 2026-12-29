@@ -76,35 +76,24 @@ class WeatherRefreshWidgetProviderTest {
 	}
 
 	@Test
-	fun pressingArtworkHighlightsTheFullCellAndCancelRestoresIdle() {
-		val fixture = createFixture()
-		val idle = sampleMargin(fixture)
-		val downTime = SystemClock.uptimeMillis()
+	fun pressingArtworkOrMarginHighlightsTheFullCellAndCancelRestoresIdle() {
+		val artwork = createFixture()
+		assertPressAndCancel(artwork, artwork.sizePx / 2f, artwork.sizePx / 2f)
 
-		dispatch(fixture.root, downTime, MotionEvent.ACTION_DOWN, fixture.sizePx / 2f, fixture.sizePx / 2f)
-		val pressed = sampleMargin(fixture)
-
-		assertTrue(Color.alpha(pressed) > Color.alpha(idle))
-
-		dispatch(fixture.root, downTime, MotionEvent.ACTION_CANCEL, fixture.sizePx / 2f, fixture.sizePx / 2f)
-		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-
-		assertFalse(onMain { fixture.root.isPressed })
-		assertEquals(idle, sampleMargin(fixture))
+		val margin = createFixture()
+		assertPressAndCancel(margin, margin.marginXPx.toFloat(), margin.marginYPx.toFloat())
 	}
 
-	@Test
-	fun pressingCellMarginHighlightsTheFullCellAndCancelRestoresIdle() {
-		val fixture = createFixture()
+	private fun assertPressAndCancel(fixture: WidgetFixture, x: Float, y: Float) {
 		val idle = sampleMargin(fixture)
 		val downTime = SystemClock.uptimeMillis()
 
-		dispatch(fixture.root, downTime, MotionEvent.ACTION_DOWN, fixture.marginXPx.toFloat(), fixture.marginYPx.toFloat())
+		dispatch(fixture.root, downTime, MotionEvent.ACTION_DOWN, x, y)
 		val pressed = sampleMargin(fixture)
 
-		assertTrue(Color.alpha(pressed) > Color.alpha(idle))
+		assertTrue("Press at ($x, $y) should highlight the margin", Color.alpha(pressed) > Color.alpha(idle))
 
-		dispatch(fixture.root, downTime, MotionEvent.ACTION_CANCEL, fixture.marginXPx.toFloat(), fixture.marginYPx.toFloat())
+		dispatch(fixture.root, downTime, MotionEvent.ACTION_CANCEL, x, y)
 		InstrumentationRegistry.getInstrumentation().waitForIdleSync()
 
 		assertFalse(onMain { fixture.root.isPressed })

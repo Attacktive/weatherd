@@ -12,15 +12,9 @@ class PhotoSampleSizeTest {
 	}
 
 	@Test
-	fun `a source twice the target halves`() {
-		// 4800 sampled by 2 lands exactly on 2400, so the scale step afterwards has nothing left to do.
+	fun `a long edge twice the target halves in either orientation`() {
 		assertEquals(2, photoSampleSize(2160, 4800, 2400))
-	}
-
-	@Test
-	fun `the long edge decides, whichever side it is`() {
-		// A landscape pick and its portrait transpose must sample identically, because one stored file serves both orientations.
-		assertEquals(photoSampleSize(2160, 4800, 2400), photoSampleSize(4800, 2160, 2400))
+		assertEquals(2, photoSampleSize(4800, 2160, 2400))
 	}
 
 	@Test

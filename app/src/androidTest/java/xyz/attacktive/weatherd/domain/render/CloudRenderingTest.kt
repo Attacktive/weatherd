@@ -1064,69 +1064,41 @@ class CloudRenderingTest {
 	}
 
 	@Test
-	fun overcastBrightnessReachesBothTheCeilingAndTheLowerSky() {
+	fun overcastBrightnessReachesTheCeilingLowerSkyAndHorizonHaze() {
 		val renderer = SceneRenderer(resources)
-		for (phase in DayPhase.entries) {
-			val params = SceneParams(
-				dayPhase = phase,
-				cloudiness = 0.9f,
-				fogDensity = 0f,
-				precipitation = null,
-				thunder = false,
-				windFactor = 0f
-			)
-
-			val normal = createBitmap(WIDTH, HEIGHT)
-			val brighter = createBitmap(WIDTH, HEIGHT)
-
-			try {
+		val normal = createBitmap(WIDTH, HEIGHT)
+		val brighter = createBitmap(WIDTH, HEIGHT)
+		val dimmer = createBitmap(WIDTH, HEIGHT)
+		try {
+			for (phase in DayPhase.entries) {
+				val params = SceneParams(dayPhase = phase, cloudiness = 0.9f, fogDensity = 0f, precipitation = null, thunder = false, windFactor = 0f)
+				normal.eraseColor(Color.TRANSPARENT)
+				brighter.eraseColor(Color.TRANSPARENT)
 				renderer.renderBackdrop(Canvas(normal), WIDTH, HEIGHT, params)
 				renderer.renderBackdrop(Canvas(brighter), WIDTH, HEIGHT, params.copy(skyBrightnessScale = 1.5f))
-				for (y in listOf(HEIGHT / 10, HEIGHT * 8 / 10)) {
-					assertTrue(
-						"Sky brightness must lift $phase overcast background at height $y",
-						luminance(brighter.getPixel(WIDTH / 2, y)) > luminance(normal.getPixel(WIDTH / 2, y)) * 1.15
-					)
+
+				val ceiling = HEIGHT / 10
+				val lowerSky = HEIGHT * 8 / 10
+				assertTrue("$phase overcast ceiling must brighten", luminance(brighter.getPixel(WIDTH / 2, ceiling)) > luminance(normal.getPixel(WIDTH / 2, ceiling)) * 1.15)
+
+				if (phase == DayPhase.DAWN || phase == DayPhase.DUSK) {
+					assertTrue("$phase overcast lower sky must brighten", luminance(brighter.getPixel(WIDTH / 2, lowerSky)) > luminance(normal.getPixel(WIDTH / 2, lowerSky)) * 1.15)
+
+					continue
 				}
-			} finally {
-				normal.recycle()
-				brighter.recycle()
-			}
-		}
-	}
 
-	@Test
-	fun overcastHorizonHazeHonorsBrightnessInBothDirections() {
-		val renderer = SceneRenderer(resources)
-		for (phase in listOf(DayPhase.DAY, DayPhase.NIGHT)) {
-			val params = SceneParams(
-				dayPhase = phase,
-				cloudiness = 0.9f,
-				fogDensity = 0f,
-				precipitation = null,
-				thunder = false,
-				windFactor = 0f
-			)
-
-			val normal = createBitmap(WIDTH, HEIGHT)
-			val dimmer = createBitmap(WIDTH, HEIGHT)
-			val brighter = createBitmap(WIDTH, HEIGHT)
-
-			try {
-				renderer.renderBackdrop(Canvas(normal), WIDTH, HEIGHT, params)
+				dimmer.eraseColor(Color.TRANSPARENT)
 				renderer.renderBackdrop(Canvas(dimmer), WIDTH, HEIGHT, params.copy(skyBrightnessScale = 0.5f))
-				renderer.renderBackdrop(Canvas(brighter), WIDTH, HEIGHT, params.copy(skyBrightnessScale = 1.5f))
-
-				for (y in listOf(HEIGHT * 8 / 10, HEIGHT * 95 / 100)) {
+				for (y in listOf(lowerSky, HEIGHT * 95 / 100)) {
 					val normalLuminance = luminance(normal.getPixel(WIDTH / 2, y))
 					assertTrue("$phase horizon haze must not wash out dimming at height $y", luminance(dimmer.getPixel(WIDTH / 2, y)) < normalLuminance * 0.55)
 					assertTrue("$phase horizon haze must brighten with the sky at height $y", luminance(brighter.getPixel(WIDTH / 2, y)) > normalLuminance * 1.3)
 				}
-			} finally {
-				normal.recycle()
-				dimmer.recycle()
-				brighter.recycle()
 			}
+		} finally {
+			normal.recycle()
+			brighter.recycle()
+			dimmer.recycle()
 		}
 	}
 

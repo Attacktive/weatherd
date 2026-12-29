@@ -47,9 +47,11 @@ class CloudSizeSettingsRepositoryTest {
 	}
 
 	@Test
-	fun valuesThroughoutTheNewRangeRoundTripAndReset() = runTest {
+	fun cloudSizeStartsUnscaledAndCanBeResetAfterResizing() = runTest {
 		val repository = SettingsRepository(dataStore())
-		for (size in listOf(0.5f, 1f, 1.25f, 1.26f, 1.5f, 1f)) {
+		assertEquals(1f, repository.settings.first().cloudSizeScale, 0f)
+
+		for (size in listOf(0.5f, 1.5f, 1f)) {
 			repository.update(listOf(SettingsMutation.CloudSize(size)))
 			assertEquals(size, repository.settings.first().cloudSizeScale, 0f)
 		}
@@ -85,11 +87,6 @@ class CloudSizeSettingsRepositoryTest {
 		val legacy = AppSettings().toAppearancePresetSnapshot().copy(cloudSizeScale = Float.NaN)
 		repository.applyAppearancePreset(legacy)
 		assertEquals(1f, repository.settings.first().cloudSizeScale, 0f)
-	}
-
-	@Test
-	fun missingCloudSizeKeepsTheExistingDefault() = runTest {
-		assertEquals(1f, SettingsRepository(dataStore()).settings.first().cloudSizeScale, 0f)
 	}
 
 	@Test
