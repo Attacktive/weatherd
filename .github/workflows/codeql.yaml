@@ -21,6 +21,7 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: 'gradle'
+          cache-read-only: true
       - name: 'Initialize CodeQL'
         uses: 'github/codeql-action/init@v4.39.7'
         with:
