@@ -4,51 +4,90 @@
 	xmlns:aapt="http://schemas.android.com/aapt"
 	android:width="108dp"
 	android:height="108dp"
-	android:viewportWidth="108"
-	android:viewportHeight="108"
+	android:viewportWidth="300"
+	android:viewportHeight="300"
 >
-	<!--
-		Sun + cloud, kept inside the adaptive-icon safe zone (~66dp centered).
-		Coordinates sit roughly in 24..84 so OEM masks don't clip the mark.
-	-->
+	<!-- The central 200 units are the resting mask. Extend the landscape into the adaptive inset. -->
+	<group android:translateX="50" android:translateY="50">
+		<path
+			android:strokeColor="#73FFCF79"
+			android:strokeWidth="1.35"
+			android:pathData="M-50 115L0 105Q30 99 74 117T153 116L200 102L250 90V250H-50Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="0" android:startY="102" android:endX="0" android:endY="200">
+					<item android:color="#E75E60" android:offset="0"/>
+					<item android:color="#A43662" android:offset="0.5"/>
+					<item android:color="#592559" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
 
-	<!-- Soft sun halo -->
-	<path android:pathData="M68,40 m-22,0 a22,22 0 1,1 44,0 a22,22 0 1,1 -44,0">
-		<aapt:attr name="android:fillColor">
-			<gradient
-				android:centerX="68"
-				android:centerY="40"
-				android:gradientRadius="22"
-				android:type="radial"
-			>
-				<item android:color="#66FFE8A0" android:offset="0.0" />
-				<item android:color="#00FFE8A0" android:offset="1.0" />
-			</gradient>
-		</aapt:attr>
-	</path>
+		<path
+			android:pathData="M-50 130L0 118Q45 108 102 130Q154 101 200 107L250 114V250H-50Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="132" android:startY="106" android:endX="112" android:endY="188">
+					<item android:color="#84375B" android:offset="0"/>
+					<item android:color="#49214E" android:offset="0.35"/>
+					<item android:color="#21143C" android:offset="0.76"/>
+					<item android:color="#121135" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
 
-	<!-- Sun disc -->
-	<path
-		android:fillColor="#FFFFE08A"
-		android:pathData="M68,40 m-12,0 a12,12 0 1,1 24,0 a12,12 0 1,1 -24,0"
-	/>
+		<path
+			android:pathData="M102 130Q154 101 200 107L250 114V115L200 108Q155 105 134 118Q115 124 102 130Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="102" android:startY="0" android:endX="200" android:endY="0">
+					<item android:color="#FFAB62" android:offset="0"/>
+					<item android:color="#FFCB70" android:offset="0.52"/>
+					<item android:color="#33ED8751" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
 
-	<!-- Cloud body (overlapping the sun, lower-left) -->
-	<path
-		android:fillColor="#FFFFFFFF"
-		android:pathData="M30,62
-			c0,-7 5.5,-12.5 12.5,-12.5
-			c1.8,-6.5 7.8,-11 14.8,-11
-			c6.2,0 11.6,3.5 14,8.7
-			c1.2,-0.5 2.5,-0.7 3.9,-0.7
-			c6.1,0 11,4.9 11,11
-			c0,0.4 0,0.8 -0.1,1.2
-			c5.2,1.2 9,5.9 9,11.3
-			c0,6.6 -5.4,12 -12,12
-			H39
-			c-7.2,0 -13,-5.8 -13,-13
-			c0,-5.2 3.1,-9.7 7.5,-11.7
-			c-1.6,-1.5 -2.5,-3.6 -2.5,-6
-			z"
-	/>
+		<path
+			android:pathData="M102 130C160 133 151 143 115 154C76 166 77 176 141 200L250 241V250H140L71 200C41 174 66 157 106 148C139 141 146 135 102 130Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="0" android:startY="130" android:endX="0" android:endY="200">
+					<item android:color="#FFF7AC" android:offset="0"/>
+					<item android:color="#FFBD5E" android:offset="0.5"/>
+					<item android:color="#FF6E54" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
+
+		<path
+			android:fillColor="#231939"
+			android:pathData="M51 123C60 120 62 112 60 102Q59 96 51 92L37 83L40 81L50 87L46 78L49 78Q53 90 61 91L62 83L56 72L60 72L65 79L72 67L75 71L68 85L67 97Q77 94 83 86L84 78L88 78L87 85L98 79L99 82Q92 86 85 92Q80 97 71 101C64 105 70 121 79 126Q67 122 51 123Z"
+		/>
+
+		<path
+			android:pathData="M18 80Q15 75 22 72Q20 64 29 63Q28 57 36 56Q38 49 48 51Q49 44 57 45C61 36 75 36 80 43Q89 41 93 50Q105 48 104 58Q113 57 115 66Q123 68 118 75Q124 81 114 84Q111 89 103 86Q97 92 88 87Q82 90 78 83Q72 86 69 82Q65 88 58 85Q53 90 45 85Q40 89 33 86Q25 91 22 84Q16 85 18 80Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="0" android:startY="37.98" android:endX="0" android:endY="89.27">
+					<item android:color="#9E405E" android:offset="0"/>
+					<item android:color="#572149" android:offset="0.5"/>
+					<item android:color="#32183F" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
+
+		<path
+			android:fillColor="#FF8451"
+			android:fillAlpha="0.24"
+			android:pathData="M22 72Q20 64 29 63Q28 57 36 56Q38 49 48 51Q49 44 57 45C61 36 75 36 80 43Q89 41 93 50Q105 48 104 58Q113 57 115 66Q123 68 118 75Q116 69 109 71Q103 63 95 67Q92 59 84 62Q82 56 73 58Q65 54 58 62Q50 58 45 66Q37 61 32 69Q27 67 22 72Z"
+		/>
+
+		<path
+			android:strokeColor="#4B2953"
+			android:strokeWidth="2.6"
+			android:strokeLineCap="round"
+			android:pathData="M130 65Q137 64 139 69Q141 62 148 61M148 77Q152 76 155 79Q156 75 161 74"
+		/>
+	</group>
 </vector>

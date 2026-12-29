@@ -4,22 +4,66 @@
 	xmlns:aapt="http://schemas.android.com/aapt"
 	android:width="108dp"
 	android:height="108dp"
-	android:viewportWidth="108"
-	android:viewportHeight="108"
+	android:viewportWidth="300"
+	android:viewportHeight="300"
 >
-	<!-- Clear-sky wash — matches SceneRenderer day palette. -->
-	<path android:pathData="M0,0h108v108h-108z">
-		<aapt:attr name="android:fillColor">
-			<gradient
-				android:startX="54"
-				android:startY="0"
-				android:endX="54"
-				android:endY="108"
-				android:type="linear"
-			>
-				<item android:color="#FF4A90D9" android:offset="0.0" />
-				<item android:color="#FFA9D6F5" android:offset="1.0" />
-			</gradient>
-		</aapt:attr>
-	</path>
+	<!-- The central 200 units are the resting mask. Extend the landscape into the adaptive inset. -->
+	<group android:translateX="50" android:translateY="50">
+		<path
+			android:pathData="M-50 -50H250V250H-50Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="200">
+					<item android:color="#312570" android:offset="0"/>
+					<item android:color="#9850A1" android:offset="0.2"/>
+					<item android:color="#FA7182" android:offset="0.4"/>
+					<item android:color="#FFAF51" android:offset="0.6"/>
+					<item android:color="#FFE79E" android:offset="0.8"/>
+					<item android:color="#F08D57" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
+
+		<path
+			android:pathData="M40 109a98 98 0 1 1 196 0a98 98 0 1 1 -196 0Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="radial" android:centerX="138" android:centerY="109" android:gradientRadius="98">
+					<item android:color="#FFFFD8" android:offset="0"/>
+					<item android:color="#FFF4A9" android:offset="0.33333"/>
+					<item android:color="#B0FFB438" android:offset="0.66667"/>
+					<item android:color="#00FF7629" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
+
+		<path
+			android:fillColor="#FFFDD3"
+			android:pathData="M84 109a54 54 0 1 1 108 0a54 54 0 1 1 -108 0Z"
+		/>
+
+		<path
+			android:pathData="M-50 50H-4C7 47 14 51 21 50Q34 48 43 54Q64 54 83 61Q42 65 14 64L-4 65H-50Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="0" android:startY="48.86" android:endX="0" android:endY="65">
+					<item android:color="#743E73" android:offset="0"/>
+					<item android:color="#A34C70" android:offset="0.5"/>
+					<item android:color="#CF6170" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
+
+		<path
+			android:pathData="M136 42Q142 38 150 38Q155 32 163 33Q172 27 181 28L207 27H250V46H207L181 45Q155 46 136 42Z"
+		>
+			<aapt:attr name="android:fillColor">
+				<gradient android:type="linear" android:startX="0" android:startY="27" android:endX="0" android:endY="46">
+					<item android:color="#743E73" android:offset="0"/>
+					<item android:color="#A34C70" android:offset="0.5"/>
+					<item android:color="#CF6170" android:offset="1"/>
+				</gradient>
+			</aapt:attr>
+		</path>
+	</group>
 </vector>
