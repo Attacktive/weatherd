@@ -37,7 +37,7 @@ internal class GrassLayer {
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private val spring = intArrayOf(0xFF798E3D.toInt(), 0xFF447337.toInt(), 0xFF254E29.toInt(), 0xFF99B847.toInt(), 0xFF597E28.toInt(), 0xFF305C24.toInt())
-	private val summer = intArrayOf(0xFF508334.toInt(), 0xFF2A682D.toInt(), 0xFF174928.toInt(), 0xFF74AD3A.toInt(), 0xFF377825.toInt(), 0xFF1A552A.toInt())
+	private val summer = intArrayOf(0xFF688E35.toInt(), 0xFF5C7E2E.toInt(), 0xFF445E22.toInt(), 0xFF739D3B.toInt(), 0xFF628631.toInt(), 0xFF517029.toInt())
 	private val autumn = intArrayOf(0xFFC39443.toInt(), 0xFFA7662B.toInt(), 0xFF74431F.toInt(), 0xFFE7B951.toInt(), 0xFFAE802F.toInt(), 0xFF875322.toInt())
 	private val winter = intArrayOf(0xFFCBBD95.toInt(), 0xFFB19E7C.toInt(), 0xFF81735F.toInt(), 0xFFE6D9AE.toInt(), 0xFFC0AB83.toInt(), 0xFF99876A.toInt())
 	private val goldenUndergrass = intArrayOf(0xFFBDB750.toInt(), 0xFFA6A342.toInt(), 0xFF8C8B33.toInt(), 0xFFD1CA6B.toInt(), 0xFFB0AD49.toInt(), 0xFF807F2F.toInt())

@@ -225,10 +225,14 @@ class GrassLayerRenderingTest {
 		fun green(bitmap: Bitmap) = samples.sumOf { Color.green(bitmap.getPixel(it, 630)) }
 
 		assertTrue(green(spring) > red(spring))
-		assertTrue(red(summer) < red(spring))
-		assertTrue(green(summer) > red(summer))
 		assertTrue(red(autumn) > green(autumn))
 		assertTrue(green(winter) > green(autumn))
+
+		val hsv = FloatArray(3)
+		for (x in samples) {
+			Color.colorToHSV(summer.getPixel(x, 630), hsv)
+			assertTrue("Expected olive summer grass at x=$x, got hue ${hsv[0]}", hsv[0] in 80f..92f)
+		}
 
 		val silhouette = spring.extractAlpha()
 		for (season in listOf(summer, autumn, winter)) {
