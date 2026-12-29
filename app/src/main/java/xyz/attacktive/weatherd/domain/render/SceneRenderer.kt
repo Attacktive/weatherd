@@ -507,7 +507,7 @@ class SceneRenderer private constructor(
 		pollen.draw(canvas, w, h, celestialCenterX, celestialCenterY, params, timeSeconds)
 
 		if (showsButterflies(params)) {
-			butterflies.draw(canvas, w, h, timeSeconds, grass, loneTree.flowerTargets)
+			butterflies.draw(canvas, w, h, timeSeconds, params.treeSeason, grass, loneTree.flowerTargets)
 		}
 
 		if (showsBees(params)) {

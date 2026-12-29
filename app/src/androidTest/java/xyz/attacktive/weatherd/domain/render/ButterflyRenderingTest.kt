@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 @RunWith(AndroidJUnit4::class)
 class ButterflyRenderingTest {
@@ -62,6 +63,24 @@ class ButterflyRenderingTest {
 	}
 
 	@Test
+	fun autumnSkipsTwoCrossingsThenOnlyOneButterflyReturnsToTheGrass() {
+		val field = clear.copy(grassEnabled = true, grassHeightScale = 0.4f, grassMovementScale = 0f)
+		val autumn = field.copy(treeSeason = TreeSeason.AUTUMN)
+		assertTrue(butterflyBounds(autumn, 8f).top > 380)
+
+		for (time in listOf(33f, 58f)) {
+			assertTrue(render(autumn, time).sameAs(render(autumn.copy(butterfliesEnabled = true), time)))
+		}
+
+		assertTrue(butterflyBounds(autumn, 83f).top > 380)
+
+		for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER)) {
+			val pair = butterflyBounds(field.copy(treeSeason = season), 33f)
+			assertTrue(pair.top < 380 && pair.bottom > 380)
+		}
+	}
+
+	@Test
 	fun butterflyRestsOnShortGrassThenResumesItsCrossing() {
 		val short = clear.copy(grassEnabled = true, grassHeightScale = 0.4f, grassMovementScale = 0f, windFactor = 0.3f)
 		val flight = render(clear.copy(butterfliesEnabled = true), 8f)
@@ -89,7 +108,7 @@ class ButterflyRenderingTest {
 		val field = clear.copy(grassEnabled = true)
 
 		fun crossing(layer: GrassLayer?) = createBitmap(320, 480).also {
-			butterflies.draw(Canvas(it), 320f, 480f, 8f, layer)
+			butterflies.draw(Canvas(it), 320f, 480f, 8f, field.treeSeason, layer)
 		}
 
 		val flying = crossing(null)

@@ -76,7 +76,7 @@ class MeadowInsectRenderingTest {
 		val butterflies = ButterflyLayer()
 		val targets = MeadowFlowerTargets()
 		targets.add(120f, 300f)
-		fun frame() = createBitmap(320, 480).also { butterflies.draw(Canvas(it), 320f, 480f, 58f, null, targets) }
+		fun frame() = createBitmap(320, 480).also { butterflies.draw(Canvas(it), 320f, 480f, 58f, TreeSeason.SUMMER, null, targets) }
 
 		val first = bounds(frame())
 		assertTrue(first.centerX() in 115..125 && first.bottom in 295..302)

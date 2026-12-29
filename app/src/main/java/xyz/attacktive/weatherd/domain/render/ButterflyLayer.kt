@@ -7,6 +7,7 @@ import android.graphics.PointF
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
+import xyz.attacktive.weatherd.domain.model.TreeSeason
 
 internal class ButterflyLayer {
 	private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -45,13 +46,15 @@ internal class ButterflyLayer {
 		strokeCap = Paint.Cap.ROUND
 	}
 
-	fun draw(canvas: Canvas, width: Float, height: Float, seconds: Float, grass: GrassLayer?, flowers: MeadowFlowerTargets? = null) {
-		val local = seconds % SLOT_SECONDS
+	fun draw(canvas: Canvas, width: Float, height: Float, seconds: Float, season: TreeSeason, grass: GrassLayer?, flowers: MeadowFlowerTargets? = null) {
+		val autumn = season == TreeSeason.AUTUMN
+		val slotSeconds = if (autumn) { AUTUMN_SLOT_SECONDS } else { SLOT_SECONDS }
+		val local = seconds % slotSeconds
 		if (local >= CROSSING_SECONDS) {
 			return
 		}
 
-		val slot = (seconds / SLOT_SECONDS).toInt()
+		val slot = (seconds / slotSeconds).toInt()
 		val progress = local / CROSSING_SECONDS
 		val direction = if (slot % 2 == 0) {
 			1f
@@ -62,7 +65,8 @@ internal class ButterflyLayer {
 		val radius = min(width, height) * 0.014f
 		val approach = landingProgress(grass, flowers, slot, local, seconds)
 
-		for (index in 0..(slot % 2)) {
+		val count = if (autumn) { 1 } else { 1 + slot % 2 }
+		for (index in 0 until count) {
 			val phase = local + index * 2.1f + (slot % 7)
 			val along = progress * 1.25f - 0.1f - index * 0.045f + 0.016f * sin(phase * 1.8f)
 			val x = if (direction > 0f) {
@@ -87,28 +91,30 @@ internal class ButterflyLayer {
 			canvas.translate(x * flying + perch.x * landing, y * flying + (perch.y - size * 0.46f) * landing)
 			canvas.rotate(direction * (50f + 16f * sin(phase * 1.7f)) * flying)
 			canvas.scale(size, size)
-			canvas.save()
-
-			canvas.scale(spread, 1f)
-			val color = if ((slot + index) % 3 == 0) {
-				0xFFE0AC69.toInt()
-			} else {
-				0xFFE5D3A4.toInt()
-			}
-
-			drawWing(canvas, color, landing)
-			canvas.scale(-1f, 1f)
-			drawWing(canvas, color, landing)
+			drawButterfly(canvas, spread, landing, golden = (slot + index) % 3 == 0)
 			canvas.restore()
+		}
+	}
 
-			paint.color = 0xFF70523C.toInt()
-			canvas.drawOval(-0.085f, -0.36f, 0.085f, 0.46f, paint)
-			if (landing > 0f) {
-				canvas.drawCircle(0f, -0.32f, 0.096f, paint)
-				canvas.drawPath(antennae, ink)
-			}
+	private fun drawButterfly(canvas: Canvas, spread: Float, landing: Float, golden: Boolean) {
+		val color = if (golden) {
+			0xFFE0AC69.toInt()
+		} else {
+			0xFFE5D3A4.toInt()
+		}
 
-			canvas.restore()
+		canvas.save()
+		canvas.scale(spread, 1f)
+		drawWing(canvas, color, landing)
+		canvas.scale(-1f, 1f)
+		drawWing(canvas, color, landing)
+		canvas.restore()
+
+		paint.color = 0xFF70523C.toInt()
+		canvas.drawOval(-0.085f, -0.36f, 0.085f, 0.46f, paint)
+		if (landing > 0f) {
+			canvas.drawCircle(0f, -0.32f, 0.096f, paint)
+			canvas.drawPath(antennae, ink)
 		}
 	}
 
@@ -156,6 +162,7 @@ internal class ButterflyLayer {
 
 	private companion object {
 		const val SLOT_SECONDS = 25f
+		const val AUTUMN_SLOT_SECONDS = 75f
 		const val CROSSING_SECONDS = 16f
 	}
 }

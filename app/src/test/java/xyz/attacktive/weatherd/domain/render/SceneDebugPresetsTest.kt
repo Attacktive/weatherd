@@ -199,7 +199,10 @@ class SceneDebugPresetsTest {
 	@Test
 	fun `butterflies require dry daylight regardless of cloud cover, birds, or visible sun`() {
 		val clear = debugSceneParams(SCENE_PRESETS.first { it.name == "CLEAR" }, DayPhase.DAY, butterfliesEnabled = true, birdFlockSize = BirdFlockSize.OFF, sunVisible = false)
-		assertTrue(showsButterflies(clear))
+		assertTrue(showsButterflies(clear.copy(treeSeason = TreeSeason.SPRING)))
+		assertTrue(showsButterflies(clear.copy(treeSeason = TreeSeason.SUMMER)))
+		assertTrue(showsButterflies(clear.copy(treeSeason = TreeSeason.AUTUMN)))
+		assertFalse(showsButterflies(clear.copy(treeSeason = TreeSeason.WINTER)))
 		assertTrue(showsButterflies(clear.copy(dayPhase = DayPhase.DAWN)))
 		assertTrue(showsButterflies(clear.copy(dayPhase = DayPhase.DUSK)))
 		assertFalse(showsButterflies(clear.copy(butterfliesEnabled = false)))

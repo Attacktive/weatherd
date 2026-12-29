@@ -295,7 +295,7 @@ internal fun effectiveOpaqueCloudiness(params: SceneParams) = params.cloudLayers
 /** Distant aircraft are a fair-weather detail; high cirrus and humidity haze do not classify the scene as grounded. */
 internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftEnabled && dryFlyingWeather(params) && effectiveOpaqueCloudiness(params) < 0.55f
 
-internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.dayPhase != DayPhase.NIGHT && dryFlyingWeather(params)
+internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.treeSeason != TreeSeason.WINTER && params.dayPhase != DayPhase.NIGHT && dryFlyingWeather(params)
 
 internal fun showsBees(params: SceneParams) = params.beesEnabled && params.backdropScene == BackdropScene.LONE_TREE && params.treeSeason == TreeSeason.SUMMER && params.dayPhase == DayPhase.DAY && dryFlyingWeather(params)
 
