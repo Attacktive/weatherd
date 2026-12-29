@@ -61,7 +61,7 @@ class SkyGreetingVerticalPositionSettingsRepositoryTest {
 		val settings = SettingsRepository(store)
 		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
 		assertTrue(presets.create("Greeting", AppSettings(skyGreetingsEnabled = false, skyGreetingVerticalPosition = 0.73f).toAppearancePresetSnapshot()).isSuccess)
-		assertEquals(51, Json.parseToJsonElement(store.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(52, Json.parseToJsonElement(store.data.first()[key]!!).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -76,7 +76,7 @@ class SkyGreetingVerticalPositionSettingsRepositoryTest {
 		settings.applyAppearancePreset(outOfRange.snapshot)
 		assertEquals(1f, settings.settings.first().skyGreetingVerticalPosition, 0f)
 
-		store.edit { it[key] = it[key]!!.replace("\"schemaVersion\":51", "\"schemaVersion\":50").replace(",\"skyGreetingVerticalPosition\":2.0", "") }
+		store.edit { it[key] = it[key]!!.replace("\"schemaVersion\":52", "\"schemaVersion\":50").replace(",\"skyGreetingVerticalPosition\":2.0", "") }
 
 		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(legacy.snapshot)

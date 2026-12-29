@@ -237,6 +237,7 @@
 	<string name="backdrop_village">Köy</string>
 	<string name="backdrop_lake">Göl</string>
 	<string name="backdrop_rolling_hills">Dalgalı tepeler</string>
+	<string name="backdrop_alpine_summit">Alp zirvesi</string>
 	<string name="hint_treescape_season">Mevsim, ağaçlı manzaradaki ağaçları ve çayırı değiştirir.</string>
 	<string name="hint_lone_tree_season">Mevsim ağacı ve çayırı değiştirir.</string>
 	<string name="hint_village_season">Mevsim köydeki çatıları, ağaçları ve çayırı değiştirir.</string>

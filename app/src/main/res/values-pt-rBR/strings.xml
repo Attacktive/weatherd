@@ -237,6 +237,7 @@
 	<string name="backdrop_village">Vila</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
+	<string name="backdrop_alpine_summit">Cume alpino</string>
 	<string name="hint_treescape_season">A estação altera as árvores e o prado na paisagem arborizada.</string>
 	<string name="hint_lone_tree_season">A estação altera a árvore e o prado.</string>
 	<string name="hint_village_season">A estação altera os telhados, as árvores e o prado da vila.</string>

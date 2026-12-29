@@ -260,6 +260,7 @@
 	<string name="backdrop_village">Деревня</string>
 	<string name="backdrop_lake">Озеро</string>
 	<string name="backdrop_rolling_hills">Пологие холмы</string>
+	<string name="backdrop_alpine_summit">Альпийская вершина</string>
 	<string name="hint_treescape_season">Время года меняет деревья и луг в сцене «Лесной пейзаж».</string>
 	<string name="hint_lone_tree_season">Время года меняет дерево и луг в сцене «Одинокое дерево».</string>
 	<string name="hint_village_season">Время года меняет крыши, деревья и луг в сцене «Деревня».</string>

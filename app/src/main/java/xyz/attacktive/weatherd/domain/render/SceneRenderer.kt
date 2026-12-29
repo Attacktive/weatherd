@@ -93,6 +93,7 @@ class SceneRenderer private constructor(
 	private val village = VillageLayer(resources)
 	private val lake = LakeLayer(resources)
 	private val rollingHills = RollingHillsLayer(resources, countrysideSmoke)
+	private val alpineSummit = AlpineSummitLayer(resources)
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
 	private val meadowContacts by lazy(LazyThreadSafetyMode.NONE) { LoneTreeRain() }
@@ -298,6 +299,7 @@ class SceneRenderer private constructor(
 		BackdropScene.VILLAGE -> village.isTextureReady(season)
 		BackdropScene.LAKE -> lake.isTextureReady()
 		BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
+		BackdropScene.ALPINE_SUMMIT -> alpineSummit.textureReady
 		else -> true
 	}
 
@@ -310,6 +312,7 @@ class SceneRenderer private constructor(
 			BackdropScene.VILLAGE -> village.prewarm(season)
 			BackdropScene.LAKE -> lake.prewarm()
 			BackdropScene.ROLLING_HILLS -> rollingHills.prewarm()
+			BackdropScene.ALPINE_SUMMIT -> alpineSummit.prewarm()
 			else -> Unit
 		}
 	}
@@ -474,6 +477,7 @@ class SceneRenderer private constructor(
 		loneTree.draw(canvas, w, h, params, smokeAge, animationTimeNanos, sunOpticalTransmission, lightX)
 		village.draw(canvas, w, h, params, timeSeconds, animationTimeNanos / 1e9)
 		rollingHills.draw(canvas, w, h, params, smokeAge)
+		alpineSummit.draw(canvas, w, h, params, timeSeconds)
 		canvas.restoreToCount(scenerySave)
 		val lakeVisible = params.backdropScene == BackdropScene.LAKE && lake.isTextureReady()
 		if (lakeVisible) {

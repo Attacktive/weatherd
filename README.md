@@ -86,6 +86,7 @@ Weatherd normalizes provider-specific fields into its weather-condition model an
 - Radiant sun: [image contributed by @emanuelelina2014-arch](https://github.com/Attacktive/weatherd/issues/255), bundled unchanged with a softened rendering texture prepared at runtime.
 - Treescape: [artwork contributed in issue #394](https://github.com/Attacktive/weatherd/issues/394), with [permission to redistribute](https://github.com/Attacktive/weatherd/issues/394#issuecomment-6891507685).
 - Rolling Hills: landscape contributed by [@emanuelelina2014-arch in #346](https://github.com/Attacktive/weatherd/issues/346#issuecomment-7336005648), adapted to leave the sky open for live weather.
+- Alpine summit: mountain artwork contributed by [@emanuelelina2014-arch in #509](https://github.com/Attacktive/weatherd/issues/509), adapted with a clean alpha mask and artifact removal for live weather.
 - Tree, cloud, Starburst sun, and sun-glare generators produce first-party artwork without sampling reference-app or third-party artwork; the Moon generator uses the credited NASA source above.
 
 ## Sister project

@@ -237,6 +237,7 @@
 	<string name="backdrop_village">Dorf</string>
 	<string name="backdrop_lake">See</string>
 	<string name="backdrop_rolling_hills">Sanfte Hügel</string>
+	<string name="backdrop_alpine_summit">Alpengipfel</string>
 	<string name="hint_treescape_season">Die Jahreszeit ändert die Bäume und die Wiese in der Baumlandschaft.</string>
 	<string name="hint_lone_tree_season">Die Jahreszeit verändert den Baum und die Wiese.</string>
 	<string name="hint_village_season">Die Jahreszeit verändert die Dächer, Bäume und Wiese im Dorf.</string>

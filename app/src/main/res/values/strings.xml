@@ -261,6 +261,7 @@
 	<string name="backdrop_village">Village</string>
 	<string name="backdrop_lake">Lake</string>
 	<string name="backdrop_rolling_hills">Rolling hills</string>
+	<string name="backdrop_alpine_summit">Alpine summit</string>
 	<string name="hint_treescape_season">The season changes the trees and meadow in Treescape.</string>
 	<string name="hint_lone_tree_season">The season changes the tree and meadow in Lone tree.</string>
 	<string name="hint_village_season">The season changes the roofs, trees, and meadow in Village.</string>

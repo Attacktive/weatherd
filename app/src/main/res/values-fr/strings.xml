@@ -237,6 +237,7 @@
 	<string name="backdrop_village">Village</string>
 	<string name="backdrop_lake">Lac</string>
 	<string name="backdrop_rolling_hills">Collines ondulantes</string>
+	<string name="backdrop_alpine_summit">Sommet alpin</string>
 	<string name="hint_treescape_season">La saison modifie les arbres et la prairie du paysage arboré.</string>
 	<string name="hint_lone_tree_season">La saison modifie l’arbre et la prairie.</string>
 	<string name="hint_village_season">La saison modifie les toits, les arbres et la prairie du village.</string>

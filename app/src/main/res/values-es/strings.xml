@@ -237,6 +237,7 @@
 	<string name="backdrop_village">Pueblo</string>
 	<string name="backdrop_lake">Lago</string>
 	<string name="backdrop_rolling_hills">Colinas onduladas</string>
+	<string name="backdrop_alpine_summit">Cumbre alpina</string>
 	<string name="hint_treescape_season">La estación cambia los árboles y la pradera en el paisaje arbolado.</string>
 	<string name="hint_lone_tree_season">La estación cambia el árbol y la pradera.</string>
 	<string name="hint_village_season">La estación cambia los tejados, los árboles y la pradera del pueblo.</string>

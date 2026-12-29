@@ -237,6 +237,7 @@
 	<string name="backdrop_village">마을</string>
 	<string name="backdrop_lake">호수</string>
 	<string name="backdrop_rolling_hills">완만한 언덕</string>
+	<string name="backdrop_alpine_summit">알프스 정상</string>
 	<string name="hint_treescape_season">계절에 따라 나무 풍경의 나무와 초원이 바뀝니다.</string>
 	<string name="hint_lone_tree_season">계절에 따라 나무와 초원이 바뀝니다.</string>
 	<string name="hint_village_season">계절에 따라 마을의 지붕과 나무, 초원이 바뀝니다.</string>

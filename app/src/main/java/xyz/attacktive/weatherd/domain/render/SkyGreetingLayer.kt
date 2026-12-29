@@ -60,6 +60,7 @@ internal class SkyGreetingLayer {
 			BackdropScene.ROLLING_HILLS -> height / 3f
 			// The first 36 rows of the 697 × 430 artwork are transparent even above the highest summit.
 			BackdropScene.CLOUD_MOUNTAINS -> cloudMountainArtworkTop(height, cloudMountainArtworkHeight(sceneWidth, 697, 430)) + sceneWidth * 36f / 697f
+			BackdropScene.ALPINE_SUMMIT -> alpineSummitLayout(sceneWidth, height, ALPINE_SUMMIT_SOURCE_WIDTH, ALPINE_SUMMIT_SOURCE_HEIGHT).top
 			else -> height * 0.43f
 		}
 
