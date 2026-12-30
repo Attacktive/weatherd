@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">좋은 오후</string>
 	<string name="sky_greeting_evening">좋은 저녁</string>
 	<string name="sky_greeting_night">안녕히 주무세요</string>
+	<string name="backdrop_misty_forest">안개 숲</string>
+	<string name="subtitle_trees_misty_forest">안개 숲에는 이미 나무가 있습니다.</string>
+	<string name="hint_misty_forest_season">계절에 따라 숲의 색이 달라집니다.</string>
 </resources>

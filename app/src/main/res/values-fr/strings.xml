@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">BON APRÈS-MIDI</string>
 	<string name="sky_greeting_evening">BONSOIR</string>
 	<string name="sky_greeting_night">BONNE NUIT</string>
+	<string name="backdrop_misty_forest">Forêt brumeuse</string>
+	<string name="subtitle_trees_misty_forest">La forêt brumeuse comporte déjà des arbres.</string>
+	<string name="hint_misty_forest_season">Les couleurs de la forêt changent selon la saison.</string>
 </resources>

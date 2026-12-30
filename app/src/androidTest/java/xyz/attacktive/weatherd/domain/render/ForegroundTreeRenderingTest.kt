@@ -123,7 +123,7 @@ class ForegroundTreeRenderingTest {
 					}
 				}
 
-				if (backdrop == BackdropScene.TREESCAPE || backdrop == BackdropScene.LONE_TREE) {
+				if (backdrop.ownsTrees) {
 					assertEquals("$backdrop must not acquire an additional foreground cluster for $style", 0, changedPixels)
 				} else if (style == TreeStyle.EVERGREEN) {
 					assertTrue("Evergreen must retain its existing foreground presence for $backdrop: $changedPixels pixels", changedPixels > WIDTH * HEIGHT / 10)
@@ -278,7 +278,7 @@ class ForegroundTreeRenderingTest {
 			for (season in listOf(TreeSeason.SPRING, TreeSeason.SUMMER, TreeSeason.AUTUMN, TreeSeason.WINTER)) {
 				val standard = clearParams(style).copy(treeSeason = season)
 				layer.prewarm(standard)
-				for (scene in listOf(BackdropScene.TREESCAPE, BackdropScene.LONE_TREE)) {
+				for (scene in listOf(BackdropScene.TREESCAPE, BackdropScene.LONE_TREE, BackdropScene.MISTY_FOREST)) {
 					val builtIn = standard.copy(backdropScene = scene)
 					for ((width, height) in listOf(360 to 780, 780 to 360)) {
 						val original = renderTrees(layer, standard, width, height)
@@ -337,7 +337,7 @@ class ForegroundTreeRenderingTest {
 		assertTrue("Broadleaf trees must ignore evergreen Christmas decorations", plainBroadleaf.sameAs(festiveBroadleaf))
 
 		val layer = ForegroundTreeLayer(resources)
-		for (scene in listOf(BackdropScene.TREESCAPE, BackdropScene.LONE_TREE)) {
+		for (scene in listOf(BackdropScene.TREESCAPE, BackdropScene.LONE_TREE, BackdropScene.MISTY_FOREST)) {
 			val plainOwned = renderTrees(layer, evergreenDay.copy(backdropScene = scene))
 			val festiveOwned = renderTrees(layer, evergreenDay.copy(backdropScene = scene, christmasTreeEnabled = true))
 			assertTrue("$scene must suppress evergreen Christmas decorations", plainOwned.sameAs(festiveOwned))

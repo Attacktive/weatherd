@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">こんにちは</string>
 	<string name="sky_greeting_evening">こんばんは</string>
 	<string name="sky_greeting_night">おやすみ</string>
+	<string name="backdrop_misty_forest">霧の森</string>
+	<string name="subtitle_trees_misty_forest">霧の森にはすでに木が描かれています。</string>
+	<string name="hint_misty_forest_season">季節に合わせて森の色が変わります。</string>
 </resources>

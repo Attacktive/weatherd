@@ -23,6 +23,14 @@ import xyz.attacktive.weatherd.domain.model.TreeStyle
 
 class SceneDebugPresetsTest {
 	@Test
+	fun mistyForestKeepsItsSeasonAndPositionInSimulation() {
+		val forest = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, backdropScene = BackdropScene.MISTY_FOREST, treeSeason = TreeSeason.WINTER, sceneryVerticalOffset = -0.15f)
+		assertEquals(BackdropScene.MISTY_FOREST, forest.backdropScene)
+		assertEquals(TreeSeason.WINTER, forest.treeSeason)
+		assertEquals(-0.15f, forest.sceneryVerticalOffset)
+	}
+
+	@Test
 	fun `simulation clamps scenery height independently of sky position`() {
 		val params = debugSceneParams(SCENE_PRESETS.first(), DayPhase.DAY, sceneryVerticalOffset = -1f)
 		assertEquals(-0.15f, params.sceneryVerticalOffset, 0f)

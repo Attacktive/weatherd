@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">下午好</string>
 	<string name="sky_greeting_evening">晚上好</string>
 	<string name="sky_greeting_night">晚安</string>
+	<string name="backdrop_misty_forest">雾中森林</string>
+	<string name="subtitle_trees_misty_forest">雾中森林已包含树木。</string>
+	<string name="hint_misty_forest_season">森林的颜色随季节变化。</string>
 </resources>

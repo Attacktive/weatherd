@@ -1149,6 +1149,7 @@ internal fun VegetationSection(
 	val ownsTrees = settings.backdropScene.ownsTrees
 	val subtitle = when (settings.backdropScene) {
 		BackdropScene.TREESCAPE -> R.string.subtitle_trees_treescape
+		BackdropScene.MISTY_FOREST -> R.string.subtitle_trees_misty_forest
 		BackdropScene.LONE_TREE -> R.string.subtitle_trees_lone_tree
 		else -> R.string.subtitle_trees
 	}
@@ -1238,6 +1239,7 @@ internal fun VegetationSection(
 			val seasonHint = when (settings.backdropScene) {
 				BackdropScene.LONE_TREE -> R.string.hint_lone_tree_season
 				BackdropScene.TREESCAPE -> R.string.hint_treescape_season
+				BackdropScene.MISTY_FOREST -> R.string.hint_misty_forest_season
 				BackdropScene.VILLAGE -> R.string.hint_village_season
 				else -> null
 			}
@@ -1486,6 +1488,7 @@ private val backdropLabels = mapOf(
 	BackdropScene.LONE_TREE to R.string.backdrop_lone_tree,
 	BackdropScene.VILLAGE to R.string.backdrop_village,
 	BackdropScene.ALPINE_SUMMIT to R.string.backdrop_alpine_summit,
+	BackdropScene.MISTY_FOREST to R.string.backdrop_misty_forest,
 	BackdropScene.PHOTO to R.string.backdrop_photo,
 	BackdropScene.METROPOLIS to R.string.backdrop_metropolis,
 	BackdropScene.BEACH to R.string.backdrop_beach,

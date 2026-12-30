@@ -1338,6 +1338,27 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `adding misty forest upgrades a v55 bank without losing existing presets`() = runTest {
+		val store = dataStore()
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val original = AppSettings(backdropScene = BackdropScene.TREESCAPE, hotAirBalloonsEnabled = true).toAppearancePresetSnapshot()
+		assertTrue(AppearancePresetRepository(store).create("Original", original).isSuccess)
+
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":55")
+		}
+
+		val forest = AppSettings(backdropScene = BackdropScene.MISTY_FOREST).toAppearancePresetSnapshot()
+		assertTrue(AppearancePresetRepository(store).create("Forest", forest).isSuccess)
+
+		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
+		assertEquals(56, bank.getValue("schemaVersion").jsonPrimitive.int)
+
+		val restored = AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready
+		assertEquals(mapOf("Original" to original, "Forest" to forest), restored.presets.associate { it.name to it.snapshot })
+	}
+
+	@Test
 	fun `balloons roundtrip independently and applying a v54 preset disables them`() = runTest {
 		val store = dataStore("balloons.preferences_pb")
 		val repository = AppearancePresetRepository(store)

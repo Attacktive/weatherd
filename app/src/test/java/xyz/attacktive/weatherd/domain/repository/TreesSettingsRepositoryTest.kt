@@ -240,6 +240,28 @@ class TreesSettingsRepositoryTest {
 	}
 
 	@Test
+	fun `forest preset retains hidden foreground trees when leaving the forest`() = runTest {
+		val store = dataStore()
+		val settings = SettingsRepository(store)
+		val forest = AppSettings(backdropScene = BackdropScene.MISTY_FOREST, treeSeason = TreeSeason.AUTO, treesEnabled = true, treeStyle = TreeStyle.BROADLEAF)
+		val presets = AppearancePresetRepository(store)
+		assertTrue(presets.create("Forest", forest.toAppearancePresetSnapshot()).isSuccess)
+
+		val snapshot = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
+		settings.applyAppearancePreset(snapshot)
+		val restored = settings.settings.first()
+		assertEquals(BackdropScene.MISTY_FOREST, restored.backdropScene)
+		assertTrue(restored.backdropScene.ownsTrees)
+		assertTrue(restored.backdropScene.hasSeasons)
+		assertEquals(TreeSeason.AUTO, restored.treeSeason)
+
+		settings.update(listOf(SettingsMutation.Backdrop(BackdropScene.NONE)))
+		val bare = settings.settings.first()
+		assertTrue(bare.treesEnabled)
+		assertEquals(TreeStyle.BROADLEAF, bare.treeStyle)
+	}
+
+	@Test
 	fun `appearance presets restore tree seasons and leave weather preferences untouched`() = runTest {
 		val dataStore = dataStore()
 		val presets = AppearancePresetRepository(dataStore)

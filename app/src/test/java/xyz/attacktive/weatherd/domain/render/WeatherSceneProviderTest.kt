@@ -379,6 +379,10 @@ class WeatherSceneProviderTest {
 		val live = fallback.copy(snapshot = snapshotWith(weatherCode = 0))
 		val simulated = fallback.copy(settings = settings.copy(sceneSimulatorEnabled = true, sceneMode = SceneMode.FULL_SIMULATION))
 		for (scene in listOf(fallback, live, simulated)) {
+			val forest = provider.paramsFor(now, scene.copy(settings = scene.settings.copy(backdropScene = BackdropScene.MISTY_FOREST)))
+			assertEquals(BackdropScene.MISTY_FOREST, forest.backdropScene)
+			assertEquals(TreeSeason.AUTUMN, forest.treeSeason)
+
 			val north = provider.paramsFor(now, scene)
 			assertEquals(BackdropScene.TREESCAPE, north.backdropScene)
 			assertFalse(north.treesEnabled)

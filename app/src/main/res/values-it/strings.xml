@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">BUON POMERIGGIO</string>
 	<string name="sky_greeting_evening">BUONASERA</string>
 	<string name="sky_greeting_night">BUONANOTTE</string>
+	<string name="backdrop_misty_forest">Bosco nella nebbia</string>
+	<string name="subtitle_trees_misty_forest">Il bosco nella nebbia ha già i suoi alberi.</string>
+	<string name="hint_misty_forest_season">I colori del bosco cambiano con la stagione.</string>
 </resources>

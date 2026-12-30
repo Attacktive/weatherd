@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">ДОБРЫЙ ДЕНЬ</string>
 	<string name="sky_greeting_evening">ДОБРЫЙ ВЕЧЕР</string>
 	<string name="sky_greeting_night">СПОКОЙНОЙ НОЧИ</string>
+	<string name="backdrop_misty_forest">Туманный лес</string>
+	<string name="subtitle_trees_misty_forest">В туманном лесу уже есть деревья.</string>
+	<string name="hint_misty_forest_season">Цвета леса меняются в зависимости от времени года.</string>
 </resources>

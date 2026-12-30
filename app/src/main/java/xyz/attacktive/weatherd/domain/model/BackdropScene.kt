@@ -14,9 +14,10 @@ enum class BackdropScene {
 	ROLLING_HILLS,
 	LONE_TREE,
 	VILLAGE,
-	ALPINE_SUMMIT;
+	ALPINE_SUMMIT,
+	MISTY_FOREST;
 
-	val ownsTrees get() = this == TREESCAPE || this == LONE_TREE
+	val ownsTrees get() = this == TREESCAPE || this == LONE_TREE || this == MISTY_FOREST
 	val hasSeasons get() = ownsTrees || this == VILLAGE
 	val supportsCountrysideSmoke get() = this == ROLLING_HILLS || this == LONE_TREE
 
@@ -32,6 +33,6 @@ enum class BackdropScene {
  */
 val BackdropScene.drawsScenery
 	get() = when (this) {
-		BackdropScene.NONE, BackdropScene.PHOTO, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.ROLLING_HILLS, BackdropScene.LONE_TREE, BackdropScene.VILLAGE, BackdropScene.ALPINE_SUMMIT -> false
+		BackdropScene.NONE, BackdropScene.PHOTO, BackdropScene.CLOUD_MOUNTAINS, BackdropScene.TREESCAPE, BackdropScene.LAKE, BackdropScene.ROLLING_HILLS, BackdropScene.LONE_TREE, BackdropScene.VILLAGE, BackdropScene.ALPINE_SUMMIT, BackdropScene.MISTY_FOREST -> false
 		BackdropScene.METROPOLIS, BackdropScene.BEACH, BackdropScene.MOUNTAINS, BackdropScene.COUNTRYSIDE -> true
 	}

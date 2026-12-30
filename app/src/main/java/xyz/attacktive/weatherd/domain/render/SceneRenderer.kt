@@ -82,6 +82,7 @@ class SceneRenderer private constructor(
 	private val lightningBolt by lazy(LazyThreadSafetyMode.NONE) { LightningBoltLayer() }
 	private val cloudMountains = CloudMountainLayer(resources)
 	private val treescape = TreescapeLayer(resources)
+	private val mistyForest = MistyForestLayer(resources)
 	private val countrysideSmoke = lazy(LazyThreadSafetyMode.NONE) { CountrysideSmokeLayer() }
 	private var displayedSmokeParams: SceneParams? = null
 	private var displayedSmokeAgeSeconds: Float? = null
@@ -295,6 +296,7 @@ class SceneRenderer private constructor(
 	fun isSceneryTextureReady(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false) = when (scene) {
 		BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.textureReady
 		BackdropScene.TREESCAPE -> treescape.isTextureReady(season)
+		BackdropScene.MISTY_FOREST -> mistyForest.isTextureReady(season)
 		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season, woodenSwingEnabled)
 		BackdropScene.VILLAGE -> village.isTextureReady(season)
 		BackdropScene.LAKE -> lake.isTextureReady()
@@ -308,6 +310,7 @@ class SceneRenderer private constructor(
 		when (scene) {
 			BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.prewarm()
 			BackdropScene.TREESCAPE -> treescape.prewarm(season)
+			BackdropScene.MISTY_FOREST -> mistyForest.prewarm(season)
 			BackdropScene.LONE_TREE -> loneTree.prewarm(season, woodenSwingEnabled)
 			BackdropScene.VILLAGE -> village.prewarm(season)
 			BackdropScene.LAKE -> lake.prewarm()
@@ -476,6 +479,7 @@ class SceneRenderer private constructor(
 
 		cloudMountains.draw(canvas, w, h, params, timeSeconds)
 		treescape.draw(canvas, w, h, params)
+		mistyForest.draw(canvas, w, h, params, timeSeconds)
 		val smokeAge = smokeAgeForFrame(params, celebrationEpochMillis, allowNewSmokePlumes)
 		val lightX = params.shadowSourceX(viewportWidth.toFloat(), viewportLeft, celestialCenterX)
 		loneTree.draw(canvas, w, h, params, smokeAge, animationTimeNanos, sunOpticalTransmission, lightX)

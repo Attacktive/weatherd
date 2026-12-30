@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">BOA TARDE</string>
 	<string name="sky_greeting_evening">BOA NOITE</string>
 	<string name="sky_greeting_night">BOA NOITE</string>
+	<string name="backdrop_misty_forest">Floresta com nevoeiro</string>
+	<string name="subtitle_trees_misty_forest">A floresta com nevoeiro já inclui árvores.</string>
+	<string name="hint_misty_forest_season">As cores da floresta mudam com a estação.</string>
 </resources>

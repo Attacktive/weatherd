@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">İYİ GÜNLER</string>
 	<string name="sky_greeting_evening">İYİ AKŞAMLAR</string>
 	<string name="sky_greeting_night">İYİ GECELER</string>
+	<string name="backdrop_misty_forest">Sisli orman</string>
+	<string name="subtitle_trees_misty_forest">Sisli ormanda zaten ağaçlar var.</string>
+	<string name="hint_misty_forest_season">Ormanın renkleri mevsime göre değişir.</string>
 </resources>

@@ -380,4 +380,7 @@
 	<string name="sky_greeting_afternoon">GUTEN TAG</string>
 	<string name="sky_greeting_evening">GUTEN ABEND</string>
 	<string name="sky_greeting_night">GUTE NACHT</string>
+	<string name="backdrop_misty_forest">Nebelwald</string>
+	<string name="subtitle_trees_misty_forest">Der Nebelwald hat bereits eigene Bäume.</string>
+	<string name="hint_misty_forest_season">Die Jahreszeit verändert die Farben des Waldes.</string>
 </resources>
