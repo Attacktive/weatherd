@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">澄んだ青</string>
 	<string name="sky_color_sunlit_blue">日差しの青</string>
 	<string name="sky_color_custom">カスタム</string>
+	<string name="label_hot_air_balloons">熱気球</string>
+	<string name="subtitle_hot_air_balloons">晴れた日には、ときどき遠くの空を熱気球がゆっくり横切ります。</string>
 	<string name="label_pollen">花粉</string>
 	<string name="subtitle_pollen">雨や雪のない日中に、陽光にきらめく花粉が空を舞います。</string>
 	<string name="edit_custom_sky_gradient">グラデーションを編集</string>

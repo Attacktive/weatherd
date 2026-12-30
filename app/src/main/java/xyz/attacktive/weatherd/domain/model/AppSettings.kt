@@ -58,6 +58,7 @@ data class AppSettings(
 	val butterfliesEnabled: Boolean = false,
 	val beesEnabled: Boolean = false,
 	val firefliesEnabled: Boolean = false,
+	val hotAirBalloonsEnabled: Boolean = false,
 	val pollenEnabled: Boolean = false,
 	val countrysideSmokeEnabled: Boolean = false,
 	val woodenSwingEnabled: Boolean = false,

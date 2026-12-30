@@ -626,6 +626,23 @@ class SceneDebugPresetsTest {
 	}
 
 	@Test
+	fun `balloons require fair daylight and do not invalidate the backdrop`() {
+		val clear = SCENE_PRESETS.first { it.name == "CLEAR" }
+		val baseline = debugSceneParams(clear, DayPhase.DAY)
+		val enabled = debugSceneParams(clear, DayPhase.DAY, hotAirBalloonsEnabled = true)
+		val rain = SCENE_PRESETS.first { it.name == "RAIN" }
+
+		assertEquals(backdropSignature(baseline), backdropSignature(enabled))
+		assertFalse(showsHotAirBalloons(baseline))
+		assertTrue(showsHotAirBalloons(enabled.copy(distantAircraftEnabled = false)))
+		assertFalse(showsHotAirBalloons(enabled.copy(dayPhase = DayPhase.NIGHT)))
+		assertFalse(showsHotAirBalloons(enabled.copy(thunder = true)))
+		assertFalse(showsHotAirBalloons(enabled.copy(fogDensity = 0.1f)))
+		assertFalse(showsHotAirBalloons(enabled.copy(cloudiness = 0.8f)))
+		assertFalse(showsHotAirBalloons(enabled.copy(precipitation = debugSceneParams(rain, DayPhase.DAY).precipitation)))
+	}
+
+	@Test
 	fun `pollen visibility follows dry daylight, sunset, heavy cloud cover, and sun opacity`() {
 		val clear = SCENE_PRESETS.first { it.name == "CLEAR" }
 		val enabled = debugSceneParams(clear, DayPhase.DAY, pollenEnabled = true)

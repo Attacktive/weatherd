@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">Azul despejado</string>
 	<string name="sky_color_sunlit_blue">Azul soleado</string>
 	<string name="sky_color_custom">Personalizado</string>
+	<string name="label_hot_air_balloons">Globos aerostáticos</string>
+	<string name="subtitle_hot_air_balloons">Cuando hace buen tiempo, de vez en cuando pasa un globo a lo lejos.</string>
 	<string name="label_pollen">Polen</string>
 	<string name="subtitle_pollen">El polen iluminado por el sol flota por el cielo de día con tiempo seco.</string>
 	<string name="edit_custom_sky_gradient">Editar degradado</string>

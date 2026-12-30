@@ -210,6 +210,8 @@
 	<string name="sky_color_clear_blue">Clear blue</string>
 	<string name="sky_color_sunlit_blue">Sunlit blue</string>
 	<string name="sky_color_custom">Custom</string>
+	<string name="label_hot_air_balloons">Hot air balloons</string>
+	<string name="subtitle_hot_air_balloons">A distant balloon occasionally drifts across the sky on fair days.</string>
 	<string name="label_pollen">Pollen</string>
 	<string name="subtitle_pollen">Sunlit pollen drifts across the sky in dry daylight.</string>
 	<string name="edit_custom_sky_gradient">Edit gradient</string>

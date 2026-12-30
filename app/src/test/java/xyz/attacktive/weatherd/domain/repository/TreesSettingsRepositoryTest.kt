@@ -347,6 +347,22 @@ class TreesSettingsRepositoryTest {
 	}
 
 	@Test
+	fun `balloons persist independently of aircraft through incremental and full saves`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val initial = repository.settings.first()
+		assertFalse(initial.hotAirBalloonsEnabled)
+
+		repository.update(settingsMutationsBetween(initial, initial.copy(hotAirBalloonsEnabled = true)))
+		val saved = SettingsRepository(store).settings.first()
+		assertTrue(saved.hotAirBalloonsEnabled)
+		assertEquals(initial.distantAircraftEnabled, saved.distantAircraftEnabled)
+
+		repository.save(initial)
+		assertFalse(repository.settings.first().hotAirBalloonsEnabled)
+	}
+
+	@Test
 	fun `golden undergrass survives disabling grass and pollen persists independently`() = runTest {
 		val store = dataStore()
 		val repository = SettingsRepository(store)

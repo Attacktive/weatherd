@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">Klares Blau</string>
 	<string name="sky_color_sunlit_blue">Sonnenblau</string>
 	<string name="sky_color_custom">Benutzerdefiniert</string>
+	<string name="label_hot_air_balloons">Heißluftballons</string>
+	<string name="subtitle_hot_air_balloons">Bei schönem Wetter zieht ab und zu ein Ballon in der Ferne vorbei.</string>
 	<string name="label_pollen">Pollen</string>
 	<string name="subtitle_pollen">Bei trockenem Wetter schweben tagsüber sonnenbeschienene Pollen über den Himmel.</string>
 	<string name="edit_custom_sky_gradient">Farbverlauf bearbeiten</string>

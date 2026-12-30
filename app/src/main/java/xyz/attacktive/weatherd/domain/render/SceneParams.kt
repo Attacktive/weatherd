@@ -129,6 +129,7 @@ data class SceneParams(
 	val butterfliesEnabled: Boolean = false,
 	val beesEnabled: Boolean = false,
 	val firefliesEnabled: Boolean = false,
+	val hotAirBalloonsEnabled: Boolean = false,
 	val pollenEnabled: Boolean = false,
 	val countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	val woodenSwingEnabled: Boolean = false,
@@ -237,6 +238,7 @@ fun backdropSignature(params: SceneParams, backgroundPhotoAvailable: Boolean = f
 		butterfliesEnabled = false,
 		beesEnabled = false,
 		firefliesEnabled = false,
+		hotAirBalloonsEnabled = false,
 		pollenEnabled = false,
 		countrysideSmokeSlotStartEpochSeconds = null,
 		woodenSwingEnabled = false,
@@ -297,7 +299,11 @@ internal fun effectiveOpaqueCloudiness(params: SceneParams) = params.cloudLayers
 } ?: effectiveCloudiness(params)
 
 /** Distant aircraft are a fair-weather detail; high cirrus and humidity haze do not classify the scene as grounded. */
-internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftEnabled && dryFlyingWeather(params) && effectiveOpaqueCloudiness(params) < 0.55f
+internal fun showsDistantAircraft(params: SceneParams) = params.distantAircraftEnabled && fairFlyingWeather(params)
+
+internal fun showsHotAirBalloons(params: SceneParams) = params.hotAirBalloonsEnabled && params.dayPhase == DayPhase.DAY && fairFlyingWeather(params)
+
+private fun fairFlyingWeather(params: SceneParams) = dryFlyingWeather(params) && effectiveOpaqueCloudiness(params) < 0.55f
 
 internal fun showsButterflies(params: SceneParams) = params.butterfliesEnabled && params.treeSeason != TreeSeason.WINTER && params.dayPhase != DayPhase.NIGHT && dryFlyingWeather(params)
 
@@ -427,6 +433,7 @@ fun sceneParamsFor(
 	butterfliesEnabled: Boolean = false,
 	beesEnabled: Boolean = false,
 	firefliesEnabled: Boolean = false,
+	hotAirBalloonsEnabled: Boolean = false,
 	pollenEnabled: Boolean = false,
 	countrysideSmokeSlotStartEpochSeconds: Long? = null,
 	woodenSwingEnabled: Boolean = false,
@@ -534,6 +541,7 @@ fun sceneParamsFor(
 		butterfliesEnabled = butterfliesEnabled,
 		beesEnabled = beesEnabled,
 		firefliesEnabled = firefliesEnabled,
+		hotAirBalloonsEnabled = hotAirBalloonsEnabled,
 		pollenEnabled = pollenEnabled,
 		countrysideSmokeSlotStartEpochSeconds = countrysideSmokeSlotStartEpochSeconds,
 		woodenSwingEnabled = woodenSwingEnabled,

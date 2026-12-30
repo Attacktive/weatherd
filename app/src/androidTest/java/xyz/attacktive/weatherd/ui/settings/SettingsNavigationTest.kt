@@ -1962,6 +1962,22 @@ class SettingsNavigationTest {
 	}
 
 	@Test
+	fun balloonsCanBeEnabledWithoutAircraft() = runBlocking {
+		val original = repository.settings.first()
+
+		try {
+			repository.save(original.copy(hotAirBalloonsEnabled = false, distantAircraftEnabled = false))
+			openSky()
+			scrollTo(R.string.label_hot_air_balloons)
+			clickSettingSwitch(R.string.label_hot_air_balloons)
+			waitUntil("Balloons enabled") { runBlocking { repository.settings.first().hotAirBalloonsEnabled } }
+			assertFalse(repository.settings.first().distantAircraftEnabled)
+		} finally {
+			repository.save(original)
+		}
+	}
+
+	@Test
 	fun goldenUndergrassHidesWithGrassWhileKeepingChoiceAndPollenPersists() = runBlocking {
 		val original = repository.settings.first()
 

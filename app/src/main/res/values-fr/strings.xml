@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">Bleu clair</string>
 	<string name="sky_color_sunlit_blue">Bleu ensoleillé</string>
 	<string name="sky_color_custom">Personnalisé</string>
+	<string name="label_hot_air_balloons">Montgolfières</string>
+	<string name="subtitle_hot_air_balloons">Par beau temps, une montgolfière passe parfois au loin.</string>
 	<string name="label_pollen">Pollen</string>
 	<string name="subtitle_pollen">Du pollen doré par le soleil flotte dans le ciel en journée par temps sec.</string>
 	<string name="edit_custom_sky_gradient">Modifier le dégradé</string>

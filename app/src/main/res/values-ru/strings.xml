@@ -209,6 +209,8 @@
 	<string name="sky_color_clear_blue">Ясно-голубая</string>
 	<string name="sky_color_sunlit_blue">Солнечно-голубая</string>
 	<string name="sky_color_custom">Своя</string>
+	<string name="label_hot_air_balloons">Воздушные шары</string>
+	<string name="subtitle_hot_air_balloons">В ясные дни вдали изредка проплывает воздушный шар.</string>
 	<string name="label_pollen">Пыльца</string>
 	<string name="subtitle_pollen">Подсвеченная солнцем пыльца кружит в небе днём в сухую погоду.</string>
 	<string name="edit_custom_sky_gradient">Настроить градиент</string>

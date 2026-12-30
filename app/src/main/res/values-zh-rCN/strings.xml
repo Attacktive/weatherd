@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">晴空蓝</string>
 	<string name="sky_color_sunlit_blue">晴阳蓝</string>
 	<string name="sky_color_custom">自定义</string>
+	<string name="label_hot_air_balloons">热气球</string>
+	<string name="subtitle_hot_air_balloons">晴天时，偶尔会有热气球从远处缓缓飘过。</string>
 	<string name="label_pollen">花粉</string>
 	<string name="subtitle_pollen">白天无雨雪时，阳光照亮的花粉在空中飘散。</string>
 	<string name="edit_custom_sky_gradient">编辑渐变</string>

@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">Azul límpido</string>
 	<string name="sky_color_sunlit_blue">Azul soalheiro</string>
 	<string name="sky_color_custom">Personalizado</string>
+	<string name="label_hot_air_balloons">Balões de ar quente</string>
+	<string name="subtitle_hot_air_balloons">Em dias de bom tempo, de vez em quando passa um balão ao longe.</string>
 	<string name="label_pollen">Pólen</string>
 	<string name="subtitle_pollen">Pólen iluminado pelo sol flutua pelo céu durante o dia com tempo seco.</string>
 	<string name="edit_custom_sky_gradient">Editar gradiente</string>

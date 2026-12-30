@@ -2636,6 +2636,14 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `balloons reach fallback live and simulated scenes without aircraft`() = runTest {
+		checkSceneModes(AppSettings(hotAirBalloonsEnabled = true, distantAircraftEnabled = false)) { params ->
+			assertTrue(params.hotAirBalloonsEnabled)
+			assertFalse(params.distantAircraftEnabled)
+		}
+	}
+
+	@Test
 	fun `sunlit blue pollen and golden undergrass reach fallback live and simulated scenes`() = runTest {
 		val settings = AppSettings(
 			useDeviceLocation = false,

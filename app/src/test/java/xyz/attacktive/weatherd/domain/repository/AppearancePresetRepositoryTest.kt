@@ -1338,6 +1338,33 @@ class AppearancePresetRepositoryTest {
 	}
 
 	@Test
+	fun `balloons roundtrip independently and applying a v54 preset disables them`() = runTest {
+		val store = dataStore("balloons.preferences_pb")
+		val repository = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val snapshot = AppSettings(hotAirBalloonsEnabled = true, distantAircraftEnabled = false).toAppearancePresetSnapshot()
+		assertTrue(repository.create("Balloon ride", snapshot).isSuccess)
+
+		suspend fun applyStoredPreset() {
+			val bank = AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready
+			settings.applyAppearancePreset(bank.presets.single().snapshot)
+		}
+
+		applyStoredPreset()
+		assertTrue(settings.settings.first().hotAirBalloonsEnabled)
+		assertFalse(settings.settings.first().distantAircraftEnabled)
+
+		store.edit {
+			it[key] = it[key]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":54")
+				.replace("\"hotAirBalloonsEnabled\":true,", "")
+		}
+
+		applyStoredPreset()
+		assertFalse(settings.settings.first().hotAirBalloonsEnabled)
+	}
+
+	@Test
 	fun `sunlit blue pollen and golden undergrass roundtrip and older presets default new toggles off`() = runTest {
 		val store = dataStore("preset-v45.preferences_pb")
 		val repository = AppearancePresetRepository(store)

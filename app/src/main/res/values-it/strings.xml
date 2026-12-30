@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">Azzurro limpido</string>
 	<string name="sky_color_sunlit_blue">Azzurro soleggiato</string>
 	<string name="sky_color_custom">Personalizzato</string>
+	<string name="label_hot_air_balloons">Mongolfiere</string>
+	<string name="subtitle_hot_air_balloons">Nelle belle giornate, ogni tanto passa una mongolfiera in lontananza.</string>
 	<string name="label_pollen">Polline</string>
 	<string name="subtitle_pollen">Il polline illuminato dal sole fluttua nel cielo di giorno con tempo asciutto.</string>
 	<string name="edit_custom_sky_gradient">Modifica gradiente</string>

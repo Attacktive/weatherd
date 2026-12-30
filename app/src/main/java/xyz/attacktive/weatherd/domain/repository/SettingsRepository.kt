@@ -145,6 +145,7 @@ sealed interface SettingsMutation {
 	data class ButterfliesEnabled(val enabled: Boolean) : SettingsMutation
 	data class BeesEnabled(val enabled: Boolean) : SettingsMutation
 	data class FirefliesEnabled(val enabled: Boolean) : SettingsMutation
+	data class HotAirBalloonsEnabled(val enabled: Boolean) : SettingsMutation
 	data class PollenEnabled(val enabled: Boolean) : SettingsMutation
 	data class CountrysideSmokeEnabled(val enabled: Boolean) : SettingsMutation
 	data class WoodenSwingEnabled(val enabled: Boolean) : SettingsMutation
@@ -241,6 +242,7 @@ internal fun settingsMutationsBetween(previous: AppSettings, updated: AppSetting
 		addIfChanged(previous.butterfliesEnabled, updated.butterfliesEnabled, SettingsMutation::ButterfliesEnabled)
 		addIfChanged(previous.beesEnabled, updated.beesEnabled, SettingsMutation::BeesEnabled)
 		addIfChanged(previous.firefliesEnabled, updated.firefliesEnabled, SettingsMutation::FirefliesEnabled)
+		addIfChanged(previous.hotAirBalloonsEnabled, updated.hotAirBalloonsEnabled, SettingsMutation::HotAirBalloonsEnabled)
 		addIfChanged(previous.pollenEnabled, updated.pollenEnabled, SettingsMutation::PollenEnabled)
 		addIfChanged(previous.groundHazeEnabled, updated.groundHazeEnabled, SettingsMutation::GroundHazeEnabled)
 		addIfChanged(previous.sceneryVerticalOffset, normalizeSceneryVerticalOffset(updated.sceneryVerticalOffset), SettingsMutation::SceneryVerticalOffset)
@@ -390,6 +392,7 @@ private fun SettingsMutation.appliedTo(settings: AppSettings) = when (this) {
 	is SettingsMutation.ButterfliesEnabled -> settings.copy(butterfliesEnabled = enabled)
 	is SettingsMutation.BeesEnabled -> settings.copy(beesEnabled = enabled)
 	is SettingsMutation.FirefliesEnabled -> settings.copy(firefliesEnabled = enabled)
+	is SettingsMutation.HotAirBalloonsEnabled -> settings.copy(hotAirBalloonsEnabled = enabled)
 	is SettingsMutation.PollenEnabled -> settings.copy(pollenEnabled = enabled)
 	is SettingsMutation.CountrysideSmokeEnabled -> settings.copy(countrysideSmokeEnabled = enabled)
 	is SettingsMutation.WoodenSwingEnabled -> settings.copy(woodenSwingEnabled = enabled)
@@ -516,6 +519,7 @@ class SettingsRepository internal constructor(
 		val BUTTERFLIES_ENABLED = booleanPreferencesKey("butterflies_enabled")
 		val BEES_ENABLED = booleanPreferencesKey("bees_enabled")
 		val FIREFLIES_ENABLED = booleanPreferencesKey("fireflies_enabled")
+		val HOT_AIR_BALLOONS_ENABLED = booleanPreferencesKey("hot_air_balloons_enabled")
 		val POLLEN_ENABLED = booleanPreferencesKey("pollen_enabled")
 		val GROUND_HAZE_ENABLED = booleanPreferencesKey("ground_haze_enabled")
 		val SCENERY_VERTICAL_OFFSET = floatPreferencesKey("scenery_vertical_offset")
@@ -639,6 +643,7 @@ class SettingsRepository internal constructor(
 			butterfliesEnabled = preferences[Keys.BUTTERFLIES_ENABLED] ?: defaults.butterfliesEnabled,
 			beesEnabled = preferences[Keys.BEES_ENABLED] ?: defaults.beesEnabled,
 			firefliesEnabled = preferences[Keys.FIREFLIES_ENABLED] ?: defaults.firefliesEnabled,
+			hotAirBalloonsEnabled = preferences[Keys.HOT_AIR_BALLOONS_ENABLED] ?: defaults.hotAirBalloonsEnabled,
 			pollenEnabled = preferences[Keys.POLLEN_ENABLED] ?: defaults.pollenEnabled,
 			groundHazeEnabled = preferences[Keys.GROUND_HAZE_ENABLED] ?: defaults.groundHazeEnabled,
 			sceneryVerticalOffset = normalizeSceneryVerticalOffset(preferences[Keys.SCENERY_VERTICAL_OFFSET] ?: defaults.sceneryVerticalOffset),
@@ -783,6 +788,7 @@ class SettingsRepository internal constructor(
 			preferences[Keys.BUTTERFLIES_ENABLED] = settings.butterfliesEnabled
 			preferences[Keys.BEES_ENABLED] = settings.beesEnabled
 			preferences[Keys.FIREFLIES_ENABLED] = settings.firefliesEnabled
+			preferences[Keys.HOT_AIR_BALLOONS_ENABLED] = settings.hotAirBalloonsEnabled
 			preferences[Keys.POLLEN_ENABLED] = settings.pollenEnabled
 			preferences[Keys.GROUND_HAZE_ENABLED] = settings.groundHazeEnabled
 			preferences[Keys.SCENERY_VERTICAL_OFFSET] = normalizeSceneryVerticalOffset(settings.sceneryVerticalOffset)
@@ -890,6 +896,7 @@ class SettingsRepository internal constructor(
 			is SettingsMutation.ButterfliesEnabled -> this[Keys.BUTTERFLIES_ENABLED] = mutation.enabled
 			is SettingsMutation.BeesEnabled -> this[Keys.BEES_ENABLED] = mutation.enabled
 			is SettingsMutation.FirefliesEnabled -> this[Keys.FIREFLIES_ENABLED] = mutation.enabled
+			is SettingsMutation.HotAirBalloonsEnabled -> this[Keys.HOT_AIR_BALLOONS_ENABLED] = mutation.enabled
 			is SettingsMutation.PollenEnabled -> this[Keys.POLLEN_ENABLED] = mutation.enabled
 			is SettingsMutation.GroundHazeEnabled -> this[Keys.GROUND_HAZE_ENABLED] = mutation.enabled
 			is SettingsMutation.SceneryVerticalOffset -> this[Keys.SCENERY_VERTICAL_OFFSET] = normalizeSceneryVerticalOffset(mutation.value)
@@ -1091,6 +1098,7 @@ class SettingsRepository internal constructor(
 		this[Keys.BUTTERFLIES_ENABLED] = snapshot.butterfliesEnabled
 		this[Keys.BEES_ENABLED] = snapshot.beesEnabled
 		this[Keys.FIREFLIES_ENABLED] = snapshot.firefliesEnabled
+		this[Keys.HOT_AIR_BALLOONS_ENABLED] = snapshot.hotAirBalloonsEnabled
 		this[Keys.POLLEN_ENABLED] = snapshot.pollenEnabled
 		this[Keys.GROUND_HAZE_ENABLED] = snapshot.groundHazeEnabled
 		this[Keys.SCENERY_VERTICAL_OFFSET] = normalizeSceneryVerticalOffset(snapshot.sceneryVerticalOffset)

@@ -308,6 +308,15 @@ internal fun SkyDetailsSection(
 	Spacer(modifier = Modifier.height(16.dp))
 
 	ToggleSetting(
+		label = stringResource(R.string.label_hot_air_balloons),
+		subtitle = stringResource(R.string.subtitle_hot_air_balloons),
+		checked = settings.hotAirBalloonsEnabled,
+		onToggle = { onSave(settings.copy(hotAirBalloonsEnabled = it)) }
+	)
+
+	Spacer(modifier = Modifier.height(16.dp))
+
+	ToggleSetting(
 		label = stringResource(R.string.label_pollen),
 		subtitle = stringResource(R.string.subtitle_pollen),
 		checked = settings.pollenEnabled,

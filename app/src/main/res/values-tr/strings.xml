@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">Berrak mavi</string>
 	<string name="sky_color_sunlit_blue">Güneşli mavi</string>
 	<string name="sky_color_custom">Özel</string>
+	<string name="label_hot_air_balloons">Sıcak hava balonları</string>
+	<string name="subtitle_hot_air_balloons">Güzel havalarda ara sıra uzaktan bir sıcak hava balonu süzülerek geçer.</string>
 	<string name="label_pollen">Polen</string>
 	<string name="subtitle_pollen">Yağışsız günlerde güneşle aydınlanan polenler gökyüzünde süzülür.</string>
 	<string name="edit_custom_sky_gradient">Degradeyi düzenle</string>

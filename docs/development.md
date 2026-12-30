@@ -561,6 +561,8 @@ For a matched device comparison, assemble the debug app with `-PlakePacingTest=t
 
 ### Sky Wildlife and Aircraft
 
+**Appearance → Sky → Hot air balloons** is off by default. On fair days, a small balloon occasionally drifts behind the clouds, independently of Distant aircraft. Rain, snow, fog, thunder, heavy low or mid cloud cover, and twilight or night keep it grounded. Appearance presets save the switch starting with v55; older presets turn it off.
+
 Birds offers Off, Small flock (3–5), Medium (6–8), and Large (9–12); Bird interval offers Natural, 30 seconds, 1 minute, 2 minutes, 5 minutes, and 10 minutes.
 Small + Natural retains the restrained randomized schedule; explicit intervals cause one crossing each interval without random skips.
 Flocks detour smoothly beneath the visible sun near its disc, and their overall flight altitude lowers as the sun descends; both offsets fade out with the sun and stay bounded within the viewport. When the Sun is too low to pass beneath, flocks keep their normal high route. Each flock keeps its choice as the Sun moves during a crossing; the next flock chooses again.

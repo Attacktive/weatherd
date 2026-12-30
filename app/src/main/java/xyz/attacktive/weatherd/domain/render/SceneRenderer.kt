@@ -100,6 +100,7 @@ class SceneRenderer private constructor(
 	private val groundHaze = GroundHazeLayer()
 	private var grass: GrassLayer? = null
 	private val distantAircraft = DistantAircraftLayer()
+	private val hotAirBalloons by lazy(LazyThreadSafetyMode.NONE) { HotAirBalloonLayer() }
 	private val seasonalCelebration by lazy(LazyThreadSafetyMode.NONE) { SeasonalCelebrationLayer() }
 	private val skyGreetingLayer by lazy(LazyThreadSafetyMode.NONE) { SkyGreetingLayer() }
 	private val radiantSun = RadiantSunLayer(resources)
@@ -441,7 +442,11 @@ class SceneRenderer private constructor(
 			}
 		}
 
-		// Aircraft cross in front of the sun, while the cloud layers below can still obscure them.
+		// Balloons and aircraft cross in front of the sun but behind clouds.
+		if (showsHotAirBalloons(params)) {
+			hotAirBalloons.draw(canvas, w, h, timeSeconds)
+		}
+
 		distantAircraft.draw(canvas, w, h, params, timeSeconds)
 		if (params.dayPhase == DayPhase.NIGHT && params.holidayCelebration != HolidayCelebration.NONE) {
 			seasonalCelebration.draw(canvas, w, h, params, celebrationEpochMillis)

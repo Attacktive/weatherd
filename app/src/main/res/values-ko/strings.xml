@@ -186,6 +186,8 @@
 	<string name="sky_color_clear_blue">맑은 파랑</string>
 	<string name="sky_color_sunlit_blue">햇살 파랑</string>
 	<string name="sky_color_custom">사용자 지정</string>
+	<string name="label_hot_air_balloons">열기구</string>
+	<string name="subtitle_hot_air_balloons">맑은 날에는 가끔 멀리 열기구가 천천히 지나갑니다.</string>
 	<string name="label_pollen">꽃가루</string>
 	<string name="subtitle_pollen">비나 눈이 오지 않는 낮에 햇빛을 받은 꽃가루가 하늘을 떠다닙니다.</string>
 	<string name="edit_custom_sky_gradient">그라데이션 수정</string>
