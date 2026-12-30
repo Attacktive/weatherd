@@ -73,6 +73,7 @@ internal class WallpaperSurfaceCanvasSession<C: Any> {
 		lockHardwareCanvas: () -> C?,
 		lockSoftwareCanvas: () -> C?,
 		unlockCanvasAndPost: (C) -> Unit,
+		onPosted: () -> Unit = {},
 		onPostFailure: (WallpaperCanvasBackend, Exception) -> Unit = { _, _ -> },
 		nowNanos: () -> Long = { 0L },
 		render: (C) -> Unit
@@ -105,6 +106,10 @@ internal class WallpaperSurfaceCanvasSession<C: Any> {
 			onPostFailure(failedBackend, unlockFailure)
 			renderFailure?.addSuppressed(unlockFailure)
 			WallpaperSurfaceDrawResult.POST_FAILED
+		}
+
+		if (result == WallpaperSurfaceDrawResult.POSTED) {
+			onPosted()
 		}
 
 		if (renderFailure != null) {

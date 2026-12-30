@@ -167,7 +167,7 @@
 	<string name="subtitle_scene_simulator">Предпросмотр разных погодных условий и времени суток</string>
 	<string name="section_diagnostics">Диагностика</string>
 	<string name="label_diagnostics_capture">Записывать диагностические события</string>
-	<string name="subtitle_diagnostics_capture">Сохранять локальные диагностические события для разбора проблем</string>
+	<string name="subtitle_diagnostics_capture">Если Weatherd аварийно закрывается или перестаёт отвечать, попробуйте включить запись.</string>
 	<string name="diagnostics_instructions">Включите запись, воспроизведите проблему, затем откройте и отправьте отчёт. Запись остаётся включённой, пока вы её не выключите. Старые события удаляются автоматически. Выключение записи сохраняет существующие записи.</string>
 	<string name="diagnostics_privacy">Диагностические записи хранятся локально в закрытом хранилище приложения и никогда не отправляются автоматически. Отчёты не содержат координат, названий мест, данных погоды и текстов исключений.</string>
 	<string name="diagnostics_status_storage_failed">Произошла ошибка хранилища диагностики. Часть событий может не записаться.</string>

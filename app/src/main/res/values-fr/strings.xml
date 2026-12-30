@@ -144,7 +144,7 @@
 	<string name="subtitle_scene_simulator">Prévisualisez différentes conditions météo et heures de la journée</string>
 	<string name="section_diagnostics">Diagnostic</string>
 	<string name="label_diagnostics_capture">Enregistrer les événements de diagnostic</string>
-	<string name="subtitle_diagnostics_capture">Enregistrer localement des événements de diagnostic pour aider à résoudre les problèmes</string>
+	<string name="subtitle_diagnostics_capture">Si Weatherd se ferme brusquement ou ne répond plus, pensez à activer l’enregistrement.</string>
 	<string name="diagnostics_instructions">Activez l’enregistrement, reproduisez le problème, puis affichez et partagez le rapport. L’enregistrement reste actif jusqu’à ce qu’il soit désactivé. Les événements les plus anciens sont automatiquement supprimés. La désactivation de l’enregistrement conserve les entrées existantes.</string>
 	<string name="diagnostics_privacy">Les données de diagnostic sont enregistrées localement dans l’espace privé de l’application et ne sont jamais téléversées automatiquement. Les rapports n’incluent ni coordonnées géographiques, ni noms de lieux, ni données météo, ni messages d’exception.</string>
 	<string name="diagnostics_status_storage_failed">Le stockage de diagnostic a rencontré une erreur. Certains événements risquent de ne pas être enregistrés.</string>

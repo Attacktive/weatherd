@@ -144,7 +144,7 @@
 	<string name="subtitle_scene_simulator">Farklı hava koşullarını ve günün saatlerini önizleyin</string>
 	<string name="section_diagnostics">Tanılama</string>
 	<string name="label_diagnostics_capture">Tanılama olaylarını kaydet</string>
-	<string name="subtitle_diagnostics_capture">Sorunları incelemeye yardımcı olmak için yerel tanılama olaylarını kaydedin</string>
+	<string name="subtitle_diagnostics_capture">Weatherd çökerse veya yanıt vermeyi durdurursa kaydı etkinleştirmeyi deneyin.</string>
 	<string name="diagnostics_instructions">Kaydı etkinleştirin, sorunu yeniden oluşturun, ardından raporu görüntüleyin ve paylaşın. Kayıt kapatılana kadar etkin kalır. Eski olaylar otomatik olarak kaldırılır. Kaydı kapatmak mevcut kayıtları korur.</string>
 	<string name="diagnostics_privacy">Tanılama kayıtları yerel olarak özel uygulama depolama alanında saklanır ve asla otomatik olarak yüklenmez. Raporlar konum koordinatlarını, yer adlarını, hava durumu verilerini ve istisna iletilerini içermez.</string>
 	<string name="diagnostics_status_storage_failed">Tanılama depolamasında bir hata oluştu. Bazı olaylar kaydedilemeyebilir.</string>

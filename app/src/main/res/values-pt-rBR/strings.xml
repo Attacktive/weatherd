@@ -144,7 +144,7 @@
 	<string name="subtitle_scene_simulator">Visualize diferentes condições do tempo e horários do dia</string>
 	<string name="section_diagnostics">Diagnóstico</string>
 	<string name="label_diagnostics_capture">Gravar eventos de diagnóstico</string>
-	<string name="subtitle_diagnostics_capture">Gravar eventos de diagnóstico locais para ajudar a investigar problemas</string>
+	<string name="subtitle_diagnostics_capture">Se o Weatherd fechar inesperadamente ou parar de responder, experimente ativar a gravação.</string>
 	<string name="diagnostics_instructions">Ative a gravação, reproduza o problema e depois visualize e compartilhe o relatório. A gravação permanece ativada até ser desativada. Os eventos mais antigos são removidos automaticamente. Desativar a gravação mantém os registros existentes.</string>
 	<string name="diagnostics_privacy">Os registros de diagnóstico são armazenados localmente no armazenamento privado do aplicativo e nunca são enviados automaticamente. Os relatórios omitem coordenadas geográficas, nomes de locais, dados meteorológicos e mensagens de exceção.</string>
 	<string name="diagnostics_status_storage_failed">O armazenamento de diagnóstico encontrou um erro. Alguns eventos podem não ser gravados.</string>

@@ -357,6 +357,7 @@ class WallpaperSurfaceCanvasSessionTest {
 		val freshSurfaceCanvas = Any()
 		val postError = IllegalStateException("surface released mid-frame")
 		var failUnlock = true
+		var posts = 0
 		var hardwareLocks = 0
 		val rendered = mutableListOf<Any>()
 		val unlocked = mutableListOf<Any>()
@@ -375,11 +376,13 @@ class WallpaperSurfaceCanvasSessionTest {
 					throw postError
 				}
 			},
+			onPosted = { posts++ },
 			onPostFailure = { backend, failure -> reportedFailures += backend to failure },
 			render = { rendered += it }
 		)
 
 		assertEquals(WallpaperSurfaceDrawResult.POST_FAILED, attemptDraw(firstCanvas))
+		assertEquals(0, posts)
 		assertFalse(session.surfaceAvailable)
 		assertEquals(listOf(firstCanvas), rendered)
 		assertEquals(listOf(firstCanvas), unlocked)
@@ -395,10 +398,33 @@ class WallpaperSurfaceCanvasSessionTest {
 		session.onSurfaceCreated(WallpaperCanvasBackend.HARDWARE)
 		assertTrue(session.surfaceAvailable)
 		assertEquals(WallpaperSurfaceDrawResult.POSTED, attemptDraw(freshSurfaceCanvas))
+		assertEquals(1, posts)
 		assertEquals(2, hardwareLocks)
 		assertEquals(1, reportedFailures.size)
 		assertEquals(listOf(firstCanvas, freshSurfaceCanvas), rendered)
 		assertEquals(listOf(firstCanvas, freshSurfaceCanvas), unlocked)
+	}
+
+	@Test
+	fun `a failing post observer does not invalidate a successfully posted surface`() {
+		val session = WallpaperSurfaceCanvasSession<Any>()
+		session.onSurfaceCreated()
+		val observerError = IllegalStateException("observer failed")
+
+		val failure = assertThrows(IllegalStateException::class.java) {
+			session.draw(
+				isSurfaceValid = { true },
+				lockHardwareCanvas = { Any() },
+				lockSoftwareCanvas = { throw AssertionError("unexpected software lock") },
+				unlockCanvasAndPost = {},
+				onPosted = { throw observerError },
+				onPostFailure = { _, _ -> throw AssertionError("unexpected post failure") },
+				render = {}
+			)
+		}
+
+		assertSame(observerError, failure)
+		assertTrue(session.surfaceAvailable)
 	}
 
 	@Test
@@ -409,6 +435,7 @@ class WallpaperSurfaceCanvasSessionTest {
 		val canvas = Any()
 		var unlockedCanvas: Any? = null
 		var postFailures = 0
+		var postedCanvas: Any? = null
 
 		val failure = assertThrows(IllegalStateException::class.java) {
 			session.draw(
@@ -416,6 +443,7 @@ class WallpaperSurfaceCanvasSessionTest {
 				lockHardwareCanvas = { canvas },
 				lockSoftwareCanvas = { throw AssertionError("unexpected software lock") },
 				unlockCanvasAndPost = { unlockedCanvas = it },
+				onPosted = { postedCanvas = unlockedCanvas },
 				onPostFailure = { _, _ -> postFailures++ },
 				render = { throw IllegalStateException("boom") }
 			)
@@ -423,6 +451,7 @@ class WallpaperSurfaceCanvasSessionTest {
 
 		assertEquals("boom", failure.message)
 		assertSame(canvas, unlockedCanvas)
+		assertSame(canvas, postedCanvas)
 		assertTrue(session.surfaceAvailable)
 		assertEquals(0, postFailures)
 		assertEquals(0, failure.suppressed.size)

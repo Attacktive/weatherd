@@ -144,7 +144,7 @@
 	<string name="subtitle_scene_simulator">さまざまな天気や時間帯をプレビューします</string>
 	<string name="section_diagnostics">診断</string>
 	<string name="label_diagnostics_capture">診断イベントを記録</string>
-	<string name="subtitle_diagnostics_capture">問題の調査に役立つ診断イベントを端末内に記録します</string>
+	<string name="subtitle_diagnostics_capture">Weatherd が突然終了したり応答しなくなったりする場合は、記録を有効にしてみてください。</string>
 	<string name="diagnostics_instructions">記録を有効にして問題を再現し、レポートを確認して共有してください。記録は無効にするまで有効のままになります。古いイベントは自動的に削除されます。記録を無効にしても既存のログは保持されます。</string>
 	<string name="diagnostics_privacy">診断記録はアプリ専用のローカルストレージに保存され、自動的に送信されることはありません。レポートには位置の座標、地名、気象データ、例外メッセージは含まれません。</string>
 	<string name="diagnostics_status_storage_failed">診断ストレージでエラーが発生しました。一部のイベントが記録されていない可能性があります。</string>

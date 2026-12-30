@@ -167,7 +167,7 @@
 	<string name="subtitle_scene_simulator">Preview different weather conditions and times of day</string>
 	<string name="section_diagnostics">Diagnostics</string>
 	<string name="label_diagnostics_capture">Capture diagnostic events</string>
-	<string name="subtitle_diagnostics_capture">Record local diagnostic events to help investigate issues</string>
+	<string name="subtitle_diagnostics_capture">Consider turning this on if Weatherd crashes or stops responding.</string>
 	<string name="diagnostics_instructions">Enable capture, reproduce the issue, then view and share the report. Capture stays enabled until turned off. Older events are automatically removed. Turning capture off keeps existing records.</string>
 	<string name="diagnostics_privacy">Diagnostic records are stored locally in private app storage and never uploaded automatically. Reports omit location coordinates, place names, weather payloads, and exception messages.</string>
 	<string name="diagnostics_status_storage_failed">Diagnostic storage encountered an error. Some events may not be recorded.</string>

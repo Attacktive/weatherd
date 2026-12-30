@@ -90,6 +90,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
 		private val backdropCache = WallpaperBackdropCache<Bitmap>()
 		private val surfaceCanvasSession = WallpaperSurfaceCanvasSession<Canvas>()
+		private val wallpaperDiagnostics by lazy(LazyThreadSafetyMode.NONE) {
+			WallpaperDiagnostics(Diagnostics.get(this@WeatherLiveWallpaperService), isPreview)
+		}
+
 		private var activeParams: SceneParams? = null
 		private var activeSceneState: WeatherSceneState? = null
 		private var paramsComputedAtSecond = 0L
@@ -164,6 +168,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			this.visible = visible
+			wallpaperDiagnostics.visibilityChanged(visible)
 			activeParams = null
 			surfaceCanvasSession.resetLockRetryBackoff()
 			weatherRefreshJob?.cancel()
@@ -192,11 +197,13 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
 		override fun onSurfaceCreated(holder: SurfaceHolder) {
 			surfaceCanvasSession.onSurfaceCreated(WallpaperCanvasBackend.HARDWARE)
+			wallpaperDiagnostics.created(surfaceCanvasSession.backend)
 		}
 
 		override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
 			this.width = width
 			this.height = height
+			wallpaperDiagnostics.changed(width, height)
 			val sceneWidth = wallpaperSceneWidth(width, wallpaperScrollingPreferenceEnabled && wallpaperScrollingSupported)
 			backdropCache.onSurfaceChanged(sceneWidth, height)
 
@@ -211,6 +218,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			height = 0
 			surfaceCanvasSession.onSurfaceDestroyed()
 			backdropCache.onSurfaceDestroyed()
+			wallpaperDiagnostics.destroyed()
 			updateReflectionMotion(false)
 		}
 
@@ -258,6 +266,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			when (drawFrame(animationTimeNanos, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
 				WallpaperSurfaceDrawResult.POSTED -> scheduleNextFrame(motionActive, frameTimeNanos, calendarEpochMillis)
 				WallpaperSurfaceDrawResult.LOCK_FAILED -> {
+					wallpaperDiagnostics.lockFailed()
 					updateReflectionMotion(false)
 					choreographer.postFrameCallbackDelayed(this, surfaceCanvasSession.lockRetryDelayMillis())
 				}
@@ -408,13 +417,10 @@ class WeatherLiveWallpaperService : WallpaperService() {
 				lockHardwareCanvas = { holder.lockHardwareCanvas() },
 				lockSoftwareCanvas = { holder.lockCanvas() },
 				unlockCanvasAndPost = { holder.unlockCanvasAndPost(it) },
+				onPosted = { wallpaperDiagnostics.posted() },
 				onPostFailure = { backend, failure ->
 					logger.error(WALLPAPER_LOG_TAG, "Failed to post wallpaper canvas (backend=$backend); stopping draws until a new surface is created.", failure)
-					Diagnostics.get(this@WeatherLiveWallpaperService).record(
-						"wallpaper_surface_post_failed",
-						"backend" to backend.name.lowercase(),
-						"exception" to failure.javaClass.simpleName
-					)
+					wallpaperDiagnostics.postFailed(failure)
 				},
 				nowNanos = { System.nanoTime() },
 				render = { canvas ->

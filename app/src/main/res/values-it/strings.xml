@@ -144,7 +144,7 @@
 	<string name="subtitle_scene_simulator">Visualizza in anteprima diverse condizioni meteo e ore del giorno</string>
 	<string name="section_diagnostics">Diagnostica</string>
 	<string name="label_diagnostics_capture">Registra eventi di diagnostica</string>
-	<string name="subtitle_diagnostics_capture">Registra eventi di diagnostica locali per agevolare l’analisi dei problemi</string>
+	<string name="subtitle_diagnostics_capture">Se Weatherd si chiude in modo imprevisto o smette di rispondere, valuta se attivare la registrazione.</string>
 	<string name="diagnostics_instructions">Attiva la registrazione, riproduci il problema, quindi visualizza e condividi il report. La registrazione rimane attiva fino alla disattivazione. Gli eventi meno recenti vengono rimossi automaticamente. La disattivazione della registrazione mantiene i record esistenti.</string>
 	<string name="diagnostics_privacy">I dati diagnostici sono memorizzati localmente nello spazio privato dell’app e non vengono mai caricati automaticamente. I report escludono coordinate geografiche, nomi dei luoghi, dati meteo e messaggi di errore.</string>
 	<string name="diagnostics_status_storage_failed">Si è verificato un errore nell’archiviazione della diagnostica. Alcuni eventi potrebbero non essere registrati.</string>

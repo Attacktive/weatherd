@@ -144,7 +144,7 @@
 	<string name="subtitle_scene_simulator">预览不同的天气状况和一天中的时段</string>
 	<string name="section_diagnostics">诊断</string>
 	<string name="label_diagnostics_capture">记录诊断事件</string>
-	<string name="subtitle_diagnostics_capture">在本地记录诊断事件，以协助排查问题</string>
+	<string name="subtitle_diagnostics_capture">如果 Weatherd 闪退或无响应，建议开启诊断记录。</string>
 	<string name="diagnostics_instructions">开启记录并复现问题，然后查看并分享报告。记录将保持开启直至被关闭。较旧的事件会自动移除。关闭记录会保留已有记录。</string>
 	<string name="diagnostics_privacy">诊断记录保存在应用专属的私有存储中，绝不会自动上传。报告不包含位置坐标、地名、天气数据或异常消息。</string>
 	<string name="diagnostics_status_storage_failed">诊断存储遇到错误。部分事件可能未被记录。</string>

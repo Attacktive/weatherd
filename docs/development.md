@@ -213,7 +213,9 @@ The analysis build must execute compilation for extraction; do not remove this o
 ### Diagnostics and Report Collection
 
 **Settings → Advanced → Diagnostics** provides a reusable opt-in local journal and report-sharing flow.
-The current instrumentation covers refresh-widget investigations such as [#284](https://github.com/Attacktive/weatherd/issues/284) and related app-activity lifecycle events; other features can record events through the same `Diagnostics` recorder without a separate logger.
+For wallpaper crashes or freezes such as [#596](https://github.com/Attacktive/weatherd/issues/596), enable **Capture diagnostic events** before opening the system wallpaper preview or applying the wallpaper. Note the approximate time and what happened (for example, dismissing the preview or waking the phone). After reopening Weatherd, review **View and share report** before sharing it with the issue. Turn capture off when finished.
+
+Within each process session, use the engine and surface identifiers to distinguish the picker preview from the applied wallpaper and follow surface creation, size changes, visibility, and destruction. The journal records the canvas backend, the first successful post per surface, the first lock failure in each streak, and post failures. A post means the app submitted the frame, not that Android displayed it. Visibility does not identify screen power state. Missing events cannot establish which surface caused a native crash.
 Capture is off by default, independent of appearance presets, and retained across process restarts and in-place app updates until explicitly disabled.
 
 For the current widget investigation (#284):
