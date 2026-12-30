@@ -21,6 +21,7 @@ class PlayNotesTest(unittest.TestCase):
 		gh.write_text("#!/bin/sh\nexit 1\n")
 		gh.chmod(0o755)
 		self.environment = dict(os.environ, PATH=f"{self.root}{os.pathsep}{os.environ['PATH']}", GITHUB_REPOSITORY="test/weatherd", PLAY_RELEASE_NOTES="")
+		self.environment.pop("PLAY_ADDITIONAL_LOCALES", None)
 		self.git("init", "-q")
 		self.git("config", "user.name", "Tester")
 		self.git("config", "user.email", "tester@example.org")
@@ -51,6 +52,81 @@ class PlayNotesTest(unittest.TestCase):
 			return {file.name: file.read_text() for file in (self.root / "whatsnew").iterdir()}
 
 		return {entry["language"]: entry["text"] for entry in json.loads(result.stdout)}
+
+	def test_all_listings_preserve_comparisons_and_order_after_override(self):
+		additional = ["de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pt-BR", "pt-PT", "ru-RU", "tr-TR", "zh-CN"]
+		self.environment["PLAY_ADDITIONAL_LOCALES"] = ", ".join(reversed(additional))
+		languages = ["en-US", "it-IT", *additional]
+		self.bump("1.0.1", "".join(f"<{tag}>{tag}: 1 < 2 -> 3 > 2</{tag}>" for tag in reversed(languages)))
+
+		self.assertEqual(self.notes("beta", "1.0.1"), {f"whatsnew-{tag}": f"{tag}: 1 < 2 -> 3 > 2" for tag in languages})
+
+		notes = self.notes("production", "1.0.1", "<zh-CN>3 -> 4</zh-CN>")
+		self.assertEqual(list(notes.items()), [(tag, f"{tag}: 1 < 2 -> 3 > 2") for tag in languages[:-1]] + [("zh-CN", "3 -> 4")])
+
+	def test_gate_removes_stale_files_and_filters_overrides(self):
+		self.bump("1.0.1", "<en-US>Rain</en-US><it-IT>Pioggia</it-IT><fr-FR>Pluie</fr-FR><de-DE>Regen</de-DE>")
+		baseline = {"whatsnew-en-US": "Rain", "whatsnew-it-IT": "Pioggia"}
+		self.assertEqual(self.notes("beta", "1.0.1"), baseline)
+
+		self.environment["PLAY_ADDITIONAL_LOCALES"] = "fr-FR"
+		self.assertEqual(self.notes("beta", "1.0.1"), {**baseline, "whatsnew-fr-FR": "Pluie"})
+		self.assertEqual(self.notes("production", "1.0.1", "<de-DE>Wind</de-DE>"), {"en-US": "Rain", "it-IT": "Pioggia", "fr-FR": "Pluie"})
+		self.assertIn("de-DE", self.diagnostics)
+
+		self.environment["PLAY_ADDITIONAL_LOCALES"] = ""
+		(self.root / "whatsnew" / "whatsnew-es-US").write_text("Old")
+		self.assertEqual(self.notes("beta", "1.0.1"), baseline)
+
+	def test_incomplete_history_drops_only_the_affected_translation(self):
+		self.environment["PLAY_ADDITIONAL_LOCALES"] = "pt-BR,pt-PT"
+		self.bump("1.0.1", "<en-US>Rain</en-US><pt-BR>Chuva</pt-BR><pt-PT>Chuva</pt-PT>")
+		self.bump("1.0.2", "<en-US>Sun</en-US><pt-PT>Sol\nChuva</pt-PT>")
+		self.bump("1.0.3", "<en-US>Wind</en-US><pt-BR>Vento</pt-BR><pt-PT>Vento</pt-PT>")
+		self.assertEqual(self.notes("production", "1.0.3"), {"en-US": "Wind\nSun\nRain", "pt-PT": "Vento\nSol\nChuva"})
+
+	def test_malformed_bump_blocks_do_not_leak_into_valid_siblings(self):
+		self.environment["PLAY_ADDITIONAL_LOCALES"] = "de-DE,fr-FR,ja-JP,es-ES"
+		self.bump("1.0.1", "<en-US>Rain</en-US><de-DE>A<fr-FR>B</fr-FR></de-DE><it-IT>A</it-IT><it-IT>B</it-IT><es-ES>" + "𐐀" * 501 + "</es-ES><ja-JP>" + "𐐀" * 500 + "</ja-JP>")
+		self.assertEqual(self.notes("beta", "1.0.1"), {"whatsnew-en-US": "Rain", "whatsnew-ja-JP": "𐐀" * 500})
+
+	def test_unmatched_bump_tags_warn_without_losing_valid_notes(self):
+		self.bump("1.0.1", "<de-DE>Missing end\n<en-US>Rain</en-US><fr-FR>Broken</it-IT>")
+		self.assertEqual(self.notes("beta", "1.0.1"), {"whatsnew-en-US": "Rain"})
+		self.assertIn("de-DE", self.diagnostics)
+		self.assertIn("fr-FR", self.diagnostics)
+		self.assertNotIn("en-US", self.diagnostics)
+
+	def test_duplicate_opener_does_not_swallow_a_sibling_or_its_history(self):
+		self.bump("1.0.1", "<en-US>Sun</en-US><it-IT>Sole</it-IT>")
+		body = "<it-IT>Broken<en-US>Rain</en-US><it-IT>Pioggia</it-IT>"
+		self.bump("1.0.2", body)
+		self.assertEqual(self.notes("beta", "1.0.2"), {"whatsnew-en-US": "Rain"})
+		self.assertEqual(self.notes("production", "1.0.2"), {"en-US": "Rain\nSun"})
+		self.assert_rejected(dict(self.environment, PLAY_RELEASE_NOTES=body))
+
+	def test_nested_locale_cannot_publish_as_english(self):
+		for index, tag in enumerate(("zh-Hans", "it_IT", "it"), 1):
+			with self.subTest(tag=tag):
+				body = f"<en-US>Rain<{tag}>Pioggia</{tag}></en-US>"
+				self.commit("fix: rain")
+				self.bump(f"1.0.{index}", body)
+				self.assertEqual(self.notes("beta", f"1.0.{index}"), {"whatsnew-en-US": "- fix: rain"})
+				self.assert_rejected(dict(self.environment, PLAY_RELEASE_NOTES=body))
+
+	def test_invalid_override_or_configuration_stops_promotion(self):
+		self.bump("1.0.1", "<en-US>Rain</en-US>")
+		for invalid in ("stray", "<es-US>A</es-US>", "<fr-FR> </fr-FR>", "<de-DE>A</fr-FR>", "<de-DE>A", "<it-IT>A</it-IT><it-IT>B</it-IT>", "<en-US>A<it-IT>B</it-IT></en-US>", "<ja-JP>" + "𐐀" * 501 + "</ja-JP>"):
+			with self.subTest(invalid=invalid):
+				self.assert_rejected(dict(self.environment, PLAY_RELEASE_NOTES="<en-US>Valid</en-US>" + invalid))
+
+		self.assert_rejected(dict(self.environment, PLAY_ADDITIONAL_LOCALES="de-DE,es-419"))
+		self.assert_rejected(dict(self.environment, PLAY_ADDITIONAL_LOCALES="de-DE,fr-FR,"))
+
+	def assert_rejected(self, environment):
+		result = subprocess.run([sys.executable, SCRIPT, "production", "1.0.0", "1.0.1"], cwd=self.root, env=environment, text=True, capture_output=True)
+		self.assertNotEqual(result.returncode, 0)
+		self.assertEqual(result.stdout, "")
 
 	def test_beta_reads_only_tagged_commit_blocks_without_trailers(self):
 		self.bump("1.0.1", f"<en-US>\n• Sun\n• Rain\n</en-US>\n\n<it-IT>\n• Sole\n• Pioggia\n</it-IT>\n\n{TRAILER}")

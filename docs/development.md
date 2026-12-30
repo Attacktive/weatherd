@@ -62,9 +62,11 @@ Instrumentation can leave the system wallpaper picker's existing preview activit
 
 ### Google Play Release Notes
 
-For each beta, summarize user-visible changes since the preceding tag in English and Italian in the version-bump commit body, before the attribution trailers.
-Use the Play listing locales `en-US` and `it-IT`, one change per line and at most 500 Unicode characters per language, including newlines.
+For each beta, summarize user-visible changes since the preceding tag in the version-bump commit body, before the attribution trailers.
+Write all 12 translations on every bump, including listings not yet enabled: `en-US`, `it-IT`, `de-DE`, `es-ES`, `fr-FR`, `ja-JP`, `ko-KR`, `pt-BR`, `pt-PT`, `ru-RU`, `tr-TR`, `zh-CN`.
+Use one change per line and at most 500 Unicode code points per language, including newlines.
 Keep the version-bump subject and the tag unchanged.
+Repeat this block format for each locale:
 
 ```text
 <en-US>
@@ -76,15 +78,23 @@ Keep the version-bump subject and the tag unchanged.
 </it-IT>
 ```
 
+Beta, production, and preview include `en-US` and `it-IT` by default.
+Confirm each additional language is enabled in the app's Google Play Console store listing before adding its exact tag to the comma-separated GitHub Actions repository variable `PLAY_ADDITIONAL_LOCALES` (for example, `de-DE,fr-FR`).
+Leave the variable unset or empty for the original two listings; remove a tag before disabling its listing.
+Unknown tags and empty entries (including a trailing comma) stop note generation.
+The workflows do not query Play Console to check this list.
+
 For production, write a cumulative summary from the current production version (exclusive) through the chosen beta (inclusive).
 Pass it in `release_notes` to **Promote to production** using the same blocks; they can also appear side by side on one line.
-**Promotion notes** previews the same selection given the same range and input, without publishing.
+Run **Promotion notes** with the same range and input before the first expanded promotion to check the enabled languages and character counts without publishing.
+A nonblank override must contain only valid, unique supported blocks separated by optional whitespace; invalid input stops preview and promotion, even for disabled languages.
+Valid overrides for disabled listings are skipped with a diagnostic.
 
 For each language, a valid production override wins.
 Otherwise, use that language only if every version tag in the range has notes for it, keeping unique lines newest first and dropping older lines beyond the limit.
 With no previous production release, use the target beta alone.
-Missing, empty, duplicate, malformed, or oversized blocks do not count.
-If English is missing, generate it as before for the beta or the full promotion range; never publish a partial Italian history.
+Missing, empty, duplicate, malformed, or oversized bump blocks do not count.
+If English is missing, generate it for the beta or the full promotion range; never publish a partial translation history.
 An empty or trailer-only bump needs no special handling.
 
 ### Signed Test Bundles

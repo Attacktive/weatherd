@@ -56,33 +56,21 @@ Agents use standard file inspection, editing tools, and Gradle tasks (`./gradlew
 ### Merge-and-Release Shorthand
 
 `merge the PR and 🚀 it`, `merge and release`, `merge and ship it`, and equivalent requests authorize this sequence without clarification or rediscovering release mechanics.
-Prepare [English and Italian Play notes](docs/development.md#google-play-release-notes) in the bump commit body and, for separately requested production promotions, the `release_notes` input.
+Write [Play notes](docs/development.md#google-play-release-notes) as `<locale>...</locale>` blocks for en-US, it-IT, de-DE, es-ES, fr-FR, ja-JP, ko-KR, pt-BR, pt-PT, ru-RU, tr-TR, zh-CN in every bump body and separately requested cumulative production `release_notes`, even for gated listings.
 
 - Merge the indicated/current PR and cut the next beta; never promote to production on this shorthand.
 - Before merging, require the pull request's required checks to be green.
-- Merge by fast-forward only so the exact reviewed commit objects and their signatures survive unchanged.
-	- Refresh `main` and the pull-request head immediately before the merge.
-	- Move `main` to the pull-request head only when that move is a fast-forward.
-	- Never squash, rebase, or create a merge commit via GitHub's merge options; local squashing or rebasing of feature branches and force-pushing to the pull request branch is permitted when requested, provided the merge into `main` remains a fast-forward.
-	- Afterward, verify that GitHub reports the pull request merged, `main` points at the former pull-request head, and the merged commits still report valid verification.
-	- If a fast-forward is impossible, stop and report it rather than rewriting signed commits.
-- Release immediately after the merge:
-	1. Read `versionCode` and `versionName` from `app/build.gradle.kts`.
-	2. Unless the user specified a version or a different semantic-version bump, increment `versionCode` by one and increment the patch component of `versionName` by one.
-	3. Commit only that version bump directly to `main`, using the global version-bump exception to the pull-request rule.
-		- Use the commit message `chore: bump version to <versionName>`.
-		- Include the active model's required `Co-authored-by` trailer.
-		- Verify the commit has a valid GitHub signature.
-	4. Create tag `<versionName>` at that exact signed version-bump commit.
-		- Do not tag the feature pull-request head or any earlier commit.
-	5. The existing tag-triggered `Release` workflow is the release mechanism.
-		- In the normal path, do not inspect or re-research the workflow before using it.
-		- It builds the signed APK and AAB, creates the GitHub Release with generated notes, creates Play "What's new" text, and uploads the AAB to the Google Play beta track with completed status.
-	6. Watch the `Release` workflow through completion.
-		- On failure, inspect the failing job/logs and diagnose from that evidence.
-		- On success, report the released version/tag and that the GitHub Release and beta upload completed.
-- A request to only `merge` does not imply a release.
-- A request to only `release` does not imply merging unrelated pull requests.
+- Refresh `main` and the PR head immediately before merging. Fast-forward `main` to that exact head or stop.
+	- Never use GitHub squash, rebase, or merge commits. Local feature-branch squashes, rebases, and force-pushes require explicit requests.
+	- Verify GitHub reports the PR merged, `main` at the former PR head, and all merged signatures still valid.
+- Release immediately:
+	1. In `app/build.gradle.kts`, increment `versionCode` by one and bump the `versionName` patch unless directed otherwise.
+	2. Commit only the bump directly to `main` as `chore: bump version to <versionName>` with the active model's `Co-authored-by` trailer.
+	3. Verify the GitHub signature and tag that exact signed bump commit `<versionName>`, never the PR head or a rebuild.
+	4. Watch the existing tag-triggered `Release` workflow through completion; inspect jobs/logs only on failure.
+		It builds the signed APK and AAB, creates the GitHub Release with generated notes, prepares Play notes, and uploads the AAB to beta with completed status.
+		Diagnose failures from logs; on success report version/tag, GitHub Release and beta upload.
+- `merge` alone excludes release; `release` alone excludes unrelated merges.
 
 ## Architectural Invariants
 

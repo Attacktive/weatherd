@@ -9,7 +9,7 @@ on:
         description: 'Version being PROMOTED — inclusive upper bound. Blank = latest tag.'
         required: false
       release_notes:
-        description: 'Optional cumulative Play notes: <en-US>Changes</en-US><it-IT>Novità</it-IT> (500 characters per language).'
+        description: 'Optional cumulative blocks like <en-US>Changes</en-US> (500 characters each): en-US, it-IT, de-DE, es-ES, fr-FR, ja-JP, ko-KR, pt-BR, pt-PT, ru-RU, tr-TR, zh-CN. Only enabled listings appear.'
         required: false
         type: 'string'
 
@@ -31,6 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FROM: ${{ inputs.from_version }}
           TO: ${{ inputs.to_version }}
+          PLAY_ADDITIONAL_LOCALES: ${{ vars.PLAY_ADDITIONAL_LOCALES }}
           PLAY_RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
