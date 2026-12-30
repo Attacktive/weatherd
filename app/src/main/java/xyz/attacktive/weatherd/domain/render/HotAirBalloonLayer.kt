@@ -30,10 +30,20 @@ internal class HotAirBalloonLayer {
 		}
 
 		val alternate = (clock / PERIOD_SECONDS).toInt() % 2 != 0
-		val scale = minOf(width, height) * if (alternate) 0.0013f else 0.0016f
+		val scale = minOf(width, height) * if (alternate) {
+			0.0013f
+		} else {
+			0.0016f
+		}
+
 		val radius = 10f * scale
 		val x = (width + 2f * radius) * (elapsed / CROSSING_SECONDS) - radius
-		val altitude = if (alternate) 0.22f else 0.31f
+		val altitude = if (alternate) {
+			0.22f
+		} else {
+			0.31f
+		}
+
 		val y = height * (altitude + 0.012f * sin(elapsed * 0.14f))
 		val save = canvas.save()
 		canvas.translate(x, y)
@@ -43,7 +53,12 @@ internal class HotAirBalloonLayer {
 		canvas.drawLine(-2f, 9f, -1.5f, 13f, paint)
 		canvas.drawLine(2f, 9f, 1.5f, 13f, paint)
 		canvas.drawRect(-2f, 13f, 2f, 16f, paint)
-		paint.color = if (alternate) 0xC455728C.toInt() else 0xC4B34A39.toInt()
+		paint.color = if (alternate) {
+			0xC455728C.toInt()
+		} else {
+			0xC4B34A39.toInt()
+		}
+
 		canvas.drawPath(envelope, paint)
 		paint.color = 0xD9FFE2A6.toInt()
 		canvas.drawPath(stripe, paint)
