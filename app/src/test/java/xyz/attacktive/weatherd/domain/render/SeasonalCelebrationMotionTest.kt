@@ -352,18 +352,32 @@ class SeasonalCelebrationMotionTest {
 		val height = 2000f
 		val start = findFireworkStartMillis()
 		val frame = SeasonalCelebrationFrame()
-		val params = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialPath = CelestialPath.ARC)
+		val ordinary = testParams(holidayCelebration = HolidayCelebration.NEW_YEAR).copy(celestialPath = CelestialPath.ARC)
+		val upper = ordinary.copy(celestialPath = CelestialPath.TOP_EDGE_ARC, moonTopEdgeArc = true)
 
-		for (step in 0..32) {
-			val progress = step / 32f
-			val current = params.copy(celestialProgress = progress)
-			assertTrue("Firework must remain visible at $progress", frame.sample(width, height, current, start + 1200L))
-			val moonX = width * celestialXFraction(current)
-			val moonY = height * celestialYFraction(current, width, height)
-			val burst = frame.getActiveBurst(0)
-			val clearance = minOf(width, height) * 0.10f + burst.maximumRadius * 1.25f
-			assertTrue("Firework must clear the moon at $progress", hypot(burst.apexX - moonX, burst.apexY - moonY) > clearance)
+		for (params in listOf(ordinary, upper)) {
+			for (step in 0..32) {
+				val progress = step / 32f
+				val current = params.copy(celestialProgress = progress)
+				assertTrue("Firework must remain visible at $progress", frame.sample(width, height, current, start + 1200L))
+
+				val moonX = width * celestialXFraction(current)
+				val moonY = height * celestialYFraction(current, width, height)
+				val burst = frame.getActiveBurst(0)
+				val clearance = minOf(width, height) * 0.10f + burst.maximumRadius * 1.25f
+				assertTrue("Firework must clear the moon at $progress", hypot(burst.apexX - moonX, burst.apexY - moonY) > clearance)
+			}
 		}
+	}
+
+	@Test
+	fun `flybys stay below the whole upper moon arc even when sampled at its peak`() {
+		val params = testParams().copy(celestialPath = CelestialPath.TOP_EDGE_ARC, moonTopEdgeArc = true, celestialProgress = 0.5f)
+		val frame = SeasonalCelebrationFrame()
+		val time = findActiveFlybyEpochMillis(HolidayCelebration.HALLOWEEN)
+		val lowestRim = 2000f * celestialYFraction(params.copy(celestialProgress = 0f), 1000f, 2000f) + 100f
+		assertTrue(frame.sample(1000f, 2000f, params, time))
+		assertTrue(frame.flybyY - 55f * frame.flybyScale > lowestRim)
 	}
 
 	@Test

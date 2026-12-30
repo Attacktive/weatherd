@@ -123,6 +123,8 @@
 	<string name="celestial_path_fixed">水平位置を固定</string>
 	<string name="celestial_path_arc">空に弧を描いて移動</string>
 	<string name="celestial_path_top_edge_arc">画面上端に沿って弧を描く</string>
+	<string name="label_moon_top_edge_arc">月を画面上端に沿って移動</string>
+	<string name="subtitle_moon_top_edge_arc">月を画面上端に沿った弧の軌道で移動します。</string>
 	<string name="label_sun_color">太陽の色</string>
 	<string name="sun_color_natural">自然</string>
 	<string name="sun_color_white">白</string>

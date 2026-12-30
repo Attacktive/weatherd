@@ -564,6 +564,17 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 
 	Spacer(modifier = Modifier.height(12.dp))
 	CelestialPathPicker(settings = settings, defaults = defaults, onSave = onSave)
+	if (settings.moonVisible && settings.celestialPath == CelestialPath.TOP_EDGE_ARC) {
+		Spacer(modifier = Modifier.height(12.dp))
+
+		ToggleSetting(
+			label = stringResource(R.string.label_moon_top_edge_arc),
+			subtitle = stringResource(R.string.subtitle_moon_top_edge_arc),
+			checked = settings.moonTopEdgeArc,
+			onToggle = { onSave(settings.copy(moonTopEdgeArc = it)) }
+		)
+	}
+
 	Spacer(modifier = Modifier.height(12.dp))
 	SolarOffsetSlider(R.string.label_sunrise_offset, settings.sunriseOffsetMinutes, onSunriseOffset)
 	SolarOffsetSlider(R.string.label_sunset_offset, settings.sunsetOffsetMinutes, onSunsetOffset)

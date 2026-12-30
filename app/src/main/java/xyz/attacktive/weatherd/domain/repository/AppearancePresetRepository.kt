@@ -230,6 +230,7 @@ private data class StoredSnapshot(
 	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	val celestialArcEnabled: Boolean = false,
 	val topEdgeArc: Boolean = false,
+	val moonTopEdgeArc: Boolean = false,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,
@@ -302,6 +303,7 @@ private data class StoredSnapshot(
 		sunHorizontalPosition = normalizeSunHorizontalPosition(sunHorizontalPosition),
 		sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
 		celestialPath = CelestialPath.fromStored(celestialArcEnabled, topEdgeArc),
+		moonTopEdgeArc = moonTopEdgeArc,
 		sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 		sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 		moonSizeScale = normalizeMoonSizeScale(moonSizeScale),
@@ -383,6 +385,7 @@ private fun AppearancePresetSnapshot.toStored() = StoredSnapshot(
 	sunVerticalOffset = normalizeSunVerticalOffset(sunVerticalOffset),
 	celestialArcEnabled = celestialPath.movesAcrossSky,
 	topEdgeArc = celestialPath == CelestialPath.TOP_EDGE_ARC,
+	moonTopEdgeArc = moonTopEdgeArc,
 	sunriseOffsetMinutes = normalizeSolarOffsetMinutes(sunriseOffsetMinutes),
 	sunsetOffsetMinutes = normalizeSolarOffsetMinutes(sunsetOffsetMinutes),
 	moonOpacity = normalizeMoonOpacity(moonOpacity),
@@ -466,7 +469,7 @@ private fun <T : Enum<T>> enumValue(name: String, values: Iterable<T>) = values.
 internal fun appearancePresetNameKey(name: String) = Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
 /** Bump whenever persisted preset snapshot fields or their supported values change. */
-internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 53
+internal const val APPEARANCE_PRESET_SCHEMA_VERSION = 54
 internal const val APPEARANCE_PRESET_NAME_MAX_LENGTH = 40
 internal const val APPEARANCE_PRESETS_KEY_NAME = "appearance_presets_json"
 private val SUPPORTED_APPEARANCE_PRESET_SCHEMA_VERSIONS = 1..APPEARANCE_PRESET_SCHEMA_VERSION

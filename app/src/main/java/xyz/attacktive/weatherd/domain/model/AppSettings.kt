@@ -42,6 +42,7 @@ data class AppSettings(
 	val sunHorizontalPosition: Float = DEFAULT_SUN_HORIZONTAL_POSITION,
 	val sunVerticalOffset: Float = DEFAULT_SUN_VERTICAL_OFFSET,
 	val celestialPath: CelestialPath = CelestialPath.FIXED,
+	val moonTopEdgeArc: Boolean = false,
 	val sunriseOffsetMinutes: Int = 0,
 	val sunsetOffsetMinutes: Int = 0,
 	val moonSizeScale: Float = 1f,

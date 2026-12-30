@@ -123,6 +123,8 @@
 	<string name="celestial_path_fixed">Sabit yatay konum</string>
 	<string name="celestial_path_arc">Gökyüzünde yay çizerek hareket</string>
 	<string name="celestial_path_top_edge_arc">Üst kenar boyunca yay</string>
+	<string name="label_moon_top_edge_arc">Ay üst kenar boyunca</string>
+	<string name="subtitle_moon_top_edge_arc">Ay için üst kenar yayını kullan.</string>
 	<string name="label_sun_color">Güneş rengi</string>
 	<string name="sun_color_natural">Doğal</string>
 	<string name="sun_color_white">Beyaz</string>

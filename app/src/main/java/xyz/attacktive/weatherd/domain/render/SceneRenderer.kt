@@ -54,7 +54,6 @@ import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.drawsScenery
 import xyz.attacktive.weatherd.domain.model.normalizeCloudSizeScale
 import xyz.attacktive.weatherd.domain.model.normalizeMoonOpacity
-import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.render.SceneRenderer.Companion.DOT_CORE_STOP
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_DRIZZLE
 import xyz.attacktive.weatherd.domain.weather.SEVERITY_STEADY
@@ -1553,7 +1552,7 @@ class SceneRenderer private constructor(
 			null
 		}
 
-		val radius = min(width, height) * MOON_RADIUS_FRACTION * normalizeMoonSizeScale(params.moonSizeScale)
+		val radius = moonRadius(min(width, height), params)
 		moonOcclusion.configure(frameMoon, centerX, centerY, radius, params.moonOpacity)
 		if (frameMoon == null || params.cloudScale <= 0f || effectiveOpaqueCloudiness(params) <= SCATTERED_CLOUD_FLOOR) {
 			moonOcclusion.clearCloudMask()
@@ -1751,7 +1750,7 @@ class SceneRenderer private constructor(
 		val preparedMoon = frameMoon ?: return
 		val moonPhase = phaseIndex.toFloat() / MoonLayer.MOON_PHASE_STEPS
 
-		val radius = span * MOON_RADIUS_FRACTION * normalizeMoonSizeScale(params.moonSizeScale)
+		val radius = moonRadius(span, params)
 		val transmittance = moonCloudTransmittance(moonCloudOpacity(width, height, centerX, centerY, radius, params, timeSeconds, preparedMoon.cloudSamples))
 		val core = Color.rgb(232, 238, 247)
 
@@ -4380,9 +4379,6 @@ class SceneRenderer private constructor(
 
 		/** Edge length of the celestial halo sprite; the falloff is smooth enough that upscaling to the on-screen glow stays clean. */
 		private const val HALO_SPRITE_SIZE = 256
-
-		/** The moon's radius as a fraction of the screen's shorter side; it stays the generous disc it always was, because a moon genuinely does read large. */
-		private const val MOON_RADIUS_FRACTION = 0.1f
 
 		/**
 		 * The sun's optical radius as a fraction of the shorter side.

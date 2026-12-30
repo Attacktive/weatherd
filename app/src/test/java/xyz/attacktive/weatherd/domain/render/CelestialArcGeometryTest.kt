@@ -51,6 +51,40 @@ class CelestialArcGeometryTest {
 	}
 
 	@Test
+	fun upperMoonKeepsItsRimJustInsideTheScreenAtThePeak() {
+		for ((width, height) in listOf(360f to 780f, 780f to 360f)) {
+			for (size in listOf(0.5f, 1f, 2f)) {
+				val moon = params(DayPhase.NIGHT, 0.5f).copy(celestialPath = CelestialPath.TOP_EDGE_ARC, moonTopEdgeArc = true, moonSizeScale = size)
+				val radius = 36f * size
+				fun rim(progress: Float) = height * celestialYFraction(moon.copy(celestialProgress = progress), width, height) - radius
+
+				assertTrue(rim(0.5f) in 1f..height * 0.03f)
+				assertTrue(rim(0f) > rim(0.25f))
+				assertTrue(rim(0.25f) > rim(0.5f))
+				assertEquals(rim(0.25f), rim(0.75f), 0.0001f)
+				assertEquals(rim(0f), rim(1f), 0.0001f)
+				assertTrue(rim(0f) < height * 0.2f)
+			}
+		}
+	}
+
+	@Test
+	fun upperMoonSelectionDoesNotChangeSunMotionOrOtherMoonPaths() {
+		for (phase in DayPhase.entries) {
+			for (path in CelestialPath.entries) {
+				val original = params(phase, 0.25f).copy(celestialPath = path)
+				val selected = original.copy(moonTopEdgeArc = true)
+				assertEquals(celestialXFraction(original), celestialXFraction(selected), 0f)
+				assertEquals(backdropSignature(original), backdropSignature(selected))
+
+				if (phase != DayPhase.NIGHT || path != CelestialPath.TOP_EDGE_ARC) {
+					assertEquals(celestialYFraction(original, 360f, 780f), celestialYFraction(selected, 360f, 780f), 0f)
+				}
+			}
+		}
+	}
+
+	@Test
 	fun verticalOffsetTranslatesBothSunPathsWithoutClampingOrMovingMoonOrEdgeRays() {
 		for (arc in listOf(false, true)) {
 			val noon = params(DayPhase.DAY, 0.5f, arc)

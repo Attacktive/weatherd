@@ -33,6 +33,7 @@ import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.SunbeamMode
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
+import xyz.attacktive.weatherd.domain.model.appliedTo
 import xyz.attacktive.weatherd.domain.model.toAppearancePresetSnapshot
 
 class AppearancePresetRepositoryTest {
@@ -41,6 +42,43 @@ class AppearancePresetRepositoryTest {
 
 	private fun TestScope.dataStore(name: String = "preset-settings.preferences_pb"): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = backgroundScope) {
 		temporaryFolder.newFile(name)
+	}
+
+	@Test
+	fun `moon upper arc presets retain hidden selection and legacy top edge presets turn it off`() = runTest {
+		val store = dataStore()
+		val presets = AppearancePresetRepository(store)
+		val settings = SettingsRepository(store)
+		val key = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val source = AppSettings(moonVisible = false, celestialPath = CelestialPath.TOP_EDGE_ARC, moonTopEdgeArc = true)
+		assertTrue(presets.create("Moon", source.toAppearancePresetSnapshot()).isSuccess)
+
+		val raw = store.data.first()[key]!!
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, Json.parseToJsonElement(raw).jsonObject.getValue("schemaVersion").jsonPrimitive.int)
+
+		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
+		assertTrue(saved.moonTopEdgeArc)
+		assertTrue(saved.appliedTo(AppSettings()).moonTopEdgeArc)
+
+		settings.applyAppearancePreset(saved)
+		val restored = SettingsRepository(store).settings.first()
+		assertFalse(restored.moonVisible)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, restored.celestialPath)
+		assertTrue(restored.moonTopEdgeArc)
+
+		store.edit {
+			it[key] = raw.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":53")
+				.replace(",\"moonTopEdgeArc\":true", "")
+		}
+
+		val legacy = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single().snapshot
+		assertFalse(legacy.moonTopEdgeArc)
+		assertFalse(legacy.appliedTo(restored).moonTopEdgeArc)
+
+		settings.applyAppearancePreset(legacy)
+		val migrated = SettingsRepository(store).settings.first()
+		assertEquals(CelestialPath.TOP_EDGE_ARC, migrated.celestialPath)
+		assertFalse(migrated.moonTopEdgeArc)
 	}
 
 	@Test
@@ -53,7 +91,7 @@ class AppearancePresetRepositoryTest {
 		assertTrue(presets.create("Flowers", source.toAppearancePresetSnapshot()).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
-		assertEquals(53, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val saved = (AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready).presets.single()
 		settings.applyAppearancePreset(saved.snapshot)
@@ -62,7 +100,7 @@ class AppearancePresetRepositoryTest {
 
 		store.edit {
 			it[key] = it[key]!!
-				.replace("\"schemaVersion\":53", "\"schemaVersion\":52")
+				.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":52")
 				.replace(",\"grassFlowersEnabled\":true", "")
 		}
 

@@ -232,9 +232,9 @@ internal class SeasonalCelebrationFrame {
 			// Reserve more than the rendered 0.10f Moon disc for the edge glow and the full-width greeting.
 			val radius = minOf(width, height) * (0.145f * params.moonSizeScale.coerceIn(0.5f, 2f) + 0.015f)
 			// Reserve the entire arc so a pass has the same band even when a surface joins midway.
-			val moonTopFraction = if (params.celestialPath.movesAcrossSky) { nightArcYFraction(0.5f) } else { celestialYFraction(params, width, height) }
+			val moonTopFraction = if (params.celestialPath.movesAcrossSky) { nightArcYFraction(params, width, height, 0.5f) } else { celestialYFraction(params, width, height) }
 
-			val moonBottomFraction = if (params.celestialPath.movesAcrossSky) { nightArcYFraction(0f) } else { moonTopFraction }
+			val moonBottomFraction = if (params.celestialPath.movesAcrossSky) { nightArcYFraction(params, width, height, 0f) } else { moonTopFraction }
 
 			moonTop = (height * moonTopFraction - radius).coerceIn(skyTop, skyBottom)
 			moonBottom = (height * moonBottomFraction + radius).coerceIn(skyTop, skyBottom)
@@ -271,7 +271,7 @@ internal class SeasonalCelebrationFrame {
 		} else {
 			fireworkLaneLeft = width * 0.12f
 			fireworkLaneRight = if (params.moonVisible) {
-				width * celestialXFraction(params) - minOf(width, height) * 0.10f * params.moonSizeScale.coerceIn(0.5f, 2f)
+				width * celestialXFraction(params) - moonRadius(minOf(width, height), params)
 			} else {
 				width * 0.88f
 			}
@@ -288,11 +288,13 @@ internal class SeasonalCelebrationFrame {
 
 	private fun selectArcFireworkBand(width: Float, height: Float, params: SceneParams): Boolean {
 		// Bound the Moon over each entire horizontal lane so placement does not change with arc progress.
-		val radius = minOf(width, height) * 0.10f * params.moonSizeScale.coerceIn(0.5f, 2f) + 4f
+		fun arcY(progress: Float) = height * nightArcYFraction(params, width, height, progress)
+
+		val radius = moonRadius(minOf(width, height), params) + 4f
 		fireworkLaneLeft = width * ARC_UPPER_LANE_LEFT
 		fireworkLaneRight = width * ARC_UPPER_LANE_RIGHT
 		val closest = nightArcProgressAtX((fireworkLaneLeft - radius) / width).coerceAtLeast(0.5f)
-		val upperBottom = height * nightArcYFraction(closest) - radius
+		val upperBottom = arcY(closest) - radius
 		if (selectArcLane(height, params, height * 0.10f, minOf(height * 0.56f, upperBottom))) {
 			return true
 		}
@@ -301,7 +303,7 @@ internal class SeasonalCelebrationFrame {
 		fireworkLaneRight = width * ARC_LOWER_LANE_RIGHT
 		val leftProgress = nightArcProgressAtX((fireworkLaneLeft - radius) / width)
 		val rightProgress = nightArcProgressAtX((fireworkLaneRight + radius) / width)
-		val lowerTop = height * maxOf(nightArcYFraction(leftProgress), nightArcYFraction(rightProgress)) + radius
+		val lowerTop = maxOf(arcY(leftProgress), arcY(rightProgress)) + radius
 
 		return selectArcLane(height, params, maxOf(height * 0.10f, lowerTop), height * 0.80f)
 	}

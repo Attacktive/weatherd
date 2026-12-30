@@ -123,6 +123,8 @@
 	<string name="celestial_path_fixed">Position horizontale fixe</string>
 	<string name="celestial_path_arc">Arc dans le ciel</string>
 	<string name="celestial_path_top_edge_arc">Arc le long du bord supérieur</string>
+	<string name="label_moon_top_edge_arc">Lune le long du bord supérieur</string>
+	<string name="subtitle_moon_top_edge_arc">Utiliser l’arc du bord supérieur pour la lune.</string>
 	<string name="label_sun_color">Couleur du soleil</string>
 	<string name="sun_color_natural">Naturel</string>
 	<string name="sun_color_white">Blanc</string>

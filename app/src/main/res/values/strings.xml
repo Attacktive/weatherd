@@ -146,6 +146,8 @@
 	<string name="celestial_path_fixed">Fixed horizontal position</string>
 	<string name="celestial_path_arc">Arc across sky</string>
 	<string name="celestial_path_top_edge_arc">Top-edge arc</string>
+	<string name="label_moon_top_edge_arc">Moon along top edge</string>
+	<string name="subtitle_moon_top_edge_arc">Use the top-edge arc for the moon.</string>
 	<string name="label_sun_color">Sun color</string>
 	<string name="sun_color_natural">Natural</string>
 	<string name="sun_color_white">White</string>

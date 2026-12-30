@@ -914,16 +914,18 @@ class SettingsNavigationTest {
 	}
 
 	@Test
-	fun celestialPathChoiceRetainsSunPositionAcrossRecreation() = runBlocking {
+	fun celestialPathChoiceRetainsSunPositionAndUpperMoonAcrossRecreation() = runBlocking {
 		val original = repository.settings.first()
 		val context = instrumentation.targetContext
 		val position = context.getString(R.string.label_sun_horizontal_position, 25)
 		val height = context.getString(R.string.label_sun_height, 14)
 
 		try {
-			repository.save(original.copy(sunVisible = true, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.14f, celestialPath = CelestialPath.FIXED))
+			repository.save(original.copy(sunVisible = true, moonVisible = true, moonTopEdgeArc = false, sunStyle = SunStyle.CLASSIC, sunHorizontalPosition = 0.25f, sunVerticalOffset = -0.14f, celestialPath = CelestialPath.FIXED))
 			clickText(R.string.appearance_category_sun)
 			scrollTo(R.string.celestial_path_fixed)
+			assertAbsent(R.string.label_moon_top_edge_arc)
+
 			clickText(R.string.celestial_path_fixed)
 			clickText(R.string.celestial_path_arc)
 			waitUntil("Celestial arc selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.ARC } }
@@ -940,8 +942,47 @@ class SettingsNavigationTest {
 			clickText(R.string.celestial_path_top_edge_arc)
 			waitUntil("Top-edge arc selected") { runBlocking { repository.settings.first().celestialPath == CelestialPath.TOP_EDGE_ARC } }
 
+			scrollTo(R.string.label_moon_top_edge_arc)
+			assertEquals(AccessibilityNodeInfoCompat.CHECKED_STATE_FALSE, AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_moon_top_edge_arc)).checked)
+
+			clickSettingSwitch(R.string.label_moon_top_edge_arc)
+			waitUntil("Moon top-edge arc saved") { runBlocking { repository.settings.first().moonTopEdgeArc } }
+
+			scrollBackTo(R.string.celestial_path_top_edge_arc)
+			clickText(R.string.celestial_path_top_edge_arc)
+			clickText(R.string.celestial_path_arc)
+			waitUntil("Upper Moon hidden on the ordinary arc") {
+				val root = automation.rootInActiveWindow
+
+				verticalScroller(root) != null && isVisible(R.string.celestial_path_arc, root = root) && !isVisible(R.string.label_moon_top_edge_arc, root = root)
+			}
+
+			assertEquals(CelestialPath.ARC, repository.settings.first().celestialPath)
+			assertTrue(repository.settings.first().moonTopEdgeArc)
+
+			clickText(R.string.celestial_path_arc)
+			clickText(R.string.celestial_path_top_edge_arc)
+			waitUntil("Top-edge arc restored") { runBlocking { repository.settings.first().celestialPath == CelestialPath.TOP_EDGE_ARC } }
+
+			scrollTo(R.string.label_moon_top_edge_arc)
+			waitForCheckedSwitch(R.string.label_moon_top_edge_arc)
+			scrollBackTo(R.string.label_show_moon)
+			clickSettingSwitch(R.string.label_show_moon)
+			waitUntil("Show moon switched off") {
+				AccessibilityNodeInfoCompat.wrap(settingSwitch(R.string.label_show_moon)).checked == AccessibilityNodeInfoCompat.CHECKED_STATE_FALSE
+			}
+
+			scrollTo(R.string.label_sunrise_offset, prefix = true)
+			assertAbsent(R.string.label_moon_top_edge_arc)
+			assertTrue(repository.settings.first().moonTopEdgeArc)
+
+			scrollBackTo(R.string.label_show_moon)
+			clickSettingSwitch(R.string.label_show_moon)
+			waitUntil("Moon shown") { runBlocking { repository.settings.first().moonVisible } }
+
 			scenario.recreate()
-			scrollTo(R.string.celestial_path_top_edge_arc)
+			scrollTo(R.string.label_moon_top_edge_arc)
+			waitForCheckedSwitch(R.string.label_moon_top_edge_arc)
 			assertEquals(-0.14f, repository.settings.first().sunVerticalOffset, 0.0001f)
 
 			scrollTo(R.string.label_sun_opacity, prefix = true)

@@ -123,6 +123,8 @@
 	<string name="celestial_path_fixed">Feste horizontale Position</string>
 	<string name="celestial_path_arc">Bogen über den Himmel</string>
 	<string name="celestial_path_top_edge_arc">Bogen am oberen Rand</string>
+	<string name="label_moon_top_edge_arc">Mond am oberen Rand</string>
+	<string name="subtitle_moon_top_edge_arc">Den Bogen am oberen Rand für den Mond verwenden.</string>
 	<string name="label_sun_color">Sonnenfarbe</string>
 	<string name="sun_color_natural">Natürlich</string>
 	<string name="sun_color_white">Weiß</string>

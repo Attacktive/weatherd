@@ -2,7 +2,7 @@
 
 Instructions and architectural invariants for agents working in the Weatherd codebase.
 
-- Version: 1.6.26 (2026-12-29)
+- Version: 1.6.27 (2026-12-30)
 - Persona: Coding assistant pair-programming with the user on Weatherd.
 
 ## Documentation Scope
@@ -110,6 +110,7 @@ Tree shape, tree season, bird interval, and Sun horizontal position remain selec
 Treescape and Lone tree own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
 Preserve hidden selections and use these preset defaults for missing fields:
 - Sky greetings: v51 vertical position 20%; v50 off, duration 5 seconds.
+- v54 Moon along top edge (Top-edge arc only, off).
 - v53 Flowers (summer Grass, off).
 - v49 Bees (summer Flowers or Lone tree), Wooden bench and Visit the bench (summer Lone tree), all off.
 - v48 Grandpa and grandma (Village only, off).

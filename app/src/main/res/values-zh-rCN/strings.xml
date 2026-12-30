@@ -123,6 +123,8 @@
 	<string name="celestial_path_fixed">固定水平位置</string>
 	<string name="celestial_path_arc">沿弧线划过天空</string>
 	<string name="celestial_path_top_edge_arc">沿顶部边缘划弧</string>
+	<string name="label_moon_top_edge_arc">月亮沿顶部边缘移动</string>
+	<string name="subtitle_moon_top_edge_arc">让月亮沿顶部边缘划弧。</string>
 	<string name="label_sun_color">太阳颜色</string>
 	<string name="sun_color_natural">自然</string>
 	<string name="sun_color_white">白色</string>

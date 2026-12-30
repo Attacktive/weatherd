@@ -5,6 +5,7 @@ import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SUN_SIZE_SCALE_RANGE
 import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.WeatherSnapshot
+import xyz.attacktive.weatherd.domain.model.normalizeMoonSizeScale
 import xyz.attacktive.weatherd.domain.weather.LocalSolarTimes
 import xyz.attacktive.weatherd.domain.weather.dayPhaseFor
 import xyz.attacktive.weatherd.domain.weather.dayPhaseProgressFor
@@ -77,7 +78,18 @@ internal fun edgeRayElevation(progress: Float) = 4f * progress * (1f - progress)
 
 internal fun nightArcProgressAtX(x: Float) = ((x - NIGHT_ARC_START_X) / NIGHT_ARC_WIDTH).coerceIn(0f, 1f)
 
-internal fun nightArcYFraction(progress: Float) = 0.58f - 0.34f * (4f * progress * (1f - progress))
+internal fun moonRadius(span: Float, params: SceneParams) = span * 0.10f * normalizeMoonSizeScale(params.moonSizeScale)
+
+internal fun nightArcYFraction(params: SceneParams, width: Float, height: Float, progress: Float): Float {
+	val elevation = 4f * progress * (1f - progress)
+
+	return if (params.moonTopEdgeArc && params.celestialPath == CelestialPath.TOP_EDGE_ARC) {
+		// Follow the upper rim rather than the center so even a large Moon clears the top.
+		moonRadius(minOf(width, height), params) / height + 0.14f - 0.12f * elevation
+	} else {
+		0.58f - 0.34f * elevation
+	}
+}
 
 internal fun celestialXFraction(params: SceneParams): Float {
 	if (!params.celestialPath.movesAcrossSky) {
@@ -96,7 +108,7 @@ internal fun celestialXFraction(params: SceneParams): Float {
 
 internal fun celestialYFraction(params: SceneParams, width: Float, height: Float): Float {
 	if (params.dayPhase == DayPhase.NIGHT && params.celestialPath.movesAcrossSky) {
-		return nightArcYFraction(params.celestialProgress.coerceIn(0f, 1f))
+		return nightArcYFraction(params, width, height, params.celestialProgress.coerceIn(0f, 1f))
 	}
 
 	if (params.celestialPath == CelestialPath.TOP_EDGE_ARC && (!params.sunVisible || params.sunStyle != SunStyle.EDGE_RAYS)) {

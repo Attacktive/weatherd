@@ -146,6 +146,8 @@
 	<string name="celestial_path_fixed">Фиксированное положение по горизонтали</string>
 	<string name="celestial_path_arc">Дуга по небу</string>
 	<string name="celestial_path_top_edge_arc">Дуга вдоль верхнего края</string>
+	<string name="label_moon_top_edge_arc">Луна вдоль верхнего края</string>
+	<string name="subtitle_moon_top_edge_arc">Использовать дугу вдоль верхнего края для луны.</string>
 	<string name="label_sun_color">Цвет солнца</string>
 	<string name="sun_color_natural">Естественный</string>
 	<string name="sun_color_white">Белый</string>

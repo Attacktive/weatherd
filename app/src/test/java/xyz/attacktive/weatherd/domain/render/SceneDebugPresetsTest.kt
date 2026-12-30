@@ -552,6 +552,10 @@ class SceneDebugPresetsTest {
 		for (path in CelestialPath.entries) {
 			assertEquals(path, debugSceneParams(preset, DayPhase.DAY, celestialPath = path).celestialPath)
 		}
+
+		val night = debugSceneParams(preset, DayPhase.NIGHT, celestialPath = CelestialPath.TOP_EDGE_ARC, celestialProgress = 0.5f, moonTopEdgeArc = true)
+		assertTrue(night.moonTopEdgeArc)
+		assertTrue(celestialYFraction(night, 360f, 780f) < 0.1f)
 	}
 
 	@Test

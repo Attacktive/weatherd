@@ -317,6 +317,26 @@ class SunHorizontalPositionRenderingTest {
 	}
 
 	@Test
+	fun upperMoonTravelsAlongTheTopWithItsDiscInView() {
+		val renderer = renderer()
+		runBlocking(Dispatchers.Default) { renderer.prewarmMoonPhase(0.5f) }
+
+		val night = clearParams().copy(dayPhase = DayPhase.NIGHT, celestialPath = CelestialPath.TOP_EDGE_ARC, moonTopEdgeArc = true)
+		for ((progress, x, y) in listOf(Triple(0f, 36, 145), Triple(0.5f, 180, 52), Triple(1f, 324, 145))) {
+			val params = night.copy(celestialProgress = progress)
+			val image = renderForeground(params, renderer)
+			try {
+				assertTrue("Moon should reach the upper arc at $progress", Color.alpha(image.getPixel(x, y)) >= 200)
+				assertTrue("Top of the disc should be visible at $progress", Color.alpha(image.getPixel(x, y - 30)) >= 200)
+			} finally {
+				image.recycle()
+			}
+
+			maybeSaveEvidence("upper_moon_$progress") { renderCompleteScene(params, renderer = renderer) }
+		}
+	}
+
+	@Test
 	fun captureCelestialArcContactSheet() {
 		val args = InstrumentationRegistry.getArguments()
 		if (!args.containsKey("celestialArcEvidence")) {

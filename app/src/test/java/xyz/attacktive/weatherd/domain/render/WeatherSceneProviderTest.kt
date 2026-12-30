@@ -2545,7 +2545,7 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
-	fun `readability overlays and sun placement reach fallback live and simulated scenes`() = runTest {
+	fun `readability overlays and celestial placement reach fallback live and simulated scenes`() = runTest {
 		val settings = AppSettings(
 			useDeviceLocation = false,
 			manualLatitude = 52.52,
@@ -2553,6 +2553,7 @@ class WeatherSceneProviderTest {
 			wallpaperDimmingStrength = 0.35f,
 			statusBarShadeStrength = 0.45f,
 			celestialPath = CelestialPath.TOP_EDGE_ARC,
+			moonTopEdgeArc = true,
 			sunHorizontalPosition = 0.25f,
 			sunVerticalOffset = -0.1f
 		)
@@ -2563,6 +2564,7 @@ class WeatherSceneProviderTest {
 			assertEquals(0.25f, params.sunHorizontalPosition, 0.0001f)
 			assertEquals(-0.1f, params.sunVerticalOffset, 0.0001f)
 			assertEquals(CelestialPath.TOP_EDGE_ARC, params.celestialPath)
+			assertTrue(params.moonTopEdgeArc)
 		}
 	}
 

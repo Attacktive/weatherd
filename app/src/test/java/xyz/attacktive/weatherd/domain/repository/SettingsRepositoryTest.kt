@@ -22,6 +22,7 @@ import org.junit.rules.TemporaryFolder
 import xyz.attacktive.weatherd.domain.model.AppSettings
 import xyz.attacktive.weatherd.domain.model.AppearancePresetSnapshot
 import xyz.attacktive.weatherd.domain.model.BackdropScene
+import xyz.attacktive.weatherd.domain.model.CelestialPath
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
 import xyz.attacktive.weatherd.domain.model.HolidayCelebration
@@ -59,6 +60,36 @@ class SettingsRepositoryTest {
 		assertFalse(settings.wallpaperScrollingEnabled)
 		assertFalse(settings.showWeatherLabel)
 		assertFalse(settings.showLocationLabel)
+	}
+
+	@Test
+	fun `moon top edge preference survives hidden selections and resets independently`() = runTest {
+		val store = dataStore()
+		val repository = SettingsRepository(store)
+		val defaults = repository.settings.first()
+		assertFalse(defaults.moonTopEdgeArc)
+
+		repository.save(defaults.copy(moonVisible = false, celestialPath = CelestialPath.FIXED, moonTopEdgeArc = true))
+		val saved = SettingsRepository(store).settings.first()
+		assertFalse(saved.moonVisible)
+		assertEquals(CelestialPath.FIXED, saved.celestialPath)
+		assertTrue(saved.moonTopEdgeArc)
+
+		repository.update(settingsMutationsBetween(saved, saved.copy(celestialPath = CelestialPath.TOP_EDGE_ARC)))
+		repository.update(settingsMutationsBetween(saved, saved.copy(moonVisible = true)))
+		val shown = SettingsRepository(store).settings.first()
+		assertTrue(shown.moonVisible)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, shown.celestialPath)
+		assertTrue(shown.moonTopEdgeArc)
+
+		repository.update(settingsMutationsBetween(shown, shown.copy(moonTopEdgeArc = defaults.moonTopEdgeArc)))
+		val reset = SettingsRepository(store).settings.first()
+		assertFalse(reset.moonTopEdgeArc)
+		assertTrue(reset.moonVisible)
+		assertEquals(CelestialPath.TOP_EDGE_ARC, reset.celestialPath)
+
+		repository.update(listOf(SettingsMutation.MoonTopEdgeArc(true)))
+		assertTrue(SettingsRepository(store).settings.first().moonTopEdgeArc)
 	}
 
 	@Test
