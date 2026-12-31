@@ -4,9 +4,7 @@ set -euo pipefail
 static_temp="${RUNNER_TEMP:-build}"
 diagnostics="$static_temp/weatherd-ci"
 static_log="$diagnostics/static.log"
-static_pid_file="$diagnostics/static.pid"
 static_status_file="$diagnostics/static.status"
-static_published_file="$diagnostics/static-published"
 monitor_pid=""
 
 metrics() {
@@ -22,9 +20,12 @@ stop_monitor() {
 }
 
 run_static_gate() {
+	# Keep the shell alive until the foreground pipeline exits or the watchdog escalates.
+	trap 'exit 143' TERM
+	trap 'exit 130' INT
 	metrics mark static-start
 	local status
-	if ./gradlew --console=plain --info --profile test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest; then
+	if ./gradlew --console=plain --info --profile test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$static_log"; then
 		status=0
 	else
 		status=$?
@@ -36,50 +37,6 @@ run_static_gate() {
 	mv "$static_status_file.tmp" "$static_status_file"
 
 	return "$status"
-}
-
-start_static_gate() {
-	mkdir -p "$diagnostics"
-	rm -f "$static_log" "$static_pid_file" "$static_status_file" "$static_status_file.tmp" "$static_published_file"
-
-	nohup bash "$0" run-static > "$static_log" 2>&1 &
-
-	printf '%s\n' "$!" > "$static_pid_file"
-	echo "Static gate started as PID $(cat "$static_pid_file")."
-}
-
-wait_for_static_gate() {
-	local pid
-	pid="$(cat "$static_pid_file")"
-
-	while [[ ! -f "$static_status_file" ]]; do
-		if ! kill -0 "$pid" 2>/dev/null; then
-			sleep 1
-			if [[ ! -f "$static_status_file" ]]; then
-				cat "$static_log"
-				echo "Static gate exited before publishing its status." >&2
-
-				return 1
-			fi
-		fi
-
-		sleep 1
-	done
-
-	if [[ ! -f "$static_published_file" ]]; then
-		cat "$static_log"
-		touch "$static_published_file"
-	fi
-
-	local status
-	status="$(cat "$static_status_file")"
-	if (( status != 0 )); then
-		echo "Static gate failed with exit code $status." >&2
-
-		return "$status"
-	fi
-
-	echo "Static gate passed."
 }
 
 capture_timeout_probe() {
@@ -158,30 +115,30 @@ run_instrumentation() {
 }
 
 case "${1:-}" in
-	start)
-		start_static_gate
+	static)
+		rm -f "$static_status_file" "$static_log" "$diagnostics/static-start.json" "$diagnostics/static-end.json"
+		# Ubuntu 26.04's uutils timeout escalates against the wrapper alone, leaving Gradle running.
+		watchdog=timeout
+		if command -v gnutimeout >/dev/null; then
+			watchdog=gnutimeout
+		fi
+
+		exec "$watchdog" --signal=TERM --kill-after=5s "${WEATHERD_STATIC_TIMEOUT_SECONDS:-2100}s" bash "$0" run-static
 		;;
 	run-static)
 		run_static_gate
 		;;
 	instrumentation)
 		metrics mark emulator-ready
-		wait_for_static_gate
-		run_instrumentation
-		;;
-	report)
-		status=0
-		if [[ "${CI_CANCELLED:-false}" == true ]]; then
-			echo "Canceled run: publishing partial diagnostics without waiting for the static gate."
-		elif [[ -f "$static_pid_file" ]]; then
-			wait_for_static_gate || status=$?
+		if [[ ! -f "$static_status_file" || "$(cat "$static_status_file")" != 0 ]]; then
+			echo "Run the static gate successfully before instrumentation." >&2
+			exit 1
 		fi
 
-		metrics report "${@:2}" || status=$?
-		exit "$status"
+		run_instrumentation
 		;;
 	*)
-		echo "Usage: $0 {start|run-static|instrumentation|report}" >&2
+		echo "Usage: $0 {static|instrumentation}" >&2
 		exit 2
 		;;
 esac

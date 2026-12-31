@@ -19,9 +19,7 @@ class InstrumentationTimeoutTest(unittest.TestCase):
 
 			diagnostics = root / "weatherd-ci"
 			diagnostics.mkdir()
-			(diagnostics / "static.pid").write_text(str(os.getpid()))
 			(diagnostics / "static.status").write_text("0\n")
-			(diagnostics / "static-published").touch()
 
 			binary = root / "bin"
 			binary.mkdir()
