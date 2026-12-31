@@ -73,66 +73,23 @@ def build_alpha_and_decontaminate(rgb):
 	return rgba
 
 
-def patch_white_dot(rgba):
-	# The white circular artifact sits around x=573..590, y=1932..1948.
-	height, width, _ = rgba.shape
-	yy, xx = np.ogrid[:height, :width]
-	cx, cy, radius = 581.5, 1940.0, 11.5
-	dist = np.hypot(xx - cx, yy - cy)
-	mask = np.clip((radius - dist) / 3.0, 0.0, 1.0)
-
-	# Blend matching rock/snow texture from immediately left and right of the dot.
-	src = rgba[:, :, :3].astype(np.float32)
-	y0, y1 = 1924, 1956
-	x0, x1 = 566, 598
-	left_patch = src[y0:y1, x0 - 22:x1 - 22]
-	right_patch = src[y0:y1, x0 + 22:x1 + 22]
-	patch = 0.55 * left_patch + 0.45 * right_patch
-
-	# Match local mean luminance to the clean ring around the dot.
-	ring = (dist >= radius + 1.0) & (dist <= radius + 6.0)
-	ring_mean = src[ring].mean(axis=0)
-	patch_mean = patch.mean(axis=(0, 1))
-	patch = np.clip(patch + (ring_mean - patch_mean) * 0.6, 0.0, 255.0)
-
-	m = mask[y0:y1, x0:x1, None]
-	blended = src[y0:y1, x0:x1] * (1.0 - m) + patch * m
-	rgba[y0:y1, x0:x1, :3] = np.rint(np.clip(blended, 0.0, 255.0)).astype(np.uint8)
-
-
-def patch_bottom_right_icon(rgba):
-	# The partially visible gray circular gear icon sits in the bottom-right corner.
-	height, width, _ = rgba.shape
-	yy, xx = np.ogrid[:height, :width]
-	cx, cy, radius = 960.0, 2158.0, 72.0
-	dist = np.hypot(xx - cx, yy - cy)
-	mask = np.clip((radius - dist) / 10.0, 0.0, 1.0)
-
-	src = rgba[:, :, :3].astype(np.float32)
-	y0, y1 = 2076, height
-	x0, x1 = 880, 1044
-
-	# Copy along the natural diagonal snow slope from above-right.
-	slope_patch = src[y0 - 52:y1 - 52, x0 + 34:x1 + 34].copy()
-	grad = np.linspace(0.0, -14.0, y1 - y0, dtype=np.float32)[:, None, None]
-	slope_patch = np.clip(slope_patch + grad, 0.0, 255.0)
-
-	m = mask[y0:y1, x0:x1, None]
-	blended = src[y0:y1, x0:x1] * (1.0 - m) + slope_patch * m
-	rgba[y0:y1, x0:x1, :3] = np.rint(np.clip(blended, 0.0, 255.0)).astype(np.uint8)
-
-
 def prepare(source):
 	if source.size != (1080, 2150):
 		raise ValueError(f'unexpected source dimensions: {source.size}')
 
 	rgb = np.asarray(source)
 	rgba = build_alpha_and_decontaminate(rgb)
-	patch_white_dot(rgba)
-	patch_bottom_right_icon(rgba)
+	image = Image.fromarray(rgba)
+	mountain = image.crop(image.getbbox())
 
-	image = Image.fromarray(rgba, 'RGBA')
-	return image.crop(image.getbbox())
+	# The blended foreground replaces both screenshot artifacts and continues below the original framing.
+	with Image.open(ROOT / 'scripts/assets/alpine_snowfield.webp') as snowfield:
+		join = 788
+		extended = Image.new('RGBA', (mountain.width, join + snowfield.height))
+		extended.paste(mountain.crop((0, 0, mountain.width, join)))
+		extended.paste(snowfield, (0, join))
+
+		return extended
 
 
 def main():

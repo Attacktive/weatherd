@@ -172,10 +172,10 @@ class AlpineSummitRenderingTest {
 	}
 
 	@Test
-	fun raisingSummitSpreadsTheExtensionAboveTheSnowfield() {
+	fun raisingSummitMovesTheWholeRidgeWithoutStretching() {
 		val layer = AlpineSummitLayer(context.resources)
 		layer.prewarm()
-		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+		for ((width, height) in listOf(360 to 780, 780 to 360, 360 to 1200)) {
 			val lift = height * 0.15f
 			val original = createBitmap(width, height)
 			val raised = createBitmap(width, height)
@@ -185,12 +185,9 @@ class AlpineSummitRenderingTest {
 				canvas.translate(0f, -lift)
 				layer.draw(canvas, width.toFloat(), height.toFloat(), day.copy(sceneryVerticalOffset = 0.15f), 0f)
 
-				val peak = width / 2
-				assertEquals(lift, (original.ridgeAt(peak) - raised.ridgeAt(peak)).toFloat(), 1f)
-
-				for (x in listOf(4, width - 5)) {
+				for (x in listOf(4, width / 2, width - 5)) {
 					val shift = original.ridgeAt(x) - raised.ridgeAt(x)
-					assertTrue("The shoulders must rise less than the peak at x=$x on $width × $height", shift > 0 && shift < lift * 0.9f)
+					assertEquals("Ridge lift at x=$x on $width × $height", lift, shift.toFloat(), 1f)
 					assertEquals(255, Color.alpha(raised.getPixel(x, height - 1)))
 				}
 			} finally {

@@ -33,6 +33,7 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		)
 	}
 	private val destination = RectF()
+	private val extendedDestination = RectF()
 	private val wispPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val wispBounds = RectF()
 	private val leftSource = Rect()
@@ -68,8 +69,11 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		val textures = prepared ?: return
 		val artwork = textures.mountain
 		if (width != cachedWidth || height != cachedHeight) {
-			val layout = alpineSummitLayout(width, height, artwork.width, artwork.height)
-			destination.set(layout.left, layout.top, layout.left + layout.width, layout.top + layout.height)
+			// Keep the original framing and mist anchors independent of the extra snowfield below the viewport.
+			val layout = alpineSummitLayout(width, height, artwork.width, ALPINE_SUMMIT_SOURCE_HEIGHT)
+			destination.set(layout.left, layout.top, layout.left + layout.width, height)
+			extendedDestination.set(destination)
+			extendedDestination.bottom += (artwork.height - ALPINE_SUMMIT_SOURCE_HEIGHT) * layout.width / artwork.width
 			val flankWidth = (artwork.width * FLANK_STRIP_FRACTION).roundToInt().coerceAtLeast(1)
 			leftSource.set(0, 0, flankWidth, artwork.height)
 			rightSource.set(artwork.width - flankWidth, 0, artwork.width, artwork.height)
@@ -78,20 +82,16 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		}
 
 		lighting.applyTo(paint, params)
-		// Keep the peak intact, but spread any extra height over the slopes instead of just the bottom snowfield.
-		val split = destination.top + destination.height() * 0.2f
 		val visibleBottom = height + height * params.sceneryVerticalOffset.coerceAtLeast(0f)
 		if (destination.left > 0f) {
-			drawSideExtensions(canvas, artwork, width, visibleBottom, split)
+			drawSideExtensions(canvas, artwork, width, visibleBottom, height)
 		}
 
-		canvas.drawGround(artwork, null, destination, paint, visibleBottom, split)
+		canvas.drawGround(artwork, null, extendedDestination, paint, visibleBottom, height)
 		val flankAlpha = alpineSummitFlankMistAlpha(params)
 		val faceAlpha = alpineSummitFaceMistAlpha(params, flankAlpha)
-		canvas.withScale(1f, (visibleBottom - split) / (destination.bottom - split), 0f, split) {
-			drawFaceMist(this, textures.wisp, faceAlpha, timeSeconds)
-			drawFlankMist(this, flankAlpha, timeSeconds)
-		}
+		drawFaceMist(canvas, textures.wisp, faceAlpha, timeSeconds)
+		drawFlankMist(canvas, flankAlpha, timeSeconds)
 	}
 
 	private fun drawSideExtensions(canvas: Canvas, artwork: Bitmap, width: Float, visibleBottom: Float, split: Float) {
@@ -103,7 +103,7 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		val leftCount = ceil(destination.left / stripWidth).toInt()
 		for (index in 0 until leftCount) {
 			val right = destination.left - index * stripWidth
-			sideDestination.set(right - stripWidth, destination.top, right, destination.bottom)
+			sideDestination.set(right - stripWidth, destination.top, right, extendedDestination.bottom)
 			canvas.drawGroundExtension(artwork, leftSource, sideDestination, paint, visibleBottom, mirrored = index % 2 == 0, split = split)
 		}
 
@@ -111,7 +111,7 @@ internal class AlpineSummitLayer(private val resources: Resources) {
 		val rightCount = ceil(rightSpan / stripWidth).toInt()
 		for (index in 0 until rightCount) {
 			val left = destination.right + index * stripWidth
-			sideDestination.set(left, destination.top, left + stripWidth, destination.bottom)
+			sideDestination.set(left, destination.top, left + stripWidth, extendedDestination.bottom)
 			canvas.drawGroundExtension(artwork, rightSource, sideDestination, paint, visibleBottom, mirrored = index % 2 == 0, split = split)
 		}
 	}
