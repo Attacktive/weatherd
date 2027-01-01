@@ -47,7 +47,7 @@ internal data class VillageChimney(
 	val phaseOffset: Float
 )
 
-internal class VillageLayer(private val resources: Resources) {
+internal class VillageLayer(private val resources: Resources, private val rainClip: RainCloudClip? = null) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val sceneDestination = RectF()
 	private val benchDestination = RectF()
@@ -57,6 +57,7 @@ internal class VillageLayer(private val resources: Resources) {
 	private val lighting = SceneryLighting(SceneryPlane.NEAR)
 	private val animals = VillageAnimalsLayer()
 	private val walker = LoneTreeWalkerLayer()
+	private val wetPath = WetDirtPath(WetPathKind.VILLAGE)
 	private val windowPath = Path()
 	private val panePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFDD8A.toInt() }
 	private val mullionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -92,16 +93,24 @@ internal class VillageLayer(private val resources: Resources) {
 	private var lastSmokeSeconds = Float.NaN
 	private var smoothedWind = 0f
 
-	fun isTextureReady(season: TreeSeason) = synchronized(prepared) { prepared.containsKey(concreteSeason(season)) }
+	fun isSceneReady(season: TreeSeason) = synchronized(prepared) { prepared.containsKey(concreteSeason(season)) }
 
-	fun prewarm(season: TreeSeason) {
+	fun isTextureReady(season: TreeSeason, wetPathNeeded: Boolean = false) = isSceneReady(season) && (!wetPathNeeded || wetPath.isReady)
+
+	fun prewarm(season: TreeSeason, wetPathNeeded: Boolean = false) {
 		val selected = concreteSeason(season)
-		if (isTextureReady(selected)) {
-			return
+		if (!isSceneReady(selected)) {
+			prewarmSeason(selected)
 		}
 
+		if (wetPathNeeded) {
+			wetPath.prewarm()
+		}
+	}
+
+	private fun prewarmSeason(selected: TreeSeason) {
 		synchronized(prewarmLock) {
-			if (isTextureReady(selected)) {
+			if (isSceneReady(selected)) {
 				return
 			}
 
@@ -157,6 +166,10 @@ internal class VillageLayer(private val resources: Resources) {
 		}
 
 		canvas.drawGround(artwork.scene, null, sceneDestination, paint, visibleBottom)
+		if (wetPathStrength(params) > 0f) {
+			wetPath.draw(canvas, sceneDestination, visibleBottom, params, paint.colorFilter, rainClip, cachedHeight)
+		}
+
 		drawChimneySmoke(canvas, params, timeSeconds)
 		drawWindowLights(canvas, params)
 		if (params.villageGrandparentsEnabled && params.precipitation == null && !params.thunder) {

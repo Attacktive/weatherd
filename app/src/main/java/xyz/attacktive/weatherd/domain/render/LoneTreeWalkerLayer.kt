@@ -10,7 +10,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -102,17 +101,7 @@ private class WalkerRoute {
 	var depth = 0f
 	var approach = 0f
 
-	fun pathX(refY: Float): Float {
-		if (!village) {
-			return loneTreeWalkerPathX(refY)
-		}
-
-		// Mirror paint_village_lane in generate-village.py, including the bend left of the well.
-		val foreground = (refY - 2025f) / 535f
-		val bend = (refY - 1822f) / 68f
-
-		return 665f + 190f * foreground * foreground - 121f * exp(-bend * bend)
-	}
+	fun pathX(refY: Float) = if (village) { villageLaneCenterX(refY) } else { loneTreeWalkerPathX(refY) }
 
 	fun sample(time: Float) {
 		val u = (time / WALK_DURATION_SECONDS).coerceIn(0f, 1f)

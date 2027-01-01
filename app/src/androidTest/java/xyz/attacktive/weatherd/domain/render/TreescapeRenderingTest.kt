@@ -1,6 +1,7 @@
 package xyz.attacktive.weatherd.domain.render
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import androidx.core.graphics.createBitmap
@@ -11,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.Precipitation
@@ -31,6 +33,22 @@ class TreescapeRenderingTest {
 		treeSeason = TreeSeason.SPRING,
 		treesEnabled = false
 	)
+
+	@Test
+	fun meadowArtworkMatchesGroundRainDimensions() {
+		val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+		val options = BitmapFactory.Options().apply { inScaled = false }
+		val meadows = listOf(R.drawable.treescape_meadow_spring, R.drawable.treescape_meadow_summer, R.drawable.treescape_meadow_autumn, R.drawable.treescape_meadow_winter)
+		for (drawableId in meadows) {
+			val bitmap = BitmapFactory.decodeResource(resources, drawableId, options)!!
+			try {
+				assertEquals(TREESCAPE_MEADOW_ART_WIDTH.toInt(), bitmap.width)
+				assertEquals(TREESCAPE_MEADOW_ART_HEIGHT.toInt(), bitmap.height)
+			} finally {
+				bitmap.recycle()
+			}
+		}
+	}
 
 	@Test
 	fun meadowCoversBottomAndLeavesUpperSkyOpenInBothOrientations() {

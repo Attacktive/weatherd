@@ -9,6 +9,24 @@ import androidx.core.graphics.withSave
 
 internal fun groundSplit(destination: RectF) = destination.bottom - destination.height() * 0.3f
 
+/** Maps an unshifted ground Y coordinate to screen Y, matching [drawGround]'s lower-30% lift stretch. */
+internal fun groundScreenY(unshiftedY: Float, destinationTop: Float, destinationBottom: Float, height: Float, offset: Float): Float {
+	val lift = height * offset
+	val visibleBottom = height + lift
+	if (visibleBottom <= destinationBottom || destinationBottom <= destinationTop) {
+		return unshiftedY - lift
+	}
+
+	val split = destinationBottom - (destinationBottom - destinationTop) * 0.3f
+	if (unshiftedY <= split) {
+		return unshiftedY - lift
+	}
+
+	val stretchedY = split + (unshiftedY - split) * (visibleBottom - split) / (destinationBottom - split)
+
+	return stretchedY - lift
+}
+
 internal fun Canvas.drawGroundExtension(bitmap: Bitmap, source: Rect, destination: RectF, paint: Paint, visibleBottom: Float, mirrored: Boolean, split: Float = groundSplit(destination)) {
 	if (mirrored) {
 		withSave {

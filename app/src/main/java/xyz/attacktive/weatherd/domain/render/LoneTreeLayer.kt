@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import androidx.core.graphics.withSave
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.TreeSeason
@@ -31,7 +30,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val swing = WoodenSwingLayer()
 	private val walker = LoneTreeWalkerLayer()
 	private val snow = LoneTreeSnow()
-	private val wetPath = LoneTreeWetPath()
+	private val wetPath = WetDirtPath(WetPathKind.LONE_TREE)
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
@@ -179,26 +178,8 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		if (snow.active && snowField != null) {
 			snow.drawField(canvas, snowField, paint, meadowDestination, cachedWidth, visibleBottom, timeSeconds)
 			paint.alpha = 255
-		} else if (loneTreeWetPathStrength(params) > 0f) {
-			drawWetPath(canvas, visibleBottom, params)
-		}
-	}
-
-	private fun drawWetPath(canvas: Canvas, visibleBottom: Float, params: SceneParams) {
-		val clip = rainClip
-		if (clip == null) {
-			wetPath.draw(canvas, meadowDestination, visibleBottom, params, paint.colorFilter)
-
-			return
-		}
-
-		// Shift the clip 1 px downward so filtered bitmap edges never bleed a fractional pixel above the sloped cloud boundary.
-		val clipShift = cachedHeight * params.sceneryVerticalOffset + 1f
-		canvas.withSave {
-			translate(0f, clipShift)
-			clip.clip(this)
-			translate(0f, -clipShift)
-			wetPath.draw(this, meadowDestination, visibleBottom, params, paint.colorFilter)
+		} else if (wetPathStrength(params) > 0f) {
+			wetPath.draw(canvas, meadowDestination, visibleBottom, params, paint.colorFilter, rainClip, cachedHeight)
 		}
 	}
 

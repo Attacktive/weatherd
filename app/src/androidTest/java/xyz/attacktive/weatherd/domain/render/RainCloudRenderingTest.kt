@@ -204,7 +204,16 @@ class RainCloudRenderingTest {
 	fun lakeContactDropsStayBelowTheCloudBoundary() = assertParticlesStayBelowClouds(rainy.copy(backdropScene = BackdropScene.LAKE, cloudSizeScale = 1.5f))
 
 	@Test
-	fun raisedMeadowRainStaysBelowOversizedClouds() = assertParticlesStayBelowClouds(rainy.copy(backdropScene = BackdropScene.LONE_TREE, sceneryVerticalOffset = 0.15f, cloudSizeScale = 1.5f))
+	fun raisedMeadowRainStaysBelowOversizedClouds() {
+		for (scene in listOf(BackdropScene.LONE_TREE, BackdropScene.VILLAGE, BackdropScene.TREESCAPE)) {
+			assertParticlesStayBelowClouds(rainy.copy(backdropScene = scene, sceneryVerticalOffset = 0.15f, cloudSizeScale = 1.5f))
+		}
+
+		assertParticlesStayBelowClouds(
+			rainy.copy(backdropScene = BackdropScene.ROLLING_HILLS, sceneryVerticalOffset = 0.15f, cloudSizeScale = 1.5f),
+			viewports = listOf(240 to 528, 360 to 480)
+		)
+	}
 
 	@Test
 	fun sleetChangesPixelsOnlyBelowTheCloudBoundaryAcrossPhasesAndOrientations() = assertParticlesStayBelowClouds(rainy.copy(precipitation = Precipitation(PrecipitationKind.SLEET, 0.5f, 1f)))
@@ -216,17 +225,17 @@ class RainCloudRenderingTest {
 		}
 	}
 
-	private fun assertParticlesStayBelowClouds(scene: SceneParams) {
+	private fun assertParticlesStayBelowClouds(scene: SceneParams, viewports: List<Pair<Int, Int>> = listOf(240 to 528, 528 to 240)) {
 		assumeTrue(BuildConfig.STORM_CLOUD_PROTOTYPE)
 
 		val renderer = SceneRenderer(resources, epochDay = 0L)
 		val prototype = StormCloudPrototype(resources)
 		renderer.prewarmCloudTextures()
-		renderer.prewarmSceneryTexture(scene.backdropScene, wetPathNeeded = loneTreeWetPathStrength(scene) > 0f)
+		renderer.prewarmSceneryTexture(scene.backdropScene, wetPathNeeded = wetPathStrength(scene) > 0f)
 		prototype.prewarm()
 		val boundary = CloudRainBoundary()
 
-		for ((width, height) in listOf(240 to 528, 528 to 240)) {
+		for ((width, height) in viewports) {
 			val withoutParticles = createBitmap(width, height)
 			val withParticles = createBitmap(width, height)
 

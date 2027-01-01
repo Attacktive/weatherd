@@ -494,6 +494,64 @@ class VillageRenderingTest {
 	}
 
 	@Test
+	fun rainAddsWetSheenAlongTheDirtLaneWithoutTouchingWellOrFences() {
+		layer.prewarm(TreeSeason.SUMMER, wetPathNeeded = true)
+		val baseRain = clear.copy(
+			treeSeason = TreeSeason.SUMMER,
+			precipitation = Precipitation(PrecipitationKind.RAIN, 0.85f, 0.85f)
+		)
+
+		val dryLane = renderLayer(720, 1280, baseRain.copy(precipitationScale = 0f))
+		val wetLane = renderLayer(720, 1280, baseRain)
+		val liftedDry = renderLayer(720, 1280, baseRain.copy(precipitationScale = 0f, sceneryVerticalOffset = 0.15f))
+		val liftedWet = renderLayer(720, 1280, baseRain.copy(sceneryVerticalOffset = 0.15f))
+		try {
+			var laneChanged = 0
+			var outerGrassChanged = 0
+			for (y in 1040 until 1260 step 2) {
+				val refY = y * 2f
+				val centerX = (villageLaneCenterX(refY) * 0.5f).toInt()
+				for (dx in -30..30 step 2) {
+					val x = (centerX + dx).coerceIn(0, 719)
+					if (dryLane.getPixel(x, y) != wetLane.getPixel(x, y)) {
+						laneChanged++
+					}
+				}
+
+				for (x in 40..180 step 4) {
+					if (dryLane.getPixel(x, y) != wetLane.getPixel(x, y)) {
+						outerGrassChanged++
+					}
+				}
+			}
+
+			val fenceRow = (1922f * 0.5f).toInt()
+			val upperSquareChanged = countRegionPixelDiffs(dryLane, wetLane, top = 800, bottom = fenceRow)
+			val topFadeY = (VILLAGE_WET_LANE_START_ART * 0.5f).toInt() + 1
+			val topFadeCenter = (villageLaneCenterX(topFadeY * 2f) * 0.5f).toInt()
+			var maxTopFadeDiff = 0
+			for (dx in -20..20) {
+				val dryPixel = dryLane.getPixel(topFadeCenter + dx, topFadeY)
+				val wetPixel = wetLane.getPixel(topFadeCenter + dx, topFadeY)
+				maxTopFadeDiff = maxOf(
+					maxTopFadeDiff,
+					abs(Color.red(dryPixel) - Color.red(wetPixel)),
+					abs(Color.green(dryPixel) - Color.green(wetPixel)),
+					abs(Color.blue(dryPixel) - Color.blue(wetPixel))
+				)
+			}
+
+			assertTrue("expected wet sheen along the Village dirt lane, changed=$laneChanged", laneChanged > 350)
+			assertEquals("wet lane must not spill onto the outer meadow grass", 0, outerGrassChanged)
+			assertEquals("wet lane must stay strictly below the fences, bushes, and well", 0, upperSquareChanged)
+			assertTrue("top of wet lane must fade in gently without a hard puddle sheen edge (maxDiff=$maxTopFadeDiff)", maxTopFadeDiff <= 4)
+			assertFalse("lifted rain scene must still show wet dirt lane sheen", liftedDry.sameAs(liftedWet))
+		} finally {
+			listOf(dryLane, wetLane, liftedDry, liftedWet).forEach { it.recycle() }
+		}
+	}
+
+	@Test
 	fun villageAnimalsFadeUniformlyInModerateFogWithoutInternalOverdraw() {
 		val misty = clear.copy(treeSeason = TreeSeason.SPRING, villageAnimalsEnabled = true, fogDensity = 0.5f)
 		val expectedAlpha = (255f * villageAnimalsVisibility(misty)).roundToInt()

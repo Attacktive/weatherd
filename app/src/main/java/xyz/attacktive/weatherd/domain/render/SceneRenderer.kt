@@ -92,13 +92,13 @@ class SceneRenderer private constructor(
 
 	private val rainCloudClip = RainCloudClip()
 	private val loneTree = LoneTreeLayer(resources, countrysideSmoke, rainCloudClip)
-	private val village = VillageLayer(resources)
+	private val village = VillageLayer(resources, rainCloudClip)
 	private val lake = LakeLayer(resources)
 	private val rollingHills = RollingHillsLayer(resources, countrysideSmoke)
 	private val alpineSummit = AlpineSummitLayer(resources)
 	private val lakeSky by lazy(LazyThreadSafetyMode.NONE) { LakeSkyReflection() }
 	private val lakeContacts by lazy(LazyThreadSafetyMode.NONE) { LakeRainContacts() }
-	private val meadowContacts by lazy(LazyThreadSafetyMode.NONE) { LoneTreeRain() }
+	private val groundContacts by lazy(LazyThreadSafetyMode.NONE) { GroundRainContacts() }
 	private val foregroundTrees = ForegroundTreeLayer(resources)
 	private val groundHaze = GroundHazeLayer()
 	private var grass: GrassLayer? = null
@@ -301,7 +301,7 @@ class SceneRenderer private constructor(
 		BackdropScene.TREESCAPE -> treescape.isTextureReady(season)
 		BackdropScene.MISTY_FOREST -> mistyForest.isTextureReady(season)
 		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season, woodenSwingEnabled, wetPathNeeded)
-		BackdropScene.VILLAGE -> village.isTextureReady(season)
+		BackdropScene.VILLAGE -> village.isTextureReady(season, wetPathNeeded)
 		BackdropScene.LAKE -> lake.isTextureReady()
 		BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
 		BackdropScene.ALPINE_SUMMIT -> alpineSummit.textureReady
@@ -315,7 +315,7 @@ class SceneRenderer private constructor(
 			BackdropScene.TREESCAPE -> treescape.prewarm(season)
 			BackdropScene.MISTY_FOREST -> mistyForest.prewarm(season)
 			BackdropScene.LONE_TREE -> loneTree.prewarm(season, woodenSwingEnabled, wetPathNeeded)
-			BackdropScene.VILLAGE -> village.prewarm(season)
+			BackdropScene.VILLAGE -> village.prewarm(season, wetPathNeeded)
 			BackdropScene.LAKE -> lake.prewarm()
 			BackdropScene.ROLLING_HILLS -> rollingHills.prewarm()
 			BackdropScene.ALPINE_SUMMIT -> alpineSummit.prewarm()
@@ -571,13 +571,20 @@ class SceneRenderer private constructor(
 			return
 		}
 
-		val meadowVisible = params.backdropScene == BackdropScene.LONE_TREE && loneTree.isMeadowReady(params.treeSeason)
-		if (lakeVisible || meadowVisible) {
+		val groundVisible = when (params.backdropScene) {
+			BackdropScene.LONE_TREE -> loneTree.isMeadowReady(params.treeSeason)
+			BackdropScene.VILLAGE -> village.isSceneReady(params.treeSeason)
+			BackdropScene.TREESCAPE -> treescape.isTextureReady(params.treeSeason)
+			BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
+			else -> false
+		}
+
+		if (lakeVisible || groundVisible) {
 			rainCloudClip.drawBelowClouds(canvas) {
 				if (lakeVisible) {
 					lakeContacts.draw(canvas, width, height, params, timeSeconds, BuildConfig.LAKE_CONTACT_RINGS)
 				} else {
-					meadowContacts.draw(canvas, width, height, params, timeSeconds)
+					groundContacts.draw(canvas, width, height, params, timeSeconds)
 				}
 			}
 		}

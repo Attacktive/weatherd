@@ -81,9 +81,9 @@ import xyz.attacktive.weatherd.domain.render.SkyGreetingPlayback
 import xyz.attacktive.weatherd.domain.render.backdropSignature
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
 import xyz.attacktive.weatherd.domain.render.loadSkyGreetingPlayback
-import xyz.attacktive.weatherd.domain.render.loneTreeWetPathStrength
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
+import xyz.attacktive.weatherd.domain.render.wetPathStrength
 import xyz.attacktive.weatherd.service.WeatherLiveWallpaperService
 import xyz.attacktive.weatherd.service.wallpaperAnimationActive
 import xyz.attacktive.weatherd.ui.rememberControlledSliderState
@@ -166,7 +166,7 @@ internal fun HomeScreen(
 
 	val greetingPlayback = rememberSkyGreetingPlayback(params.skyGreeting != null)
 
-	val wetPathNeeded = loneTreeWetPathStrength(params) > 0f
+	val wetPathNeeded = wetPathStrength(params) > 0f
 	var sceneryTextureReady by remember(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded) {
 		mutableStateOf(renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded))
 	}

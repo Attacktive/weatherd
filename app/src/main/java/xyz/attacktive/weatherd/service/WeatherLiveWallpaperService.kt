@@ -39,10 +39,10 @@ import xyz.attacktive.weatherd.domain.render.countrysideSmokeRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.holidayCalendarRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
 import xyz.attacktive.weatherd.domain.render.loadSkyGreetingPlayback
-import xyz.attacktive.weatherd.domain.render.loneTreeWetPathStrength
 import xyz.attacktive.weatherd.domain.render.refreshWhileVisible
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
+import xyz.attacktive.weatherd.domain.render.wetPathStrength
 import xyz.attacktive.weatherd.domain.repository.PhotoBackgroundRepository
 import xyz.attacktive.weatherd.domain.repository.SettingsRepository
 import xyz.attacktive.weatherd.platform.LensFlareMotionSensor
@@ -300,7 +300,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		private fun prepareScenery(params: SceneParams) {
-			val wetPathNeeded = loneTreeWetPathStrength(params) > 0f
+			val wetPathNeeded = wetPathStrength(params) > 0f
 			if (renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded)) {
 				return
 			}

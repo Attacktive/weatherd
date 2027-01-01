@@ -3,6 +3,7 @@ package xyz.attacktive.weatherd.domain.render
 import java.io.File
 import kotlin.math.abs
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import androidx.core.graphics.createBitmap
@@ -13,6 +14,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.BirdFlockSize
 import xyz.attacktive.weatherd.domain.model.DayPhase
@@ -37,6 +39,18 @@ class RollingHillsRenderingTest {
 		distantAircraftEnabled = false,
 		birdFlockSize = BirdFlockSize.OFF
 	)
+
+	@Test
+	fun artworkMatchesGroundRainDimensions() {
+		val options = BitmapFactory.Options().apply { inScaled = false }
+		val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.rolling_hills, options)!!
+		try {
+			assertEquals(ROLLING_HILLS_ART_WIDTH.toInt(), bitmap.width)
+			assertEquals(ROLLING_HILLS_ART_HEIGHT.toInt(), bitmap.height)
+		} finally {
+			bitmap.recycle()
+		}
+	}
 
 	@Test
 	fun hillsCoverBottomWithoutReplacingLiveSkyAtDifferentSurfaceSizes() {
