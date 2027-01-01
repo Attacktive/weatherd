@@ -222,7 +222,7 @@ class RainCloudRenderingTest {
 		val renderer = SceneRenderer(resources, epochDay = 0L)
 		val prototype = StormCloudPrototype(resources)
 		renderer.prewarmCloudTextures()
-		renderer.prewarmSceneryTexture(scene.backdropScene)
+		renderer.prewarmSceneryTexture(scene.backdropScene, wetPathNeeded = loneTreeWetPathStrength(scene) > 0f)
 		prototype.prewarm()
 		val boundary = CloudRainBoundary()
 

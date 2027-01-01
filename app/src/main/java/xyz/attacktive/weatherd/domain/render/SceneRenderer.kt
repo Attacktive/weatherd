@@ -6,6 +6,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -89,7 +90,8 @@ class SceneRenderer private constructor(
 	internal val displayedSmokeSlotStartEpochSeconds
 		get() = displayedSmokeParams?.countrysideSmokeSlotStartEpochSeconds
 
-	private val loneTree = LoneTreeLayer(resources, countrysideSmoke)
+	private val rainCloudClip = RainCloudClip()
+	private val loneTree = LoneTreeLayer(resources, countrysideSmoke, rainCloudClip)
 	private val village = VillageLayer(resources)
 	private val lake = LakeLayer(resources)
 	private val rollingHills = RollingHillsLayer(resources, countrysideSmoke)
@@ -174,7 +176,6 @@ class SceneRenderer private constructor(
 	private var sceneryGlyphPaths: List<SceneryLayerPath> = emptyList()
 	private var sceneryWindmill: SceneryWindmill? = null
 	private val tiles = HashMap<String, Bitmap>()
-	private val rainCloudClip = RainCloudClip()
 	private val sunSpriteCoverage = IdentityHashMap<Bitmap, SunSpriteCoverage>()
 	private val farOvercastBankDelegate = lazy { CloudLayer(resources, R.drawable.cloud_overcast_veil) }
 	private val supportOvercastBankDelegate = lazy { CloudLayer(resources, R.drawable.cloud_overcast_support) }
@@ -212,6 +213,7 @@ class SceneRenderer private constructor(
 	private val rainbow by lazy(LazyThreadSafetyMode.NONE) { RainbowLayer() }
 	private var tilesKey: String? = null
 	private var rainPoints = FloatArray(0)
+	private val rainMetrics = RainLayerMetrics()
 	private val spritePaint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val spriteDest = RectF()
 
@@ -256,6 +258,7 @@ class SceneRenderer private constructor(
 	private val farFlakeSprite = softDotSprite(Color.rgb(235, 240, 248), 140)
 	private val nearFlakeSprite = softDotSprite(Color.rgb(252, 253, 255), 235)
 	private val closeFlakeSprite = closeFlakeSprite()
+	private val closeRainSprite = closeRainSprite()
 	private val powderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
 	private val pelletSprite = softDotSprite(Color.rgb(236, 244, 252), 230)
 
@@ -293,11 +296,11 @@ class SceneRenderer private constructor(
 		stormCloudPrototype.prewarm()
 	}
 
-	fun isSceneryTextureReady(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false) = when (scene) {
+	fun isSceneryTextureReady(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false, wetPathNeeded: Boolean = false) = when (scene) {
 		BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.textureReady
 		BackdropScene.TREESCAPE -> treescape.isTextureReady(season)
 		BackdropScene.MISTY_FOREST -> mistyForest.isTextureReady(season)
-		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season, woodenSwingEnabled)
+		BackdropScene.LONE_TREE -> loneTree.isTextureReady(season, woodenSwingEnabled, wetPathNeeded)
 		BackdropScene.VILLAGE -> village.isTextureReady(season)
 		BackdropScene.LAKE -> lake.isTextureReady()
 		BackdropScene.ROLLING_HILLS -> rollingHills.textureReady
@@ -306,12 +309,12 @@ class SceneRenderer private constructor(
 	}
 
 	/** Prepares only the selected scenery and resolved season outside the rendering callback. */
-	fun prewarmSceneryTexture(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false) {
+	fun prewarmSceneryTexture(scene: BackdropScene, season: TreeSeason = TreeSeason.SPRING, woodenSwingEnabled: Boolean = false, wetPathNeeded: Boolean = false) {
 		when (scene) {
 			BackdropScene.CLOUD_MOUNTAINS -> cloudMountains.prewarm()
 			BackdropScene.TREESCAPE -> treescape.prewarm(season)
 			BackdropScene.MISTY_FOREST -> mistyForest.prewarm(season)
-			BackdropScene.LONE_TREE -> loneTree.prewarm(season, woodenSwingEnabled)
+			BackdropScene.LONE_TREE -> loneTree.prewarm(season, woodenSwingEnabled, wetPathNeeded)
 			BackdropScene.VILLAGE -> village.prewarm(season)
 			BackdropScene.LAKE -> lake.prewarm()
 			BackdropScene.ROLLING_HILLS -> rollingHills.prewarm()
@@ -2919,7 +2922,8 @@ class SceneRenderer private constructor(
 				PrecipitationKind.SLEET -> {
 					val streakSlant = ((0.1f + gust * 0.43f) * params.windScale).coerceAtMost(MAX_WIND_SLANT)
 					val pelletSlant = snowSlant(gust, params.windScale)
-					drawSleet(canvas, width, height, count, streakSlant, pelletSlant, timeSeconds, flash, boundary)
+					rainMetrics.configure(width, height, streakSlant, timeSeconds, precipitation.severity, flash)
+					drawSleet(canvas, width, height, count, pelletSlant, timeSeconds, boundary)
 				}
 				PrecipitationKind.RAIN -> {
 					val slant = rainSlant(gust, params.windScale, precipitation.observed)
@@ -2930,126 +2934,119 @@ class SceneRenderer private constructor(
 	}
 
 	/**
-	 * Rain keeps the allocation-free batched drawLines path, but each streak is a faint motion trail with a shorter bright leading segment instead of two equally long strokes.
+	 * Rain keeps the allocation-free batched drawLines path for distant and mid streaks, plus a pre-baked feathered sprite for sparse out-of-focus foreground drops.
 	 * Severity changes fall speed and motion-blur length across the forecast bands, while measured precipitation continuously influences the slant.
-	 * Do not replace the tapered double-stroke with a per-frame BlurMaskFilter: blurring hundreds of segments that way previously froze rain scenes.
+	 * Do not replace the tapered strokes or pre-baked foreground sprite with a per-frame BlurMaskFilter: blurring hundreds of segments that way previously froze rain scenes.
 	 */
 	private fun drawRain(canvas: Canvas, width: Float, height: Float, counts: ParticleCounts, slant: Float, timeSeconds: Float, severity: Float, flash: Float) {
 		paint.style = Paint.Style.STROKE
 		paint.strokeCap = Paint.Cap.ROUND
 
-		val severityFactor = rainMotionFactor(severity)
-		val speed = lerp(0.82f, 1.32f, severityFactor)
-		val stretch = lerp(0.72f, 1.3f, severityFactor)
-		val span = height + RAIN_WRAP_PAD * 2f
-		val nearCount = counts.steadyCount / 2
-
-		drawFarRain(canvas, width, height, counts.squallCount, span, slant, stretch, speed, timeSeconds, flash)
-		drawNearRain(canvas, width, height, nearCount, span, slant, stretch, speed, timeSeconds, flash)
-		drawCloseDrops(canvas, width, height, nearCount, span, slant, stretch, speed, timeSeconds, flash)
+		rainMetrics.configure(width, height, slant, timeSeconds, severity, flash)
+		drawFarRain(canvas, width, height, counts.squallCount)
+		drawNearRain(canvas, width, height, counts.steadyCount)
+		drawCloseDrops(canvas, width, height, counts.steadyCount)
 
 		paint.style = Paint.Style.FILL
 	}
 
-	/** Far layer: fine low-contrast trails with a short glint at the leading edge. */
-	private fun drawFarRain(canvas: Canvas, width: Float, height: Float, squallCount: Int, span: Float, slant: Float, stretch: Float, speed: Float, timeSeconds: Float, flash: Float) {
-		/*
-		 * Each streak picks a fresh lane per fall cycle, so no drop re-falls one fixed path forever.
-		 * Every layer seeds its own Random: per-particle constants must never depend on another layer's breathing count, or one ±1 tick reshuffles every draw after it and whole layers teleport.
-		 */
-		val farRandom = Random(PRECIP_SEED)
-		val points = rainBuffer(squallCount * 4)
+	/** Far rain splits into two independently seeded single-pass opacity bands so distant rainfall reads as a layered diagonal veil without extra draw passes or teleporting when squalls breathe. */
+	private fun drawFarRain(canvas: Canvas, width: Float, height: Float, squallCount: Int) {
+		val farCount = (squallCount * 2f).roundToInt()
+		val faintCount = farCount * 3 / 5
+		val mediumCount = farCount - faintCount
+		if (faintCount > 0) {
+			drawRainBatch(canvas, width, height, faintCount, FAR_FAINT_RAIN)
+		}
 
-		repeat(squallCount) { i ->
-			val length = farRandom.nextFloat(10f, 20f) * stretch
-			val travel = farRandom.nextFloat(height) + timeSeconds * 650f * speed
-			val cycle = (travel / span).toInt()
-			val fall = travel % span
-			val x = precipitationHorizontalPosition(laneFraction(i * 2, cycle), fall, slant, width)
-			val y = fall - RAIN_WRAP_PAD
+		if (mediumCount > 0) {
+			drawRainBatch(canvas, width, height, mediumCount, FAR_MEDIUM_RAIN)
+		}
+	}
+
+	/** Near layer pairs slender translucent single-pass threads with crisper tapered mid-foreground streaks for length and opacity variety. */
+	private fun drawNearRain(canvas: Canvas, width: Float, height: Float, steadyCount: Int) {
+		val nearCount = (steadyCount * 0.95f).roundToInt()
+		val softCount = nearCount * 7 / 12
+		val crispCount = nearCount - softCount
+		if (softCount > 0) {
+			drawRainBatch(canvas, width, height, softCount, NEAR_SOFT_RAIN)
+		}
+
+		if (crispCount > 0) {
+			drawRainBatch(canvas, width, height, crispCount, NEAR_CRISP_RAIN)
+		}
+	}
+
+	private fun drawRainBatch(canvas: Canvas, width: Float, height: Float, count: Int, spec: RainStreakSpec) {
+		val random = Random(spec.seed)
+		val points = rainBuffer(count * 4)
+		val metrics = rainMetrics
+		val minLength = spec.minLength * metrics.stretch * metrics.lengthScale
+		val maxLength = spec.maxLength * metrics.stretch * metrics.lengthScale
+		val velocity = spec.velocity * metrics.speed * metrics.speedScale
+
+		repeat(count) { i ->
+			val length = random.nextFloat(minLength, maxLength)
+			val travel = random.nextFloat(height) + metrics.timeSeconds * velocity
+			val cycle = (travel / metrics.span).toInt()
+			val fall = travel % metrics.span
+			val x = precipitationHorizontalPosition(laneFraction(i * 2 + spec.laneOffset, cycle), fall, metrics.slant, width)
+			val y = fall - metrics.wrapPad
 
 			points[i * 4] = x
 			points[i * 4 + 1] = y
-			points[i * 4 + 2] = x + length * slant
+			points[i * 4 + 2] = x + length * metrics.slant
 			points[i * 4 + 3] = y + length
 		}
 
-		paint.strokeWidth = 2.8f
-		paint.color = Color.argb(gleam(12, flash), 205, 218, 238)
-		canvas.drawLines(points, 0, squallCount * 4, paint)
-
-		trimStreakTails(points, squallCount, 0.58f)
-		paint.strokeWidth = 1.1f
-		paint.color = Color.argb(gleam(46, flash), 218, 228, 242)
-		canvas.drawLines(points, 0, squallCount * 4, paint)
-	}
-
-	/** Near layer: longer motion trails whose brighter leading segment stays thin enough to read as water rather than a glowing rod. */
-	private fun drawNearRain(canvas: Canvas, width: Float, height: Float, nearCount: Int, span: Float, slant: Float, stretch: Float, speed: Float, timeSeconds: Float, flash: Float) {
-		val nearRandom = Random(PRECIP_SEED + 1L)
-		val points = rainBuffer(nearCount * 4)
-
-		repeat(nearCount) { i ->
-			val length = nearRandom.nextFloat(30f, 52f) * stretch
-			val travel = nearRandom.nextFloat(height) + timeSeconds * 1150f * speed
-			val cycle = (travel / span).toInt()
-			val fall = travel % span
-			val x = precipitationHorizontalPosition(laneFraction(i * 2 + 1, cycle), fall, slant, width)
-			val y = fall - RAIN_WRAP_PAD
-
-			points[i * 4] = x
-			points[i * 4 + 1] = y
-			points[i * 4 + 2] = x + length * slant
-			points[i * 4 + 3] = y + length
+		if (spec.haloAlpha > 0) {
+			paint.strokeWidth = spec.haloWidth * metrics.strokeScale
+			paint.color = Color.argb(gleam(spec.haloAlpha, metrics.flash), 208, 220, 238)
+			canvas.drawLines(points, 0, count * 4, paint)
+			trimStreakTails(points, count, spec.trimFraction)
 		}
 
-		drawNearPrecipitationStreaks(canvas, points, nearCount, flash)
-	}
-
-	/** Shared near-distance streak treatment for rain and sleet, so changing precipitation kind does not change stroke weight before the sleet pellets even appear. */
-	private fun drawNearPrecipitationStreaks(canvas: Canvas, points: FloatArray, count: Int, flash: Float) {
-		paint.strokeWidth = 3.4f
-		paint.color = Color.argb(gleam(18, flash), 210, 221, 236)
-		canvas.drawLines(points, 0, count * 4, paint)
-
-		trimStreakTails(points, count, 0.52f)
-		paint.strokeWidth = 1.5f
-		paint.color = Color.argb(gleam(110, flash), 225, 234, 246)
+		paint.strokeWidth = spec.coreWidth * metrics.strokeScale
+		paint.color = Color.argb(gleam(spec.coreAlpha, metrics.flash), if (metrics.flash > 0f) { 232 } else { 224 }, 233, 246)
 		canvas.drawLines(points, 0, count * 4, paint)
 	}
 
-	/** A sparse foreground pass keeps a few drops distinct without turning them into thick white capsules. */
-	private fun drawCloseDrops(canvas: Canvas, width: Float, height: Float, nearCount: Int, span: Float, slant: Float, stretch: Float, speed: Float, timeSeconds: Float, flash: Float) {
-		val closeCount = nearCount / 12
-		if (closeCount == 0) {
+	/** Sparse out-of-focus foreground drops blitted from a pre-feathered sprite so close rain reads as soft depth-of-field streaks without per-frame blur. */
+	private fun drawCloseDrops(canvas: Canvas, width: Float, height: Float, steadyCount: Int) {
+		if (steadyCount <= 0) {
 			return
 		}
 
+		val metrics = rainMetrics
+		val closeCount = (steadyCount / 16).coerceIn(2, MAX_CLOSE_RAIN_DROPS)
 		val random = Random(PRECIP_SEED + 2L)
-		val points = rainBuffer(closeCount * 4)
+		val angleDegrees = -atan2(metrics.slant, 1f) * 180f / PI_F
+		val slantHypot = hypot(metrics.slant, 1f)
 
 		repeat(closeCount) { i ->
-			val length = random.nextFloat(46f, 72f) * stretch
-			val travel = random.nextFloat(height) + timeSeconds * 1450f * speed
-			val cycle = (travel / span).toInt()
-			val fall = travel % span
-			val x = precipitationHorizontalPosition(laneFraction(i + CLOSE_DROP_LANE_OFFSET, cycle), fall, slant, width)
-			val y = fall - RAIN_WRAP_PAD
+			val length = random.nextFloat(34f, MAX_CLOSE_RAIN_LENGTH) * metrics.stretch * metrics.lengthScale * slantHypot
+			val dropWidth = random.nextFloat(3.8f, MAX_CLOSE_RAIN_WIDTH) * metrics.widthScale
+			val dropAlpha = gleam(random.nextInt(42, 96), metrics.flash)
+			val velocity = random.nextFloat(1320f, 1780f) * metrics.speed * metrics.speedScale
+			val travel = random.nextFloat(height) + metrics.timeSeconds * velocity
+			val cycle = (travel / metrics.span).toInt()
+			val fall = travel % metrics.span
+			val x = precipitationHorizontalPosition(laneFraction(i + CLOSE_DROP_LANE_OFFSET, cycle), fall, metrics.slant, width)
+			val y = fall - metrics.wrapPad
 
-			points[i * 4] = x
-			points[i * 4 + 1] = y
-			points[i * 4 + 2] = x + length * slant
-			points[i * 4 + 3] = y + length
+			if (y <= height + length && y + length >= -dropWidth) {
+				spritePaint.alpha = dropAlpha
+				spriteDest.set(-dropWidth * 0.5f, 0f, dropWidth * 0.5f, length)
+				canvas.withSave {
+					translate(x, y)
+					rotate(angleDegrees)
+					drawBitmap(closeRainSprite, null, spriteDest, spritePaint)
+				}
+			}
 		}
 
-		paint.strokeWidth = 4.2f
-		paint.color = Color.argb(gleam(24, flash), 216, 226, 240)
-		canvas.drawLines(points, 0, closeCount * 4, paint)
-
-		trimStreakTails(points, closeCount, 0.48f)
-		paint.strokeWidth = 2.2f
-		paint.color = Color.argb(gleam(170, flash), 230, 238, 248)
-		canvas.drawLines(points, 0, closeCount * 4, paint)
+		spritePaint.alpha = 255
 	}
 
 	/** Keeps the falling head fixed while shortening each segment from its trailing end, producing a cheap two-step motion blur without shaders or allocations. */
@@ -3156,36 +3153,19 @@ class SceneRenderer private constructor(
 		}
 	}
 
-	/** Sleet: a wintry rain/snow mix — short, sharp icy streaks interleaved with small tumbling pellets. */
-	private fun drawSleet(canvas: Canvas, width: Float, height: Float, count: Int, streakSlant: Float, pelletSlant: Float, timeSeconds: Float, flash: Float, boundary: CloudRainBoundary?) {
+	/** Sleet: a wintry rain/snow mix — short, sharp icy streaks interleaved with small tumbling pellets, sharing rain's near-crisp stroke weights so switching precipitation kind does not thicken streaks before pellets appear. */
+	private fun drawSleet(canvas: Canvas, width: Float, height: Float, count: Int, pelletSlant: Float, timeSeconds: Float, boundary: CloudRainBoundary?) {
 		/*
-		 * Streaks: shorter and more vertical than rain, tinted cold, falling slower than a downpour.
+		 * Streaks: shorter and more vertical than rain, falling slower than a downpour.
 		 * Sleet skips squall breathing entirely; both its layers are bright enough that a mid-fall pop would show.
 		 */
 		paint.style = Paint.Style.STROKE
 		paint.strokeCap = Paint.Cap.ROUND
 
 		val streakCount = count * 2 / 3
-		val streakRandom = Random(PRECIP_SEED)
-		val points = rainBuffer(streakCount * 4)
-
-		val span = height + 120f
-
-		repeat(streakCount) { i ->
-			val length = streakRandom.nextFloat(14f, 26f)
-			val travel = streakRandom.nextFloat(height) + timeSeconds * 820f
-			val cycle = (travel / span).toInt()
-			val fall = travel % span
-			val x = precipitationHorizontalPosition(laneFraction(i * 2, cycle), fall, streakSlant, width)
-			val y = fall - 60f
-
-			points[i * 4] = x
-			points[i * 4 + 1] = y
-			points[i * 4 + 2] = x + length * streakSlant
-			points[i * 4 + 3] = y + length
+		if (streakCount > 0) {
+			drawRainBatch(canvas, width, height, streakCount, SLEET_STREAKS)
 		}
-
-		drawNearPrecipitationStreaks(canvas, points, streakCount, flash)
 
 		paint.style = Paint.Style.FILL
 
@@ -3427,6 +3407,33 @@ class SceneRenderer private constructor(
 			canvas.scale(0.96f, 0.68f, center, center)
 			canvas.drawCircle(center, center, center, brush)
 		}
+	}
+
+	/** Feathered, tapered foreground rain streak baked once at init so close out-of-focus drops avoid per-frame blur filters. */
+	private fun closeRainSprite(): Bitmap {
+		val width = CLOSE_RAIN_SPRITE_WIDTH
+		val height = CLOSE_RAIN_SPRITE_HEIGHT
+		val pixels = IntArray(width * height)
+		for (y in 0 until height) {
+			val v = (y + 0.5f) / height
+			val longitudinal = if (v <= 0.84f) {
+				(v / 0.84f).pow(1.45f)
+			} else {
+				val head = (v - 0.84f) / 0.16f
+				(1f - head * head).coerceAtLeast(0f)
+			}
+
+			val halfWidth = lerp(0.45f, 1f, v.pow(0.75f))
+			for (x in 0 until width) {
+				val u = (x + 0.5f) / width * 2f - 1f
+				val distance = (abs(u) / halfWidth).coerceIn(0f, 1f)
+				val lateral = (1f - distance * distance).let { it * it }
+				val alpha = (255f * longitudinal * lateral).roundToInt().coerceIn(0, 255)
+				pixels[y * width + x] = Color.argb(alpha, 234, 243, 252)
+			}
+		}
+
+		return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
 	}
 
 	/** Blits a soft-dot sprite scaled so its solid core spans [coreRadius]; the halo extends past that and fades to nothing. */
@@ -4578,16 +4585,128 @@ class SceneRenderer private constructor(
 		/** Soft dots wrap this far past both screen edges, so their halos never pop in or out at the border. */
 		private const val FLAKE_WRAP_PAD = 32f
 
-		/** Rain streaks wrap this far past both screen edges — longer than the longest close drop in a downpour, so a re-laned streak's tip can never flash at the top edge. */
-		private const val RAIN_WRAP_PAD = 120f
+		/** Minimum vertical wrap margin for rain and sleet streaks; [rainWrapPad] expands it when viewport-scaled streaks are longer so no re-laned tip flashes at the top edge. */
+		internal const val RAIN_WRAP_PAD = 120f
 
 		/** Offsets the cycle when hashing a particle's sway phase, so phase and lane draw from different parts of the hash space. */
 		private const val SWAY_PHASE_SALT = 373
 
 		/** Shifts close-drop indices into their own hash namespace so they never mirror a far or near streak's lane. */
 		private const val CLOSE_DROP_LANE_OFFSET = 100_000
+
+		private const val CLOSE_RAIN_SPRITE_WIDTH = 32
+		private const val CLOSE_RAIN_SPRITE_HEIGHT = 128
+		private const val MAX_CLOSE_RAIN_DROPS = 18
+		internal const val MAX_CLOSE_RAIN_LENGTH = 78f
+		internal const val MAX_CLOSE_RAIN_WIDTH = 8.2f
+		internal const val MAX_NEAR_RAIN_LENGTH = 74f
+
+		private val FAR_FAINT_RAIN = RainStreakSpec(
+			seed = PRECIP_SEED,
+			laneOffset = 0,
+			minLength = 10f,
+			maxLength = 26f,
+			velocity = 540f,
+			coreWidth = 0.75f,
+			coreAlpha = 32
+		)
+
+		private val FAR_MEDIUM_RAIN = RainStreakSpec(
+			seed = PRECIP_SEED + 3L,
+			laneOffset = 50_000,
+			minLength = 16f,
+			maxLength = 38f,
+			velocity = 720f,
+			coreWidth = 0.90f,
+			coreAlpha = 48
+		)
+
+		private val NEAR_SOFT_RAIN = RainStreakSpec(
+			seed = PRECIP_SEED + 1L,
+			laneOffset = 1,
+			minLength = 24f,
+			maxLength = 56f,
+			velocity = 1020f,
+			coreWidth = 1.05f,
+			coreAlpha = 52
+		)
+
+		private val NEAR_CRISP_RAIN = RainStreakSpec(
+			seed = PRECIP_SEED + 4L,
+			laneOffset = 75_001,
+			minLength = 34f,
+			maxLength = MAX_NEAR_RAIN_LENGTH,
+			velocity = 1220f,
+			haloWidth = 1.25f,
+			haloAlpha = 38,
+			coreWidth = 1.05f,
+			coreAlpha = 64,
+			trimFraction = 0.40f
+		)
+
+		private val SLEET_STREAKS = RainStreakSpec(
+			seed = PRECIP_SEED,
+			laneOffset = 0,
+			minLength = 14f,
+			maxLength = 26f,
+			velocity = 820f,
+			haloWidth = 1.25f,
+			haloAlpha = 38,
+			coreWidth = 1.05f,
+			coreAlpha = 64,
+			trimFraction = 0.40f
+		)
 	}
 }
+
+/** Wrapping margin past both vertical edges so even the longest rotated foreground drop wraps completely offscreen. */
+internal fun rainWrapPad(lengthScale: Float, widthScale: Float, stretch: Float): Float {
+	val maxDropVertical = maxOf(SceneRenderer.MAX_NEAR_RAIN_LENGTH, SceneRenderer.MAX_CLOSE_RAIN_LENGTH) * stretch * lengthScale + SceneRenderer.MAX_CLOSE_RAIN_WIDTH * widthScale
+
+	return maxOf(SceneRenderer.RAIN_WRAP_PAD, maxDropVertical * 1.05f)
+}
+
+private class RainLayerMetrics {
+	var span = 0f
+	var wrapPad = 0f
+	var lengthScale = 1f
+	var widthScale = 1f
+	var strokeScale = 1f
+	var speedScale = 1f
+	var slant = 0f
+	var stretch = 1f
+	var speed = 1f
+	var timeSeconds = 0f
+	var flash = 0f
+
+	fun configure(width: Float, height: Float, slant: Float, timeSeconds: Float, severity: Float, flash: Float) {
+		val severityFactor = rainMotionFactor(severity)
+		speed = lerp(0.82f, 1.32f, severityFactor)
+		stretch = lerp(0.72f, 1.3f, severityFactor)
+		lengthScale = (height / 780f).coerceIn(0.55f, 3f)
+		widthScale = (minOf(width, height) / 360f).coerceIn(0.65f, 3f)
+		strokeScale = lerp(0.95f, 1.55f, ((widthScale - 0.65f) / 2.35f).coerceIn(0f, 1f))
+		speedScale = lerp(0.85f, 1.75f, ((lengthScale - 0.55f) / 2.45f).coerceIn(0f, 1f))
+		wrapPad = rainWrapPad(lengthScale, widthScale, stretch)
+		span = height + wrapPad * 2f
+		this.slant = slant
+		this.timeSeconds = timeSeconds
+		this.flash = flash
+	}
+}
+
+private class RainStreakSpec(
+	val seed: Long,
+	val laneOffset: Int,
+	val minLength: Float,
+	val maxLength: Float,
+	val velocity: Float,
+	val haloWidth: Float = 0f,
+	val haloAlpha: Int = 0,
+	val coreWidth: Float,
+	val coreAlpha: Int,
+	val trimFraction: Float = 0f
+)
 
 /** One shared, offline-generated diffraction mask; each renderer keeps only its tint and draw state. */
 private class SunGlareLayer(private val resources: Resources) {

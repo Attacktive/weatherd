@@ -81,6 +81,7 @@ import xyz.attacktive.weatherd.domain.render.SkyGreetingPlayback
 import xyz.attacktive.weatherd.domain.render.backdropSignature
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
 import xyz.attacktive.weatherd.domain.render.loadSkyGreetingPlayback
+import xyz.attacktive.weatherd.domain.render.loneTreeWetPathStrength
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
 import xyz.attacktive.weatherd.service.WeatherLiveWallpaperService
@@ -165,8 +166,9 @@ internal fun HomeScreen(
 
 	val greetingPlayback = rememberSkyGreetingPlayback(params.skyGreeting != null)
 
-	var sceneryTextureReady by remember(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled) {
-		mutableStateOf(renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled))
+	val wetPathNeeded = loneTreeWetPathStrength(params) > 0f
+	var sceneryTextureReady by remember(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded) {
+		mutableStateOf(renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded))
 	}
 
 	var treeTexturesReady by remember(renderer, params.treesEnabled, params.treeStyle, params.treeSeason, params.backdropScene) {
@@ -225,10 +227,10 @@ internal fun HomeScreen(
 		}
 	}
 
-	LaunchedEffect(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled) {
-		if (!renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)) {
+	LaunchedEffect(renderer, params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded) {
+		if (!renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded)) {
 			withContext(Dispatchers.Default) {
-				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)
+				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded)
 			}
 
 			sceneryTextureReady = true

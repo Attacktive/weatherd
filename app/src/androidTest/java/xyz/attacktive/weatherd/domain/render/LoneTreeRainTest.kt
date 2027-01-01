@@ -76,6 +76,41 @@ class LoneTreeRainTest {
 	}
 
 	@Test
+	fun ripplesAppearAlongTheDirtPathAndSplashesAppearOnTheGrass() {
+		val layer = LoneTreeRain()
+		val width = 360
+		val height = 780
+		val meadowScale = height / 2560f
+		val meadowWidth = minOf(width.toFloat(), 1440f * meadowScale)
+		val meadowLeft = (width - meadowWidth) * 0.5f
+		var innerPathPixels = 0
+		var outerGrassPixels = 0
+		val pixels = IntArray(width * height)
+
+		for (step in 0 until 8) {
+			val bitmap = frame(layer, width, height, rain, step * 0.25f)
+			bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+			for (y in (height * 0.72f).toInt() until height) {
+				val refY = y / meadowScale
+				for (x in 0 until width) {
+					if (pixels[y * width + x] != 0) {
+						if (isOnLoneTreeDirtPath(x.toFloat(), refY, meadowLeft, meadowWidth, widthMargin = 0.5f)) {
+							innerPathPixels++
+						} else if (!isOnLoneTreeDirtPath(x.toFloat(), refY, meadowLeft, meadowWidth, widthMargin = 1.35f)) {
+							outerGrassPixels++
+						}
+					}
+				}
+			}
+
+			bitmap.recycle()
+		}
+
+		assertTrue("expected puddle ripples strictly inside the dirt path, got $innerPathPixels", innerPathPixels > 40)
+		assertTrue("expected rain splashes strictly outside the dirt path verge, got $outerGrassPixels", outerGrassPixels > 40)
+	}
+
+	@Test
 	fun snowAndDisabledPrecipitationProduceNoImpacts() {
 		val layer = LoneTreeRain()
 		val blank = createBitmap(360, 780)

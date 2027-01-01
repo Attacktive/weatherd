@@ -148,6 +148,48 @@ class LoneTreeRenderingTest {
 	}
 
 	@Test
+	fun rainAddsWetSheenAlongTheDirtPathAndClearsWhenDisabledOrSnowing() {
+		layer.prewarm(TreeSeason.SUMMER, wetPathNeeded = true)
+		val baseRain = clear.copy(
+			treeSeason = TreeSeason.SUMMER,
+			birdFlockSize = BirdFlockSize.OFF,
+			sunVisible = false,
+			precipitation = Precipitation(PrecipitationKind.RAIN, 0.85f, 0.85f)
+		)
+
+		val dryTrail = render(720, 1280, baseRain.copy(precipitationScale = 0f), 0f)
+		val wetTrail = render(720, 1280, baseRain, 0f)
+		val liftedDry = render(720, 1280, baseRain.copy(precipitationScale = 0f, sceneryVerticalOffset = 0.15f), 0f)
+		val liftedWet = render(720, 1280, baseRain.copy(sceneryVerticalOffset = 0.15f), 0f)
+		try {
+			var trailChanged = 0
+			var outerGrassChanged = 0
+			for (y in 1050 until 1260 step 2) {
+				val refY = y * 2f
+				val centerX = (loneTreeTrailCenterX(refY) * 0.5f).toInt()
+				for (dx in -35..35 step 2) {
+					val x = (centerX + dx).coerceIn(0, 719)
+					if (dryTrail.getPixel(x, y) != wetTrail.getPixel(x, y)) {
+						trailChanged++
+					}
+				}
+
+				for (x in 520..700 step 4) {
+					if (dryTrail.getPixel(x, y) != wetTrail.getPixel(x, y)) {
+						outerGrassChanged++
+					}
+				}
+			}
+
+			assertTrue("expected wet sheen along the dirt path, changed=$trailChanged", trailChanged > 400)
+			assertEquals("wet path must not spill onto the far meadow grass", 0, outerGrassChanged)
+			assertFalse("lifted rain scene must still show wet dirt path sheen", liftedDry.sameAs(liftedWet))
+		} finally {
+			listOf(dryTrail, wetTrail, liftedDry, liftedWet).forEach { it.recycle() }
+		}
+	}
+
+	@Test
 	fun freshSnowAddsBrightRimsAndDeeperShadowsToWinterFootprints() {
 		val winter = clear.copy(treeSeason = TreeSeason.WINTER, loneTreeWalkerEnabled = true)
 		val snow = winter.copy(precipitation = Precipitation(PrecipitationKind.SNOW, 1f, 1f))

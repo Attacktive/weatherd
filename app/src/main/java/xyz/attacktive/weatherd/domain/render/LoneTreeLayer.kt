@@ -7,11 +7,12 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import androidx.core.graphics.withSave
 import xyz.attacktive.weatherd.R
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 
-internal class LoneTreeLayer(private val resources: Resources, private val smoke: Lazy<CountrysideSmokeLayer>) {
+internal class LoneTreeLayer(private val resources: Resources, private val smoke: Lazy<CountrysideSmokeLayer>, private val rainClip: RainCloudClip? = null) {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 	private val meadowDestination = RectF()
 	private val extensionDestination = RectF()
@@ -30,6 +31,7 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 	private val swing = WoodenSwingLayer()
 	private val walker = LoneTreeWalkerLayer()
 	private val snow = LoneTreeSnow()
+	private val wetPath = LoneTreeWetPath()
 	private var cachedWidth = 0f
 	private var cachedHeight = 0f
 	private var smokeOriginY = 0f
@@ -41,38 +43,31 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 
 	fun isMeadowReady(season: TreeSeason) = synchronized(prepared) { prepared.containsKey(concreteSeason(season)) }
 
-	fun isTextureReady(season: TreeSeason, woodenSwingEnabled: Boolean = false) = synchronized(prepared) {
-		prepared[concreteSeason(season)]?.tree(woodenSwingEnabled) != null
+	fun isTextureReady(season: TreeSeason, woodenSwingEnabled: Boolean = false, wetPathNeeded: Boolean = false) =
+		isSeasonReady(concreteSeason(season), woodenSwingEnabled) && (!wetPathNeeded || wetPath.isReady)
+
+	private fun isSeasonReady(season: TreeSeason, woodenSwingEnabled: Boolean) = synchronized(prepared) {
+		prepared[season]?.tree(woodenSwingEnabled) != null
 	}
 
-	fun prewarm(season: TreeSeason, woodenSwingEnabled: Boolean = false) {
+	fun prewarm(season: TreeSeason, woodenSwingEnabled: Boolean = false, wetPathNeeded: Boolean = false) {
 		val selected = concreteSeason(season)
-		if (isTextureReady(selected, woodenSwingEnabled)) {
-			return
+		if (!isSeasonReady(selected, woodenSwingEnabled)) {
+			prewarmSeason(selected, woodenSwingEnabled)
 		}
 
+		if (wetPathNeeded) {
+			wetPath.prewarm()
+		}
+	}
+
+	private fun prewarmSeason(selected: TreeSeason, woodenSwingEnabled: Boolean) {
 		synchronized(prewarmLock) {
-			if (isTextureReady(selected, woodenSwingEnabled)) {
+			if (isSeasonReady(selected, woodenSwingEnabled)) {
 				return
 			}
 
-			val resourcesForSeason = resourcesForSeason(selected)
-			val options = BitmapFactory.Options().apply { inScaled = false }
-			fun decode(index: Int) = checkNotNull(BitmapFactory.decodeResource(resources, resourcesForSeason[index], options))
-
-			val winter = selected == TreeSeason.WINTER
-			val cached = synchronized(prepared) { prepared[selected] }
-			val crown = decode(if (woodenSwingEnabled) { 4 } else { 1 })
-			val shadow = decode(if (woodenSwingEnabled) { 5 } else { 3 })
-			val tree = Tree(crown, shadow, if (winter) { winterBranchSnow(crown) } else { null })
-			val artwork = Artwork(
-				cached?.meadow ?: decode(0),
-				cached?.extension ?: decode(2),
-				if (woodenSwingEnabled) { cached?.original } else { tree },
-				if (woodenSwingEnabled) { tree } else { cached?.extended },
-				if (winter) { cached?.snowField ?: WinterSnowField(resources) } else { null }
-			)
-
+			val artwork = decodeSeasonArtwork(selected, woodenSwingEnabled)
 			synchronized(prepared) {
 				prepared[selected] = artwork
 				if (prepared.size > 2) {
@@ -81,6 +76,35 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 			}
 		}
 	}
+
+	private fun decodeSeasonArtwork(selected: TreeSeason, woodenSwingEnabled: Boolean): Artwork {
+		val resourcesForSeason = resourcesForSeason(selected)
+		val options = BitmapFactory.Options().apply { inScaled = false }
+		val winter = selected == TreeSeason.WINTER
+		val cached = synchronized(prepared) { prepared[selected] }
+		val tree = decodeTree(resourcesForSeason, options, woodenSwingEnabled, winter)
+		val meadow = cached?.meadow ?: decodeDrawable(resourcesForSeason[0], options)
+		val extension = cached?.extension ?: decodeDrawable(resourcesForSeason[2], options)
+		val snowField = if (winter) { cached?.snowField ?: WinterSnowField(resources) } else { null }
+
+		return Artwork(
+			meadow = meadow,
+			extension = extension,
+			original = if (woodenSwingEnabled) { cached?.original } else { tree },
+			extended = if (woodenSwingEnabled) { tree } else { cached?.extended },
+			snowField = snowField
+		)
+	}
+
+	private fun decodeTree(resourcesForSeason: IntArray, options: BitmapFactory.Options, woodenSwingEnabled: Boolean, winter: Boolean): Tree {
+		val crown = decodeDrawable(resourcesForSeason[if (woodenSwingEnabled) { 4 } else { 1 }], options)
+		val shadow = decodeDrawable(resourcesForSeason[if (woodenSwingEnabled) { 5 } else { 3 }], options)
+
+		return Tree(crown, shadow, if (winter) { winterBranchSnow(crown) } else { null })
+	}
+
+	private fun decodeDrawable(resId: Int, options: BitmapFactory.Options) =
+		checkNotNull(BitmapFactory.decodeResource(resources, resId, options))
 
 	private fun resourcesForSeason(season: TreeSeason) = when (season) {
 		TreeSeason.AUTO, TreeSeason.SPRING -> intArrayOf(R.drawable.lone_tree_meadow_spring, R.drawable.lone_tree_crown_spring, R.drawable.lone_tree_extension_spring, R.drawable.lone_tree_shadow_spring, R.drawable.lone_tree_swing_spring, R.drawable.lone_tree_swing_shadow_spring)
@@ -103,47 +127,82 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 		val tree = artwork.tree(params.woodenSwingEnabled) ?: checkNotNull(artwork.tree(!params.woodenSwingEnabled))
 		val extended = tree === artwork.extended
 		updateDestinations(width, height)
-
-		if (smokeAge != null) {
-			val sourceX = width * 0.5f + minOf(width * 0.22f, height * 0.28f)
-			smoke.value.draw(canvas, sourceX, smokeOriginY, minOf(width / 540f, height / 854f), smokeAge)
-		}
+		drawSmokePlume(canvas, smokeAge)
 
 		lighting.applyTo(paint, params)
 		val visibleBottom = height + height * params.sceneryVerticalOffset
-		val tileWidth = meadowDestination.width() * 0.5f
-		var edge = meadowDestination.left
-		var mirrored = false
-		while (edge > 0f) {
-			extensionDestination.set(edge - tileWidth, meadowDestination.top, edge, height)
-			canvas.drawGroundExtension(artwork.extension, leftExtensionSource, extensionDestination, paint, visibleBottom, mirrored)
-			edge -= tileWidth
-			mirrored = !mirrored
-		}
-
-		edge = meadowDestination.right
-		mirrored = false
-		while (edge < width) {
-			extensionDestination.set(edge, meadowDestination.top, edge + tileWidth, height)
-			canvas.drawGroundExtension(artwork.extension, rightExtensionSource, extensionDestination, paint, visibleBottom, mirrored)
-			edge += tileWidth
-			mirrored = !mirrored
-		}
-
+		drawMeadowExtensions(canvas, artwork.extension, visibleBottom)
 		canvas.drawGround(artwork.meadow, null, meadowDestination, paint, visibleBottom)
-		val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
-		if (snow.active && artwork.snowField != null) {
-			snow.drawField(canvas, artwork.snowField, paint, meadowDestination, width, visibleBottom, timeSeconds)
-			paint.alpha = 255
-		}
 
+		val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
+		drawGroundWeather(canvas, artwork.snowField, visibleBottom, params, timeSeconds)
 		wildflowers.draw(canvas, width, height, meadowDestination, params, timeSeconds)
+
 		val bend = motion.prepare(params, timeSeconds)
 		shadow.update(params, width, height, transmission, lightX)
 		drawShadow(canvas, tree.shadow, bend)
 		walker.prepare(height, meadowDestination, params, timeSeconds, paint.colorFilter, extended, animationTimeNanos / 1e9)
 		walker.drawFootprints(canvas, meadowDestination)
 		walker.drawFigure(canvas, meadowDestination, params, behindTree = true)
+		drawTreeAndForegroundActors(canvas, tree, params, timeSeconds, extended, bend)
+	}
+
+	private fun drawSmokePlume(canvas: Canvas, smokeAge: Float?) {
+		if (smokeAge != null) {
+			val sourceX = cachedWidth * 0.5f + minOf(cachedWidth * 0.22f, cachedHeight * 0.28f)
+			smoke.value.draw(canvas, sourceX, smokeOriginY, minOf(cachedWidth / 540f, cachedHeight / 854f), smokeAge)
+		}
+	}
+
+	private fun drawMeadowExtensions(canvas: Canvas, extension: Bitmap, visibleBottom: Float) {
+		val tileWidth = meadowDestination.width() * 0.5f
+		var edge = meadowDestination.left
+		var mirrored = false
+		while (edge > 0f) {
+			extensionDestination.set(edge - tileWidth, meadowDestination.top, edge, cachedHeight)
+			canvas.drawGroundExtension(extension, leftExtensionSource, extensionDestination, paint, visibleBottom, mirrored)
+			edge -= tileWidth
+			mirrored = !mirrored
+		}
+
+		edge = meadowDestination.right
+		mirrored = false
+		while (edge < cachedWidth) {
+			extensionDestination.set(edge, meadowDestination.top, edge + tileWidth, cachedHeight)
+			canvas.drawGroundExtension(extension, rightExtensionSource, extensionDestination, paint, visibleBottom, mirrored)
+			edge += tileWidth
+			mirrored = !mirrored
+		}
+	}
+
+	private fun drawGroundWeather(canvas: Canvas, snowField: WinterSnowField?, visibleBottom: Float, params: SceneParams, timeSeconds: Float) {
+		if (snow.active && snowField != null) {
+			snow.drawField(canvas, snowField, paint, meadowDestination, cachedWidth, visibleBottom, timeSeconds)
+			paint.alpha = 255
+		} else if (loneTreeWetPathStrength(params) > 0f) {
+			drawWetPath(canvas, visibleBottom, params)
+		}
+	}
+
+	private fun drawWetPath(canvas: Canvas, visibleBottom: Float, params: SceneParams) {
+		val clip = rainClip
+		if (clip == null) {
+			wetPath.draw(canvas, meadowDestination, visibleBottom, params, paint.colorFilter)
+
+			return
+		}
+
+		// Shift the clip 1 px downward so filtered bitmap edges never bleed a fractional pixel above the sloped cloud boundary.
+		val clipShift = cachedHeight * params.sceneryVerticalOffset + 1f
+		canvas.withSave {
+			translate(0f, clipShift)
+			clip.clip(this)
+			translate(0f, -clipShift)
+			wetPath.draw(this, meadowDestination, visibleBottom, params, paint.colorFilter)
+		}
+	}
+
+	private fun drawTreeAndForegroundActors(canvas: Canvas, tree: Tree, params: SceneParams, timeSeconds: Float, extended: Boolean, bend: TreeBend?) {
 		if (extended) {
 			swing.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, walker.riderStrength, bend)
 		}
@@ -157,11 +216,11 @@ internal class LoneTreeLayer(private val resources: Resources, private val smoke
 
 		if (loneTreeBenchVisible(params)) {
 			walker.drawFigure(canvas, meadowDestination, params, behindTree = false, behindBench = true, swing = swing)
-			bench.draw(canvas, height, meadowDestination, params, paint.colorFilter)
+			bench.draw(canvas, cachedHeight, meadowDestination, params, paint.colorFilter)
 		}
 
 		walker.drawFigure(canvas, meadowDestination, params, behindTree = false, behindBench = false, swing = swing)
-		birds.draw(canvas, width, crownDestination, params, timeSeconds, paint.colorFilter, extended, bend)
+		birds.draw(canvas, cachedWidth, crownDestination, params, timeSeconds, paint.colorFilter, extended, bend)
 		foliage.draw(canvas, crownDestination, params, timeSeconds, paint.colorFilter, extended, motion)
 	}
 

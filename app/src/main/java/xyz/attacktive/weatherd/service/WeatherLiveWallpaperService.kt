@@ -39,6 +39,7 @@ import xyz.attacktive.weatherd.domain.render.countrysideSmokeRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.holidayCalendarRefreshDelayMillis
 import xyz.attacktive.weatherd.domain.render.lensFlareMotionActive
 import xyz.attacktive.weatherd.domain.render.loadSkyGreetingPlayback
+import xyz.attacktive.weatherd.domain.render.loneTreeWetPathStrength
 import xyz.attacktive.weatherd.domain.render.refreshWhileVisible
 import xyz.attacktive.weatherd.domain.render.renderImmutableBitmap
 import xyz.attacktive.weatherd.domain.render.sceneAnimationTimeSeconds
@@ -81,9 +82,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var requestedTreeSeason: TreeSeason? = null
 		private var requestedTreeBackdrop: BackdropScene? = null
 		private var sceneryPreparationJob: Job? = null
-		private var requestedScenery: BackdropScene? = null
-		private var requestedScenerySeason: TreeSeason? = null
-		private var requestedWoodenSwing = false
+		private var requestedScenery: SceneryPrewarmRequest? = null
 		private var colorSourceBitmap: Bitmap? = null
 		private var colorExtractionJob: Job? = null
 		private var reportedColors: WallpaperColors? = null
@@ -301,20 +300,20 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		private fun prepareScenery(params: SceneParams) {
-			if (renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)) {
+			val wetPathNeeded = loneTreeWetPathStrength(params) > 0f
+			if (renderer.isSceneryTextureReady(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded)) {
 				return
 			}
 
-			if (requestedScenery == params.backdropScene && requestedScenerySeason == params.treeSeason && requestedWoodenSwing == params.woodenSwingEnabled && sceneryPreparationJob?.isActive == true) {
+			val request = SceneryPrewarmRequest(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded)
+			if (requestedScenery == request && sceneryPreparationJob?.isActive == true) {
 				return
 			}
 
-			requestedScenery = params.backdropScene
-			requestedScenerySeason = params.treeSeason
-			requestedWoodenSwing = params.woodenSwingEnabled
+			requestedScenery = request
 			sceneryPreparationJob?.cancel()
 			sceneryPreparationJob = scope.launch(Dispatchers.Default) {
-				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason, params.woodenSwingEnabled)
+				renderer.prewarmSceneryTexture(params.backdropScene, params.treeSeason, params.woodenSwingEnabled, wetPathNeeded)
 				withContext(Dispatchers.Main.immediate) {
 					requestImmediateFrame()
 				}
@@ -588,6 +587,8 @@ internal fun wallpaperAnimationActive(timeout: AnimationIdleTimeout, motionStart
 
 	return elapsedNanos < timeout.seconds * NANOS_PER_SECOND
 }
+
+private data class SceneryPrewarmRequest(val scene: BackdropScene, val season: TreeSeason, val woodenSwing: Boolean, val wetPath: Boolean)
 
 private const val WALLPAPER_LOG_TAG = "WeatherLiveWallpaper"
 
