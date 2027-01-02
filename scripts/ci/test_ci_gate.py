@@ -141,7 +141,7 @@ class StaticGateTest(unittest.TestCase):
 
 		default_args = (self.root / "gradlew.args").read_text().splitlines()
 		self.assertFalse(any(arg.startswith("-Dorg.gradle.jvmargs=") for arg in default_args))
-		self.assertFalse(any(arg.startswith("-Dkotlin.daemon.jvmargs=") for arg in default_args))
+		self.assertFalse(any(arg.startswith("-Pkotlin.daemon.jvmargs=") for arg in default_args))
 
 		self.environment["WEATHERD_GRADLE_JVMARGS"] = "-Xmx6g -Dfile.encoding=UTF-8"
 		self.environment["WEATHERD_KOTLIN_DAEMON_JVMARGS"] = "-Xmx2048m"
@@ -150,9 +150,9 @@ class StaticGateTest(unittest.TestCase):
 
 		forwarded_args = (self.root / "gradlew.args").read_text().splitlines()
 		self.assertIn("-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8", forwarded_args)
-		self.assertIn("-Dkotlin.daemon.jvmargs=-Xmx2048m", forwarded_args)
+		self.assertIn("-Pkotlin.daemon.jvmargs=-Xmx2048m", forwarded_args)
 		self.assertLess(forwarded_args.index("-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8"), forwarded_args.index("test"))
-		self.assertLess(forwarded_args.index("-Dkotlin.daemon.jvmargs=-Xmx2048m"), forwarded_args.index("test"))
+		self.assertLess(forwarded_args.index("-Pkotlin.daemon.jvmargs=-Xmx2048m"), forwarded_args.index("test"))
 
 
 class CiGateTest(unittest.TestCase):

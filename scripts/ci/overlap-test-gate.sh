@@ -31,7 +31,7 @@ run_static_gate() {
 	fi
 
 	if [[ -n "${WEATHERD_KOTLIN_DAEMON_JVMARGS:-}" ]]; then
-		gradle_args+=("-Dkotlin.daemon.jvmargs=${WEATHERD_KOTLIN_DAEMON_JVMARGS}")
+		gradle_args+=("-Pkotlin.daemon.jvmargs=${WEATHERD_KOTLIN_DAEMON_JVMARGS}")
 	fi
 
 	if ./gradlew "${gradle_args[@]}" test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$static_log"; then
