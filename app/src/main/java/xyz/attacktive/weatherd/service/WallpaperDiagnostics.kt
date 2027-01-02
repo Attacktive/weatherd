@@ -30,6 +30,8 @@ internal class WallpaperDiagnostics(private val diagnostics: Diagnostics, previe
 		record("wallpaper_visibility_changed", "visible" to visible.toString())
 	}
 
+	fun trimMemory(level: Int) = record("wallpaper_trim_memory", "level" to level.toString())
+
 	fun destroyed() {
 		record("wallpaper_surface_destroyed")
 		backend = "none"

@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import android.content.ComponentCallbacks2
 import android.content.Context
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -20,6 +21,7 @@ class WallpaperDiagnosticsTest {
 	@get:Rule
 	val temporaryFolder = TemporaryFolder()
 
+	@Suppress("DEPRECATION")
 	@Test
 	fun overlappingEnginesAndRecreatedSurfacesKeepDistinctFirstPosts() = runTest {
 		val journal = DiagnosticJournal(temporaryFolder.newFolder())
@@ -35,6 +37,7 @@ class WallpaperDiagnosticsTest {
 		repeat(100) { live.posted() }
 		live.lockFailed()
 		live.visibilityChanged(false)
+		live.trimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
 		live.visibilityChanged(true)
 		live.lockFailed()
 		live.destroyed()
@@ -55,6 +58,7 @@ class WallpaperDiagnosticsTest {
 		assertEquals(4, lines.count { it.contains("wallpaper_surface_lock_failed") })
 		assertTrue(lines.any { it.contains("width=720 height=1280") })
 		assertTrue(lines.any { it.contains("visible=true") })
+		assertTrue(lines.any { it.contains("wallpaper_trim_memory") && it.contains("level=80") })
 		assertTrue(lines.any { it.contains("wallpaper_surface_post_failed") && it.contains("exception=IllegalStateException") })
 		assertFalse(lines.any { it.contains("private details") })
 	}

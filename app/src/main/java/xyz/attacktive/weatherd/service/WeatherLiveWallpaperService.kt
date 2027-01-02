@@ -66,7 +66,14 @@ class WeatherLiveWallpaperService : WallpaperService() {
 	@Inject lateinit var sceneAnimationRestartController: SceneAnimationRestartController
 	@Inject lateinit var logger: AppLogger
 
-	override fun onCreateEngine(): Engine = SceneEngine()
+	private val activeEngines = LinkedHashSet<SceneEngine>()
+
+	override fun onCreateEngine(): Engine = SceneEngine().also { activeEngines += it }
+
+	override fun onTrimMemory(level: Int) {
+		super.onTrimMemory(level)
+		activeEngines.forEach { it.onTrimMemory(level) }
+	}
 
 	private inner class SceneEngine : Engine(), Choreographer.FrameCallback {
 		private val renderer = SceneRenderer(resources)
@@ -89,6 +96,21 @@ class WeatherLiveWallpaperService : WallpaperService() {
 
 		private val backdropCache = WallpaperBackdropCache<Bitmap>()
 		private val surfaceCanvasSession = WallpaperSurfaceCanvasSession<Canvas>()
+		private val hardwareRendererSession = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && usesManagedHardwareRenderer()) {
+			WallpaperHardwareRendererSession(
+				createRenderer = { AndroidManagedHardwareRenderer() },
+				isSurfaceValid = { it.isValid },
+				nowNanos = { System.nanoTime() },
+				onPosted = { wallpaperDiagnostics.posted() },
+				onPostFailure = { backend, failure ->
+					logger.error(WALLPAPER_LOG_TAG, "Failed to post wallpaper canvas (backend=$backend); stopping draws until a new surface is created.", failure)
+					wallpaperDiagnostics.postFailed(failure)
+				}
+			)
+		} else {
+			null
+		}
+
 		private val wallpaperDiagnostics by lazy(LazyThreadSafetyMode.NONE) {
 			WallpaperDiagnostics(Diagnostics.get(this@WeatherLiveWallpaperService), isPreview)
 		}
@@ -170,6 +192,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			wallpaperDiagnostics.visibilityChanged(visible)
 			activeParams = null
 			surfaceCanvasSession.resetLockRetryBackoff()
+			hardwareRendererSession?.onVisibilityChanged(visible)
 			weatherRefreshJob?.cancel()
 			choreographer.removeFrameCallback(this)
 			if (!visible) {
@@ -195,13 +218,20 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		override fun onSurfaceCreated(holder: SurfaceHolder) {
-			surfaceCanvasSession.onSurfaceCreated(WallpaperCanvasBackend.HARDWARE)
-			wallpaperDiagnostics.created(surfaceCanvasSession.backend)
+			val managed = hardwareRendererSession
+			if (managed != null) {
+				managed.onSurfaceCreated()
+				wallpaperDiagnostics.created(WallpaperCanvasBackend.HARDWARE)
+			} else {
+				surfaceCanvasSession.onSurfaceCreated(WallpaperCanvasBackend.HARDWARE)
+				wallpaperDiagnostics.created(surfaceCanvasSession.backend)
+			}
 		}
 
 		override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
 			this.width = width
 			this.height = height
+			hardwareRendererSession?.onSurfaceChanged()
 			wallpaperDiagnostics.changed(width, height)
 			val sceneWidth = wallpaperSceneWidth(width, wallpaperScrollingPreferenceEnabled && wallpaperScrollingSupported)
 			backdropCache.onSurfaceChanged(sceneWidth, height)
@@ -211,10 +241,16 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
+		override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) {
+			super.onSurfaceRedrawNeeded(holder)
+			handleSurfaceRedrawNeeded(hardwareRendererSession, ::requestImmediateFrame)
+		}
+
 		override fun onSurfaceDestroyed(holder: SurfaceHolder) {
 			choreographer.removeFrameCallback(this)
 			width = 0
 			height = 0
+			hardwareRendererSession?.onSurfaceDestroyed()
 			surfaceCanvasSession.onSurfaceDestroyed()
 			backdropCache.onSurfaceDestroyed()
 			wallpaperDiagnostics.destroyed()
@@ -225,7 +261,9 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		override fun onComputeColors() = reportedColors
 
 		override fun onDestroy() {
+			activeEngines -= this
 			choreographer.removeFrameCallback(this)
+			hardwareRendererSession?.onSurfaceDestroyed()
 			surfaceCanvasSession.onSurfaceDestroyed()
 			updateReflectionMotion(false)
 			colorSourceBitmap = null
@@ -233,12 +271,17 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			scope.cancel()
 		}
 
+		fun onTrimMemory(level: Int) {
+			wallpaperDiagnostics.trimMemory(level)
+			hardwareRendererSession?.onTrimMemory(level)
+		}
+
 		override fun doFrame(frameTimeNanos: Long) {
-			if (!visible || !surfaceCanvasSession.surfaceAvailable) {
+			if (!visible || !isSurfaceAvailable()) {
 				return
 			}
 
-			val pendingRetryDelayMillis = surfaceCanvasSession.remainingLockRetryDelayMillis(System.nanoTime())
+			val pendingRetryDelayMillis = remainingLockRetryDelayMillis(System.nanoTime())
 			if (pendingRetryDelayMillis > 0L) {
 				choreographer.postFrameCallbackDelayed(this, pendingRetryDelayMillis)
 
@@ -262,31 +305,32 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 
 			// Use the shared monotonic frame clock while motion is active, then hold its final phase while the wallpaper is settled.
-			when (drawFrame(animationTimeNanos, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
+			when (drawFrame(frameTimeNanos, animationTimeNanos, calendarEpochMillis, celebrationEpochMillis, motionActive)) {
 				WallpaperSurfaceDrawResult.POSTED -> scheduleNextFrame(motionActive, frameTimeNanos, calendarEpochMillis)
 				WallpaperSurfaceDrawResult.LOCK_FAILED -> {
 					wallpaperDiagnostics.lockFailed()
 					updateReflectionMotion(false)
-					choreographer.postFrameCallbackDelayed(this, surfaceCanvasSession.lockRetryDelayMillis())
+					choreographer.postFrameCallbackDelayed(this, lockRetryDelayMillis())
 				}
 
 				WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE, WallpaperSurfaceDrawResult.POST_FAILED -> updateReflectionMotion(false)
 			}
 		}
 
-		private fun requestImmediateFrame() {
-			if (!visible || !surfaceCanvasSession.surfaceAvailable) {
-				return
-			}
+		private fun requestImmediateFrame() = requestImmediateWallpaperFrame(
+			visible = visible,
+			surfaceAvailable = isSurfaceAvailable(),
+			remainingRetryDelayMillis = remainingLockRetryDelayMillis(System.nanoTime()),
+			removeCallback = { choreographer.removeFrameCallback(this) },
+			postFrame = { choreographer.postFrameCallback(this) },
+			postFrameDelayed = { choreographer.postFrameCallbackDelayed(this, it) }
+		)
 
-			choreographer.removeFrameCallback(this)
-			val retryDelayMillis = surfaceCanvasSession.remainingLockRetryDelayMillis(System.nanoTime())
-			if (retryDelayMillis > 0L) {
-				choreographer.postFrameCallbackDelayed(this, retryDelayMillis)
-			} else {
-				choreographer.postFrameCallback(this)
-			}
-		}
+		private fun isSurfaceAvailable() = hardwareRendererSession?.surfaceAvailable ?: surfaceCanvasSession.surfaceAvailable
+
+		private fun lockRetryDelayMillis() = hardwareRendererSession?.lockRetryDelayMillis() ?: surfaceCanvasSession.lockRetryDelayMillis()
+
+		private fun remainingLockRetryDelayMillis(nowNanos: Long) = hardwareRendererSession?.remainingLockRetryDelayMillis(nowNanos) ?: surfaceCanvasSession.remainingLockRetryDelayMillis(nowNanos)
 
 		private fun restartAnimationWindow() {
 			if (!visible) {
@@ -388,9 +432,9 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
-		private fun drawFrame(animationTimeNanos: Long, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean): WallpaperSurfaceDrawResult {
+		private fun drawFrame(frameTimeNanos: Long, animationTimeNanos: Long, calendarEpochMillis: Long, celebrationEpochMillis: Long, motionActive: Boolean): WallpaperSurfaceDrawResult {
 			val holder = surfaceHolder
-			if (width <= 0 || height <= 0 || !surfaceCanvasSession.surfaceAvailable || holder.surface?.isValid != true) {
+			if (width <= 0 || height <= 0 || !isSurfaceAvailable() || holder.surface?.isValid != true) {
 				return WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE
 			}
 
@@ -406,6 +450,26 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			requestColorExtraction(current.value)
 			val timeSeconds = sceneAnimationTimeSeconds(animationTimeNanos)
 			backdropCache.updateTransition(outgoing, current, timeSeconds, motionActive)
+
+			val managedRenderer = hardwareRendererSession
+			if (managedRenderer != null) {
+				val surface = holder.surface
+				if (surface == null) {
+					return WallpaperSurfaceDrawResult.SURFACE_UNAVAILABLE
+				}
+
+				return managedRenderer.draw(
+					surface = surface,
+					width = width,
+					height = height,
+					vsyncTimeNanos = frameTimeNanos,
+					render = { canvas ->
+						updateAnimatedMotion(params, animationTimeNanos, motionActive)
+						val viewportLeft = wallpaperViewportLeft(width, current.width, wallpaperOffsetX, wallpaperScrollingEnabled)
+						drawScene(canvas, current.value, params, timeSeconds, animationTimeNanos, celebrationEpochMillis, viewportLeft, motionActive)
+					}
+				)
+			}
 
 			/*
 			 * GPU-composited canvas: bitmap blits and primitives are cheap there, where a software canvas at full resolution can't hold 60fps.
@@ -574,6 +638,35 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		}
 
 		private fun nowEpochSeconds() = System.currentTimeMillis() / 1000L
+	}
+}
+
+/** Marks any managed hardware renderer for rebinding and schedules a frame so redraw-only callbacks do not wait for a settled refresh tick. */
+internal fun handleSurfaceRedrawNeeded(
+	hardwareRendererSession: WallpaperHardwareRendererSession<*, *>?,
+	requestImmediateFrame: () -> Unit
+) {
+	hardwareRendererSession?.onSurfaceRedrawNeeded()
+	requestImmediateFrame()
+}
+
+internal fun requestImmediateWallpaperFrame(
+	visible: Boolean,
+	surfaceAvailable: Boolean,
+	remainingRetryDelayMillis: Long,
+	removeCallback: () -> Unit,
+	postFrame: () -> Unit,
+	postFrameDelayed: (Long) -> Unit
+) {
+	if (!visible || !surfaceAvailable) {
+		return
+	}
+
+	removeCallback()
+	if (remainingRetryDelayMillis > 0L) {
+		postFrameDelayed(remainingRetryDelayMillis)
+	} else {
+		postFrame()
 	}
 }
 
