@@ -132,6 +132,27 @@ class StaticGateTest(unittest.TestCase):
 		self.assertIsNone(summary["phases_seconds"]["Gradle static/build gate"])
 		self.assertIsNone(summary["gradle"]["static"]["cache_hit_rate"])
 
+	def test_static_gate_defaults_to_full_task_list_and_forwards_custom_tasks(self):
+		cases = (
+			([], ["--console=plain", "--info", "--profile", "test", ":app:lint", ":app:detekt", ":app:assembleDebug", ":app:assembleDebugAndroidTest"]),
+			([":app:lint"], ["--console=plain", "--info", "--profile", ":app:lint"]),
+			(["test", ":app:detekt", ":app:assembleDebug", ":app:assembleDebugAndroidTest"], ["--console=plain", "--info", "--profile", "test", ":app:detekt", ":app:assembleDebug", ":app:assembleDebugAndroidTest"]),
+		)
+
+		gradle = self.root / "gradlew"
+		gradle.write_text(
+			'#!/usr/bin/env python3\n'
+			'import json, pathlib, sys\n'
+			'pathlib.Path("gradle-args.json").write_text(json.dumps(sys.argv[1:]))\n'
+		)
+
+		gradle.chmod(0o755)
+		for extra_args, expected_args in cases:
+			with self.subTest(extra_args=extra_args):
+				result = subprocess.run(self.command + extra_args, cwd=self.root, env=self.environment, capture_output=True, timeout=5)
+				self.assertEqual(result.returncode, 0, result.stderr)
+				self.assertEqual(json.loads((self.root / "gradle-args.json").read_text()), expected_args)
+
 
 class CiGateTest(unittest.TestCase):
 	def test_monitor_and_logcat_are_reaped_on_success_and_failure(self):
