@@ -132,6 +132,28 @@ class StaticGateTest(unittest.TestCase):
 		self.assertIsNone(summary["phases_seconds"]["Gradle static/build gate"])
 		self.assertIsNone(summary["gradle"]["static"]["cache_hit_rate"])
 
+	def test_static_gate_forwards_optional_jvm_args_without_splitting(self):
+		self.environment.pop("WEATHERD_GRADLE_JVMARGS", None)
+		self.environment.pop("WEATHERD_KOTLIN_DAEMON_JVMARGS", None)
+		self.worker('printf "%s\\n" "$@" > gradlew.args\nexit 0')
+		result = subprocess.run(self.command, cwd=self.root, env=self.environment, capture_output=True, timeout=5)
+		self.assertEqual(result.returncode, 0, result.stderr)
+
+		default_args = (self.root / "gradlew.args").read_text().splitlines()
+		self.assertFalse(any(arg.startswith("-Dorg.gradle.jvmargs=") for arg in default_args))
+		self.assertFalse(any(arg.startswith("-Dkotlin.daemon.jvmargs=") for arg in default_args))
+
+		self.environment["WEATHERD_GRADLE_JVMARGS"] = "-Xmx6g -Dfile.encoding=UTF-8"
+		self.environment["WEATHERD_KOTLIN_DAEMON_JVMARGS"] = "-Xmx2048m"
+		result = subprocess.run(self.command, cwd=self.root, env=self.environment, capture_output=True, timeout=5)
+		self.assertEqual(result.returncode, 0, result.stderr)
+
+		forwarded_args = (self.root / "gradlew.args").read_text().splitlines()
+		self.assertIn("-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8", forwarded_args)
+		self.assertIn("-Dkotlin.daemon.jvmargs=-Xmx2048m", forwarded_args)
+		self.assertLess(forwarded_args.index("-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8"), forwarded_args.index("test"))
+		self.assertLess(forwarded_args.index("-Dkotlin.daemon.jvmargs=-Xmx2048m"), forwarded_args.index("test"))
+
 
 class CiGateTest(unittest.TestCase):
 	def test_monitor_and_logcat_are_reaped_on_success_and_failure(self):

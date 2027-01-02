@@ -25,7 +25,16 @@ run_static_gate() {
 	trap 'exit 130' INT
 	metrics mark static-start
 	local status
-	if ./gradlew --console=plain --info --profile test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$static_log"; then
+	local gradle_args=(--console=plain --info --profile)
+	if [[ -n "${WEATHERD_GRADLE_JVMARGS:-}" ]]; then
+		gradle_args+=("-Dorg.gradle.jvmargs=${WEATHERD_GRADLE_JVMARGS}")
+	fi
+
+	if [[ -n "${WEATHERD_KOTLIN_DAEMON_JVMARGS:-}" ]]; then
+		gradle_args+=("-Dkotlin.daemon.jvmargs=${WEATHERD_KOTLIN_DAEMON_JVMARGS}")
+	fi
+
+	if ./gradlew "${gradle_args[@]}" test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$static_log"; then
 		status=0
 	else
 		status=$?

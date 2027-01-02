@@ -48,6 +48,9 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: 'Run tests, static analysis and debug builds'
         timeout-minutes: 36
+        env:
+          WEATHERD_GRADLE_JVMARGS: '-Xmx6g -Dfile.encoding=UTF-8'
+          WEATHERD_KOTLIN_DAEMON_JVMARGS: '-Xmx2048m'
         run: |
           python3 scripts/ci/ci_metrics.py mark setup-end
           exec bash scripts/ci/overlap-test-gate.sh static
