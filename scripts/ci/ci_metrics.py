@@ -12,9 +12,6 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from defusedxml import ElementTree as ET
-from defusedxml.common import DefusedXmlException
-
 
 def elapsed(markers, start, end):
 	if start not in markers or end not in markers:
@@ -67,6 +64,9 @@ def android_test(case):
 
 
 def android_tests(results):
+	from defusedxml import ElementTree as ET
+	from defusedxml.common import DefusedXmlException
+
 	tests = []
 	errors = []
 	files = sorted(results.rglob("*.xml"))

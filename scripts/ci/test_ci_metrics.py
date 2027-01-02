@@ -1,6 +1,8 @@
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -156,6 +158,23 @@ class CiMetricsTest(unittest.TestCase):
 			self.assertEqual(android_tests(results)["xml_files"], 0)
 			(results / "empty.xml").write_text('<testsuite tests="0"/>')
 			self.assertEqual(android_tests(results)["xml_files"], 1)
+
+	def test_mark_and_no_instrumentation_report_do_not_require_defusedxml(self):
+		script = Path(__file__).with_name("ci_metrics.py")
+		with tempfile.TemporaryDirectory() as directory:
+			root = Path(directory)
+			for marker in ("setup-start", "setup-end", "static-start", "static-end"):
+				mark_result = subprocess.run([sys.executable, "-S", str(script), "--directory", str(root), "mark", marker], capture_output=True, text=True, timeout=5)
+				self.assertEqual(mark_result.returncode, 0, mark_result.stderr)
+
+			(root / "static.log").write_text("Build cache key for task ':app:lintAnalyzeDebug' is abc\n> Task :app:lintAnalyzeDebug FROM-CACHE\n")
+			report_result = subprocess.run([sys.executable, "-S", str(script), "--directory", str(root), "report", "--no-instrumentation"], capture_output=True, text=True, timeout=5)
+			self.assertEqual(report_result.returncode, 0, report_result.stderr)
+
+			summary = json.loads((root / "summary.json").read_text())
+
+		self.assertFalse(summary["instrumentation_included"])
+		self.assertEqual(summary["gradle"]["static"]["cache_hits"], 1)
 
 
 if __name__ == "__main__":

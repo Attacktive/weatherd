@@ -23,9 +23,14 @@ run_static_gate() {
 	# Keep the shell alive until the foreground pipeline exits or the watchdog escalates.
 	trap 'exit 143' TERM
 	trap 'exit 130' INT
+	local -a tasks=("$@")
+	if (( ${#tasks[@]} == 0 )); then
+		tasks=(test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest)
+	fi
+
 	metrics mark static-start
 	local status
-	if ./gradlew --console=plain --info --profile test :app:lint :app:detekt :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$static_log"; then
+	if ./gradlew --console=plain --info --profile "${tasks[@]}" 2>&1 | tee "$static_log"; then
 		status=0
 	else
 		status=$?
@@ -116,6 +121,7 @@ run_instrumentation() {
 
 case "${1:-}" in
 	static)
+		shift
 		rm -f "$static_status_file" "$static_log" "$diagnostics/static-start.json" "$diagnostics/static-end.json"
 		# Ubuntu 26.04's uutils timeout escalates against the wrapper alone, leaving Gradle running.
 		watchdog=timeout
@@ -123,10 +129,11 @@ case "${1:-}" in
 			watchdog=gnutimeout
 		fi
 
-		exec "$watchdog" --signal=TERM --kill-after=5s "${WEATHERD_STATIC_TIMEOUT_SECONDS:-2100}s" bash "$0" run-static
+		exec "$watchdog" --signal=TERM --kill-after=5s "${WEATHERD_STATIC_TIMEOUT_SECONDS:-2100}s" bash "$0" run-static "$@"
 		;;
 	run-static)
-		run_static_gate
+		shift
+		run_static_gate "$@"
 		;;
 	instrumentation)
 		metrics mark emulator-ready
@@ -138,7 +145,7 @@ case "${1:-}" in
 		run_instrumentation
 		;;
 	*)
-		echo "Usage: $0 {static|instrumentation}" >&2
+		echo "Usage: $0 {static [gradle-task...]|instrumentation}" >&2
 		exit 2
 		;;
 esac
