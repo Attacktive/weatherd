@@ -1980,6 +1980,22 @@ class WeatherSceneProviderTest {
 	}
 
 	@Test
+	fun `blinding glare sun style reaches live, simulated, and fallback scene params`() = runTest {
+		val settings = MutableStateFlow(AppSettings(useDeviceLocation = false, manualLatitude = 52.52, manualLongitude = 13.40, sunStyle = SunStyle.BLINDING_GLARE))
+		every { settingsRepository.settings } returns settings
+		coEvery { weatherRepository.current(52.52, 13.40) } returns Result.success(snapshotWith(weatherCode = 0))
+
+		assertEquals(SunStyle.BLINDING_GLARE, provider.paramsFor(1_000_000L).sunStyle)
+
+		provider.refresh(1_000_000L)
+		assertEquals(SunStyle.BLINDING_GLARE, provider.paramsFor(1_000_030L).sunStyle)
+
+		settings.value = settings.value.copy(sceneMode = SceneMode.FULL_SIMULATION, sceneSimulatorPresetIndex = 0)
+		runCurrent()
+		assertEquals(SunStyle.BLINDING_GLARE, provider.paramsFor(1_000_060L).sunStyle)
+	}
+
+	@Test
 	fun `a photo import reaches the scene params even when the refresh is throttled`() = runTest {
 		persistedSettings.value = AppSettings(useDeviceLocation = true, backdropScene = BackdropScene.PHOTO)
 		coEvery { locationRepository.currentLocation() } returns GeoLocation(52.52, 13.40)

@@ -75,6 +75,7 @@ import xyz.attacktive.weatherd.debugToolsEnabled
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.SceneMode
 import xyz.attacktive.weatherd.domain.render.SCENE_PRESETS
+import xyz.attacktive.weatherd.domain.render.SceneParams
 import xyz.attacktive.weatherd.domain.render.SceneRenderer
 import xyz.attacktive.weatherd.domain.render.SceneScreenEffects
 import xyz.attacktive.weatherd.domain.render.SkyGreetingPlayback
@@ -129,7 +130,6 @@ internal fun HomeScreen(
 
 	val sceneState by viewModel.sceneState.collectAsStateWithLifecycle()
 	val settings = sceneState.settings
-	var sunTextureReady by remember(renderer, settings.sunStyle, settings.sunColorPreset) { mutableStateOf(renderer.isSunTextureReady(settings.sunStyle, settings.sunColorPreset)) }
 
 	val sceneSimulatorVisible = debugToolsEnabled || settings.sceneSimulatorEnabled
 	val debugEnabled = settings.sceneMode == SceneMode.FULL_SIMULATION && sceneSimulatorVisible
@@ -174,6 +174,8 @@ internal fun HomeScreen(
 	var treeTexturesReady by remember(renderer, params.treesEnabled, params.treeStyle, params.treeSeason, params.backdropScene) {
 		mutableStateOf(renderer.isTreeTextureReady(params))
 	}
+
+	val sunTextureReady = rememberSunTextureReady(renderer, params)
 
 	// Keep relative warning age ticking after animation settles, without invalidating the backdrop.
 	val noticeEpochSeconds = if (params.weatherNotice != null) {
@@ -245,16 +247,6 @@ internal fun HomeScreen(
 
 			treeTexturesReady = true
 		}
-	}
-
-	LaunchedEffect(renderer, params.sunStyle, params.sunColorPreset) {
-		if (!renderer.isSunTextureReady(params.sunStyle, params.sunColorPreset)) {
-			withContext(Dispatchers.Default) {
-				renderer.prewarmSunTexture(params.sunStyle, params.sunColorPreset)
-			}
-		}
-
-		sunTextureReady = true
 	}
 
 	LaunchedEffect(previewResumed, previewMotionStartedAtNanos, settings.animationIdleTimeout) {
@@ -583,4 +575,26 @@ private fun previewViewportSize(constraints: Constraints) = if (constraints.hasB
 	IntSize(constraints.maxWidth, constraints.maxHeight)
 } else {
 	null
+}
+
+@Composable
+private fun rememberSunTextureReady(renderer: SceneRenderer, params: SceneParams): Boolean {
+	val sunActive = params.dayPhase != DayPhase.NIGHT && params.sunVisible
+	var ready by remember(renderer, params.sunStyle, params.sunColorPreset, params.dayPhase, sunActive) {
+		mutableStateOf(!sunActive || renderer.isSunTextureReady(params.sunStyle, params.sunColorPreset, params.dayPhase))
+	}
+
+	LaunchedEffect(renderer, params.sunStyle, params.sunColorPreset, params.dayPhase, sunActive) {
+		val selectionToken = renderer.selectSunTexture(params.sunStyle, params.sunColorPreset, params.dayPhase, sunActive)
+		if (sunActive && !renderer.isSunTextureReady(params.sunStyle, params.sunColorPreset, params.dayPhase)) {
+			ready = false
+			withContext(Dispatchers.Default) {
+				renderer.prewarmSunTexture(params.sunStyle, params.sunColorPreset, params.dayPhase, selectionToken)
+			}
+		}
+
+		ready = !sunActive || renderer.isSunTextureReady(params.sunStyle, params.sunColorPreset, params.dayPhase)
+	}
+
+	return ready
 }

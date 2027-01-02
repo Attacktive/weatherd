@@ -457,6 +457,9 @@ class SceneDebugPresetsTest {
 		assertEquals(SunStyle.EDGE_RAYS, params.sunStyle)
 		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, params.sunbeamMode)
 		assertEquals(0.36f, params.celestialProgress, 0.0001f)
+
+		val glare = debugSceneParams(preset, DayPhase.DAY, sunStyle = SunStyle.BLINDING_GLARE)
+		assertEquals(SunStyle.BLINDING_GLARE, glare.sunStyle)
 	}
 
 	@Test

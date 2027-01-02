@@ -1352,10 +1352,52 @@ class AppearancePresetRepositoryTest {
 		assertTrue(AppearancePresetRepository(store).create("Forest", forest).isSuccess)
 
 		val bank = Json.parseToJsonElement(store.data.first()[key]!!).jsonObject
-		assertEquals(56, bank.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, bank.getValue("schemaVersion").jsonPrimitive.int)
 
 		val restored = AppearancePresetRepository(store).state.first() as AppearancePresetStorageState.Ready
 		assertEquals(mapOf("Original" to original, "Forest" to forest), restored.presets.associate { it.name to it.snapshot })
+	}
+
+	@Test
+	fun `version 57 restores blinding glare and upgrades a v56 bank without losing existing presets`() = runTest {
+		val store = dataStore("blinding-glare.preferences_pb")
+		val settings = SettingsRepository(store)
+		val presets = AppearancePresetRepository(store)
+		val bankKey = stringPreferencesKey(APPEARANCE_PRESETS_KEY_NAME)
+		val existing = AppSettings(sunStyle = SunStyle.SOFT_GLOW).toAppearancePresetSnapshot()
+		assertTrue(presets.create("Existing", existing).isSuccess)
+
+		store.edit {
+			it[bankKey] = it[bankKey]!!.replace("\"schemaVersion\":$APPEARANCE_PRESET_SCHEMA_VERSION", "\"schemaVersion\":56")
+		}
+
+		val source = AppSettings(
+			sunStyle = SunStyle.BLINDING_GLARE,
+			sunHorizontalPosition = 0.30f,
+			sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO,
+			lensFlareEnabled = true,
+			rainbowSizeScale = 1.25f
+		)
+
+		assertTrue(AppearancePresetRepository(store).create("Blinding glare", source.toAppearancePresetSnapshot()).isSuccess)
+
+		val bankJson = Json.parseToJsonElement(store.data.first()[bankKey]!!).jsonObject
+		assertEquals(57, bankJson.getValue("schemaVersion").jsonPrimitive.int)
+		assertEquals(APPEARANCE_PRESET_SCHEMA_VERSION, bankJson.getValue("schemaVersion").jsonPrimitive.int)
+
+		val bank = AppearancePresetRepository(store).state.first()
+		assertTrue("A version 57 bank must be readable", bank is AppearancePresetStorageState.Ready)
+
+		val saved = (bank as AppearancePresetStorageState.Ready).presets.associate { it.name to it.snapshot }
+		assertEquals(existing, saved["Existing"])
+
+		settings.applyAppearancePreset(saved.getValue("Blinding glare"))
+		val restored = SettingsRepository(store).settings.first()
+		assertEquals(SunStyle.BLINDING_GLARE, restored.sunStyle)
+		assertEquals(0.30f, restored.sunHorizontalPosition, 0.0001f)
+		assertEquals(SunbeamMode.CLEAR_SKIES_TOO, restored.sunbeamMode)
+		assertTrue(restored.lensFlareEnabled)
+		assertEquals(1.25f, restored.rainbowSizeScale, 0.0001f)
 	}
 
 	@Test

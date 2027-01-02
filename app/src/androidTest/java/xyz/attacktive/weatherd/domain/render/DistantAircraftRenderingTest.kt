@@ -278,7 +278,7 @@ class DistantAircraftRenderingTest {
 			val y = frame.planeY.roundToInt()
 
 			for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
-				renderer.prewarmSunTexture(style)
+				renderer.prewarmSunTexture(style, params.sunColorPreset, params.dayPhase)
 				val styled = params.copy(sunStyle = style)
 				val withoutAircraft = renderScene(renderer, styled.copy(distantAircraftEnabled = false), time, width, height)
 				val withAircraft = renderScene(renderer, styled, time, width, height)

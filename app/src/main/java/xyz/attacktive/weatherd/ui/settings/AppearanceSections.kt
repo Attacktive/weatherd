@@ -630,7 +630,7 @@ internal fun SunEffectsSection(settings: AppSettings, defaults: AppSettings, onS
 
 				ToggleSetting(
 					label = stringResource(R.string.label_lens_flare),
-					subtitle = stringResource(if (settings.sunStyle == SunStyle.SOFT_GLOW) { R.string.subtitle_soft_glow_flare } else { R.string.subtitle_lens_flare }),
+					subtitle = stringResource(if (settings.sunStyle == SunStyle.SOFT_GLOW || settings.sunStyle == SunStyle.BLINDING_GLARE) { R.string.subtitle_soft_glow_flare } else { R.string.subtitle_lens_flare }),
 					checked = settings.lensFlareEnabled,
 					onToggle = { onSave(settings.copy(lensFlareEnabled = it)) }
 				)
@@ -1446,6 +1446,7 @@ internal fun formatSunStyle(style: SunStyle) = when (style) {
 	SunStyle.STARBURST -> stringResource(R.string.sun_style_starburst)
 	SunStyle.EDGE_RAYS -> stringResource(R.string.sun_style_edge_rays)
 	SunStyle.SOFT_GLOW -> stringResource(R.string.sun_style_soft_glow)
+	SunStyle.BLINDING_GLARE -> stringResource(R.string.sun_style_blinding_glare)
 }
 
 @Composable

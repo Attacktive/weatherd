@@ -108,6 +108,7 @@ class SceneRenderer private constructor(
 	private val skyGreetingLayer by lazy(LazyThreadSafetyMode.NONE) { SkyGreetingLayer() }
 	private val radiantSun = RadiantSunLayer(resources)
 	private val starburstSun = StarburstSunLayer(resources)
+	private val blindingGlareSun = BlindingGlareSunLayer()
 	private val sunEdgeRays by lazy(LazyThreadSafetyMode.NONE) { SunEdgeRayLayer() }
 	private val sunGlare by lazy(LazyThreadSafetyMode.NONE) { SunGlareLayer(resources) }
 	private val sunlitMotes = SunlitMoteLayer()
@@ -335,18 +336,31 @@ class SceneRenderer private constructor(
 	/** Decodes the shared source and prepares this phase outside the rendering callback. */
 	fun prewarmMoonPhase(moonPhase: Float) = moonLayer.prewarm(moonPhase)
 
-	fun isSunTextureReady(style: SunStyle, color: SunColorPreset) = when (style) {
+	fun isSunTextureReady(style: SunStyle, color: SunColorPreset, dayPhase: DayPhase = DayPhase.DAY) = when (style) {
 		SunStyle.CLASSIC, SunStyle.EDGE_RAYS, SunStyle.SOFT_GLOW -> true
 		SunStyle.RADIANT -> radiantSun.textureReady
 		SunStyle.STARBURST -> starburstSun.isTextureReady(color == SunColorPreset.SOFT_YELLOW)
+		SunStyle.BLINDING_GLARE -> blindingGlareSun.isTextureReady(dayPhase, color)
 	}
 
-	/** Decodes only the selected sun artwork off the render thread after the user opts in. */
-	fun prewarmSunTexture(style: SunStyle, color: SunColorPreset = SunColorPreset.NATURAL) {
+	/** Records the active sun selection so an in-flight off-thread prewarm cannot overwrite a newer cache hit. */
+	fun selectSunTexture(style: SunStyle, color: SunColorPreset = SunColorPreset.NATURAL, dayPhase: DayPhase = DayPhase.DAY, active: Boolean = true): Long? {
+		if (style == SunStyle.BLINDING_GLARE && active) {
+			return blindingGlareSun.select(dayPhase, color)
+		}
+
+		blindingGlareSun.clearSelection()
+
+		return null
+	}
+
+	/** Prepares only the selected sun artwork off the render thread after the user opts in. */
+	fun prewarmSunTexture(style: SunStyle, color: SunColorPreset = SunColorPreset.NATURAL, dayPhase: DayPhase = DayPhase.DAY, selectionToken: Long? = null) {
 		when (style) {
 			SunStyle.CLASSIC, SunStyle.EDGE_RAYS, SunStyle.SOFT_GLOW -> Unit
 			SunStyle.RADIANT -> radiantSun.prewarm()
 			SunStyle.STARBURST -> starburstSun.prewarm(color == SunColorPreset.SOFT_YELLOW)
+			SunStyle.BLINDING_GLARE -> blindingGlareSun.prewarm(dayPhase, color, selectionToken)
 		}
 	}
 
@@ -1934,6 +1948,21 @@ class SceneRenderer private constructor(
 			return
 		}
 
+		if (sun.params.sunStyle == SunStyle.BLINDING_GLARE) {
+			blindingGlareSun.draw(
+				canvas,
+				sun.centerX,
+				sun.centerY,
+				radius,
+				sun.params.dayPhase,
+				sun.params.sunColorPreset,
+				sun.visibility,
+				sun.timeSeconds
+			)
+
+			return
+		}
+
 		val directRadius = radius * SUN_DIRECT_BODY_SCALE
 		if (sun.params.sunStyle == SunStyle.RADIANT && !sun.params.thunder) {
 			// The submitted image already contains its bloom, rays, and fixed lens ghosts; only the independent procedural flare above remains optional.
@@ -2088,7 +2117,7 @@ class SceneRenderer private constructor(
 		val opticalCenterY = sun.height / 2f + displacementY
 		val axisX = opticalCenterX - sun.centerX
 		val axisY = opticalCenterY - sun.centerY
-		val softGlow = sun.params.sunStyle == SunStyle.SOFT_GLOW
+		val softGlow = sun.params.sunStyle == SunStyle.SOFT_GLOW || sun.params.sunStyle == SunStyle.BLINDING_GLARE
 		if (!softGlow) {
 			val haloCenterX = sun.centerX + axisX * SUN_LENS_HALO_AXIS_OFFSET
 			val haloCenterY = sun.centerY + axisY * SUN_LENS_HALO_AXIS_OFFSET

@@ -98,6 +98,7 @@ Tree shape, tree season, bird interval, and Sun horizontal position remain selec
 Treescape, Lone tree, and Misty forest own their trees: suppress the separate foreground Trees overlay and disable Trees/Shape without rewriting saved preferences. Keep Season editable; switching to another backdrop restores the saved foreground-tree behavior across preview, wallpaper, simulation, and fallback.
 Preserve hidden selections and use these preset defaults for missing fields:
 - Sky greetings: v51 vertical position 20%; v50 off, duration 5 seconds.
+- v57 Blinding glare Sun style (procedural white core, warm sky glow, slowly swaying soft rays).
 - v56 Misty forest backdrop (seasonal conifers with drifting mist).
 - v55 Hot air balloons (fair daylight, off).
 - v54 Moon along top edge (Top-edge arc only, off).

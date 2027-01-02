@@ -182,6 +182,7 @@ class SunHorizontalPositionRenderingTest {
 		val expectedX = PORTRAIT_WIDTH * position
 		val expectedY = PORTRAIT_HEIGHT * celestialHeightFraction(DayPhase.DAY, 0.5f)
 
+		val renderer = renderer()
 		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(
 				sunStyle = style,
@@ -189,7 +190,8 @@ class SunHorizontalPositionRenderingTest {
 				sunColorPreset = SunColorPreset.WHITE
 			)
 
-			val foreground = renderForeground(params)
+			renderer.prewarmSunTexture(params.sunStyle, params.sunColorPreset, params.dayPhase)
+			val foreground = renderForeground(params, renderer)
 
 			try {
 				val core = whiteCoreBounds(foreground)
@@ -258,6 +260,7 @@ class SunHorizontalPositionRenderingTest {
 		val positions = listOf(0f to 90, 0.5f to 180, 1f to 270)
 		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style, sunSizeScale = 1.5f, sunColorPreset = SunColorPreset.WHITE)
+			renderer.prewarmSunTexture(params.sunStyle, params.sunColorPreset, params.dayPhase)
 			val reference = renderForeground(params, renderer)
 			val fullCore = try {
 				whiteCoreBounds(reference)

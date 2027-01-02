@@ -1,6 +1,8 @@
 package xyz.attacktive.weatherd.domain.render
 
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -120,7 +122,7 @@ class SunStyleRenderingTest {
 
 		for (params in suppressed) {
 			val classic = render(params)
-			for (style in listOf(SunStyle.RADIANT, SunStyle.STARBURST)) {
+			for (style in listOf(SunStyle.RADIANT, SunStyle.STARBURST, SunStyle.BLINDING_GLARE)) {
 				val styled = render(params.copy(sunStyle = style))
 				assertTrue("Sun style $style must not alter hidden or weather-veiled light: $params", classic.sameAs(styled))
 				styled.recycle()
@@ -135,7 +137,7 @@ class SunStyleRenderingTest {
 		val params = clearParams().copy(cloudiness = 0.65f, cloudScale = 0f)
 		val classic = render(params)
 		try {
-			for (style in listOf(SunStyle.RADIANT, SunStyle.STARBURST)) {
+			for (style in listOf(SunStyle.RADIANT, SunStyle.STARBURST, SunStyle.BLINDING_GLARE)) {
 				val styled = render(params.copy(sunStyle = style))
 				try {
 					assertFalse("The direct $style sun must remain visible in a dry blue gap", classic.sameAs(styled))
@@ -265,13 +267,14 @@ class SunStyleRenderingTest {
 	fun softYellowHasAWhiteCenterAndYellowGlowInEveryDiscStyle() {
 		val softYellow = SunColorPreset.SOFT_YELLOW
 		val renderer = renderer()
-		renderer.prewarmSunTexture(SunStyle.STARBURST, softYellow)
 
 		val x = (WIDTH * 0.72f).roundToInt()
 		val y = (HEIGHT * middayHeight).roundToInt()
 		for (style in SunStyle.entries.filterNot { it == SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style)
+			renderer.prewarmSunTexture(style, SunColorPreset.GOLDEN, params.dayPhase)
 			val golden = render(params.copy(sunColorPreset = SunColorPreset.GOLDEN), renderer)
+			renderer.prewarmSunTexture(style, softYellow, params.dayPhase)
 			val soft = render(params.copy(sunColorPreset = softYellow), renderer)
 			try {
 				assertFalse("$style must distinguish Soft yellow from Golden", soft.sameAs(golden))
@@ -358,6 +361,8 @@ class SunStyleRenderingTest {
 			clearParams().copy(sunStyle = SunStyle.RADIANT, sunColorPreset = SunColorPreset.WHITE),
 			clearParams().copy(sunStyle = SunStyle.STARBURST, sunColorPreset = SunColorPreset.ORANGE),
 			clearParams().copy(sunStyle = SunStyle.STARBURST, sunColorPreset = SunColorPreset.WHITE),
+			clearParams().copy(sunStyle = SunStyle.BLINDING_GLARE, sunColorPreset = SunColorPreset.GOLDEN),
+			clearParams().copy(sunStyle = SunStyle.BLINDING_GLARE, sunColorPreset = SunColorPreset.SOFT_YELLOW),
 			clearParams().copy(sunStyle = SunStyle.EDGE_RAYS),
 			clearParams()
 		)
@@ -469,6 +474,226 @@ class SunStyleRenderingTest {
 	}
 
 	@Test
+	fun blindingGlareDrawsCenteredWhiteCoreWithoutChangingTheBackdrop() {
+		val renderer = renderer()
+		for ((width, height) in listOf(360 to 780, 780 to 360)) {
+			val base = blindingGlareParams()
+			val glare = render(base, renderer, width = width, height = height)
+			val softGlow = render(base.copy(sunStyle = SunStyle.SOFT_GLOW), renderer, width = width, height = height)
+			val classic = render(base.copy(sunStyle = SunStyle.CLASSIC), renderer, width = width, height = height)
+			val glareBackdrop = renderBackdrop(base)
+			val classicBackdrop = renderBackdrop(base.copy(sunStyle = SunStyle.CLASSIC))
+			try {
+				val core = whiteCoreBounds(glare, Color.rgb(253, 253, 253))
+				assertFalse("Blinding glare must be distinct from Soft glow", glare.sameAs(softGlow))
+				assertFalse("Blinding glare must be distinct from Classic", glare.sameAs(classic))
+				assertTrue("Blinding glare must not alter the cached backdrop", glareBackdrop.sameAs(classicBackdrop))
+				assertTrue("Blinding glare must draw an opaque white core", core.width > 0 && core.height > 0)
+				assertTrue("Core x must stay centered on solar x", abs(core.centerX - width * 0.72f) <= 2f)
+				assertTrue("Core y must stay centered on solar y", abs(core.centerY - height * middayHeight) <= 2f)
+			} finally {
+				glare.recycle()
+				softGlow.recycle()
+				classic.recycle()
+				glareBackdrop.recycle()
+				classicBackdrop.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun blindingGlareSwaysRaysAroundStationaryCoreAndUsesSoftLensFlare() {
+		val renderer = renderer()
+		val centered = blindingGlareParams().copy(sunHorizontalPosition = 0.5f)
+		val neutral = render(centered, renderer, timeSeconds = 0f)
+		val repeated = render(centered, renderer, timeSeconds = 0f)
+		val swayed = render(centered, renderer, timeSeconds = 2.5f)
+		val withFlare = render(blindingGlareParams().copy(lensFlareEnabled = true), renderer, timeSeconds = 0f)
+		val withoutFlare = render(blindingGlareParams(), renderer, timeSeconds = 0f)
+		val largerRainbow = render(blindingGlareParams().copy(lensFlareEnabled = true, rainbowSizeScale = 1.4f), renderer, timeSeconds = 0f)
+		try {
+			assertTrue("Paused frames at identical timeSeconds must match pixel-for-pixel", neutral.sameAs(repeated))
+			assertFixedSolarCore(neutral, swayed, radius = 12f)
+			assertTrue("Rays must move smoothly between t=0s and t=2.5s", rayRingError(neutral, swayed, 0, radius = 84f) > 0)
+
+			val sunY = (HEIGHT * middayHeight).roundToInt()
+			val arcXs = 260..320
+			val arcYs = sunY + 92..sunY + 121
+			assertTrue("Lens flare must add the rainbow arc for Blinding glare", arcYs.any { y -> arcXs.any { x -> withoutFlare.getPixel(x, y) != withFlare.getPixel(x, y) } })
+			assertTrue("Rainbow size must scale the Blinding glare arc", arcYs.any { y -> arcXs.any { x -> withFlare.getPixel(x, y) != largerRainbow.getPixel(x, y) } })
+
+			if (InstrumentationRegistry.getArguments().getString("blindingGlareEvidence") == "true") {
+				writeBlindingGlareEvidence(renderer)
+			}
+		} finally {
+			neutral.recycle()
+			repeated.recycle()
+			swayed.recycle()
+			withFlare.recycle()
+			withoutFlare.recycle()
+			largerRainbow.recycle()
+		}
+	}
+
+	@Test
+	fun blindingGlareFadesSmoothlyAtSunset() {
+		val renderer = renderer()
+		val base = blindingGlareParams()
+		renderer.prewarmSunTexture(SunStyle.BLINDING_GLARE, base.sunColorPreset, DayPhase.DUSK)
+		val alphas = listOf(0.15f, 0.65f, 0.93f).map { progress ->
+			val dusk = render(base.copy(dayPhase = DayPhase.DUSK, celestialProgress = progress), renderer)
+			val x = (WIDTH * 0.72f).roundToInt()
+			val y = (HEIGHT * (0.26f + (0.58f - 0.26f) * progress)).roundToInt()
+			val alpha = Color.alpha(dusk.getPixel(x, y))
+			dusk.recycle()
+			alpha
+		}
+
+		assertTrue("Blinding glare must be opaque before sunset fade", alphas[0] >= 245)
+		assertTrue("Blinding glare must fade smoothly at sunset: $alphas", alphas[0] > alphas[1] && alphas[1] > alphas[2])
+		assertTrue("Blinding glare must disappear by late dusk", alphas[2] <= 2)
+	}
+
+	private fun blindingGlareParams() = clearParams().copy(
+		sunStyle = SunStyle.BLINDING_GLARE,
+		sunbeamMode = SunbeamMode.OFF,
+		distantAircraftEnabled = false,
+		birdFlockSize = BirdFlockSize.OFF
+	)
+
+	private fun writeBlindingGlareEvidence(renderer: SceneRenderer) {
+		val context = InstrumentationRegistry.getInstrumentation().targetContext
+		val scenes = listOf(
+			"natural" to clearParams().copy(sunStyle = SunStyle.BLINDING_GLARE, lensFlareEnabled = true, sunbeamMode = SunbeamMode.OFF),
+			"soft_glow" to clearParams().copy(sunStyle = SunStyle.SOFT_GLOW, lensFlareEnabled = true, sunbeamMode = SunbeamMode.OFF),
+			"soft_yellow" to clearParams().copy(sunStyle = SunStyle.BLINDING_GLARE, sunColorPreset = SunColorPreset.SOFT_YELLOW, lensFlareEnabled = false, sunbeamMode = SunbeamMode.OFF),
+			"dusk" to clearParams().copy(sunStyle = SunStyle.BLINDING_GLARE, dayPhase = DayPhase.DUSK, celestialProgress = 0.30f, lensFlareEnabled = false, sunbeamMode = SunbeamMode.OFF)
+		)
+
+		for ((label, scene) in scenes) {
+			renderer.prewarmSunTexture(scene.sunStyle, scene.sunColorPreset, scene.dayPhase)
+			val image = createBitmap(540, 1170)
+			try {
+				val canvas = Canvas(image)
+				renderer.renderBackdrop(canvas, image.width, image.height, scene)
+				renderer.renderForeground(canvas, image.width, image.height, scene, 0f)
+				File(context.getExternalFilesDir(null), "issue-510-$label.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+			} finally {
+				image.recycle()
+			}
+		}
+	}
+
+	@Test
+	fun blindingGlarePreparesSpritesOffThreadOnColdSelectionAndColorSwitch() {
+		val renderer = SceneRenderer(resources).apply { prewarmCloudTextures() }
+		val naturalDay = clearParams().copy(
+			sunStyle = SunStyle.BLINDING_GLARE,
+			sunbeamMode = SunbeamMode.OFF,
+			distantAircraftEnabled = false,
+			birdFlockSize = BirdFlockSize.OFF
+		)
+
+		val centerX = (WIDTH * 0.72f).roundToInt()
+		val centerY = (HEIGHT * middayHeight).roundToInt()
+
+		assertFalse("Cold Blinding glare must require off-thread prewarming", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.NATURAL, DayPhase.DAY))
+		assertTrue("Night does not require daytime Blinding glare sprites", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.NATURAL, DayPhase.NIGHT))
+
+		val cold = render(naturalDay, renderer)
+		try {
+			assertEquals("Foreground draw must not synthesize Blinding glare sprites synchronously", 0, Color.alpha(cold.getPixel(centerX, centerY)))
+			assertFalse("Foreground draw must leave cold Blinding glare unready", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.NATURAL, DayPhase.DAY))
+		} finally {
+			cold.recycle()
+		}
+
+		renderer.prewarmSunTexture(SunStyle.BLINDING_GLARE, SunColorPreset.NATURAL, DayPhase.DAY)
+		assertTrue("Prewarmed Blinding glare must report ready", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.NATURAL, DayPhase.DAY))
+		assertFalse("Switching from Natural day to Natural dusk must require prewarming", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.NATURAL, DayPhase.DUSK))
+
+		val warmedNatural = render(naturalDay, renderer)
+		val unreadySoftYellow = render(naturalDay.copy(sunColorPreset = SunColorPreset.SOFT_YELLOW), renderer)
+		try {
+			assertTrue("Prewarmed Blinding glare must render its blinding core", Color.alpha(warmedNatural.getPixel(centerX, centerY)) >= 245)
+			assertFalse("Color switch must not claim readiness before prewarming", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.SOFT_YELLOW, DayPhase.DAY))
+			assertEquals("Color switch must not draw stale sprites or build synchronously during foreground draw", 0, Color.alpha(unreadySoftYellow.getPixel(centerX, centerY)))
+		} finally {
+			warmedNatural.recycle()
+			unreadySoftYellow.recycle()
+		}
+
+		renderer.prewarmSunTexture(SunStyle.BLINDING_GLARE, SunColorPreset.SOFT_YELLOW, DayPhase.DAY)
+		assertTrue("Prewarmed Soft yellow must report ready", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.SOFT_YELLOW, DayPhase.DAY))
+
+		val warmedSoftYellow = render(naturalDay.copy(sunColorPreset = SunColorPreset.SOFT_YELLOW), renderer)
+		try {
+			assertTrue("Prewarmed Soft yellow must render after switching colors", Color.alpha(warmedSoftYellow.getPixel(centerX, centerY)) >= 245)
+		} finally {
+			warmedSoftYellow.recycle()
+		}
+
+		renderer.prewarmSunTexture(SunStyle.BLINDING_GLARE, SunColorPreset.WHITE, DayPhase.DAY)
+		assertTrue("White Blinding glare must stay ready at dawn without rebuilding", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.WHITE, DayPhase.DAWN))
+		assertTrue("White Blinding glare must stay ready at dusk without rebuilding", renderer.isSunTextureReady(SunStyle.BLINDING_GLARE, SunColorPreset.WHITE, DayPhase.DUSK))
+
+		val duskY = (HEIGHT * celestialHeightFraction(DayPhase.DUSK, 0.25f)).roundToInt()
+		val whiteDusk = render(naturalDay.copy(sunColorPreset = SunColorPreset.WHITE, dayPhase = DayPhase.DUSK, celestialProgress = 0.25f), renderer)
+		try {
+			assertTrue("White Blinding glare must draw immediately after a phase change", Color.alpha(whiteDusk.getPixel(centerX, duskY)) >= 245)
+		} finally {
+			whiteDusk.recycle()
+		}
+	}
+
+	@Test
+	fun blindingGlareRapidSwitchBackToPreparedPresetPreventsStaleOverwrite() {
+		val layer = BlindingGlareSunLayer()
+		val tokenA = layer.select(DayPhase.DAY, SunColorPreset.NATURAL)
+		layer.prewarm(DayPhase.DAY, SunColorPreset.NATURAL, expectedVersion = tokenA)
+		assertTrue("Initial preset A must be ready after prewarming", layer.isTextureReady(DayPhase.DAY, SunColorPreset.NATURAL))
+
+		val enteredBeforePublish = CountDownLatch(1)
+		val releaseB = CountDownLatch(1)
+		val tokenB = layer.select(DayPhase.DAY, SunColorPreset.SOFT_YELLOW)
+		val workerB = Thread {
+			layer.prewarm(
+				dayPhase = DayPhase.DAY,
+				colorPreset = SunColorPreset.SOFT_YELLOW,
+				expectedVersion = tokenB,
+				beforePublish = {
+					enteredBeforePublish.countDown()
+					releaseB.await(5, TimeUnit.SECONDS)
+				}
+			)
+		}
+
+		workerB.start()
+		assertTrue("Preset B must reach the pre-publication hook", enteredBeforePublish.await(5, TimeUnit.SECONDS))
+
+		// Switch back to A on a cache hit before B publishes; no new prewarm runs for A.
+		layer.select(DayPhase.DAY, SunColorPreset.NATURAL)
+		assertTrue("Preset A must remain immediately ready on cache hit", layer.isTextureReady(DayPhase.DAY, SunColorPreset.NATURAL))
+
+		releaseB.countDown()
+		workerB.join(5_000)
+		assertFalse("Worker B must finish cleanly", workerB.isAlive)
+
+		assertTrue("Stale worker B must not overwrite preset A", layer.isTextureReady(DayPhase.DAY, SunColorPreset.NATURAL))
+		assertFalse("Stale worker B must not be published", layer.isTextureReady(DayPhase.DAY, SunColorPreset.SOFT_YELLOW))
+
+		val bitmap = createBitmap(WIDTH, HEIGHT)
+		try {
+			val centerX = WIDTH * 0.72f
+			val centerY = HEIGHT * middayHeight
+			layer.draw(Canvas(bitmap), centerX, centerY, 40f, DayPhase.DAY, SunColorPreset.NATURAL, 1f, 0f)
+			assertTrue("Preset A must still draw its blinding core without another settings change", Color.alpha(bitmap.getPixel(centerX.roundToInt(), centerY.roundToInt())) >= 245)
+		} finally {
+			bitmap.recycle()
+		}
+	}
+
+	@Test
 	fun sunOpacityFadesEveryStyleWithoutChangingTwilightLighting() {
 		val params = clearParams().copy(
 			dayPhase = DayPhase.DAWN,
@@ -481,6 +706,7 @@ class SunStyleRenderingTest {
 		val renderer = renderer()
 		for (style in SunStyle.entries) {
 			val full = params.copy(sunStyle = style)
+			renderer.prewarmSunTexture(style, full.sunColorPreset, full.dayPhase)
 			val faint = full.copy(sunOpacity = 0.25f)
 			val fullImage = render(full, renderer)
 			val faintImage = render(faint, renderer)

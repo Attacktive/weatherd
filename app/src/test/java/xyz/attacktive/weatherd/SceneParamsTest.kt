@@ -265,6 +265,7 @@ class SceneParamsTest {
 		val signature = backdropSignature(base)
 		val changes = listOf(
 			"sun style" to base.copy(sunStyle = SunStyle.RADIANT),
+			"blinding glare sun style" to base.copy(sunStyle = SunStyle.BLINDING_GLARE),
 			"clear sky beams" to base.copy(sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO),
 			"disabled beams" to base.copy(sunbeamMode = SunbeamMode.OFF),
 			"moon size" to base.copy(moonSizeScale = 1.8f),

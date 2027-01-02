@@ -24,6 +24,8 @@ import xyz.attacktive.weatherd.domain.model.AnimationIdleTimeout
 import xyz.attacktive.weatherd.domain.model.BackdropScene
 import xyz.attacktive.weatherd.domain.model.DayPhase
 import xyz.attacktive.weatherd.domain.model.FrameRateCap
+import xyz.attacktive.weatherd.domain.model.SunColorPreset
+import xyz.attacktive.weatherd.domain.model.SunStyle
 import xyz.attacktive.weatherd.domain.model.TreeSeason
 import xyz.attacktive.weatherd.domain.model.TreeStyle
 import xyz.attacktive.weatherd.domain.render.SceneAnimationRestartController
@@ -90,6 +92,12 @@ class WeatherLiveWallpaperService : WallpaperService() {
 		private var requestedTreeBackdrop: BackdropScene? = null
 		private var sceneryPreparationJob: Job? = null
 		private var requestedScenery: SceneryPrewarmRequest? = null
+		private var sunPreparationJob: Job? = null
+		private var requestedSunStyle: SunStyle? = null
+		private var requestedSunColor: SunColorPreset? = null
+		private var requestedSunPhase: DayPhase? = null
+		private var requestedSunActive = false
+		private var sunPreparationToken: Long? = null
 		private var colorSourceBitmap: Bitmap? = null
 		private var colorExtractionJob: Job? = null
 		private var reportedColors: WallpaperColors? = null
@@ -148,14 +156,6 @@ class WeatherLiveWallpaperService : WallpaperService() {
 					wallpaperScrollingPreferenceEnabled = it.wallpaperScrollingEnabled
 					if (it.skyGreetingsEnabled && greetingPlayback == null) {
 						greetingPlayback = loadSkyGreetingPlayback(this@WeatherLiveWallpaperService, isPreview)
-					}
-
-					if (!renderer.isSunTextureReady(it.sunStyle, it.sunColorPreset)) {
-						withContext(Dispatchers.Default) {
-							renderer.prewarmSunTexture(it.sunStyle, it.sunColorPreset)
-						}
-
-						requestImmediateFrame()
 					}
 
 					if (visible) {
@@ -411,6 +411,43 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			}
 		}
 
+		private fun prepareSun(params: SceneParams) {
+			val sunActive = params.dayPhase != DayPhase.NIGHT && params.sunVisible
+			val selectionChanged = !sunSelectionMatches(params, sunActive)
+			if (selectionChanged) {
+				requestedSunStyle = params.sunStyle
+				requestedSunColor = params.sunColorPreset
+				requestedSunPhase = params.dayPhase
+				requestedSunActive = sunActive
+				sunPreparationJob?.cancel()
+				sunPreparationToken = renderer.selectSunTexture(params.sunStyle, params.sunColorPreset, params.dayPhase, sunActive)
+			}
+
+			if (!sunActive || renderer.isSunTextureReady(params.sunStyle, params.sunColorPreset, params.dayPhase) || sunPreparationJob?.isActive == true) {
+				return
+			}
+
+			val token = sunPreparationToken
+			sunPreparationJob = scope.launch(Dispatchers.Default) {
+				renderer.prewarmSunTexture(params.sunStyle, params.sunColorPreset, params.dayPhase, token)
+				withContext(Dispatchers.Main.immediate) {
+					requestImmediateFrame()
+				}
+			}
+		}
+
+		private fun sunSelectionMatches(params: SceneParams, sunActive: Boolean): Boolean {
+			if (requestedSunActive != sunActive) {
+				return false
+			}
+
+			if (!sunActive) {
+				return true
+			}
+
+			return requestedSunStyle == params.sunStyle && requestedSunColor == params.sunColorPreset && requestedSunPhase == params.dayPhase
+		}
+
 		/** Asks for the next animation frame at the configured cap, or only a low-frequency clock refresh after motion settles. */
 		private fun scheduleNextFrame(motionActive: Boolean, frameTimeNanos: Long, calendarEpochMillis: Long) {
 			if (!motionActive) {
@@ -442,6 +479,7 @@ class WeatherLiveWallpaperService : WallpaperService() {
 			prepareScenery(params)
 			prepareTrees(params)
 			prepareMoonPhase(params)
+			prepareSun(params)
 
 			val wallpaperScrollingEnabled = wallpaperScrollingPreferenceEnabled && wallpaperScrollingSupported
 			val sceneWidth = wallpaperSceneWidth(width, wallpaperScrollingEnabled)
