@@ -211,11 +211,10 @@ The normal-path speedup and the unresolved navigation tail must both remain visi
 
 #### Cache Ownership Decision
 
-`actions/setup-java` remains the sole Gradle User Home cache owner.
-Its [primary-key save guard](https://github.com/actions/setup-java/blob/v6/src/cache.ts) skips saving after an exact dependency-cache hit; task-cache reuse must therefore be measured rather than assumed to refresh on every source-only PR.
-The evaluated [setup-gradle 6.4.0 basic provider](https://github.com/gradle/actions/blob/v6.4.0/docs/setup-gradle.md#basic-caching) uses the same dependency-hash strategy and cached directories, so replacing the owner with that provider was not treated as an independent performance improvement.
-The enhanced provider changes both cache behavior and [licensing/terms](https://github.com/gradle/actions/blob/v6.4.0/DISTRIBUTION.md); it was not adopted implicitly as part of this optimization.
-Never enable both setup-java Gradle caching and setup-gradle Gradle User Home caching together.
+`Test` (`.github/workflows/test.yaml`) uses commit-pinned `gradle/actions/setup-gradle` with `cache-provider: 'enhanced'` and `cache-read-only: ${{ github.ref != 'refs/heads/main' }}` ([#685](https://github.com/Attacktive/weatherd/pull/685)), splitting the Gradle User Home cache so version-bump edits to `app/build.gradle.kts` no longer bust the entire task cache and `main` runs refresh task outputs.
+`actions/setup-java` (`cache: 'gradle'`) remains the Gradle User Home cache owner for `codeql.yaml` and `release.yaml`; its [primary-key save guard](https://github.com/actions/setup-java/blob/v6/src/cache.ts) skips saving after an exact dependency-cache hit.
+The [setup-gradle enhanced provider](https://github.com/gradle/actions/blob/v6.4.0/DISTRIBUTION.md) uses separate Gradle Terms of Use (free for public repositories) and is configured explicitly rather than implicitly.
+Never enable both setup-java Gradle caching and setup-gradle Gradle User Home caching in the same workflow.
 
 CodeQL's manual traced build explicitly uses `./gradlew --no-build-cache assembleDebug`, while retaining dependency caching.
 The initial global-cache candidate restored `compileDebugKotlin` and `compileDebugJavaWithJavac` from cache, leaving CodeQL with `CodeQL could not process any code written in Java/Kotlin`.
