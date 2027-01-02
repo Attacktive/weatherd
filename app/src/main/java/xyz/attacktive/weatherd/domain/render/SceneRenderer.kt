@@ -3619,15 +3619,15 @@ class SceneRenderer private constructor(
 		if (clearStrength > 0.02f) {
 			val alpha = sunAlpha(CLEAR_SUN_GLARE_ALPHA * clearStrength, sun.visibility)
 			sunGlare.draw(canvas, sun.centerX, sun.centerY, radius * CLEAR_SUN_GLARE_REACH, tint, alpha)
-			if (sun.params.sunStyle == SunStyle.CLASSIC) {
-				drawClassicClearBeams(canvas, sun, radius, tint, alpha)
+			if (sun.params.sunStyle == SunStyle.CLASSIC || sun.params.sunStyle == SunStyle.SOFT_GLOW) {
+				drawClearSkyBeams(canvas, sun, radius, tint, alpha)
 			}
 		}
 
 		resetGlowPaint()
 	}
 
-	private fun drawClassicClearBeams(canvas: Canvas, sun: SunRenderContext, radius: Float, tint: Int, alpha: Int) {
+	private fun drawClearSkyBeams(canvas: Canvas, sun: SunRenderContext, radius: Float, tint: Int, alpha: Int) {
 		// The two downward beams drift around fixed bearings without rotating the solar core.
 		val drift = sin(sun.timeSeconds * 0.32f)
 		sunShaftGeometry.originX = sun.centerX

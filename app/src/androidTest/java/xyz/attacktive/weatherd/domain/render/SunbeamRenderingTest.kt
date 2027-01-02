@@ -32,7 +32,7 @@ class SunbeamRenderingTest {
 	}
 
 	@Test
-	fun onlyClassicDiscStyleHasDriftingClearSkyBeams() {
+	fun onlyClassicAndSoftGlowHaveDriftingClearSkyBeams() {
 		for (style in SunStyle.entries.filter { it != SunStyle.EDGE_RAYS }) {
 			val params = clearParams().copy(sunStyle = style, sunbeamMode = SunbeamMode.CLEAR_SKIES_TOO)
 			val shared = renderer()
@@ -41,7 +41,7 @@ class SunbeamRenderingTest {
 			try {
 				// Below the radial glare and the core, only the prototype shafts should move.
 				val changed = beamEnergy(first, later, 365, 440) > 0L
-				assertTrue("Unexpected lower beam motion for $style", changed == (style == SunStyle.CLASSIC))
+				assertTrue("Unexpected lower beam motion for $style", changed == (style == SunStyle.CLASSIC || style == SunStyle.SOFT_GLOW))
 			} finally {
 				first.recycle()
 				later.recycle()
