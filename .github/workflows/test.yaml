@@ -41,7 +41,11 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: 'gradle'
+      - name: 'Set up Gradle'
+        uses: 'gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb' # v6
+        with:
+          cache-provider: 'enhanced'
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: 'Run tests, static analysis and debug builds'
         timeout-minutes: 36
         run: |
